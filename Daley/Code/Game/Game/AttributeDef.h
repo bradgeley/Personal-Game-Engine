@@ -11,8 +11,8 @@
 enum class AttributeTag : uint8_t
 {
 	None = 0,
-	Persistent = 1 << 0, // This attribute is saved to the save file and persists across runs
-	State = 1 << 1,      // This attribute is part of the run state and is reset when a new run starts
+	Persistent = 1 << 0, // This attribute's value persists across runs
+	State = 1 << 1,      // This attribute value resets when a new mission starts
 };
 
 
@@ -46,6 +46,6 @@ private:
 public:
 
 	Name m_name = Name::Invalid;
-	uint8_t m_tags = 0;
+	uint8_t m_tags = 0; // AttributeTag
 	AttributeDisplayInfo m_displayInfo;
 };

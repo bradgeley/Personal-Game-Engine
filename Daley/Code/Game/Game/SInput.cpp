@@ -129,7 +129,9 @@ void SInput::Run(SystemContext const& context) const
 		}
 	}
 
-	if (inputSystem.WasKeyJustPressed('M') && runData.m_numModifierChoicesRemaining > 0)
+	bool wantedModifierChoice = runData.m_wantsModifierChoice;
+	if ((inputSystem.WasKeyJustPressed('M') && runData.m_numModifierChoicesRemaining > 0) // M to toggle mod selection
+		|| (runData.m_wantsModifierChoice && inputSystem.WasKeyJustPressed(KeyCode::Escape))) // Esc to cancel mod selection
 	{
 		runData.m_wantsModifierChoice = !runData.m_wantsModifierChoice;
 		if (runData.m_wantsModifierChoice && !gameState.IsPaused())
@@ -143,7 +145,7 @@ void SInput::Run(SystemContext const& context) const
 	}
 
 	// Run Modifier input
-	if (runData.m_wantsModifierChoice)
+	if (wantedModifierChoice)
 	{
 		// Don't allow most input, to force player to choose an option.
 		return;
