@@ -134,7 +134,18 @@ float CHealth::GetPoisonSaturation() const
 	float saturation = (m_currentPoison - m_healthRegen) / (0.25f * m_currentHealth);
 	saturation = MathUtils::Clamp(saturation, 0.f, 1.f);
 	return saturation;
-} 
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+float CHealth::GetPoisonSaturationEstimate(float movementSpeed, float distanceToGoal) const
+{
+	float damagePerUnit = m_currentPoison / movementSpeed;
+	float totalPoisonDamageEstimate = damagePerUnit * distanceToGoal;
+	return totalPoisonDamageEstimate / m_maxHealth;
+}
+
 
 
 

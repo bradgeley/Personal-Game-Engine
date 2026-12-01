@@ -28,6 +28,7 @@ public:
 
 	bool IsSlowed() const;
 	bool IsHasted() const;
+	float GetEntityTimeDilation() const;
 	void TakePayload(HitPayload const& payload);
 
 	bool GetIsSlowedThisFrame() const;

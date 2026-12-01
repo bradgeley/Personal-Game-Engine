@@ -52,7 +52,7 @@ void SCurrency::Run(SystemContext const& context) const
 	// Tick player health regen (maybe move to separate system later?)
 	runData.ApplyPlayerHealthRegen(context.m_deltaSeconds);
 
-	// Tick interest timer
+	// Tick Income
 	runData.m_incomeIntervalSecondsRemaining -= context.m_deltaSeconds;
 
 	if (runData.m_incomeIntervalSecondsRemaining > 0.f)

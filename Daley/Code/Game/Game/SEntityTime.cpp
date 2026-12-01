@@ -41,19 +41,7 @@ void SEntityTime::Run(SystemContext const& context) const
 		cTime.m_remainingSlowDuration = std::max(0.f, cTime.m_remainingSlowDuration - context.m_deltaSeconds);
 		cTime.m_remainingHasteDuration = std::max(0.f, cTime.m_remainingHasteDuration - context.m_deltaSeconds);
 
-		bool isSlowed = cTime.IsSlowed();
-		bool isHasted = cTime.IsHasted();
-
-		double timeDilation = 1.0;
-		if (isSlowed)
-		{
-			timeDilation *= StaticGameSettings::s_slowStatusTimeDilation;
-		}
-		if (isHasted)
-		{
-			timeDilation *= StaticGameSettings::s_hasteStatusTimeDilation;
-		}
-
+		float timeDilation = cTime.GetEntityTimeDilation();
 		cTime.m_clock.SetTimeDilation(timeDilation);
 
 		cTime.m_clock.Update(context.m_deltaSeconds * scTime.m_entityTimeDilation);

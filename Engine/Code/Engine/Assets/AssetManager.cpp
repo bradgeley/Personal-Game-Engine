@@ -550,7 +550,7 @@ AssetLoaderFunction AssetManager::GetLoaderFunction(std::type_index typeIndex) c
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void AssetManager::LogAsyncLoadStarted(AssetKey key) const
+void AssetManager::LogAsyncLoadStarted([[maybe_unused]] AssetKey key) const
 {
     #if defined(DEBUG_ASSET_MANAGER)
         auto debugNameIt = m_loaderDebugNames.find(key.m_typeIndex);
@@ -562,7 +562,7 @@ void AssetManager::LogAsyncLoadStarted(AssetKey key) const
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void AssetManager::LogAsyncLoadCompleted(AssetKey key) const
+void AssetManager::LogAsyncLoadCompleted([[maybe_unused]] AssetKey key) const
 {
     #if defined(DEBUG_ASSET_MANAGER)
         auto debugNameIt = m_loaderDebugNames.find(key.m_typeIndex);
@@ -574,7 +574,7 @@ void AssetManager::LogAsyncLoadCompleted(AssetKey key) const
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void AssetManager::LogLoaded(AssetKey key) const
+void AssetManager::LogLoaded([[maybe_unused]] AssetKey key) const
 {
     #if defined(DEBUG_ASSET_MANAGER)
         auto debugNameIt = m_loaderDebugNames.find(key.m_typeIndex);
@@ -586,7 +586,7 @@ void AssetManager::LogLoaded(AssetKey key) const
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void AssetManager::LogUnloaded(AssetKey key) const
+void AssetManager::LogUnloaded([[maybe_unused]] AssetKey key) const
 {
 	#if defined(DEBUG_ASSET_MANAGER)
         auto debugNameIt = m_loaderDebugNames.find(key.m_typeIndex);

@@ -1,6 +1,7 @@
 // Bradley Christensen - 2022-2026
 #include "CTime.h"
 #include "HitPayload.h"
+#include "GameCommon.h"
 #include "Engine/Core/StringUtils.h"
 
 
@@ -17,6 +18,23 @@ bool CTime::IsSlowed() const
 bool CTime::IsHasted() const
 {
 	return m_remainingHasteDuration > 0.f || GetIsHastedThisFrame();
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+float CTime::GetEntityTimeDilation() const
+{
+	float timeDilation = 1.f;
+	if (IsHasted())
+	{
+		timeDilation *= StaticGameSettings::s_hasteStatusTimeDilation;
+	}
+	if (IsSlowed())
+	{
+		timeDilation *= StaticGameSettings::s_slowStatusTimeDilation;
+	}
+	return timeDilation;
 }
 
 

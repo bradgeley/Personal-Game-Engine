@@ -1,12 +1,15 @@
 ﻿// Bradley Christensen - 2022-2026
 #include "SRenderHealthBars.h"
 #include "CHealth.h"
+#include "CMovement.h"
 #include "CRender.h"
 #include "CTags.h"
 #include "CTime.h"
 #include "HealthBarShaderCPU.h"
 #include "SCAssetManager.h"
+#include "SCFlowField.h"
 #include "SCRenderer.h"
+#include "SCWorld.h"
 #include "SpriteShaderCPU.h"
 #include "Engine/Assets/AssetManager.h"
 #include "Engine/Assets/GridSpriteSheet.h"
@@ -84,7 +87,8 @@ static std::array<Name, s_healthBarIconCount> GetHealthBarIconNames()
 //----------------------------------------------------------------------------------------------------------------------
 void SRenderHealthBars::Startup()
 {
-	AddReadDependencies<CHealth, CRender, CTags, CTime, SCAssetManager>();
+	AddReadDependencies<CHealth, CRender, CMovement, CTags, CTime>();
+	AddReadDependencies<SCAssetManager, SCFlowField, SCWorld>();
 	AddWriteDependencies<SCRenderer>();
 
 	SCRenderer& scRenderer = g_ecs->GetSingleton<SCRenderer>();
@@ -136,10 +140,13 @@ void SRenderHealthBars::Run(SystemContext const& context) const
 	// Read Dependencies
 	auto& healthStorage = context.GetArrayStorageConst<CHealth>();
 	auto& renderStorage = context.GetArrayStorageConst<CRender>();
+	auto& movementStorage = context.GetArrayStorageConst<CMovement>();
 	auto& tagsStorage = context.GetArrayStorageConst<CTags>();
 	auto& timeStorage = context.GetArrayStorageConst<CTime>();
 	SCAssetManager const& scAssetManager = context.GetSingletonConst<SCAssetManager>();
 	AssetManager const& assetManager = *scAssetManager.GetAssetManager();
+	SCFlowField const& scFlowField = context.GetSingletonConst<SCFlowField>();
+	SCWorld const& world = context.GetSingletonConst<SCWorld>();
 
 	// Write Dependencies
 	SCRenderer& scRenderer = context.GetSingleton<SCRenderer>();
@@ -161,7 +168,7 @@ void SRenderHealthBars::Run(SystemContext const& context) const
 
 	int maxNumIconsNeededToDraw = 0;
 
-	for (auto it = context.Iterate<CRender, CHealth, CTags, CTime>(); it.IsValid(); ++it)
+	for (auto it = context.Iterate<CRender, CHealth, CMovement, CTags, CTime>(); it.IsValid(); ++it)
 	{
 		CRender const& render = renderStorage[it];
 		if (!render.GetIsInCameraView())
@@ -230,11 +237,15 @@ void SRenderHealthBars::Run(SystemContext const& context) const
 			maxNumIconsNeededToDraw = numIcons;
 		}
 
+		CMovement const& movement = movementStorage[it];
+		float movementSpeed = movement.m_movementSpeed * movement.m_movementSpeedMultiplier * time.GetEntityTimeDilation();
+		float distanceToGoal = scFlowField.m_toGoalFlowField.GetDistanceAtTileCoords(world.GetTileCoordsAtWorldPos(instance.m_position));
+
 		instance.m_position = render.GetRenderPosition() + Vec2(0.f, 0.55f * render.m_renderRadius);
 		instance.m_dimensions.x = 0.75f * render.m_renderRadius * 2.f;
 		instance.m_dimensions.y = 0.0833f;
 		instance.m_fireFraction = health.GetBurnSaturation();
-		instance.m_poisonFraction = health.GetPoisonSaturation();
+		instance.m_poisonFraction = health.GetPoisonSaturationEstimate(movementSpeed, distanceToGoal);
 		instance.m_healthFraction = health.GetHealthFraction();
 		healthBarIBO.AddInstance(instance);
 	}

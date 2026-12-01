@@ -93,7 +93,7 @@ void SRenderHUD::Run(SystemContext const& context) const
 		float maxHealth = runData.GetAttribute("MaxHealth", 0.f);
 		float healthRegen = runData.GetAttribute("HealthRegen", 0.f);
 
-		std::string hudText = StringUtils::StringF("Gold: %.2f\nHealth: %.2f/%.2f (+%.2f/s)\nInterest Timer (%.2f)\nWave %i/%i (%.2f)",
+		std::string hudText = StringUtils::StringF("Gold: %.2f\nHealth: %.2f/%.2f (+%.2f/s)\nIncome Timer (%.2f)\nWave %i/%i (%.2f)",
 												   gold, health, maxHealth, healthRegen,
 												   runData.m_incomeIntervalSecondsRemaining, waves.m_currentWaveIndex, waves.m_waves.size(),
 												   waves.m_waveTimer.GetRemainingSeconds());

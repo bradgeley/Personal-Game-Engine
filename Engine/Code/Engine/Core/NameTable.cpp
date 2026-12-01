@@ -48,7 +48,8 @@ void NameTable::Shutdown()
 	m_lookupTable.clear();
 
 	// Delete the singleton instance, which cannot be recovered
-	delete this;
+	delete g_nameTable;
+	g_nameTable = nullptr;
 }
 
 

@@ -44,6 +44,7 @@ public:
 	float GetTotalBurnDamageRemaining() const;
     float GetBurnSaturation() const;
 	float GetPoisonSaturation() const;
+	float GetPoisonSaturationEstimate(float movementSpeed, float distanceToGoal) const;
 	float GetVulnerabilitySaturation() const;
 
     bool MatchesTagQuery(TagQuery const& query) const;
