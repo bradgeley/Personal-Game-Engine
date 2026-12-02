@@ -7,8 +7,8 @@
 
 
 //----------------------------------------------------------------------------------------------------------------------
-constexpr int ASCII_UPPER_TO_LOWER = 'a' - 'A'; // Dest (lower) - Source (upper) = upper -> lower
-constexpr int ASCII_LOWER_TO_UPPER = 'A' - 'a'; // Dest (upper) - Source (lower) = lower -> upper
+constexpr char ASCII_UPPER_TO_LOWER = 'a' - 'A'; // Dest (lower) - Source (upper) = upper -> lower
+constexpr char ASCII_LOWER_TO_UPPER = 'A' - 'a'; // Dest (upper) - Source (lower) = lower -> upper
 
 
 
@@ -112,7 +112,7 @@ char StringUtils::ToLowerChar(char c)
 {
     if (IsUpper(c))
     {
-        return c + ASCII_UPPER_TO_LOWER;
+        return static_cast<char>(c + ASCII_UPPER_TO_LOWER);
     }
     return c;
 }
@@ -138,7 +138,7 @@ char StringUtils::ToUpperChar(char c)
 {
     if (IsLower(c))
     {
-        return c + ASCII_LOWER_TO_UPPER;
+        return static_cast<char>(c + ASCII_LOWER_TO_UPPER);
     }
     return c;
 }
@@ -177,17 +177,12 @@ void StringUtils::TrimEdgeWhitespace(std::string& out_string)
 //----------------------------------------------------------------------------------------------------------------------
 void StringUtils::TrimLeadingWhitespace(std::string& out_string)
 {
-    int numLeadingWhitespace = 0;
-    for (int i = 0; i < (int) out_string.size(); ++i)
+    size_t i = 0;
+    while (i < out_string.size() && IsWhitespace(out_string[i]))
     {
-        char& c = out_string[i];
-        if (!IsWhitespace(c))
-        {
-            numLeadingWhitespace = i;
-            break;
-        }
+        ++i;
     }
-    out_string.erase(out_string.begin(), out_string.begin() + numLeadingWhitespace);
+    out_string.erase(0, i);
 }
 
 
@@ -213,7 +208,7 @@ void StringUtils::TrimTrailingWhitespace(std::string& out_string)
 //----------------------------------------------------------------------------------------------------------------------
 bool StringUtils::IsWhitespace(char c)
 {
-    return (c == ' ') || (c == '\r') || (c == '\t') || (c == '\n') || (c == '\f');
+    return (c == ' ') || (c == '\r') || (c == '\t') || (c == '\n') || (c == '\f') || (c == '\v');
 }
 
 
