@@ -6,11 +6,15 @@
 #include "Engine/Core/Name.h"
 #include "EventCallbackFunction.h"
 #include "EventSubscriber.h"
+#include <memory>
+#include <mutex>
 #include <unordered_map>
+#include <vector>
 
 
 
 struct EventSubscriber;
+struct NamedProperties;
 
 
 
@@ -30,6 +34,14 @@ struct EventSystemConfig
 
 
 //----------------------------------------------------------------------------------------------------------------------
+// Event System
+//
+// Threading: Subscribe/Unsubscribe (and the const queries) are safe to call from any thread. The internal mutex is
+// never held while a subscriber callback executes, so callbacks may freely subscribe, unsubscribe, or fire events.
+//
+// FireEvent runs against a snapshot of the subscriber list. If another thread unsubscribes mid-fire, the snapshot may
+// still invoke that subscriber once, so the subscribed object must outlive any in-flight FireEvent calls.
+//
 class EventSystem : public EngineSubsystem
 {
 public:
@@ -44,10 +56,10 @@ public:
     int FireEvent(Name eventName, NamedProperties& args) const;
 
     bool IsEventBound(Name eventName) const;
-	bool IsFunctionBound(Name eventName, EventCallbackFunction callbackFunc) const;
+    bool IsFunctionBound(Name eventName, EventCallbackFunction callbackFunc) const;
 
     template<typename T_Object, typename T_Method>
-	bool IsMethodBound(Name eventName, T_Object* object, T_Method method) const;
+    bool IsMethodBound(Name eventName, T_Object* object, T_Method method) const;
 
     void SubscribeFunction(Name eventName, EventCallbackFunction callbackFunc);
     void UnsubscribeFunction(Name eventName, EventCallbackFunction callbackFunc);
@@ -60,11 +72,23 @@ public:
 
     Strings GetAllEventNames() const;
 
+private:
+
+    // Caller must already hold m_eventsMutex
+    bool IsFunctionBoundUnsafe(Name eventName, EventCallbackFunction callbackFunc) const;
+
+    template<typename T_Object, typename T_Method>
+    bool IsMethodBoundUnsafe(Name eventName, T_Object* object, T_Method method) const;
+
 protected:
+
+    using SubscriberList = std::vector<std::shared_ptr<EventSubscriber>>;
 
     EventSystemConfig const m_config;
 
-    std::unordered_map<Name, std::vector<EventSubscriber*>> m_events;
+    // Guards m_events only. Never held while executing subscriber callbacks.
+    mutable std::mutex m_eventsMutex;
+    std::unordered_map<Name, SubscriberList> m_events;
 };
 
 
@@ -73,22 +97,32 @@ protected:
 template<typename T_Object, typename T_Method>
 bool EventSystem::IsMethodBound(Name eventName, T_Object* object, T_Method method) const
 {
+    std::scoped_lock lock(m_eventsMutex);
+    return IsMethodBoundUnsafe(eventName, object, method);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+template<typename T_Object, typename T_Method>
+bool EventSystem::IsMethodBoundUnsafe(Name eventName, T_Object* object, T_Method method) const
+{
     auto it = m_events.find(eventName);
     if (it == m_events.end())
     {
         return false;
     }
 
-    std::vector<EventSubscriber*> const& subList = it->second;
-    for (EventSubscriber* const& sub : subList)
-	{
+    SubscriberList const& subList = it->second;
+    for (std::shared_ptr<EventSubscriber> const& sub : subList)
+    {
         ASSERT_OR_DIE(sub != nullptr, "EventSystem::IsMethodBound() - EventSubscriber is null");
-		if (sub->DoesObjectMatch(object) && sub->DoesFunctionMatch(&method))
-		{
-			return true;
-		}
-	}
-	return false;
+        if (sub->DoesObjectMatch(object) && sub->DoesFunctionMatch(&method))
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 
@@ -97,14 +131,16 @@ bool EventSystem::IsMethodBound(Name eventName, T_Object* object, T_Method metho
 template <typename T_Object, typename T_Method>
 void EventSystem::SubscribeMethod(Name eventName, T_Object* object, T_Method method)
 {
-    auto& subList = m_events[eventName];
-	if (IsMethodBound(eventName, object, method))
-	{
-		ERROR_AND_DIE(StringUtils::StringF("EventSystem::SubscribeMethod() - Double binding to event '%s'", eventName.ToCStr()));
-		return;
-	}
-	auto sub = new EventSubscriberMethod<T_Object>(object, method);
-    subList.push_back(sub);
+    std::scoped_lock lock(m_eventsMutex);
+
+    if (IsMethodBoundUnsafe(eventName, object, method))
+    {
+        ERROR_AND_DIE(StringUtils::StringF("EventSystem::SubscribeMethod() - Double binding to event '%s'", eventName.ToCStr()));
+        return;
+    }
+
+    SubscriberList& subList = m_events[eventName];
+    subList.emplace_back(std::make_shared<EventSubscriberMethod<T_Object>>(object, method));
 }
 
 
@@ -113,20 +149,21 @@ void EventSystem::SubscribeMethod(Name eventName, T_Object* object, T_Method met
 template <typename T_Object, typename T_Method>
 void EventSystem::UnsubscribeMethod(Name eventName, T_Object* object, T_Method method)
 {
+    std::scoped_lock lock(m_eventsMutex);
+
     auto eventIt = m_events.find(eventName);
     if (eventIt == m_events.end())
     {
         return;
     }
 
-    std::vector<EventSubscriber*>& subList = eventIt->second;
+    SubscriberList& subList = eventIt->second;
     for (auto subIt = subList.begin(); subIt != subList.end();)
     {
-        auto& sub = *subIt;
+        std::shared_ptr<EventSubscriber> const& sub = *subIt;
         ASSERT_OR_DIE(sub != nullptr, "EventSystem::UnsubscribeMethod() - EventSubscriber is null");
         if (sub->DoesObjectMatch(object) && sub->DoesFunctionMatch(&method))
         {
-            delete sub;
             subIt = subList.erase(subIt);
         }
         else
@@ -135,8 +172,8 @@ void EventSystem::UnsubscribeMethod(Name eventName, T_Object* object, T_Method m
         }
     }
 
-	if (subList.empty())
-	{
-		m_events.erase(eventName);
-	}
+    if (subList.empty())
+    {
+        m_events.erase(eventIt);
+    }
 }

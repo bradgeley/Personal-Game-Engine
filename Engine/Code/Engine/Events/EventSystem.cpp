@@ -28,16 +28,10 @@ EventSystem::~EventSystem()
 //----------------------------------------------------------------------------------------------------------------------
 void EventSystem::Shutdown()
 {
-    for (auto pair : m_events)
-    {
-        std::vector<EventSubscriber*>& subs = pair.second;
-        for (EventSubscriber*& sub : subs)
-        {
-            ASSERT_OR_DIE(sub != nullptr, "EventSystem::Shutdown() - EventSubscriber is null");
-            delete sub;
-        }
-        subs.clear();
-    }
+    std::scoped_lock lock(m_eventsMutex);
+
+    // Subscribers are shared_ptrs, so they are freed when the last reference (including any in-flight FireEvent
+    // snapshot) goes away
     m_events.clear();
 }
 
@@ -55,15 +49,22 @@ int EventSystem::FireEvent(Name eventName) const
 //----------------------------------------------------------------------------------------------------------------------
 int EventSystem::FireEvent(Name eventName, NamedProperties& args) const
 {
-    auto it = m_events.find(eventName);
-    if (it == m_events.end())
+    // Snapshot under the lock, execute without it. Holding shared_ptrs keeps each subscriber alive for the duration
+    // of the call, even if another thread (or the callback itself) unsubscribes it.
+    SubscriberList snapshot;
     {
-        return 0;
+        std::scoped_lock lock(m_eventsMutex);
+
+        auto it = m_events.find(eventName);
+        if (it == m_events.end())
+        {
+            return 0;
+        }
+        snapshot = it->second;
     }
 
     int numExecuted = 0;
-    std::vector<EventSubscriber*> const& subList = it->second;
-    for (EventSubscriber* const& sub : subList)
+    for (std::shared_ptr<EventSubscriber> const& sub : snapshot)
     {
         ASSERT_OR_DIE(sub != nullptr, "EventSystem::FireEvent() - EventSubscriber is null");
         bool consumed = sub->Execute(args);
@@ -82,13 +83,15 @@ int EventSystem::FireEvent(Name eventName, NamedProperties& args) const
 //----------------------------------------------------------------------------------------------------------------------
 bool EventSystem::IsEventBound(Name eventName) const
 {
+    std::scoped_lock lock(m_eventsMutex);
+
     auto it = m_events.find(eventName);
     if (it == m_events.end())
     {
         return false;
     }
 
-    std::vector<EventSubscriber*> const& subList = it->second;
+    SubscriberList const& subList = it->second;
     return !subList.empty();
 }
 
@@ -97,21 +100,30 @@ bool EventSystem::IsEventBound(Name eventName) const
 //----------------------------------------------------------------------------------------------------------------------
 bool EventSystem::IsFunctionBound(Name eventName, EventCallbackFunction callbackFunc) const
 {
-	auto it = m_events.find(eventName);
-	if (it == m_events.end())
-	{
-		return false;
-	}
+    std::scoped_lock lock(m_eventsMutex);
+    return IsFunctionBoundUnsafe(eventName, callbackFunc);
+}
 
-	std::vector<EventSubscriber*> const& subList = it->second;
-	for (EventSubscriber* const& sub : subList)
-	{
+
+
+//----------------------------------------------------------------------------------------------------------------------
+bool EventSystem::IsFunctionBoundUnsafe(Name eventName, EventCallbackFunction callbackFunc) const
+{
+    auto it = m_events.find(eventName);
+    if (it == m_events.end())
+    {
+        return false;
+    }
+
+    SubscriberList const& subList = it->second;
+    for (std::shared_ptr<EventSubscriber> const& sub : subList)
+    {
         ASSERT_OR_DIE(sub != nullptr, "EventSystem::IsFunctionBound() - EventSubscriber is null");
-		if (sub->DoesFunctionMatch((void const*)callbackFunc))
-		{
-			return true;
-		}
-	}
+        if (sub->DoesFunctionMatch((void const*) callbackFunc))
+        {
+            return true;
+        }
+    }
     return false;
 }
 
@@ -120,14 +132,16 @@ bool EventSystem::IsFunctionBound(Name eventName, EventCallbackFunction callback
 //----------------------------------------------------------------------------------------------------------------------
 void EventSystem::SubscribeFunction(Name eventName, EventCallbackFunction callbackFunc)
 {
-	if (IsFunctionBound(eventName, callbackFunc))
-	{
-		ERROR_AND_DIE(StringUtils::StringF("EventSystem::SubscribeFunction() - Double binding to event '%s'", eventName.ToCStr()));
-		return;
-	}
+    std::scoped_lock lock(m_eventsMutex);
 
-    std::vector<EventSubscriber*>& subList = m_events[eventName];
-    subList.emplace_back(new EventSubscriberFunction(callbackFunc));
+    if (IsFunctionBoundUnsafe(eventName, callbackFunc))
+    {
+        ERROR_AND_DIE(StringUtils::StringF("EventSystem::SubscribeFunction() - Double binding to event '%s'", eventName.ToCStr()));
+        return;
+    }
+
+    SubscriberList& subList = m_events[eventName];
+    subList.emplace_back(std::make_shared<EventSubscriberFunction>(callbackFunc));
 }
 
 
@@ -135,20 +149,21 @@ void EventSystem::SubscribeFunction(Name eventName, EventCallbackFunction callba
 //----------------------------------------------------------------------------------------------------------------------
 void EventSystem::UnsubscribeFunction(Name eventName, EventCallbackFunction callbackFunc)
 {
+    std::scoped_lock lock(m_eventsMutex);
+
     auto eventIt = m_events.find(eventName);
     if (eventIt == m_events.end())
     {
         return;
     }
 
-    std::vector<EventSubscriber*>& subList = eventIt->second;
+    SubscriberList& subList = eventIt->second;
     for (auto subIt = subList.begin(); subIt != subList.end();)
     {
-        auto& sub = *subIt;
+        std::shared_ptr<EventSubscriber> const& sub = *subIt;
         ASSERT_OR_DIE(sub != nullptr, "EventSystem::UnsubscribeFunction() - EventSubscriber is null");
         if (sub->DoesFunctionMatch((void const*) callbackFunc))
         {
-            delete sub;
             subIt = subList.erase(subIt);
         }
         else
@@ -156,9 +171,10 @@ void EventSystem::UnsubscribeFunction(Name eventName, EventCallbackFunction call
             ++subIt;
         }
     }
+
     if (subList.empty())
     {
-		m_events.erase(eventName);
+        m_events.erase(eventIt);
     }
 }
 
@@ -167,8 +183,11 @@ void EventSystem::UnsubscribeFunction(Name eventName, EventCallbackFunction call
 //----------------------------------------------------------------------------------------------------------------------
 Strings EventSystem::GetAllEventNames() const
 {
+    std::scoped_lock lock(m_eventsMutex);
+
     Strings result;
-    for (auto& pair : m_events)
+    result.reserve(m_events.size());
+    for (auto const& pair : m_events)
     {
         result.emplace_back(pair.first.ToString());
     }
