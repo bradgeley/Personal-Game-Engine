@@ -27,14 +27,9 @@ NameTable::NameTable()
 NameTable& NameTable::Get()
 {
 	static NameTable* s_instance = [] { g_nameTable = new NameTable(); return g_nameTable; }();
-	if (s_instance)
-	{
-		return *s_instance;
-	}
-	else
-	{
-		ERROR_AND_DIE("NameTable::Get() - NameTable instance is null.");
-	}
+	(void) s_instance;
+	GUARANTEE_OR_DIE(g_nameTable, "NameTable::Get() called after Shutdown?");
+	return *g_nameTable;
 }
 
 
@@ -42,14 +37,20 @@ NameTable& NameTable::Get()
 //----------------------------------------------------------------------------------------------------------------------
 void NameTable::Shutdown()
 {
-	std::unique_lock<std::shared_mutex> writeLock(m_lookupTableMutex);
+	NameTable* nameTable = nullptr;
+	{
+		std::unique_lock<std::shared_mutex> writeLock(m_lookupTableMutex);
 
-	m_nameTable.clear();
-	m_lookupTable.clear();
+		nameTable = g_nameTable;
+		m_nameTable.clear();
+		m_lookupTable.clear();
+		g_nameTable = nullptr;
+	}
 
-	// Delete the singleton instance, which cannot be recovered
-	delete g_nameTable;
-	g_nameTable = nullptr;
+	if (nameTable)
+	{
+		delete nameTable;
+	}
 }
 
 

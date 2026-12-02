@@ -24,7 +24,7 @@ public:
 
     explicit CAbility() = default;
     explicit CAbility(void const* xmlElement);
-    explicit CAbility(CAbility const& copyFrom);
+    CAbility(CAbility const& copyFrom);
     CAbility(CAbility&& moveFrom) noexcept;
     ~CAbility();
 
@@ -41,6 +41,5 @@ public:
 
     AttributeSet m_attributes;
     AbilityFlags m_globalFlags; // Enable features of abilities globally
-	std::vector<AbilityBuff*> m_activeBuffs; // todo
 	std::vector<Ability*> m_abilities;
 };

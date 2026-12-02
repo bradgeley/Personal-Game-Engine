@@ -239,7 +239,7 @@ void SRenderHealthBars::Run(SystemContext const& context) const
 
 		CMovement const& movement = movementStorage[it];
 		float movementSpeed = movement.m_movementSpeed * movement.m_movementSpeedMultiplier * time.GetEntityTimeDilation();
-		float distanceToGoal = scFlowField.m_toGoalFlowField.GetDistanceAtTileCoords(world.GetTileCoordsAtWorldPos(instance.m_position));
+		float distanceToGoal = scFlowField.m_toGoalFlowField.GetDistanceAtTileCoords(world.GetTileCoordsAtWorldPos(render.m_pos));
 
 		instance.m_position = render.GetRenderPosition() + Vec2(0.f, 0.55f * render.m_renderRadius);
 		instance.m_dimensions.x = 0.75f * render.m_renderRadius * 2.f;
