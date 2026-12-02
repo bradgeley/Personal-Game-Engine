@@ -20,6 +20,7 @@
 #include "Engine/Math/RandomNumberGenerator.h"
 #include "Engine/Window/Window.h"
 #include "Game/Framework/EngineBuildPreferences.h"
+#include <algorithm>
 
 #if defined(AUDIO_SYSTEM_ENABLED)
 #include "Engine/Audio/AudioSystem.h"
@@ -108,6 +109,8 @@ void DevConsole::BeginFrame()
 //----------------------------------------------------------------------------------------------------------------------
 void DevConsole::Update(float deltaSeconds)
 {
+    DrainPendingLines();
+
     float animSeconds = m_config.m_openCloseAnimationSpeed * deltaSeconds;
     m_openCloseAnimationFraction += (m_isShowing ? -animSeconds : animSeconds);
     m_openCloseAnimationFraction = MathUtils::Clamp(m_openCloseAnimationFraction, 0.f, 1.f);
@@ -152,12 +155,14 @@ void DevConsole::Render() const
 //----------------------------------------------------------------------------------------------------------------------
 void DevConsole::Shutdown()
 {
+    DrainPendingLines();
     SaveCommandHistory();
 
     for (auto& backgroundImage : m_backgroundImages)
     {
         g_assetManager->Release(backgroundImage);
 	}
+    m_backgroundImages.clear();
     
     g_window->m_charInputEvent.UnsubscribeMethod(this, &DevConsole::HandleChar);
     g_window->m_keyDownEvent.UnsubscribeMethod(this, &DevConsole::HandleKeyDown);
@@ -167,16 +172,11 @@ void DevConsole::Shutdown()
     g_window->m_mouseWheelEvent.UnsubscribeMethod(this, &DevConsole::HandleMouseWheel);
 
     g_eventSystem->UnsubscribeMethod("clear", this, &DevConsole::Clear);
+    g_eventSystem->UnsubscribeMethod("help", this, &DevConsole::Help);
     
     m_inputLine.m_commandEntered.UnsubscribeMethod(this, &DevConsole::OnCommandEnteredEvent);
 
     g_window->m_windowSizeChanged.UnsubscribeMethod(this, &DevConsole::WindowSizeChanged);
-
-    for (TextureID bgdTex : m_backgroundImages)
-    {
-        g_renderer->ReleaseTexture(bgdTex);
-    }
-    m_backgroundImages.clear();
 
     delete m_camera;
     m_camera = nullptr;
@@ -193,16 +193,18 @@ void DevConsole::Shutdown()
 bool DevConsole::Open()
 {
     m_isShowing = true;
+
     #if defined(AUDIO_SYSTEM_ENABLED)
-        if (g_audioSystem && !m_config.m_openSoundFilePath.empty())
+    if (g_audioSystem && !m_config.m_openSoundFilePath.empty())
+    {
+        SoundID id = g_audioSystem->PlaySoundFromFile(m_config.m_openSoundFilePath.c_str());
+        if (id == AudioSystem::s_invalidSoundID)
         {
-            SoundID id = g_audioSystem->PlaySoundFromFile(m_config.m_openSoundFilePath.c_str());
-            if (id == AudioSystem::s_invalidSoundID)
-            {
-                LogErrorF("Dev console opening sound file invalid: %s", m_config.m_openSoundFilePath.c_str());
-            }
+            LogErrorF("Dev console opening sound file invalid: %s", m_config.m_openSoundFilePath.c_str());
         }
+    }
     #endif
+
     return m_isShowing;
 }
 
@@ -236,6 +238,11 @@ bool DevConsole::ToggleOpen()
 //----------------------------------------------------------------------------------------------------------------------
 bool DevConsole::Clear(NamedProperties&)
 {
+    {
+        std::scoped_lock lock(m_pendingLinesMutex);
+        m_pendingLines.clear();
+    }
+
     m_log.Clear();
     return true;
 }
@@ -246,15 +253,16 @@ bool DevConsole::Clear(NamedProperties&)
 bool DevConsole::Help(NamedProperties& args)
 {
     AddLine("Commands:");
-    for (DevConsoleCommandInfo const& m_commandInfo : m_commandInfos)
+    for (DevConsoleCommandInfo const& commandInfo : m_commandInfos)
     {
-        AddLine(m_commandInfo.ToString(), Rgba8::Yellow);
+        AddLine(commandInfo.ToString(), Rgba8::Yellow);
     }
     AddLine("Events:");
     for (std::string const& event : g_eventSystem->GetAllEventNames())
     {
         AddLine(event, Rgba8::DarkGreen);
     }
+
     m_helpDelegate.Broadcast(args);
     return true;
 }
@@ -265,9 +273,9 @@ bool DevConsole::Help(NamedProperties& args)
 void DevConsole::AddLine(std::string const& line, Rgba8 const& tint)
 {
     DevConsoleLine devConsoleLine(line, tint);
-    std::unique_lock lock(m_devConsoleMutex);
 
-    m_log.AddLine(devConsoleLine);
+    std::scoped_lock lock(m_pendingLinesMutex);
+    m_pendingLines.emplace_back(devConsoleLine);
 }
 
 
@@ -277,7 +285,7 @@ void DevConsole::AddMultiLine(std::string const& line, Rgba8 const& tint)
 {
     Strings lines = StringUtils::SplitStringOnDelimiter(line, '\n');
 
-    std::unique_lock lock(m_devConsoleMutex);
+    std::scoped_lock lock(m_pendingLinesMutex);
 
     for (std::string const& splitLine : lines)
     {
@@ -285,18 +293,8 @@ void DevConsole::AddMultiLine(std::string const& line, Rgba8 const& tint)
         {
             continue;
         }
-        DevConsoleLine devConsoleLine(splitLine, tint);
-        m_log.AddLine(devConsoleLine);
+        m_pendingLines.emplace_back(DevConsoleLine(splitLine, tint));
     }
-}
-
-
-
-//----------------------------------------------------------------------------------------------------------------------
-void DevConsole::AddBackgroundImage(TextureID backgroundImage)
-{
-    std::unique_lock lock(m_devConsoleMutex);
-    m_backgroundImages.emplace_back(backgroundImage);
 }
 
 
@@ -304,7 +302,6 @@ void DevConsole::AddBackgroundImage(TextureID backgroundImage)
 //----------------------------------------------------------------------------------------------------------------------
 void DevConsole::AddDevConsoleCommandInfo(DevConsoleCommandInfo const& info)
 {
-    std::unique_lock lock(m_devConsoleMutex);
     m_commandInfos.emplace_back(info);
 }
 
@@ -313,7 +310,6 @@ void DevConsole::AddDevConsoleCommandInfo(DevConsoleCommandInfo const& info)
 //----------------------------------------------------------------------------------------------------------------------
 void DevConsole::AddDevConsoleCommandInfo(Name eventName, Name argName, DevConsoleArgType argType)
 {
-    std::unique_lock lock(m_devConsoleMutex);
     m_commandInfos.emplace_back(eventName, argName, argType);
 }
 
@@ -322,8 +318,6 @@ void DevConsole::AddDevConsoleCommandInfo(Name eventName, Name argName, DevConso
 //----------------------------------------------------------------------------------------------------------------------
 void DevConsole::RemoveDevConsoleCommandInfo(Name commandName)
 {
-    std::unique_lock lock(m_devConsoleMutex);
-
     for (auto it = m_commandInfos.begin(); it != m_commandInfos.end();)
     {
         DevConsoleCommandInfo& commandInfo = *it;
@@ -342,16 +336,17 @@ void DevConsole::RemoveDevConsoleCommandInfo(Name commandName)
 
 
 //----------------------------------------------------------------------------------------------------------------------
-DevConsoleCommandInfo const* DevConsole::GetDevConsoleCommandInfo(Name commandName) const
+bool DevConsole::GetDevConsoleCommandInfo(Name commandName, DevConsoleCommandInfo& outInfo) const
 {
     for (DevConsoleCommandInfo const& info : m_commandInfos)
     {
         if (info.m_commandName == commandName)
         {
-            return &info;
+            outInfo = info;
+            return true;
         }
     }
-    return nullptr;
+    return false;
 }
 
 
@@ -365,12 +360,12 @@ std::string DevConsole::GuessCommandInput(std::string const& input) const
     Strings allEvents = g_eventSystem->GetAllEventNames();
     for (std::string const& eventName : allEvents)
     {
-		std::string lowerEventName = StringUtils::GetToLower(eventName);
+        std::string lowerEventName = StringUtils::GetToLower(eventName);
 
         if (lowerEventName.find(lowerInput) != std::string::npos)
         {
-			bestValidGuess = eventName;
-		}
+            bestValidGuess = eventName;
+        }
     }
 
     return bestValidGuess;
@@ -383,18 +378,18 @@ std::vector<std::string> DevConsole::GetTopInputGuesses(std::string const& input
 {
     struct Guess
     {
-		Guess() = default;
+        Guess() = default;
         Guess(std::string const& eventName, int numMatchingChars) : m_eventName(eventName), m_numMatchingChars(numMatchingChars) {}
         std::string m_eventName;
         int m_numMatchingChars = 0;
-	};
+    };
 
     if (input.empty())
     {
         return {};
-	}
+    }
 
-	std::vector<Guess> guesses;
+    std::vector<Guess> guesses;
     guesses.reserve(maxGuesses);
 
     int numInputChars = (int) input.size();
@@ -403,7 +398,7 @@ std::vector<std::string> DevConsole::GetTopInputGuesses(std::string const& input
     Strings allEvents = g_eventSystem->GetAllEventNames();
     for (std::string const& eventName : allEvents)
     {
-		std::string lowerEventName = StringUtils::GetToLower(eventName);
+        std::string lowerEventName = StringUtils::GetToLower(eventName);
 
         if (eventName.size() < numInputChars)
         {
@@ -419,12 +414,12 @@ std::vector<std::string> DevConsole::GetTopInputGuesses(std::string const& input
     std::sort(guesses.begin(), guesses.end(), [](Guess const& a, Guess const& b)
     {
         return a.m_numMatchingChars > b.m_numMatchingChars;
-	});
+    });
 
     if (guesses.size() > (size_t) maxGuesses)
     {
         guesses.resize(maxGuesses);
-	}
+    }
 
     std::vector<std::string> result; // Best result will be first
     result.reserve(maxGuesses);
@@ -518,14 +513,16 @@ bool DevConsole::HandleKeyDown(NamedProperties& args)
     }
     else if (key == (uint8_t) KeyCode::Ctrl)
     {
-		m_ctrlState.Press();
+        m_ctrlState.Press();
     }
     else if (key == 'V' && m_ctrlState.IsPressed())
     {
-		m_inputLine.PasteFromClipboard();
+        m_inputLine.PasteFromClipboard();
     }
     else if (key == (uint8_t) KeyCode::Enter)
     {
+        // Flush queued lines first so they stay ahead of the command's own output
+        DrainPendingLines();
         m_inputLine.Enter();
         m_commandHistory.Close();
     }
@@ -537,7 +534,7 @@ bool DevConsole::HandleKeyDown(NamedProperties& args)
         }
         else
         {
-			m_inputLine.Delete();
+            m_inputLine.Delete();
         }
     }
     else if (key == (uint8_t) KeyCode::Backspace)
@@ -582,7 +579,7 @@ bool DevConsole::HandleKeyDown(NamedProperties& args)
     }
     else if (key == (uint8_t) KeyCode::Home)
     {
-		m_log.ScrollToTop();
+        m_log.ScrollToTop();
     }
     else if (key == (uint8_t) KeyCode::End)
     {
@@ -644,6 +641,11 @@ bool DevConsole::HandleMouseWheel(NamedProperties& args)
 bool DevConsole::OnCommandEnteredEvent(NamedProperties& args)
 {
     std::string command = args.Get<std::string>("Command", "");
+	if (command.empty())
+	{
+		return true;
+	}
+
     Strings commandFragments = StringUtils::SplitStringOnDelimiter(command, ' ');
 
     // Remove empty fragments due to too much whitespace
@@ -673,7 +675,8 @@ bool DevConsole::OnCommandEnteredEvent(NamedProperties& args)
 	// Add to command history (only if bound to an event)
     m_commandHistory.AddCommand(command);
 
-    DevConsoleCommandInfo const* info = GetDevConsoleCommandInfo(eventName);
+    DevConsoleCommandInfo info(Name::Invalid);
+    bool isInfoValid = GetDevConsoleCommandInfo(eventName, info);
 
     NamedProperties eventProperties;
 
@@ -691,18 +694,18 @@ bool DevConsole::OnCommandEnteredEvent(NamedProperties& args)
             if (keyValue.size() == 1)
             {
                 // User only put the value, assume there is a devConsoleInfo that explains what it should mean
-                if (!info)
+                if (!isInfoValid)
                 {
                     g_devConsole->LogError("Arg name not specified, but DevConsoleCommandInfo does not exist for this command.");
                     continue;
                 }
                 int argIndex = i - 1; // -1 accounts for the command name
-                if (argIndex >= (int) info->m_argNames.size())
+                if (argIndex >= (int) info.m_argNames.size())
                 {
                     g_devConsole->LogError("Unexpected number of args found in DevConsoleCommandInfo for this command.");
                     continue;
                 }
-                argName = info->m_argNames[argIndex];
+                argName = info.m_argNames[argIndex];
                 argValue = keyValue[0];
             }
             else if (keyValue.size() == 2)
@@ -711,9 +714,9 @@ bool DevConsole::OnCommandEnteredEvent(NamedProperties& args)
                 argValue = keyValue[1];
             }
 
-            if (info)
+            if (isInfoValid)
             {
-                DevConsoleArgType type = info->GetArgType(argName);
+                DevConsoleArgType type = info.GetArgType(argName);
                 switch (type)
                 {
                     case DevConsoleArgType::Float:
@@ -771,6 +774,24 @@ bool DevConsole::WindowSizeChanged(NamedProperties&)
 {
     m_camera->SetOrthoBounds(Vec3::ZeroVector, Vec3(g_window->GetAspect(), 1.f, 1.f));
     return false;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void DevConsole::DrainPendingLines()
+{
+    // Swap out under the lock, then do the actual log work without holding it
+    std::vector<DevConsoleLine> lines;
+    {
+        std::scoped_lock lock(m_pendingLinesMutex);
+        lines.swap(m_pendingLines);
+    }
+
+    for (DevConsoleLine const& line : lines)
+    {
+        m_log.AddLine(line);
+    }
 }
 
 
@@ -835,13 +856,13 @@ void DevConsole::DrawBackground() const
         return;
     }
 
-	TextureAsset const* textureAsset = g_assetManager->Get<TextureAsset>(m_backgroundImages[m_currentBackgroundImageIndex]);
+    TextureAsset const* textureAsset = g_assetManager->Get<TextureAsset>(m_backgroundImages[m_currentBackgroundImageIndex]);
     if (textureAsset == nullptr)
     {
         return;
-	}
+    }
 
-	TextureID textureID = textureAsset->GetTextureID();
+    TextureID textureID = textureAsset->GetTextureID();
     Texture* texture = g_renderer->GetTexture(textureID);
 
     float alpha = GetBackgroundImageAlpha();

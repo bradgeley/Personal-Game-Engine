@@ -9,9 +9,10 @@
 #include "DevConsoleCommandInfo.h"
 #include "DevConsoleInput.h"
 #include "DevConsoleLog.h"
-#include <vector>
-#include <string>
+#include <atomic>
 #include <mutex>
+#include <string>
+#include <vector>
 
 
 
@@ -58,6 +59,9 @@ struct DevConsoleConfig
 //
 // Register as a subsystem after the Window, but before the InputSystem
 //
+// Threading: Only the AddLine/AddMultiLine/Log* family is safe to call from any thread. Those functions push into a
+// pending queue, which the main thread drains into the log during Update. Everything else is main thread only.
+//
 class DevConsole : public EngineSubsystem
 {
 public:
@@ -67,11 +71,11 @@ public:
 
 	DevConsoleConfig const& GetConfig() const;
 
-	void Startup() override;
-	void BeginFrame() override;
-	void Update(float deltaSeconds) override;
-	void Render() const override;
-	void Shutdown() override;
+	virtual void Startup() override;
+	virtual void BeginFrame() override;
+	virtual void Update(float deltaSeconds) override;
+	virtual void Render() const override;
+	virtual void Shutdown() override;
 
 	bool Open();
 	bool Close();
@@ -80,17 +84,9 @@ public:
 	bool Clear(NamedProperties& args);
 	bool Help(NamedProperties& args);
 
+	// Thread safe
 	void AddLine(std::string const& line, Rgba8 const& tint = Rgba8::LightBlue);
 	void AddMultiLine(std::string const& line, Rgba8 const& tint = Rgba8::LightBlue);
-	void AddBackgroundImage(TextureID backgroundImage);
-
-	void AddDevConsoleCommandInfo(DevConsoleCommandInfo const& info);
-	void AddDevConsoleCommandInfo(Name eventName, Name argName, DevConsoleArgType argType);
-	void RemoveDevConsoleCommandInfo(Name commandName);
-	DevConsoleCommandInfo const* GetDevConsoleCommandInfo(Name commandName) const;
-	std::string GuessCommandInput(std::string const& input) const;
-	std::vector<std::string> GetTopInputGuesses(std::string const& input, int maxGuesses = 10) const;
-	
 	void LogSuccess(std::string const& line);
 	void LogWarning(std::string const& line);
 	void LogError(std::string const& line);
@@ -103,6 +99,14 @@ public:
 	void LogWarningF(char const* format, Args... args);
 	template<typename ...Args>
 	void LogErrorF(char const* format, Args... args);
+
+	// Main thread only
+	void AddDevConsoleCommandInfo(DevConsoleCommandInfo const& info);
+	void AddDevConsoleCommandInfo(Name eventName, Name argName, DevConsoleArgType argType);
+	void RemoveDevConsoleCommandInfo(Name commandName);
+	bool GetDevConsoleCommandInfo(Name commandName, DevConsoleCommandInfo& outInfo) const;
+	std::string GuessCommandInput(std::string const& input) const;
+	std::vector<std::string> GetTopInputGuesses(std::string const& input, int maxGuesses = 10) const;
 
 protected:
 
@@ -119,6 +123,7 @@ protected:
 
 private:
 
+	void DrainPendingLines();
 	void UpdateBackgroundImage(float deltaSeconds);
 	void DrawBackground() const;
 	void DrawTab() const;
@@ -147,9 +152,8 @@ protected:
 	
 	DevConsoleConfig const m_config;
 
-	std::mutex m_devConsoleMutex;
 	DevConsoleInput m_inputLine;
-	DevConsoleLog m_log;
+	DevConsoleLog m_log; // Main thread only. Other threads go through m_pendingLines
 	DevConsoleCommandHistory m_commandHistory;
 	std::vector<DevConsoleCommandInfo> m_commandInfos;
 
@@ -159,10 +163,14 @@ protected:
 	KeyButtonState m_shiftState; 
 	KeyButtonState m_ctrlState; 
 
-	bool m_isShowing = false;
+	std::atomic<bool> m_isShowing = false;
 	Camera* m_camera = nullptr;
 
 private:
+
+	// Thread safe line queue. This mutex guards ONLY m_pendingLines, and is never held while calling into other code.
+	std::mutex m_pendingLinesMutex;
+	std::vector<DevConsoleLine> m_pendingLines;
 
 	// Open/Close animation state. If 1.f, dev console is "closed"
 	float m_openCloseAnimationFraction = 1.f;
