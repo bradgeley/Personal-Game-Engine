@@ -86,7 +86,7 @@ TypedPropertyBase<T> const* TypedPropertyBase<T>::GetAsThisType(PropertyBase con
 {
     if (prop->GetType() == StaticGetType())
     {
-        return reinterpret_cast<TypedPropertyBase<T> const*>(prop);
+        return static_cast<TypedPropertyBase<T> const*>(prop);
     }
     return nullptr;
 }
@@ -99,7 +99,7 @@ TypedPropertyBase<T>* TypedPropertyBase<T>::GetAsThisType(PropertyBase* prop)
 {
     if (prop->GetType() == StaticGetType())
     {
-        return reinterpret_cast<TypedPropertyBase<T>*>(prop);
+        return static_cast<TypedPropertyBase<T>*>(prop);
     }
     return nullptr;
 }
@@ -116,9 +116,12 @@ struct NamedProperties
     ~NamedProperties();
 	NamedProperties() = default;
     NamedProperties(NamedProperties const& other);
+    NamedProperties(NamedProperties&& other) noexcept;
     
     template<typename T>
     void Set(Name name, T const& value);
+
+    void Set(Name name, char const* value);
     
     template<typename T>
     T Get(Name name, T const& defaultValue) const;
@@ -129,7 +132,8 @@ struct NamedProperties
     int Size() const;
     bool Contains(Name name) const;
 
-	void operator=(NamedProperties const& other);
+    NamedProperties& operator=(NamedProperties const& other);
+    NamedProperties& operator=(NamedProperties&& other) noexcept;
 
 private:
 

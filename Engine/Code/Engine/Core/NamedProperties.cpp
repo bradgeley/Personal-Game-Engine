@@ -14,7 +14,27 @@ NamedProperties::~NamedProperties()
 //----------------------------------------------------------------------------------------------------------------------
 NamedProperties::NamedProperties(NamedProperties const& other)
 {
-	*this = other;
+    m_properties.reserve(other.m_properties.size());
+    for (auto const& [name, prop] : other.m_properties)
+    {
+        m_properties.emplace(name, prop->Clone());
+    }
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+NamedProperties::NamedProperties(NamedProperties&& other) noexcept : m_properties(std::move(other.m_properties))
+{
+    other.m_properties.clear();
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void NamedProperties::Set(Name name, char const* value)
+{
+	Set<std::string>(name, std::string(value));
 }
 
 
@@ -56,14 +76,26 @@ bool NamedProperties::Contains(Name name) const
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void NamedProperties::operator=(NamedProperties const& other)
+NamedProperties& NamedProperties::operator=(NamedProperties const& other)
 {
-    Clear();
+    if (this != &other)
+    {
+        NamedProperties temp(other);
+        *this = std::move(temp);
+    }
+    return *this;
+}
 
-	for (auto& prop : other.m_properties)
-	{
-		Name name = prop.first;
-		PropertyBase* property = prop.second;
-		m_properties[name] = property->Clone();
-	}
+
+
+//----------------------------------------------------------------------------------------------------------------------
+NamedProperties& NamedProperties::operator=(NamedProperties&& other) noexcept
+{
+    if (this != &other)
+    {
+        Clear();
+        m_properties = std::move(other.m_properties);
+        other.m_properties.clear();
+    }
+    return *this;
 }
