@@ -2,6 +2,7 @@
 #include "TowerDefenseState.h"
 #include "AllComponents.h"
 #include "AllSystems.h"
+#include "CommonNames.h"
 #include "GameCommon.h"
 #include "SCRunData.h"
 #include "Engine/Assets/AssetManager.h"
@@ -284,7 +285,7 @@ bool TowerDefenseState::Win(NamedProperties&)
     for (auto it = g_ecs->IterateAll<CTags>(); it.IsValid(); ++it)
     {
 		CTags const* tags = g_ecs->GetComponent<CTags>(it);
-		if (tags && tags->HasTag("enemy"))
+		if (tags && tags->HasTag(CommonNames::Enemy))
 		{
 			g_ecs->DestroyEntity(it.GetEntityID());
 		}
@@ -296,7 +297,7 @@ bool TowerDefenseState::Win(NamedProperties&)
     RunData& runData = *scRunData.m_data;
     if (runData.GetHealth() < 0.f)
     {
-		runData.m_attributes.SetValue("Health", 0.f);
+		runData.m_attributes.SetValue(AttributeNames::Health, 0.f);
     }
 
     return false;
@@ -310,7 +311,7 @@ bool TowerDefenseState::Lose(NamedProperties&)
     SCRunData& scRunData = g_ecs->GetSingleton<SCRunData>();
     RunData& runData = *scRunData.m_data;
 
-    runData.m_attributes.SetValue("Health", 0.f);
+    runData.m_attributes.SetValue(AttributeNames::Health, 0.f);
 
     return false;
 }
@@ -331,7 +332,7 @@ bool TowerDefenseState::Restart(NamedProperties&)
     for (auto it = g_ecs->IterateAll<CTags>(); it.IsValid(); ++it)
     {
 		CTags const& tags = *g_ecs->GetComponent<CTags>(it);
-		if (tags.HasTag("tower"))
+		if (tags.HasTag(CommonNames::Tower))
         {
 			TowerRemovalRequest removalRequest;
 			removalRequest.m_towerEntityID = it.GetEntityID();
@@ -347,7 +348,7 @@ bool TowerDefenseState::Restart(NamedProperties&)
 
 	SCEventSystem& scEventSystem = g_ecs->GetSingleton<SCEventSystem>();
 	EventSystem& eventSystem = *scEventSystem.GetEventSystem();
-	eventSystem.FireEvent("StartWaves");
+	eventSystem.FireEvent(EventNames::StartWaves);
 
     return false;
 }

@@ -143,7 +143,7 @@ float CHealth::GetPoisonSaturationEstimate(float movementSpeed, float distanceTo
 {
 	float damagePerUnit = m_currentPoison / movementSpeed;
 	float totalPoisonDamageEstimate = damagePerUnit * distanceToGoal;
-	return totalPoisonDamageEstimate / m_maxHealth;
+	return totalPoisonDamageEstimate / m_currentHealth;
 }
 
 

@@ -11,6 +11,7 @@
 #include "CTags.h"
 #include "CTime.h"
 #include "CTransform.h"
+#include "Game/Framework/EngineBuildPreferences.h"
 #include "SCCamera.h"
 #include "SCDebug.h"
 #include "SCFlowField.h"
@@ -198,6 +199,12 @@ void SDebugOverlay::Run(SystemContext const& context) const
 		addDebugOverlayLine(StringUtils::StringF("Current Time Dilation: %.2f", runData.m_currentTimeDilation));
 		addDebugOverlayLine(StringUtils::StringF("Wants Modifier Choice: %s", runData.m_wantsModifierChoice ? "true" : "false"));
 		addDebugOverlayLine(StringUtils::StringF("Needs Modifier Recalculation: %s", runData.m_needsModifierRecalculation ? "true" : "false"));
+
+		#if defined(DEBUG_NAMES)
+		addHeader("Name Debug Info");
+		addDebugOverlayLine(StringUtils::StringF("Name Read Lock Count: %d", Name::s_readLockCount.load()));
+		addDebugOverlayLine(StringUtils::StringF("Name Write Lock Count: %d", Name::s_writeLockCount.load()));
+		#endif
 
 		// Lay out all lines evenly across the columns, spacing columns by the width of their widest line
 		float const spaceBetweenColumns = 50.f;

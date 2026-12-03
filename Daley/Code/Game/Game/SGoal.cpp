@@ -1,5 +1,6 @@
 ﻿// Bradley Christensen - 2022-2026
 #include "SGoal.h"
+#include "CommonNames.h"
 #include "CTags.h"
 #include "CTransform.h"
 #include "SCDebug.h"
@@ -35,13 +36,11 @@ void SGoal::Run(SystemContext const& context) const
 	SCRunData& scRunData = context.GetSingleton<SCRunData>();
 	RunData& runData = *scRunData.m_data;
 
-	Name enemyTag = "Enemy";
-
 	for (auto it = context.Iterate<CTransform, CTags>(); it.IsValid(); ++it)
 	{
 		CTags const& tags = tagsStorage[it];
 
-		if (!tags.HasTag(enemyTag))
+		if (!tags.HasTag(CommonNames::Enemy))
 		{
 			continue;
 		}
@@ -67,27 +66,27 @@ void SGoal::Run(SystemContext const& context) const
 float SGoal::GetDamageToPlayerByTags(CTags const& tags)
 {
 	float damage = 0.f;
-	if (tags.HasTag("small"))
+	if (tags.HasTag(CommonNames::Small))
 	{
 		damage += 1.f;
 	}
-	else if (tags.HasTag("medium"))
+	else if (tags.HasTag(CommonNames::Medium))
 	{
 		damage += 3.f;
 	}
-	else if (tags.HasTag("large"))
+	else if (tags.HasTag(CommonNames::Large))
 	{
 		damage += 9.f;
 	}
-	else if (tags.HasTag("boss"))
+	else if (tags.HasTag(CommonNames::Boss))
 	{
 		damage += 80.f;
 	}
-	if (tags.HasTag("magic"))
+	if (tags.HasTag(CommonNames::Magic))
 	{
 		damage *= 2.f;
 	}
-	else if (tags.HasTag("rare"))
+	else if (tags.HasTag(CommonNames::Rare))
 	{
 		damage *= 5.f;
 	}

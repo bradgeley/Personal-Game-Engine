@@ -3,6 +3,7 @@
 #include "Ability.h"
 #include "AbilityDef.h"
 #include "CAbility.h"
+#include "CommonNames.h"
 #include "EntityDef.h"
 #include "FlavorDef.h"
 #include "SCEntityFactory.h"
@@ -220,7 +221,7 @@ TowerSwirlResult STowerSpawner::CanSwirl(TowerSwirlRequest const& request, Syste
 		return TowerSwirlResult::AlreadyHasFlavor;
     }
 
-    if (tags.HasTag(Name("Obstacle")))
+    if (tags.HasTag(CommonNames::Obstacle))
     {
         return TowerSwirlResult::PlaceableCannotSwirl;
     }
@@ -481,7 +482,7 @@ bool STowerSpawner::ProcessTowerRemovalRequest(TowerRemovalRequest const& reques
 
     if (CTags const* tags = context.GetComponent<CTags>(request.m_towerEntityID))
     {
-        if (tags->HasTag("Obstacle"))
+        if (tags->HasTag(CommonNames::Obstacle))
         {
             FloatingTextInstance floatingTextInstance;
             floatingTextInstance.m_lifetimeSeconds = 2.f;
@@ -494,8 +495,8 @@ bool STowerSpawner::ProcessTowerRemovalRequest(TowerRemovalRequest const& reques
         }
     }
 
-	int sellsUsed = runData.GetIntAttribute("SellsUsed", 0);
-	int sellLimit = runData.GetIntAttribute("SellLimit", 0);
+	int sellsUsed = runData.GetIntAttribute(AttributeNames::SellsUsed, 0);
+	int sellLimit = runData.GetIntAttribute(AttributeNames::SellLimit, 0);
     if (sellsUsed >= sellLimit)
     {
         FloatingTextInstance floatingTextInstance;
@@ -508,7 +509,7 @@ bool STowerSpawner::ProcessTowerRemovalRequest(TowerRemovalRequest const& reques
         return false;
     }
 
-	runData.m_attributes.AddValue("SellsUsed", 1.f);
+	runData.m_attributes.AddValue(AttributeNames::SellsUsed, 1.f);
 
     AABB2 towerBounds = AABB2(transform.m_pos, static_cast<float>(placeable.m_dims.x) * 0.5f, static_cast<float>(placeable.m_dims.y) * 0.5f);
     towerBounds.Squeeze(0.1f);
@@ -526,8 +527,8 @@ bool STowerSpawner::ProcessTowerRemovalRequest(TowerRemovalRequest const& reques
     if (request.m_isSell)
     {
         float refund = runData.ApplySell(placeable.m_costOfPurchase);
-		sellsUsed = runData.GetIntAttribute("SellsUsed", 0);
-		sellLimit = runData.GetIntAttribute("SellLimit", 0);
+		sellsUsed = runData.GetIntAttribute(AttributeNames::SellsUsed, 0);
+		sellLimit = runData.GetIntAttribute(AttributeNames::SellLimit, 0);
 
         FloatingTextInstance floatingTextInstance;
         floatingTextInstance.m_lifetimeSeconds = 2.f;

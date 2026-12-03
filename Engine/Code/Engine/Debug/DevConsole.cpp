@@ -461,7 +461,8 @@ void DevConsole::LogError(std::string const& line)
 //----------------------------------------------------------------------------------------------------------------------
 bool DevConsole::HandleChar(NamedProperties& args)
 {
-    int character = args.Get("Char", -1);
+    static Name s_charName = "Char";
+    int character = args.Get(s_charName, -1);
     if (character == '`')
     {
         return true;
@@ -489,7 +490,8 @@ bool DevConsole::HandleChar(NamedProperties& args)
 //----------------------------------------------------------------------------------------------------------------------
 bool DevConsole::HandleKeyDown(NamedProperties& args)
 {
-    int key = args.Get("Key", -1);
+    static Name s_keyName = "Key";
+    int key = args.Get(s_keyName, -1);
     if (key == (uint8_t) KeyCode::Tilde)
     {
         ToggleOpen();
@@ -594,7 +596,8 @@ bool DevConsole::HandleKeyDown(NamedProperties& args)
 //----------------------------------------------------------------------------------------------------------------------
 bool DevConsole::HandleKeyUp(NamedProperties& args)
 {
-    int key = args.Get("Key", -1);
+    static Name s_keyName = "Key";
+    int key = args.Get(s_keyName, -1);
     if (key == (uint8_t) KeyCode::Shift)
     {
         m_shiftState.Release();
@@ -627,7 +630,8 @@ bool DevConsole::HandleMouseButtonUp(NamedProperties&)
 //----------------------------------------------------------------------------------------------------------------------
 bool DevConsole::HandleMouseWheel(NamedProperties& args)
 {
-    int wheelChange = args.Get("WheelChange", 0);
+	static Name s_wheelChangeName = "WheelChange";
+    int wheelChange = args.Get(s_wheelChangeName, 0);
     if (m_isShowing)
     {
         m_log.Scroll(wheelChange);
@@ -640,7 +644,8 @@ bool DevConsole::HandleMouseWheel(NamedProperties& args)
 //----------------------------------------------------------------------------------------------------------------------
 bool DevConsole::OnCommandEnteredEvent(NamedProperties& args)
 {
-    std::string command = args.Get<std::string>("Command", "");
+    static Name s_commandName = "Command";
+    std::string command = args.Get<std::string>(s_commandName, "");
 	if (command.empty())
 	{
 		return true;

@@ -63,8 +63,6 @@ void PerformanceDebugWindow::Startup()
     {
         OpenWindow();
     }
-
-    g_input->m_keyUpEvent.SubscribeMethod(this, &PerformanceDebugWindow::HandleMainWindowKeyUp);
 }
 
 
@@ -90,7 +88,10 @@ void PerformanceDebugWindow::BeginFrame()
 //----------------------------------------------------------------------------------------------------------------------
 void PerformanceDebugWindow::Update(float)
 {
-
+    if (g_input && g_input->WasKeyJustPressed(KeyCode::F1))
+    {
+        OpenWindow();
+    }
 }
 
 
@@ -116,11 +117,6 @@ void PerformanceDebugWindow::EndFrame()
 void PerformanceDebugWindow::Shutdown()
 {
     std::unique_lock lock(m_mutex);
-
-    if (g_input)
-    {
-        g_input->m_keyUpEvent.UnsubscribeMethod(this, &PerformanceDebugWindow::HandleMainWindowKeyUp);
-    }
 
     g_renderer->ReleaseVertexBuffer(m_textVBO);
     g_renderer->ReleaseVertexBuffer(m_untexturedVBO);
@@ -179,6 +175,11 @@ bool PerformanceDebugWindow::OpenWindow()
     m_window->m_quit.SubscribeMethod(this, &PerformanceDebugWindow::HandleWindowQuit);
     m_window->m_windowSizeChanged.SubscribeMethod(this, &PerformanceDebugWindow::WindowSizeChanged);
 
+    if (g_input)
+    {
+        g_input->m_keyUpEvent.SubscribeMethod(this, &PerformanceDebugWindow::HandleMainWindowKeyUp);
+    }
+
     return true;
 }
 
@@ -192,6 +193,11 @@ bool PerformanceDebugWindow::CloseWindow()
         m_window->m_keyUpEvent.UnsubscribeMethod(this, &PerformanceDebugWindow::HandlePerfWindowKeyUp);
         m_window->m_quit.UnsubscribeMethod(this, &PerformanceDebugWindow::HandleWindowQuit);
         m_window->m_windowSizeChanged.UnsubscribeMethod(this, &PerformanceDebugWindow::WindowSizeChanged);
+
+        if (g_input)
+        {
+            g_input->m_keyUpEvent.UnsubscribeMethod(this, &PerformanceDebugWindow::HandleMainWindowKeyUp);
+        }
 
         m_window->Shutdown();
         delete m_window;
@@ -364,8 +370,10 @@ void PerformanceDebugWindow::EngineFrameCompleted()
 //----------------------------------------------------------------------------------------------------------------------
 bool PerformanceDebugWindow::HandleMainWindowKeyUp(NamedProperties& args)
 {
+    static Name s_keyName = "Key";
+
     std::unique_lock lock(m_mutex);
-    unsigned char character = (unsigned char) args.Get("Key", -1);
+    unsigned char character = (unsigned char) args.Get(s_keyName, -1);
     if (character == 'F')
     {
         if (m_freezeLog)
@@ -393,8 +401,10 @@ bool PerformanceDebugWindow::HandleMainWindowKeyUp(NamedProperties& args)
 //----------------------------------------------------------------------------------------------------------------------
 bool PerformanceDebugWindow::HandlePerfWindowKeyUp(NamedProperties& args)
 {
+    static Name s_keyName = "Key";
+
     std::unique_lock lock(m_mutex);
-    unsigned char character = (unsigned char) args.Get("Key", -1);
+    unsigned char character = (unsigned char) args.Get(s_keyName, -1);
     if (character == 'F')
     {
         if (m_freezeLog)
