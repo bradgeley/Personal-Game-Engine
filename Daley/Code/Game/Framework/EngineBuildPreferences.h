@@ -25,6 +25,7 @@
 	#define DEBUG_MEMORY_LEAKS
 	#define NAME_USE_DEBUG_STRING
 #endif
+#define DEBUG_NAMES
 #define DEBUG_ASSET_MANAGER
 
 

@@ -1,7 +1,12 @@
 // Bradley Christensen - 2022-2026
 #pragma once
+#include "Game/Framework/EngineBuildPreferences.h"
 #include <string>
 #include <cstdint>
+
+#if defined(DEBUG_NAMES)
+#include <atomic>
+#endif
 
 
 
@@ -25,6 +30,8 @@ public:
 	const char* ToCStr() const;
 
 	bool operator==(Name const& other) const;
+	bool operator==(std::string const& other) const;
+	bool operator==(const char* other) const;
 	bool operator!=(Name const& other) const;
 
 protected:
@@ -36,6 +43,11 @@ public:
 	static Name Invalid;
 	static std::string const& GetInvalidNameString();
 	static uint32_t GetInvalidNameIndex();
+
+	#if defined(DEBUG_NAMES)
+	static std::atomic<int> s_readLockCount;
+	static std::atomic<int> s_writeLockCount;
+	#endif
 
 protected:
 

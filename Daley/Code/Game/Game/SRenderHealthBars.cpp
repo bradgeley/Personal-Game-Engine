@@ -55,7 +55,7 @@ enum class HealthBarIconBit : uint32_t
 
 static std::array<Name, s_healthBarIconCount> GetHealthBarIconNames()
 {
-	return 
+	static std::array<Name, s_healthBarIconCount> names = 
 	{
 		"Bulky",
 		"Speedy",
@@ -80,6 +80,7 @@ static std::array<Name, s_healthBarIconCount> GetHealthBarIconNames()
 		"HealPoison",
 		"HealVulnerability",
 	};
+	return names;
 }	
 
 

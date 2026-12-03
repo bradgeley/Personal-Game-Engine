@@ -50,15 +50,15 @@ std::string Time::GetDisplayString(double seconds)
 	}
 	if (seconds >= 0.001)
 	{
-		return StringUtils::StringF("%.f ms", seconds * 1000);
+		return StringUtils::StringF("%.1f ms", seconds * 1000);
 	}
 	if (seconds >= 0.000'001)
 	{
-		return StringUtils::StringF("%.f us", seconds * 1000000);
+		return StringUtils::StringF("%.1f us", seconds * 1000000);
 	}
 	if (seconds >= 0.000'000'000)
 	{
-		return StringUtils::StringF("%.f ns", seconds * 1000000000);
+		return StringUtils::StringF("%.1f ns", seconds * 1000000000);
 	}
 
 	return StringUtils::StringF("%.2f sec", seconds);

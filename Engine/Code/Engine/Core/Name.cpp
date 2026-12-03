@@ -3,7 +3,10 @@
 #include "NameTable.h"
 #include <shared_mutex>
 
-
+#if defined(DEBUG_NAMES)
+std::atomic<int> Name::s_readLockCount = 0;
+std::atomic<int> Name::s_writeLockCount = 0;
+#endif
 
 //----------------------------------------------------------------------------------------------------------------------
 Name Name::Invalid = Name((uint32_t) 0);
@@ -25,6 +28,11 @@ Name::Name(std::string const& string)
     {
         // Fast path: any number of threads can read the name table at once if the names already exist
         std::shared_lock<std::shared_mutex> readLock(nameTable.m_lookupTableMutex);
+
+        #if defined(DEBUG_NAMES)
+        s_readLockCount++;
+        #endif
+
         auto const it = nameTable.m_lookupTable.find(string);
         if (it != nameTable.m_lookupTable.end())
         {
@@ -35,6 +43,10 @@ Name::Name(std::string const& string)
 
 	// Slow path: Name needs to be added to the name table
     std::unique_lock<std::shared_mutex> writeLock(nameTable.m_lookupTableMutex);
+
+    #if defined(DEBUG_NAMES)
+    s_writeLockCount++;
+    #endif
 
     auto const it = nameTable.m_lookupTable.find(string); // Re-check: another thread may have inserted it
     if (it != nameTable.m_lookupTable.end())
@@ -114,6 +126,21 @@ const char* Name::ToCStr() const
 bool Name::operator==(Name const& other) const
 {
     return m_nameIndex == other.m_nameIndex;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+bool Name::operator==(std::string const& other) const
+{
+	return StringUtils::CaseInsensitiveStringEquals()(ToString(), other);
+}
+
+
+//----------------------------------------------------------------------------------------------------------------------
+bool Name::operator==(const char* other) const
+{
+    return StringUtils::CaseInsensitiveStringEquals()(ToString(), std::string(other));
 }
 
 

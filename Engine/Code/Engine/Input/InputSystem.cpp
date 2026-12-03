@@ -273,12 +273,14 @@ Vec2 InputSystem::GetMouseViewportRelativePosition(float letterboxedViewportAspe
 //----------------------------------------------------------------------------------------------------------------------
 bool InputSystem::HandleChar(NamedProperties& args)
 {
+    static Name s_charName = "Char";
+
     if (!m_isEnabled)
     {
         return false;
     }
     
-    int character = args.Get("Char", -1);
+    int character = args.Get(s_charName, -1);
     if (IsValidKey(character))
     {
         m_keyStates[character].Press();
@@ -293,12 +295,14 @@ bool InputSystem::HandleChar(NamedProperties& args)
 //----------------------------------------------------------------------------------------------------------------------
 bool InputSystem::HandleKeyDown(NamedProperties& args)
 {
+    static Name s_keyName = "Key";
+
     if (!m_isEnabled)
     {
         return false;
     }
 
-    int key = args.Get("Key", -1);
+    int key = args.Get(s_keyName, -1);
     if (IsValidKey(key))
     {
         m_keyStates[key].Press();
@@ -313,12 +317,14 @@ bool InputSystem::HandleKeyDown(NamedProperties& args)
 //----------------------------------------------------------------------------------------------------------------------
 bool InputSystem::HandleKeyUp(NamedProperties& args)
 {
+    static Name s_keyName = "Key";
+
     if (!m_isEnabled)
     {
         return false;
     }
-    
-    int key = args.Get("Key", -1);
+
+    int key = args.Get(s_keyName, -1);
     if (IsValidKey(key))
     {
         m_keyStates[key].Release();
@@ -333,12 +339,14 @@ bool InputSystem::HandleKeyUp(NamedProperties& args)
 //----------------------------------------------------------------------------------------------------------------------
 bool InputSystem::HandleMouseButtonDown(NamedProperties& args)
 {
+    static Name s_mouseButtonName = "MouseButton";
+
     if (!m_isEnabled)
     {
         return false;
     }
     
-    int mouseButton = args.Get("MouseButton", -1);
+    int mouseButton = args.Get(s_mouseButtonName, -1);
     if (IsValidMouseButton(mouseButton))
     {
         m_mouseButtonStates[mouseButton].Press();    
@@ -352,12 +360,14 @@ bool InputSystem::HandleMouseButtonDown(NamedProperties& args)
 //----------------------------------------------------------------------------------------------------------------------
 bool InputSystem::HandleMouseButtonUp(NamedProperties& args)
 {
+    static Name s_mouseButtonName = "MouseButton";
+
     if (!m_isEnabled)
     {
         return false;
     }
     
-    int mouseButton = args.Get("MouseButton", -1);
+    int mouseButton = args.Get(s_mouseButtonName, -1);
     if (IsValidMouseButton(mouseButton))
     {
         m_mouseButtonStates[mouseButton].Release();
@@ -371,12 +381,14 @@ bool InputSystem::HandleMouseButtonUp(NamedProperties& args)
 //----------------------------------------------------------------------------------------------------------------------
 bool InputSystem::HandleMouseWheel(NamedProperties& args)
 {
+    static Name s_wheelChangeName = "WheelChange";
+
     if (!m_isEnabled)
     {
         return false;
         
     }
-	m_frameMouseWheelChange = args.Get("WheelChange", 0);
+	m_frameMouseWheelChange = args.Get(s_wheelChangeName, 0);
     m_mouseWheelEvent.Broadcast(args);
 
     if (m_frameMouseWheelChange > 0)

@@ -2,6 +2,7 @@
 #include "SVisualEffects.h"
 #include "CAnimation.h"
 #include "CHealth.h"
+#include "CommonNames.h"
 #include "CRender.h"
 #include "CTime.h"
 #include "SCAssetManager.h"
@@ -61,9 +62,9 @@ void SVisualEffects::Run(SystemContext const& context) const
 	Renderer& renderer = *scRenderer.GetRenderer();
 
     GridSpriteSheet const* statusEffectsSpriteSheet = assetManager.Get<GridSpriteSheet>(scRenderer.m_statusEffectsSpriteSheet);
-	SpriteAnimationDef const* burnAnimDef = statusEffectsSpriteSheet ? statusEffectsSpriteSheet->GetAnimationDef("burn") : nullptr;
-	SpriteAnimationDef const* hasteAnimDef = statusEffectsSpriteSheet ? statusEffectsSpriteSheet->GetAnimationDef("haste") : nullptr;
-	SpriteAnimationDef const* slowAnimDef = statusEffectsSpriteSheet ? statusEffectsSpriteSheet->GetAnimationDef("slow") : nullptr;
+	SpriteAnimationDef const* burnAnimDef = statusEffectsSpriteSheet ? statusEffectsSpriteSheet->GetAnimationDef(AttributeNames::Burn) : nullptr;
+	SpriteAnimationDef const* hasteAnimDef = statusEffectsSpriteSheet ? statusEffectsSpriteSheet->GetAnimationDef(AttributeNames::Haste) : nullptr;
+	SpriteAnimationDef const* slowAnimDef = statusEffectsSpriteSheet ? statusEffectsSpriteSheet->GetAnimationDef(AttributeNames::Slow) : nullptr;
 
     InstanceBufferID iboID = scRenderer.m_instancesPerSpriteSheet[scRenderer.m_statusEffectsSpriteSheet];
     InstanceBuffer* ibo = renderer.GetInstanceBuffer(iboID);

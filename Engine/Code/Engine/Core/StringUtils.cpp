@@ -468,6 +468,8 @@ bool StringUtils::CaseInsensitiveStringEquals::operator()(const std::string& a, 
         unsigned char ca = a[i];
         unsigned char cb = b[i];
 
+		// Do comparison in lower case to avoid case sensitivity
+
         if (IsUpper(ca))
         {
             ca += ASCII_UPPER_TO_LOWER;

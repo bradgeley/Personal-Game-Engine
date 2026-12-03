@@ -7,7 +7,40 @@
 //----------------------------------------------------------------------------------------------------------------------
 namespace CommonNames
 {
+	inline Name const Tower = Name("Tower");
 	inline Name const Tower2x2 = Name("Tower2x2");
+	inline Name const Boss = Name("Boss");
+	inline Name const Enemy = Name("Enemy");
+	inline Name const Rare = Name("Rare");
+	inline Name const Magic = Name("Magic");
+	inline Name const Small = Name("Small");
+	inline Name const Medium = Name("Medium");
+	inline Name const Large = Name("Large");
+	inline Name const Obstacle = Name("Obstacle");
+	inline Name const Death = Name("Death");
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+namespace EventNames
+{
+	inline Name const StartWaves = Name("StartWaves");
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+namespace WindowNames
+{
+	inline Name const PreviousMode = Name("PreviousMode");
+	inline Name const Window = Name("Window");
+	inline Name const Mode = Name("Mode");
+	inline Name const HasFocus = Name("HasFocus");
+	inline Name const Char = Name("Char");
+	inline Name const Key = Name("Key");
+	inline Name const MouseButton = Name("MouseButton");
+	inline Name const WheelChange = Name("WheelChange");
 }
 
 

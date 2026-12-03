@@ -14,6 +14,18 @@
 
 
 //----------------------------------------------------------------------------------------------------------------------
+static Name previousModeName = "PreviousMode";
+static Name windowName = "Window";
+static Name modeName = "Mode";
+static Name hasFocusName = "HasFocus";
+static Name charName = "Char";
+static Name keyName = "Key";
+static Name mouseButtonName = "MouseButton";
+static Name wheelChangeName = "WheelChange";
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 LRESULT CALLBACK WindowsMessageHandlingProcedure(Window* window, HWND windowHandle, UINT wmMessageCode, WPARAM wParam, LPARAM lParam);
 LRESULT CALLBACK SharedWindowsMessageHandlingProcedure(HWND windowHandle, UINT wmMessageCode, WPARAM wParam, LPARAM lParam);
 
@@ -390,9 +402,9 @@ void Win32Window::WindowModeChanged(WindowMode previousMode)
     g_renderer->ResizeSwapChainRenderTarget(m_renderTargetID, GetRenderResolution());
 
     NamedProperties args;
-    args.Set("previousMode", previousMode);
-    args.Set("window", this);
-    args.Set("mode", m_userSettings.m_windowMode);
+    args.Set(previousModeName, previousMode);
+    args.Set(windowName, this);
+    args.Set(modeName, m_userSettings.m_windowMode);
     m_windowModeChanged.Broadcast(args);
 }
 
@@ -424,8 +436,8 @@ void Win32Window::WindowFocusChanged()
     }
 
     NamedProperties args;
-    args.Set("hasFocus", HasFocus());
-    args.Set("window", this);
+    args.Set(hasFocusName, HasFocus());
+    args.Set(windowName, this);
     m_focusChanged.Broadcast(args);
 }
 
@@ -452,7 +464,7 @@ LRESULT CALLBACK WindowsMessageHandlingProcedure(Window* window, HWND windowHand
         case WM_CLOSE:
         {
             NamedProperties args;
-            args.Set("window", window);
+            args.Set(windowName, window);
             window->m_quit.Broadcast(args);
             break;
         }
@@ -491,7 +503,7 @@ LRESULT CALLBACK WindowsMessageHandlingProcedure(Window* window, HWND windowHand
         {
             NamedProperties args;
             int charCode = (int) wParam;
-            args.Set("Char", charCode);
+            args.Set(charName, charCode);
             window->m_charInputEvent.Broadcast(args);
             break;
         }
@@ -499,7 +511,7 @@ LRESULT CALLBACK WindowsMessageHandlingProcedure(Window* window, HWND windowHand
         {
             NamedProperties args;
             int keyCode = (int) wParam;
-            args.Set("Key", keyCode);
+            args.Set(keyName, keyCode);
             window->m_keyDownEvent.Broadcast(args);
             break;
         }
@@ -507,7 +519,7 @@ LRESULT CALLBACK WindowsMessageHandlingProcedure(Window* window, HWND windowHand
         {
             NamedProperties args;
             int keyCode = (int) wParam;
-            args.Set("Key", keyCode);
+            args.Set(keyName, keyCode);
             window->m_keyUpEvent.Broadcast(args);
             break;
         }
@@ -517,7 +529,7 @@ LRESULT CALLBACK WindowsMessageHandlingProcedure(Window* window, HWND windowHand
             if (bDown)
             {
                 NamedProperties args;
-                args.Set("MouseButton", 0);
+                args.Set(mouseButtonName, 0);
                 window->m_mouseButtonDownEvent.Broadcast(args);
             }
             break;
@@ -528,7 +540,7 @@ LRESULT CALLBACK WindowsMessageHandlingProcedure(Window* window, HWND windowHand
             if (!bDown)
             {
                 NamedProperties args;
-                args.Set("MouseButton", 0);
+                args.Set(mouseButtonName, 0);
                 window->m_mouseButtonUpEvent.Broadcast(args);
             }
             break;
@@ -539,7 +551,7 @@ LRESULT CALLBACK WindowsMessageHandlingProcedure(Window* window, HWND windowHand
             if (bDown)
             {
                 NamedProperties args;
-                args.Set("MouseButton", 1);
+                args.Set(mouseButtonName, 1);
                 window->m_mouseButtonDownEvent.Broadcast(args);
             }
             break;
@@ -550,7 +562,7 @@ LRESULT CALLBACK WindowsMessageHandlingProcedure(Window* window, HWND windowHand
             if (!bDown)
             {
                 NamedProperties args;
-                args.Set("MouseButton", 1);
+                args.Set(mouseButtonName, 1);
                 window->m_mouseButtonUpEvent.Broadcast(args);
             }
             break;
@@ -561,7 +573,7 @@ LRESULT CALLBACK WindowsMessageHandlingProcedure(Window* window, HWND windowHand
             if (bDown)
             {
                 NamedProperties args;
-                args.Set("MouseButton", 2);
+                args.Set(mouseButtonName, 2);
                 window->m_mouseButtonDownEvent.Broadcast(args);
             }
             break;
@@ -572,7 +584,7 @@ LRESULT CALLBACK WindowsMessageHandlingProcedure(Window* window, HWND windowHand
             if (!bDown)
             {
                 NamedProperties args;
-                args.Set("MouseButton", 2);
+                args.Set(mouseButtonName, 2);
                 window->m_mouseButtonUpEvent.Broadcast(args);
             }
             break;
@@ -581,7 +593,7 @@ LRESULT CALLBACK WindowsMessageHandlingProcedure(Window* window, HWND windowHand
         {
             NamedProperties args;
             int wheelChange = ((int) wParam >> 16) / 120;
-            args.Set("WheelChange", wheelChange);
+            args.Set(wheelChangeName, wheelChange);
             window->m_mouseWheelEvent.Broadcast(args);
             break;
         }

@@ -1,5 +1,6 @@
 ﻿// Bradley Christensen - 2022-2026
 #pragma once
+#include "CommonNames.h"
 #include "Engine/Core/Name.h"
 #include <cstdint>
 
@@ -31,7 +32,7 @@ public:
 public:
 
 	uint8_t m_deathFlags			= 0;
-	Name m_deathAnimationName		= "Death";
+	Name m_deathAnimationName		= CommonNames::Death;
 	float m_corpseDurationSeconds	= 1.f; // -1 is infinite, 0 is no corpse
 	float m_goldReward				= 0.f;
 	float m_expReward				= 0.f;

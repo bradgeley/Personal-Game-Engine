@@ -1,6 +1,7 @@
 // Bradley Christensen - 2022-2026
 #include "SWaveSpawner.h"
 #include "BiomeDef.h"
+#include "CommonNames.h"
 #include "CTags.h"
 #include "EntityDef.h"
 #include "GameCommon.h"
@@ -101,7 +102,7 @@ void SWaveSpawner::Run(SystemContext const& context) const
 		spawnInfo.m_def = EntityDef::GetEntityDef(stream.m_entityStream.m_entityName);
 
 		CTags tags = spawnInfo.m_def->m_tags.has_value() ? *spawnInfo.m_def->m_tags : CTags();
-		bool isBoss = tags.HasTag("boss");
+		bool isBoss = tags.HasTag(CommonNames::Boss);
 		bool canHaveRarity = (waves.m_waveGenDef.m_waveGenModifiers.m_canBossesHaveRarity) ? true : !isBoss;
 
 		float magicEnemyChance = stream.m_entityStream.m_magicEnemyChance + StaticGameSettings::s_baseMagicEnemyChance;
@@ -128,7 +129,7 @@ void SWaveSpawner::Run(SystemContext const& context) const
 					spawnInfo.m_spawnSpeedMultiplier = streamSpeedMultiplier * StaticGameSettings::s_rareEnemySpeedMultiplier;
 					spawnInfo.m_spawnScale = StaticGameSettings::s_rareEnemySizeMultiplier;
 					spawnInfo.m_spawnExpMultiplier = StaticGameSettings::s_rareEnemyExpMultiplier;
-					spawnInfo.AddSpawnTag("rare");
+					spawnInfo.AddSpawnTag(CommonNames::Rare);
 				}
 				else if (rarityRoll < magicEnemyChance)
 				{
@@ -138,7 +139,7 @@ void SWaveSpawner::Run(SystemContext const& context) const
 					spawnInfo.m_spawnSpeedMultiplier = streamSpeedMultiplier * StaticGameSettings::s_magicEnemySpeedMultiplier;
 					spawnInfo.m_spawnScale = StaticGameSettings::s_magicEnemySizeMultiplier;
 					spawnInfo.m_spawnExpMultiplier = StaticGameSettings::s_magicEnemyExpMultiplier;
-					spawnInfo.AddSpawnTag("magic");
+					spawnInfo.AddSpawnTag(CommonNames::Magic);
 				}
 			}
 

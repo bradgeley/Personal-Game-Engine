@@ -1,5 +1,6 @@
 // Bradley Christensen - 2022-2026
 #pragma once
+#include "CommonNames.h"
 #include "GameCommon.h"
 #include "Engine/ECS/EntityID.h"
 #include "Engine/Core/Name.h"
@@ -12,7 +13,7 @@
 //----------------------------------------------------------------------------------------------------------------------
 struct TowerPlacementRequest
 {
-	Name m_towerEntityName = "Tower2x2"; // Only type of tower for now
+	Name m_towerEntityName = CommonNames::Tower2x2; // Only type of tower for now
 	Name m_flavorName = Name::Invalid;
 	bool m_isGenerated = false;
 
