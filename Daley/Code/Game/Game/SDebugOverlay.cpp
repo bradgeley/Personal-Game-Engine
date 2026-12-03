@@ -1,5 +1,6 @@
 ﻿// Bradley Christensen - 2022-2026
 #include "SDebugOverlay.h"
+#include "AttributeDef.h"
 #include "CAbility.h"
 #include "CCollision.h"
 #include "CEntityName.h"
@@ -166,12 +167,9 @@ void SDebugOverlay::Run(SystemContext const& context) const
 
 		// Non-Resettable Data
 		addHeader("Non-Resettable Data");
-		ExperienceLevelData const levelData = RunData::GetLevelData(runData.m_experience);
+		ExperienceLevelData const levelData = runData.GetCurrentLevelData();
 		addDebugOverlayLine(StringUtils::StringF("Mission Index: %d", runData.m_missionIndex));
-		addDebugOverlayLine(StringUtils::StringF("Experience: %llu", runData.m_experience));
-		addDebugOverlayLine(StringUtils::StringF("Fractional Experience: %.2f", runData.m_fractionalExperience));
 		addDebugOverlayLine(StringUtils::StringF("Level: %d%s (%.1f%%, %llu/%llu)", levelData.m_level, levelData.m_isMaxLevel ? " (Max)" : "", levelData.m_percentIntoLevel * 100.f, levelData.m_experienceIntoLevel, levelData.m_experienceNeededForNextLevel));
-		addDebugOverlayLine(StringUtils::StringF("Modifier Choices Remaining: %d", runData.m_numModifierChoicesRemaining));
 		addDebugOverlayLine(StringUtils::StringF("Modifier Choices Completed: %d", runData.m_numModifierChoicesCompleted));
 		addDebugOverlayLine(StringUtils::StringF("Active Run Modifiers: %d", (int) runData.m_activeRunModifiers.size()));
 		for (size_t i = 0; i < runData.m_placeableTowers.size(); ++i)
@@ -184,30 +182,16 @@ void SDebugOverlay::Run(SystemContext const& context) const
 			addDebugOverlayLine(StringUtils::StringF("Placement Key Binding %d: %c", (int) i, (char) runData.m_towerPlacementKeyBindings[i]));
 		}
 
-		// Resettable Data
-		addHeader("Resettable Data");
-		addDebugOverlayLine(StringUtils::StringF("Gold: %.1f", runData.GetAttribute("Gold", 0.f)));
-		addDebugOverlayLine(StringUtils::StringF("Health: %.1f", runData.GetAttribute("Health", 0.f)));
-		addDebugOverlayLine(StringUtils::StringF("Income Interval Remaining: %.1f", runData.m_incomeIntervalSecondsRemaining));
-		addDebugOverlayLine(StringUtils::StringF("Sells Used: %d", static_cast<int>(runData.GetAttribute("SellsUsed", 0.f))));
-		addDebugOverlayLine(StringUtils::StringF("Num Active Modifier Choices: %d", runData.m_numActiveModifierChoices));
-
-		// Modifiable Data
-		addHeader("Modifiable Data");
-		addDebugOverlayLine(StringUtils::StringF("Gold Gain Multiplier: %.2f", runData.GetAttribute("GoldMulti", 0.f)));
-		addDebugOverlayLine(StringUtils::StringF("Experience Multiplier: %.2f", runData.GetAttribute("ExpMulti", 0.f)));
-		addDebugOverlayLine(StringUtils::StringF("Income: %.1f", runData.GetAttribute("Income", 0.f)));
-		addDebugOverlayLine(StringUtils::StringF("Credit Limit: %.1f", runData.GetAttribute("CreditLimit", 0.f)));
-		addDebugOverlayLine(StringUtils::StringF("Savings Interest Rate: %.3f", runData.GetAttribute("SavingsInterestRate", 0.f)));
-		addDebugOverlayLine(StringUtils::StringF("Debt Interest Rate: %.3f", runData.GetAttribute("DebtInterestRate", 0.f)));
-		addDebugOverlayLine(StringUtils::StringF("Income Interval: %.1f", runData.GetAttribute("IncomeInterval", 0.f)));
-		addDebugOverlayLine(StringUtils::StringF("Max Health: %.1f", runData.GetAttribute("MaxHealth", 0.f)));
-		addDebugOverlayLine(StringUtils::StringF("Health Regen: %.2f", runData.GetAttribute("HealthRegen", 0.f)));
-		addDebugOverlayLine(StringUtils::StringF("Flavor Limit: %d", static_cast<int>(runData.GetAttribute("FlavorLimit", 0.f))));
-		addDebugOverlayLine(StringUtils::StringF("Swirl Limit: %d", static_cast<int>(runData.GetAttribute("SwirlLimit", 0.f))));
-		addDebugOverlayLine(StringUtils::StringF("Cost Ramp Per Tower: %.3f", runData.GetAttribute("TowerCostRamp", 0.f)));
-		addDebugOverlayLine(StringUtils::StringF("Sell Refund Ratio: %.2f", runData.GetAttribute("SellRefundRatio", 0.f)));
-		addDebugOverlayLine(StringUtils::StringF("Max Sells Per Mission: %d", static_cast<int>(runData.GetAttribute("SellLimit", 0.f))));
+		addHeader("RunData Attributes");
+		for (size_t i = 0; i < runData.m_attributes.m_count; ++i)
+		{
+			Name attrName = runData.m_attributes.m_keys[i];
+			AttributeDef const* attrDef = AttributeDef::GetAttributeDef(attrName);
+			ASSERT_OR_DIE(attrDef, StringUtils::StringF("AttributeDef not found for attribute name: %s", attrName.ToCStr()));
+			Name const& displayName = attrDef->m_displayInfo.m_displayName;
+			std::string formattedValue = runData.m_attributes.FormatAttribute(attrName, runData.m_attributes.m_values[i]);
+			addDebugOverlayLine(StringUtils::StringF("%s = %s", displayName.ToCStr(), formattedValue.c_str()));
+		}
 
 		// Persistent / Transient State
 		addHeader("Persistent / Transient State");

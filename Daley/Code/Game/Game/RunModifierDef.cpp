@@ -3,13 +3,13 @@
 #include "AttributeDef.h"
 #include "AttributeSet.h"
 #include "CAbility.h"
+#include "CommonNames.h"
 #include "CTags.h"
 #include "FlavorDef.h"
 #include "SCRunData.h"
 #include "Engine/ECS/SystemContext.h"
 #include "Engine/Core/StringUtils.h"
 #include "Engine/Core/ErrorUtils.h"
-#include "Engine/Math/MathUtils.h"
 
 
 
@@ -60,6 +60,7 @@ RunModifierDef::RunModifierDef(XmlElement const& modElement)
 
 	ASSERT_OR_DIE(combinedRequirements.size() <= s_maxRequirements, StringUtils::StringF("RunModifierDef \"%s\" has too many requirements. Max is %d", m_name.ToString().c_str(), s_maxRequirements));
 
+	m_requirements.fill(Name::Invalid);
 	for (size_t i = 0; i < combinedRequirements.size() && i < s_maxRequirements; ++i)
 	{
 		m_requirements[i] = Name(combinedRequirements[i]);
@@ -113,14 +114,18 @@ bool IsActiveModRequirementMet(Name requirement, std::vector<RunModifier*> const
 //----------------------------------------------------------------------------------------------------------------------
 bool RunModifierDef::AreRequirementsMet(RunData const& runData) const
 {
-	ExperienceLevelData levelData = runData.GetLevelData(runData.m_experience);
-	if (m_levelRequirement > levelData.m_level)
+	int level = runData.GetCurrentLevel();
+	if (m_levelRequirement > level)
 	{
 		return false;
 	}
 
 	for (Name requirement : m_requirements)
 	{
+		if (requirement == Name::Invalid)
+		{
+			continue;
+		}
 		if (!IsActiveModRequirementMet(requirement, runData.m_activeRunModifiers))
 		{
 			return false;
@@ -207,7 +212,7 @@ bool FlavorUnlockRunModifierDef::AreRequirementsMet(RunData const& runData) cons
 		}
 	}
 
-	int maxFlavors = static_cast<int>(runData.GetAttribute("FlavorLimit", 0.f));
+	int maxFlavors = static_cast<int>(runData.GetAttribute(AttributeNames::FlavorLimit, 0.f));
 	int maxNumPlaceables = (maxFlavors + numStartingTowers);
 	if (numFlavors >= maxNumPlaceables)
 	{
@@ -248,14 +253,14 @@ void FlavorUnlockRunModifier::ApplyToRunData(RunData& runData) const
 		if (placeableTower.m_towerName == Name::Invalid)
 		{
 			// Reached an invalid slot before finding the tower, so we cannot already place this tower, add.
-			placeableTower.m_towerName = "Tower2x2";
+			placeableTower.m_towerName = CommonNames::Tower2x2;
 			placeableTower.m_flavorName = def.m_flavorName;
 			placeableTower.m_hotkey = runData.m_towerPlacementKeyBindings[placeableIndex];
 			placeableTower.m_baseCost = def.m_baseCost;
 			placeableTower.m_cost = def.m_baseCost;
 			return;
 		}
-		else if (placeableTower.m_flavorName == def.m_flavorName && placeableTower.m_towerName == "Tower2x2")
+		else if (placeableTower.m_flavorName == def.m_flavorName && placeableTower.m_towerName == CommonNames::Tower2x2)
 		{
 			// Already can place this tower
 			return;
@@ -302,6 +307,7 @@ FlavorAbilityRunModifierDef::FlavorAbilityRunModifierDef(XmlElement const& modEl
 
 	ASSERT_OR_DIE(tagRequirementStrings.size() <= s_maxRequirements, StringUtils::StringF("RunModifierDef \"%s\" has too many tag requirements. Max is %d", m_name.ToString().c_str(), s_maxRequirements));
 
+	m_tagRequirements.fill(Name::Invalid);
 	for (size_t i = 0; i < tagRequirementStrings.size() && i < s_maxRequirements; ++i)
 	{
 		m_tagRequirements[i] = Name(tagRequirementStrings[i]);
@@ -323,13 +329,13 @@ void FlavorAbilityRunModifierDef::GetDescription(std::string& outStr) const
 {
 	for (int attributeIndex = 0; attributeIndex < m_modifiers.m_count; ++attributeIndex)
 	{
-		float firstValue = m_modifiers.m_values[attributeIndex];
-		if (firstValue == 0.f)
+		double value = m_modifiers.m_values[attributeIndex];
+		if (value == 0.0)
 		{
 			continue;
 		}
 
-		std::string formattedValue = AttributeSet::FormatAttribute(m_modifiers.m_keys[attributeIndex], firstValue);
+		std::string formattedValue = AttributeSet::FormatAttribute(m_modifiers.m_keys[attributeIndex], value);
 
 		outStr += StringUtils::StringF("Value: %s\n", formattedValue.c_str());
 	}
@@ -432,8 +438,8 @@ void FlavorAbilityRunModifier::GetDescription(std::string& outStr) const
 		AttributeDef const* def = AttributeDef::GetAttributeDef(key);
 		char const* displayName = def ? def->m_displayInfo.m_displayName.ToCStr() : key.ToCStr();
 
-		std::string const currentFormatted = AttributeSet::FormatAttribute(key, currentValues.GetValue(key));
-		std::string const nextFormatted = AttributeSet::FormatAttribute(key, nextValues.GetValue(key));
+		std::string const currentFormatted = AttributeSet::FormatAttribute(key, currentValues.GetValue(key, 0.0));
+		std::string const nextFormatted = AttributeSet::FormatAttribute(key, nextValues.GetValue(key, 0.0));
 
 		outStr += StringUtils::StringF("%s: %s -> %s\n", displayName, currentFormatted.c_str(), nextFormatted.c_str());
 	}
@@ -478,10 +484,10 @@ void MetaRunModifierDef::GetDescription(std::string& outStr) const
 	for (int i = 0; i < m_modifiers.m_count; ++i)
 	{
 		Name const& key = m_modifiers.m_keys[i];
-		float const baseValue = m_modifiers.m_values[i];
-		float const perLevelValue = m_modifiersPerLevel.GetValue(key);
+		double const baseValue = m_modifiers.m_values[i];
+		double const perLevelValue = m_modifiersPerLevel.GetValue(key, 0.0);
 
-		if (baseValue == 0.f && perLevelValue == 0.f)
+		if (baseValue == 0.0 && perLevelValue == 0.0)
 		{
 			continue;
 		}
@@ -492,7 +498,7 @@ void MetaRunModifierDef::GetDescription(std::string& outStr) const
 		std::string const baseFormatted = AttributeSet::FormatAttribute(key, baseValue);
 		outStr += StringUtils::StringF("%s: %s\n", displayName.ToCStr(), baseFormatted.c_str());
 
-		if (m_maxLevel > 1 && perLevelValue != 0.f)
+		if (m_maxLevel > 1 && perLevelValue != 0.0)
 		{
 			std::string const perLevelFormatted = AttributeSet::FormatAttribute(key, perLevelValue);
 			outStr += StringUtils::StringF("Per Level: %s\n", perLevelFormatted.c_str());
@@ -567,8 +573,8 @@ void MetaRunModifier::GetDescription(std::string& outStr) const
 			AttributeDef const* attributeDef = AttributeDef::GetAttributeDef(key);
 			char const* displayName = attributeDef ? attributeDef->m_displayInfo.m_displayName.ToCStr() : key.ToCStr();
 
-			std::string const currentFormatted = AttributeSet::FormatAttribute(key, currentValues.GetValue(key));
-			std::string const nextFormatted = AttributeSet::FormatAttribute(key, nextValues.GetValue(key));
+			std::string const currentFormatted = AttributeSet::FormatAttribute(key, currentValues.GetValue(key, 0.0));
+			std::string const nextFormatted = AttributeSet::FormatAttribute(key, nextValues.GetValue(key, 0.0));
 
 			outStr += StringUtils::StringF("%s: %s -> %s\n", displayName, currentFormatted.c_str(), nextFormatted.c_str());
 		}
@@ -589,7 +595,7 @@ void MetaRunModifier::GetDescription(std::string& outStr) const
 			AttributeDef const* attributeDef = AttributeDef::GetAttributeDef(key);
 			char const* displayName = attributeDef ? attributeDef->m_displayInfo.m_displayName.ToCStr() : key.ToCStr();
 
-			std::string const formatted = AttributeSet::FormatAttribute(key, currentValues.GetValue(key));
+			std::string const formatted = AttributeSet::FormatAttribute(key, currentValues.GetValue(key, 0.0));
 			outStr += StringUtils::StringF("%s: %s\n", displayName, formatted.c_str());
 		}
 	}

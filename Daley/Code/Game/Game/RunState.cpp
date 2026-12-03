@@ -3,6 +3,7 @@
 #include "AbilityDef.h"
 #include "AttributeDef.h"
 #include "BiomeDef.h"
+#include "CommonNames.h"
 #include "EnemyAffixDef.h"
 #include "FlavorDef.h"
 #include "TileDef.h"
@@ -106,7 +107,6 @@ void RunState::Enter(NamedProperties const& props)
 	ASSERT_OR_DIE(font != nullptr, StringUtils::StringF("Failed to load %s for RunState!", MAIN_MENU_FONT_NAME));
 
 	m_runData.m_runModifierPool.LoadFromXml("Data/Definitions/RunModifierPool.xml");
-	m_runData.m_numModifierChoicesRemaining = 1; // Give 1 mod choice at the start of the run.
 
 	m_runData.m_seed = g_rng->Rand();
 
@@ -194,7 +194,7 @@ void RunState::Render() const
 //----------------------------------------------------------------------------------------------------------------------
 bool RunState::MissionOver(NamedProperties&)
 {
-	float health = m_runData.GetAttribute("Health", 0.f);
+	float health = m_runData.GetFloatAttribute(AttributeNames::Health, 0.f);
 	if (health <= 0.f)
 	{
 		NamedProperties popStateProps;

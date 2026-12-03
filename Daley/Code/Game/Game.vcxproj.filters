@@ -816,6 +816,9 @@
     <ClInclude Include="Game\AttributeDef.h">
       <Filter>Definitions</Filter>
     </ClInclude>
+    <ClInclude Include="Game\CommonNames.h">
+      <Filter>Game</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <Filter Include="Framework">

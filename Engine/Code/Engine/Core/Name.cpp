@@ -7,13 +7,11 @@
 
 //----------------------------------------------------------------------------------------------------------------------
 Name Name::Invalid = Name((uint32_t) 0);
-uint32_t Name::s_invalidNameIndex = 0;
-std::string Name::s_invalidNameString = "Invalid Name";
 
 
 
 //----------------------------------------------------------------------------------------------------------------------
-Name::Name() : Name(s_invalidNameString)
+Name::Name() : m_nameIndex(GetInvalidNameIndex())
 {
 }
 
@@ -71,7 +69,7 @@ Name::Name(Name const& other) : m_nameIndex(other.m_nameIndex)
 //----------------------------------------------------------------------------------------------------------------------
 bool Name::IsValid() const
 {
-    return m_nameIndex != s_invalidNameIndex;
+    return m_nameIndex != GetInvalidNameIndex();
 }
 
 
@@ -93,7 +91,7 @@ std::string const& Name::ToString() const
         std::string const& result = NameTable::Get().m_nameTable[m_nameIndex];
         return result;
     }
-    return s_invalidNameString;
+    return GetInvalidNameString();
 }
 
 
@@ -107,7 +105,7 @@ const char* Name::ToCStr() const
         std::string const& result = NameTable::Get().m_nameTable[m_nameIndex];
         return result.c_str();
     }
-    return s_invalidNameString.c_str();
+    return GetInvalidNameString().c_str();
 }
 
 
@@ -131,4 +129,22 @@ bool Name::operator!=(Name const& other) const
 //----------------------------------------------------------------------------------------------------------------------
 Name::Name(uint32_t index) : m_nameIndex(index)
 {
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+std::string const& Name::GetInvalidNameString()
+{
+    static std::string s_invalidNameString = "Invalid Name";
+    return s_invalidNameString;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+uint32_t Name::GetInvalidNameIndex()
+{
+    static uint32_t s_invalidNameIndex = 0;
+    return s_invalidNameIndex;
 }

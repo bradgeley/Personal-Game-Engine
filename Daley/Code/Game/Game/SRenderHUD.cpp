@@ -1,5 +1,6 @@
 ﻿// Bradley Christensen - 2022-2026
 #include "SRenderHUD.h"
+#include "CommonNames.h"
 #include "EntityDef.h"
 #include "SCCamera.h"
 #include "SCRenderer.h"
@@ -88,10 +89,10 @@ void SRenderHUD::Run(SystemContext const& context) const
 	constexpr float hudLineSpacing = 0.25f; // TOOD: make configurable
 
 	{
-		float gold = runData.GetAttribute("Gold", 0.f);
-		float health = runData.GetAttribute("Health", 0.f);
-		float maxHealth = runData.GetAttribute("MaxHealth", 0.f);
-		float healthRegen = runData.GetAttribute("HealthRegen", 0.f);
+		float gold = runData.GetFloatAttribute(AttributeNames::Gold, 0.f);
+		float health = runData.GetFloatAttribute(AttributeNames::Health, 0.f);
+		float maxHealth = runData.GetFloatAttribute(AttributeNames::MaxHealth, 0.f);
+		float healthRegen = runData.GetFloatAttribute(AttributeNames::HealthRegen, 0.f);
 
 		std::string hudText = StringUtils::StringF("Gold: %.2f\nHealth: %.2f/%.2f (+%.2f/s)\nIncome Timer (%.2f)\nWave %i/%i (%.2f)",
 												   gold, health, maxHealth, healthRegen,
@@ -100,7 +101,7 @@ void SRenderHUD::Run(SystemContext const& context) const
 
 		Vec2 hudTextDims = font->GetTextDims(hudTextSize, hudLineSpacing, hudText);
 
-		ExperienceLevelData levelData = RunData::GetLevelData(runData.m_experience);
+		ExperienceLevelData levelData = runData.GetCurrentLevelData();
 
 		std::string experienceBarText;
 		if (levelData.m_isMaxLevel)
@@ -174,9 +175,10 @@ void SRenderHUD::Run(SystemContext const& context) const
 	// Bottom Center HUD
 	//
 	{
-		if (runData.m_numModifierChoicesRemaining > 0)
+		int numModifierChoices = runData.GetIntAttribute(AttributeNames::ModifierChoices);
+		if (numModifierChoices > 0)
 		{
-			std::string bottomCenterHUDText = StringUtils::StringF("%i modifier choice(s) remaining", runData.m_numModifierChoicesRemaining);
+			std::string bottomCenterHUDText = StringUtils::StringF("%i modifier choice(s) remaining", numModifierChoices);
 			std::string bottomCenterLabelText = "(M)";
 			Vec2 bottomCenterHUDTextDims = font->GetTextDims(hudTextSize, hudLineSpacing, bottomCenterHUDText);
 			AABB2 bottomCenterHUDBounds = AABB2(Vec2(cameraBounds.GetCenter().x - bottomCenterHUDTextDims.x / 2.f, 0.f), Vec2(cameraBounds.GetCenter().x + bottomCenterHUDTextDims.x / 2.f, bottomCenterHUDTextDims.y));

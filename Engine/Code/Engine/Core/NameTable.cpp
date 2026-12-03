@@ -17,8 +17,8 @@ NameTable* g_nameTable = nullptr;
 //----------------------------------------------------------------------------------------------------------------------
 NameTable::NameTable()
 {
-	m_nameTable.emplace_back(Name::s_invalidNameString);
-	m_lookupTable.emplace(Name::s_invalidNameString, Name::s_invalidNameIndex);
+	m_nameTable.emplace_back(Name::GetInvalidNameString());
+	m_lookupTable.emplace(Name::GetInvalidNameString(), Name::GetInvalidNameIndex());
 }
 
 

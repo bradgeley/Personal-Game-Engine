@@ -34,12 +34,12 @@ protected:
 public:
 
 	static Name Invalid;
-	static std::string s_invalidNameString;
-	static uint32_t s_invalidNameIndex;
+	static std::string const& GetInvalidNameString();
+	static uint32_t GetInvalidNameIndex();
 
 protected:
 
-	uint32_t m_nameIndex = s_invalidNameIndex;
+	uint32_t m_nameIndex = 0;
 };
 
 

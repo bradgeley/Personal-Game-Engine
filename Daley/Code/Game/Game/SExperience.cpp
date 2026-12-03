@@ -1,11 +1,11 @@
 ﻿// Bradley Christensen - 2022-2026
 #include "SExperience.h"
 #include "CDeath.h"
+#include "CommonNames.h"
 #include "SCRunData.h"
 #include "Engine/ECS/SystemContext.h"
 #include "Engine/Core/NamedProperties.h"
 #include "Engine/Debug/DevConsoleUtils.h"
-#include "Engine/Math/MathUtils.h"
 
 
 
@@ -31,29 +31,27 @@ void SExperience::Shutdown() const
 //----------------------------------------------------------------------------------------------------------------------
 void GrantExpInternal(RunData& runData, double exp)
 {
-	int levelBefore = RunData::GetLevelData(runData.m_experience).m_level;
+	int const& levelBefore = runData.GetCurrentLevel();
 
-	double totalExp = exp * static_cast<double>(1.f + runData.GetAttribute("ExpMulti", 0.f));
-	uint64_t wholeExp = static_cast<uint64_t>(totalExp);
-	double remainder = totalExp - static_cast<double>(wholeExp);
-
-	runData.m_experience += wholeExp;
-	runData.m_fractionalExperience += static_cast<float>(remainder);
-	if (runData.m_fractionalExperience >= 1.f)
+	if (levelBefore == StaticGameSettings::s_maxLevel)
 	{
-		runData.m_experience++;
-		runData.m_fractionalExperience -= 1.f;
+		return;
 	}
 
-	if (runData.m_experience > StaticGameSettings::s_maximumExperience)
+	double expMulti = 1.0 + runData.GetAttribute(AttributeNames::ExpMulti, 0.0);
+	double totalExp = exp * expMulti;
+
+	double currentExp = runData.m_attributes.AddValue(AttributeNames::Experience, totalExp);
+
+	if (currentExp > StaticGameSettings::s_maximumExperience)
 	{
-		runData.m_experience = StaticGameSettings::s_maximumExperience;
+		runData.m_attributes.SetValue(AttributeNames::Experience, StaticGameSettings::s_maximumExperience);
 	}
 
-	int levelAfter = RunData::GetLevelData(runData.m_experience).m_level;
+	int levelAfter = runData.GetCurrentLevel();
 
 	int levelsGained = levelAfter - levelBefore;
-	runData.m_numModifierChoicesRemaining += levelsGained;
+	runData.m_attributes.AddValue(AttributeNames::ModifierChoices, levelsGained);
 }
 
 

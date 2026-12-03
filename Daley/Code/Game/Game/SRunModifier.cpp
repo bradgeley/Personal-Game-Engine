@@ -1,5 +1,6 @@
 ﻿// Bradley Christensen - 2022-2026
 #include "SRunModifier.h"
+#include "CommonNames.h"
 #include "GameState.h"
 #include "SCGameState.h"
 #include "SCRunData.h"
@@ -32,15 +33,10 @@ void SRunModifier::Run(SystemContext const& context) const
 
 	if (runData.m_needsModifierRecalculation)
 	{
-		runData.ResetModifiableAttributes();
-		for (RunModifier* mod : runData.m_activeRunModifiers)
-		{
-			mod->ApplyToRunData(runData);
-		}
-		runData.m_needsModifierRecalculation = false;
+		runData.RecalculateModifiedAttributes();
 	}
 
-	if (runData.m_numModifierChoicesRemaining == 0)
+	if (runData.GetIntAttribute(AttributeNames::ModifierChoices) == 0)
 	{
 		runData.m_wantsModifierChoice = false;
 	}
@@ -104,7 +100,7 @@ void SRunModifier::Run(SystemContext const& context) const
 
 		activeMod->Apply(context);
 		runData.m_numModifierChoicesCompleted++;
-		runData.m_numModifierChoicesRemaining--;
+		runData.m_attributes.AddValue(AttributeNames::ModifierChoices, -1);
 		runData.m_numActiveModifierChoices = 0;
 		gameState.TogglePaused();
 	}

@@ -422,6 +422,7 @@
     <ClInclude Include="Framework\WASM\WebApplication.h" />
     <ClInclude Include="Game\Ability.h" />
     <ClInclude Include="Game\AttributeDef.h" />
+    <ClInclude Include="Game\CommonNames.h" />
     <ClInclude Include="Game\AttributeSet.h" />
     <ClInclude Include="Game\AbilityComponentDefs.h" />
     <ClInclude Include="Game\AbilityComponents.h" />

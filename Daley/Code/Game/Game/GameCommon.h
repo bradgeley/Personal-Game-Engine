@@ -2,7 +2,6 @@
 #pragma once
 #include "Engine/Renderer/Rgba8.h"
 #include <array>
-#include <string>
 
 
 
@@ -70,7 +69,7 @@ namespace StaticGameSettings
 	static constexpr float s_baseChainDistance				= 10.f;
 	static constexpr float s_baseChainPayloadMulti			= 0.8f;
 	static constexpr int   s_maxChainTargets				= 10; // Absolute maximum
-	static constexpr int   s_flavorUnlockLimit				= 4; // max flavors that can be unlocked in 1 run
+	static constexpr int   s_flavorLimit				= 4; // max flavors that can be unlocked in 1 run
 	static constexpr int   s_baseSwirlLimit					= 1; // max flavors that can be put into 1 tower baseline
 	static constexpr int   s_absoluteSwirlLimit				= 3; // max flavors that can ever be put into 1 tower
 
@@ -92,9 +91,10 @@ namespace StaticGameSettings
 	static constexpr float s_baseDebtInterestRate			= 0.5f;
 	static constexpr float s_baseIncomeInterval				= 30.f;
 	static constexpr float s_baseSwirlCost					= 50.f;
-	static constexpr int   s_baseSellCount					= 5;
+	static constexpr int   s_baseSellLimit					= 5;
 	static constexpr float s_baseSellRefundRatio			= 0.5f;
-	static constexpr float s_baseCostRampPerTower			= 0.0f;
+	static constexpr float s_baseTowerCostRamp				= 0.0f;
+	static constexpr int   s_baseModifierChoices			= 1;
 
 	// Difficulty Settings
 	static constexpr int   s_maxEnemyAffixes				= 2;
@@ -142,6 +142,6 @@ namespace StaticGameSettings
     // Derived
     extern float s_burnDecayK;
 	extern float s_oneOverBurnDecayK;
-	extern uint64_t s_maximumExperience;
-	std::array<uint64_t, s_maxLevel>& GetExpLookupTable();
+	extern double s_maximumExperience;
+	std::array<double, s_maxLevel>& GetExpLookupTable();
 };

@@ -35,65 +35,6 @@ AttributeSet::AttributeSet(void const* xmlElement)
 
 
 //----------------------------------------------------------------------------------------------------------------------
-float AttributeSet::GetValue(Name attribute, float defaultValue /*=0.f*/, bool errorIfNotFound /*=false*/) const
-{
-	for (int i = 0; i < m_count; ++i)
-	{
-		if (m_keys[i] == attribute)
-		{
-			return m_values[i];
-		}
-	}
-	if (errorIfNotFound)
-	{
-		ERROR_AND_DIE(StringUtils::StringF("AttributeSet::GetValue - attribute not found in set: %s", attribute.ToString().c_str()));
-	}
-	return defaultValue;
-}
-
-
-
-//----------------------------------------------------------------------------------------------------------------------
-void AttributeSet::SetValue(Name attribute, float value)
-{
-	for (int i = 0; i < m_count; ++i)
-	{
-		if (m_keys[i] == attribute)
-		{
-			m_values[i] = value;
-			return;
-		}
-	}
-
-	ASSERT_OR_DIE(m_count < s_maxAttributes, "AbilityAttributes::SetValue - exceeded s_maxAttributes, raise the cap or reduce the number of attributes on this ability.");
-	m_keys[m_count] = attribute;
-	m_values[m_count] = value;
-	m_count++;
-}
-
-
-
-//----------------------------------------------------------------------------------------------------------------------
-void AttributeSet::AddValue(Name attribute, float delta)
-{
-	for (int i = 0; i < m_count; ++i)
-	{
-		if (m_keys[i] == attribute)
-		{
-			m_values[i] += delta;
-			return;
-		}
-	}
-
-	ASSERT_OR_DIE(m_count < s_maxAttributes, "AbilityAttributes::SetValue - exceeded s_maxAttributes, raise the cap or reduce the number of attributes on this ability.");
-	m_keys[m_count] = attribute;
-	m_values[m_count] = delta;
-	m_count++;
-}
-
-
-
-//----------------------------------------------------------------------------------------------------------------------
 void AttributeSet::Clear()
 {
 	std::fill(m_keys.begin(), m_keys.end(), Name::Invalid);
@@ -151,7 +92,7 @@ AttributeSet AttributeSet::operator+(AttributeSet const& other) const
 
 
 //----------------------------------------------------------------------------------------------------------------------
-AttributeSet AttributeSet::operator*(float value) const
+AttributeSet AttributeSet::operator*(double value) const
 {
 	AttributeSet result = *this;
 	for (int i = 0; i < result.m_count; ++i)
@@ -164,7 +105,7 @@ AttributeSet AttributeSet::operator*(float value) const
 
 
 //----------------------------------------------------------------------------------------------------------------------
-std::string AttributeSet::FormatAttribute(Name attr, float value)
+std::string AttributeSet::FormatAttribute(Name attr, double value)
 {
 	AttributeDef const* def = AttributeDef::GetAttributeDef(attr);
 	if (!def)
@@ -187,10 +128,10 @@ std::string AttributeSet::FormatAttribute(Name attr, float value)
 			return StringUtils::StringF("%+.2f", value);
 
 		case AttributeDisplayType::Percent:
-			return StringUtils::StringF("%.0f%%", value * 100.f);
+			return StringUtils::StringF("%.0f%%", value * 100.0);
 
 		case AttributeDisplayType::PercentSigned:
-			return StringUtils::StringF("%+.0f%%", value * 100.f);
+			return StringUtils::StringF("%+.0f%%", value * 100.0);
 
 		case AttributeDisplayType::Seconds:
 			return StringUtils::StringF("%.1fs", value);
@@ -198,4 +139,13 @@ std::string AttributeSet::FormatAttribute(Name attr, float value)
 		default:
 			return "Invalid display type";
 	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void AttributeSet::Error(const char* message, Name attribute) const
+{
+	std::string errorMessage = StringUtils::StringF("%s: %s", message, attribute.ToCStr());
+	ERROR_AND_DIE(errorMessage.c_str());
 }

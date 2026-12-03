@@ -5,6 +5,7 @@
 #include "CAbility.h"
 #include "CHealth.h"
 #include "CMovement.h"
+#include "CommonNames.h"
 #include "CTags.h"
 #include "CTime.h"
 #include "Engine/Core/ErrorUtils.h"
@@ -49,23 +50,16 @@ EnemyAffixDef::EnemyAffixDef(XmlElement const& affixElement)
 //----------------------------------------------------------------------------------------------------------------------
 bool EnemyAffixDef::ApplyToEntity(EntityID id, SystemContext const& context) const
 {
-	static Name const healthMultiName("HealthMulti");
-	static Name const moveSpeedMultiName("MoveSpeedMulti");
-	static Name const physResistName("PhysicalResist");
-	static Name const burnResistName("BurnResist");
-	static Name const poisonResistName("PoisonResist");
-	static Name const slowResistName("SlowResist");
+	float maxHealthMultiplier = m_attributes.GetValue(AttributeNames::MaxHealthMulti, 0.0f);
+	float moveSpeedMultiplier = m_attributes.GetValue(AttributeNames::MoveSpeedMulti, 0.0f);
+	float physResist = m_attributes.GetValue(AttributeNames::PhysicalResist, 0.0f);
+	float burnResist = m_attributes.GetValue(AttributeNames::BurnResist, 0.0f);
+	float poisonResist = m_attributes.GetValue(AttributeNames::PoisonResist, 0.0f);
+	float slowResist = m_attributes.GetValue(AttributeNames::SlowResist, 0.0f);
 
-	float healthMultiplier = m_attributes.GetValue(healthMultiName);
-	float moveSpeedMultiplier = m_attributes.GetValue(moveSpeedMultiName);
-	float physResist = m_attributes.GetValue(physResistName);
-	float burnResist = m_attributes.GetValue(burnResistName);
-	float poisonResist = m_attributes.GetValue(poisonResistName);
-	float slowResist = m_attributes.GetValue(slowResistName);
-
-	bool relevantToHealth = (m_healthFlags != 0 || healthMultiplier != 0.f || physResist != 0.f || burnResist != 0.f || poisonResist != 0.f);
-	bool relevantToMovement = (moveSpeedMultiplier != 0.f);
-	bool relevantToTime = (slowResist != 0.f);
+	bool relevantToHealth = (m_healthFlags != 0 || maxHealthMultiplier != 0.0f || physResist != 0.0f || burnResist != 0.0f || poisonResist != 0.0f);
+	bool relevantToMovement = (moveSpeedMultiplier != 0.0f);
+	bool relevantToTime = (slowResist != 0.0f);
 
 	CTags* tags = context.GetComponentUnsafe<CTags>(id);
 	if (tags)
@@ -79,7 +73,7 @@ bool EnemyAffixDef::ApplyToEntity(EntityID id, SystemContext const& context) con
 		if (health)
 		{
 			health->m_healthFlags |= m_healthFlags;
-			health->m_maxHealth *= (1.f + healthMultiplier);
+			health->m_maxHealth *= (1.f + maxHealthMultiplier);
 			health->m_currentHealth = health->m_maxHealth;
 			health->m_physicalResist += physResist;
 			health->m_burnResist += burnResist;

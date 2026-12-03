@@ -4,6 +4,7 @@
 #include "CAbility.h"
 #include "CHealth.h"
 #include "CCollision.h"
+#include "CommonNames.h"
 #include "CPlaceable.h"
 #include "CTransform.h"
 #include "SCCollision.h"
@@ -27,8 +28,7 @@ AbilityTargetingComponent::AbilityTargetingComponent(AbilityTargetingComponentDe
 //----------------------------------------------------------------------------------------------------------------------
 float AbilityTargetingComponent::GetMaxRange(CAbility const& ability) const
 {
-    static Name const rangeMultiAttrName = Name("RangeMulti");
-	float rangeModifier = 1.f + ability.m_attributes.GetValue(rangeMultiAttrName);
+	float rangeModifier = 1.f + ability.m_attributes.GetValue(AttributeNames::RangeMulti, 0.f);
     return m_maxRange * rangeModifier;
 }
 
@@ -99,12 +99,9 @@ AbilityAoETargetingComponent::AbilityAoETargetingComponent(AbilityTargetingCompo
 //----------------------------------------------------------------------------------------------------------------------
 float AbilityAoETargetingComponent::GetMaxRange(CAbility const& ability) const
 {
-	static Name const rangeMultiAttrName = Name("RangeMulti");
-	static Name const areaOfEffectMultiAttrName = Name("AreaOfEffectMulti");
-
     float rangeModifier = 1.f;
-    rangeModifier += ability.m_attributes.GetValue(rangeMultiAttrName);
-    rangeModifier += ability.m_attributes.GetValue(areaOfEffectMultiAttrName);
+    rangeModifier += ability.m_attributes.GetValue(AttributeNames::RangeMulti, 0.f);
+    rangeModifier += ability.m_attributes.GetValue(AttributeNames::AreaOfEffectMulti, 0.f);
     return m_maxRange * rangeModifier;
 }
 
@@ -335,9 +332,7 @@ AbilityCooldownComponent::AbilityCooldownComponent(AbilityCooldownComponentDef c
 //----------------------------------------------------------------------------------------------------------------------
 float AbilityCooldownComponent::GetCooldown(CAbility const& ability) const
 {
-	static Name const attackSpeedMultiAttrName = Name("AttackSpeedMulti");
-
-	float attackSpeedModifier = ability.m_attributes.GetValue(attackSpeedMultiAttrName);
+	float attackSpeedModifier = ability.m_attributes.GetValue(AttributeNames::AttackSpeedMulti, 0.f);
 	float attackSpeed = 1.f + attackSpeedModifier;
     return m_cooldownSeconds * (1.f / attackSpeed);
 }
@@ -367,9 +362,7 @@ AbilityCritComponent::AbilityCritComponent(AbilityCritComponentDef const& def)
 //----------------------------------------------------------------------------------------------------------------------
 float AbilityCritComponent::GetCritChance(CAbility const& ability) const
 {
-	static Name const critChanceAddAttrName = Name("CritChance");
-
-	return m_critChance + ability.m_attributes.GetValue(critChanceAddAttrName);
+	return m_critChance + ability.m_attributes.GetValue(AttributeNames::CritChance, 0.f);
 }
 
 
@@ -377,11 +370,9 @@ float AbilityCritComponent::GetCritChance(CAbility const& ability) const
 //----------------------------------------------------------------------------------------------------------------------
 float AbilityCritComponent::GetCritMultiplier(CAbility const& ability) const
 {
-	static Name const critMultiMultiAttrName = Name("CritMulti");
-
-    float critMultiplier = StaticGameSettings::s_baseCritMultiplier;
+    float critMultiplier = 1.f + StaticGameSettings::s_baseCritMultiplier;
 	critMultiplier += m_critMulti;
-	critMultiplier += ability.m_attributes.GetValue(critMultiMultiAttrName);
+	critMultiplier += ability.m_attributes.GetValue(AttributeNames::CritMulti, 0.f);
 	return critMultiplier;
 }
 
@@ -395,7 +386,7 @@ void AbilityCritComponent::AppendDebugString(EntityDebugContext& debugContext) c
         return;
 	}
     debugContext.m_debugString += StringUtils::StringF("Crit Chance: %.1f%%\n", m_critChance * 100.f);
-    debugContext.m_debugString += StringUtils::StringF("Crit Multi: %.1f\n", StaticGameSettings::s_baseCritMultiplier + m_critMulti);
+    debugContext.m_debugString += StringUtils::StringF("Crit Multi: x%.2f\n", (StaticGameSettings::s_baseCritMultiplier + m_critMulti));
 }
 
 
@@ -424,22 +415,15 @@ HitPayload AbilityScalingComponent::CalculateHitPayload(CAbility const& ability,
 	result.SetMultiplyByMaxHealth(m_type == AbilityScalingType::RatioOfMaxHealth);
 	result.SetIgnoreResistances(m_ignoreResistances);
 
-    static Name const physicalAddAttrName           = Name("Physical");
-    static Name const burnAddAttrName               = Name("Burn");
-    static Name const poisonAddAttrName             = Name("Poison");
-    static Name const vulnerabilityAddAttrName      = Name("Vulnerability");
-    static Name const slowAddAttrName               = Name("Slow");
-    static Name const hasteAddAttrName              = Name("Haste");
-
     switch (m_type)
     {
 		case AbilityScalingType::Attribute:
-            result.m_physical       = ability.m_attributes.GetValue(physicalAddAttrName)        * GetPhysicalScaling(ability);
-            result.m_burn           = ability.m_attributes.GetValue(burnAddAttrName)            * GetBurnScaling(ability);
-            result.m_poison         = ability.m_attributes.GetValue(poisonAddAttrName)          * GetPoisonScaling(ability);
-            result.m_vulnerability  = ability.m_attributes.GetValue(vulnerabilityAddAttrName)   * GetVulnerabilityScaling(ability);
-            result.m_slowDuration   = ability.m_attributes.GetValue(slowAddAttrName)            * GetSlowScaling(ability);
-            result.m_hasteDuration  = ability.m_attributes.GetValue(hasteAddAttrName)           * GetHasteScaling(ability);
+            result.m_physical       = ability.m_attributes.GetValue(AttributeNames::Physical, 0.f)        * GetPhysicalScaling(ability);
+            result.m_burn           = ability.m_attributes.GetValue(AttributeNames::Burn, 0.f)            * GetBurnScaling(ability);
+            result.m_poison         = ability.m_attributes.GetValue(AttributeNames::Poison, 0.f)          * GetPoisonScaling(ability);
+            result.m_vulnerability  = ability.m_attributes.GetValue(AttributeNames::Vulnerability, 0.f)   * GetVulnerabilityScaling(ability);
+            result.m_slowDuration   = ability.m_attributes.GetValue(AttributeNames::Slow, 0.f)            * GetSlowScaling(ability);
+            result.m_hasteDuration  = ability.m_attributes.GetValue(AttributeNames::Haste, 0.f)           * GetHasteScaling(ability);
 			break;
 		case AbilityScalingType::Flat:
 			result.m_physical = m_physical;
@@ -486,9 +470,7 @@ HitPayload AbilityScalingComponent::CalculateDotPayload(CAbility const& ability,
 //----------------------------------------------------------------------------------------------------------------------
 float AbilityScalingComponent::GetPhysicalScaling(CAbility const& ability) const
 {
-	static Name const physicalMultiAttrName = Name("PhysicalMulti");
-
-    float physMulti = 1.f + ability.m_attributes.GetValue(physicalMultiAttrName);
+    float physMulti = 1.f + ability.m_attributes.GetValue(AttributeNames::PhysicalMulti, 0.f);
     float physScaling = m_physical * physMulti;
     return physScaling;
 }
@@ -498,9 +480,7 @@ float AbilityScalingComponent::GetPhysicalScaling(CAbility const& ability) const
 //----------------------------------------------------------------------------------------------------------------------
 float AbilityScalingComponent::GetBurnScaling(CAbility const& ability) const
 {
-    static Name const burnMultiAttrName = Name("BurnMulti");
-
-    float burnMulti = 1.f + ability.m_attributes.GetValue(burnMultiAttrName);   
+    float burnMulti = 1.f + ability.m_attributes.GetValue(AttributeNames::BurnMulti, 0.f);   
     float burnScaling = m_burn * burnMulti;
     return burnScaling;
 }
@@ -510,9 +490,7 @@ float AbilityScalingComponent::GetBurnScaling(CAbility const& ability) const
 //----------------------------------------------------------------------------------------------------------------------
 float AbilityScalingComponent::GetPoisonScaling(CAbility const& ability) const
 {
-    static Name const poisonMultiAttrName = Name("PoisonMulti");
-
-    float poisonMulti = 1.f + ability.m_attributes.GetValue(poisonMultiAttrName);
+    float poisonMulti = 1.f + ability.m_attributes.GetValue(AttributeNames::PoisonMulti, 0.f);
     float poisonScaling = m_poison * poisonMulti;
     return poisonScaling;
 }
@@ -522,9 +500,7 @@ float AbilityScalingComponent::GetPoisonScaling(CAbility const& ability) const
 //----------------------------------------------------------------------------------------------------------------------
 float AbilityScalingComponent::GetVulnerabilityScaling(CAbility const& ability) const
 {
-    static Name const vulnerabilityMultiAttrName = Name("VulnerabilityMulti");
-
-	float vulnerabilityMulti = 1.f + ability.m_attributes.GetValue(vulnerabilityMultiAttrName);
+	float vulnerabilityMulti = 1.f + ability.m_attributes.GetValue(AttributeNames::VulnerabilityMulti, 0.f);
 	float vulnerabilityScaling = m_vulnerability * vulnerabilityMulti;
 	return vulnerabilityScaling;
 }
@@ -534,9 +510,7 @@ float AbilityScalingComponent::GetVulnerabilityScaling(CAbility const& ability) 
 //----------------------------------------------------------------------------------------------------------------------
 float AbilityScalingComponent::GetSlowScaling(CAbility const& ability) const
 {
-    static Name const slowDurationMultiAttrName = Name("SlowDurationMulti");
-
-    float slowMulti = 1.f + ability.m_attributes.GetValue(slowDurationMultiAttrName);
+    float slowMulti = 1.f + ability.m_attributes.GetValue(AttributeNames::SlowMulti, 0.f);
     float slowScaling = m_slow * slowMulti;
     return slowScaling;
 }
@@ -546,9 +520,7 @@ float AbilityScalingComponent::GetSlowScaling(CAbility const& ability) const
 //----------------------------------------------------------------------------------------------------------------------
 float AbilityScalingComponent::GetHasteScaling(CAbility const& ability) const
 {
-    static Name const hasteDurationMultiAttrName = Name("HasteDurationMulti");
-
-    float hasteMulti = 1.f + ability.m_attributes.GetValue(hasteDurationMultiAttrName);
+    float hasteMulti = 1.f + ability.m_attributes.GetValue(AttributeNames::HasteMulti, 0.f);
     float hasteScaling = m_haste * hasteMulti;
     return hasteScaling;
 }
@@ -613,9 +585,7 @@ AbilityChainComponent::AbilityChainComponent(AbilityChainComponentDef const& def
 //----------------------------------------------------------------------------------------------------------------------
 int AbilityChainComponent::GetMaxChains(CAbility const& ability) const
 {
-    static Name const chainCountAttrName = Name("ChainCount");
-
-	return m_maxChains + static_cast<int>(ability.m_attributes.GetValue(chainCountAttrName));
+	return m_maxChains + ability.m_attributes.GetValue(AttributeNames::ChainCount, 0);
 }
 
 
@@ -623,9 +593,7 @@ int AbilityChainComponent::GetMaxChains(CAbility const& ability) const
 //----------------------------------------------------------------------------------------------------------------------
 float AbilityChainComponent::GetChainDistance(CAbility const& ability) const
 {
-    static Name const chainDistanceMultiAttrName = Name("ChainDistanceMulti");
-
-	return m_chainDistance * (1.f + ability.m_attributes.GetValue(chainDistanceMultiAttrName));
+	return m_chainDistance * (1.f + ability.m_attributes.GetValue(AttributeNames::ChainDistanceMulti, 0.f));
 }
 
 
@@ -641,9 +609,7 @@ float AbilityChainComponent::GetChainPayloadMulti(CAbility const&) const
 //----------------------------------------------------------------------------------------------------------------------
 float AbilityChainComponent::GetChainChance(CAbility const& ability) const
 {
-	static Name const chainChanceAddAttrName = Name("ChainChance");
-
-	return m_chainChance + ability.m_attributes.GetValue(chainChanceAddAttrName);
+	return m_chainChance + ability.m_attributes.GetValue(AttributeNames::ChainChance, 0.f);
 }
 
 
@@ -672,9 +638,7 @@ AbilityMultishotComponent::AbilityMultishotComponent(AbilityMultishotComponentDe
 //----------------------------------------------------------------------------------------------------------------------
 int AbilityMultishotComponent::GetAdditionalTargets(CAbility const& ability) const
 {
-    static Name const multishotAttrName = Name("Multishot");
-
-    return m_additionalTargets + static_cast<int>(ability.m_attributes.GetValue(multishotAttrName));
+    return m_additionalTargets + static_cast<int>(ability.m_attributes.GetValue(AttributeNames::Multishot, 0));
 }
 
 
@@ -760,9 +724,7 @@ bool AbilitySplashComponent::IsRelevant() const
 //----------------------------------------------------------------------------------------------------------------------
 float AbilitySplashComponent::GetRadius(CAbility const& ability) const
 {
-    static Name const areaOfEffectMultiAttrName = Name("AreaOfEffectMulti");
-
-	float areaModifier = 1.f + ability.m_attributes.GetValue(areaOfEffectMultiAttrName);
+	float areaModifier = 1.f + ability.m_attributes.GetValue(AttributeNames::AreaOfEffectMulti, 0.f);
 	return m_radius * areaModifier;
 }
 
@@ -855,9 +817,7 @@ bool AbilityPuddleComponent::IsRelevant() const
 //----------------------------------------------------------------------------------------------------------------------
 float AbilityPuddleComponent::GetRadius(CAbility const& ability) const
 {
-    static Name const areaOfEffectMultiAttrName = Name("AreaOfEffectMulti");
-
-    float areaModifier = 1.f + ability.m_attributes.GetValue(areaOfEffectMultiAttrName);
+    float areaModifier = 1.f + ability.m_attributes.GetValue(AttributeNames::AreaOfEffectMulti, 0.f);
     return m_radius * areaModifier;
 }
 

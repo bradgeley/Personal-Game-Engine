@@ -1,5 +1,8 @@
 // Bradley Christensen - 2022-2026
 #include "SCRunData.h"
+#include "AttributeDef.h"
+#include "CommonNames.h"
+#include "GameCommon.h"
 #include "TowerPlacementRequest.h"
 #include "Engine/Core/ErrorUtils.h"
 #include "Engine/Math/MathUtils.h"
@@ -10,7 +13,37 @@
 //----------------------------------------------------------------------------------------------------------------------
 void RunData::InitAttributes()
 {
-	ResetModifiableAttributes();
+	// Add all the base values: Todo: make this data-driven (load from XML)
+
+	// Most used attributes go first
+	m_baseAttributes.SetValue(AttributeNames::Experience, 0.0);							// Persistent
+	m_baseAttributes.SetValue(AttributeNames::ExpMulti, 0.0);							// Modifiable
+	m_baseAttributes.SetValue(AttributeNames::Gold, StaticGameSettings::s_baseGold);	// State
+	m_baseAttributes.SetValue(AttributeNames::GoldMulti, 0.0);							// Modifiable
+
+	m_baseAttributes.SetValue(AttributeNames::ModifierChoices, 0.0);					// Persistent
+
+
+	m_baseAttributes.SetValue(AttributeNames::Health, 0.0);								// State
+	m_baseAttributes.SetValue(AttributeNames::SellsUsed, 0.0);							// State
+
+	// Rest Modifiable
+	m_baseAttributes.SetValue(AttributeNames::ModifierChoices, StaticGameSettings::s_baseModifierChoices);
+
+	m_baseAttributes.SetValue(AttributeNames::MaxHealth, StaticGameSettings::s_basePlayerHealth);
+	m_baseAttributes.SetValue(AttributeNames::HealthRegen, StaticGameSettings::s_basePlayerHealthRegen);
+	m_baseAttributes.SetValue(AttributeNames::Income, StaticGameSettings::s_baseIncome);
+	m_baseAttributes.SetValue(AttributeNames::IncomeInterval, StaticGameSettings::s_baseIncomeInterval);
+	m_baseAttributes.SetValue(AttributeNames::FlavorLimit, StaticGameSettings::s_flavorLimit);
+	m_baseAttributes.SetValue(AttributeNames::SwirlLimit, StaticGameSettings::s_baseSwirlLimit);
+	m_baseAttributes.SetValue(AttributeNames::SellLimit, StaticGameSettings::s_baseSellLimit);
+	m_baseAttributes.SetValue(AttributeNames::SellRefundRatio, StaticGameSettings::s_baseSellRefundRatio);
+	m_baseAttributes.SetValue(AttributeNames::CreditLimit, StaticGameSettings::s_baseCreditLimit);
+	m_baseAttributes.SetValue(AttributeNames::SavingsInterestRate, StaticGameSettings::s_baseSavingsInterestRate);
+	m_baseAttributes.SetValue(AttributeNames::DebtInterestRate, StaticGameSettings::s_baseDebtInterestRate);
+	m_baseAttributes.SetValue(AttributeNames::TowerCostRamp, StaticGameSettings::s_baseTowerCostRamp);
+
+	SetAllAttributesToBase();
 }
 
 
@@ -29,7 +62,7 @@ void RunData::Shutdown()
 
 
 //----------------------------------------------------------------------------------------------------------------------
-ExperienceLevelData RunData::GetLevelData(uint64_t experience)
+ExperienceLevelData RunData::GetLevelData(double experience)
 {
 	auto const& expLookupTable = StaticGameSettings::GetExpLookupTable();
 
@@ -40,6 +73,7 @@ ExperienceLevelData RunData::GetLevelData(uint64_t experience)
 	if (it == expLookupTable.end())
 	{
 		ExperienceLevelData levelData;
+		levelData.m_experience = experience;
 		levelData.m_isMaxLevel = true;
 		levelData.m_level = StaticGameSettings::s_maxLevel;
 		levelData.m_percentIntoLevel = 1.f;
@@ -49,10 +83,11 @@ ExperienceLevelData RunData::GetLevelData(uint64_t experience)
 		return levelData;
 	}
 
-	uint64_t expRequiredForCurrentLevel = *(it - 1);
-	uint64_t expRequiredForNextLevel = *it;
+	double expRequiredForCurrentLevel = *(it - 1);
+	double expRequiredForNextLevel = *it;
 
 	ExperienceLevelData levelData;
+	levelData.m_experience = experience;
 	levelData.m_isMaxLevel = false;
 	levelData.m_level = static_cast<int>(std::distance(expLookupTable.begin(), it));
 	levelData.m_experienceIntoLevel = experience - expRequiredForCurrentLevel;
@@ -60,6 +95,62 @@ ExperienceLevelData RunData::GetLevelData(uint64_t experience)
 	levelData.m_totalExperienceForNextLevel = expRequiredForNextLevel - expRequiredForCurrentLevel;
 	levelData.m_percentIntoLevel = static_cast<float>(static_cast<double>(levelData.m_experienceIntoLevel) / static_cast<double>(levelData.m_totalExperienceForNextLevel));
 	return levelData;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+ExperienceLevelData RunData::GetCurrentLevelData() const
+{
+	double experience = m_attributes.GetValue(AttributeNames::Experience, 0.0);
+	return GetLevelData(experience);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+int RunData::GetCurrentLevel() const
+{
+	auto const& expLookupTable = StaticGameSettings::GetExpLookupTable();
+
+	double experience = m_attributes.GetValue(AttributeNames::Experience, 0.0);
+	auto it = std::upper_bound(expLookupTable.begin(), expLookupTable.end(), experience);
+	if (it == expLookupTable.end())
+	{
+		return StaticGameSettings::s_maxLevel;
+	}
+
+	int level = static_cast<int>(std::distance(expLookupTable.begin(), it));
+	return level;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void RunData::RecalculateModifiedAttributes()
+{
+	ResetModifiableAttributes();
+	for (RunModifier* mod : m_activeRunModifiers)
+	{
+		mod->ApplyToRunData(*this);
+	}
+	m_needsModifierRecalculation = false;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void RunData::SetAllAttributesToBase()
+{
+	for (int i = 0; i < m_baseAttributes.m_count; ++i)
+	{
+		Name attrName = m_baseAttributes.m_keys[i];
+		m_attributes.SetValue(attrName, m_baseAttributes.GetValue(attrName, 0.0));
+	}
+
+	// Special case base values
+	float maxHealth = m_baseAttributes.GetValue(AttributeNames::MaxHealth, 0.f);
+	m_attributes.SetValue(AttributeNames::Health, maxHealth);
 }
 
 
@@ -75,8 +166,6 @@ void RunData::GenerateModifierChoices()
 	{
 		modifierChoice = nullptr;
 	}
-
-	ExperienceLevelData levelData = GetLevelData(m_experience);
 
 	// Filter out modifiers that are already active and at max level, or require a higher level
 	float combinedWeight = 0.f;
@@ -128,7 +217,7 @@ void RunData::GenerateModifierChoices()
 	if (m_numActiveModifierChoices == 0)
 	{
 		// For now, just remove any extra choices after all options are exhausted
-		m_numModifierChoicesRemaining = 0;
+		m_attributes.SetValue(AttributeNames::ModifierChoices, 0);
 	}
 }
 
@@ -137,22 +226,16 @@ void RunData::GenerateModifierChoices()
 //----------------------------------------------------------------------------------------------------------------------
 void RunData::ResetModifiableAttributes()
 {
-	AttributeSet& attrs = m_attributes;
-
-	attrs.SetValue("MaxHealth", StaticGameSettings::s_basePlayerHealth);
-	attrs.SetValue("HealthRegen", StaticGameSettings::s_basePlayerHealthRegen);
-	attrs.SetValue("Income", StaticGameSettings::s_baseIncome);
-	attrs.SetValue("IncomeInterval", StaticGameSettings::s_baseIncomeInterval);
-	attrs.SetValue("FlavorLimit", static_cast<float>(StaticGameSettings::s_flavorUnlockLimit));
-	attrs.SetValue("SwirlLimit", static_cast<float>(StaticGameSettings::s_baseSwirlLimit));
-	attrs.SetValue("SellLimit", static_cast<float>(StaticGameSettings::s_baseSellCount));
-	attrs.SetValue("SellRefundRatio", StaticGameSettings::s_baseSellRefundRatio);
-	attrs.SetValue("CreditLimit", StaticGameSettings::s_baseCreditLimit);
-	attrs.SetValue("SavingsInterestRate", StaticGameSettings::s_baseSavingsInterestRate);
-	attrs.SetValue("DebtInterestRate", StaticGameSettings::s_baseDebtInterestRate);
-	attrs.SetValue("TowerCostRamp", StaticGameSettings::s_baseCostRampPerTower);
-	attrs.SetValue("ExpMulti", 0.f);
-	attrs.SetValue("GoldMulti", 0.f);
+	for (int i = 0; i < m_attributes.m_count; ++i)
+	{
+		Name attrName = m_attributes.m_keys[i];
+		AttributeDef const* def = AttributeDef::GetAttributeDef(attrName);
+		if (def && !def->GetIsState() && !def->GetIsPersistent())
+		{
+			double baseValue = m_baseAttributes.GetValue(attrName, 0.0);
+			m_attributes.SetValue(attrName, baseValue);
+		}
+	}
 }
 
 
@@ -160,11 +243,17 @@ void RunData::ResetModifiableAttributes()
 //----------------------------------------------------------------------------------------------------------------------
 void RunData::PrepareForMissionStart()
 {
-	m_attributes.SetValue("Gold", StaticGameSettings::s_baseGold * (1.f + m_attributes.GetValue("GoldMulti")));
-	m_attributes.SetValue("Health", m_attributes.GetValue("MaxHealth", StaticGameSettings::s_basePlayerHealth));
-	m_attributes.SetValue("SellsUsed", 0.f);
+	float gold = m_attributes.GetValue(AttributeNames::Gold, 0.f);
+	float goldMulti = m_attributes.GetValue(AttributeNames::GoldMulti, 0.f);
+	gold *= (1.f + goldMulti);
+	float maxHealth = m_attributes.GetValue(AttributeNames::MaxHealth, 0.f);
+	float incomeInterval = m_attributes.GetValue(AttributeNames::IncomeInterval, 0.f);
 
-	m_incomeIntervalSecondsRemaining = m_attributes.GetValue("IncomeInterval");
+	m_attributes.SetValue(AttributeNames::Gold, gold);
+	m_attributes.SetValue(AttributeNames::Health, maxHealth);
+	m_attributes.SetValue(AttributeNames::SellsUsed, 0);
+
+	m_incomeIntervalSecondsRemaining = incomeInterval;
 
 	m_numActiveModifierChoices = 0;
 	m_modifierChoices.fill(nullptr);
@@ -183,9 +272,9 @@ void RunData::PrepareForMissionStart()
 //----------------------------------------------------------------------------------------------------------------------
 void RunData::OnTowerPlacementSuccess(TowerPlacementRequest const& request)
 {
-	m_attributes.AddValue("Gold", -request.m_cost);
+	m_attributes.AddValue(AttributeNames::Gold, -request.m_cost);
 
-	float costRampValue = m_attributes.GetValue("TowerCostRamp", 0.f);
+	float costRampValue = m_attributes.GetValue(AttributeNames::TowerCostRamp, 0.f);
 
 	for (PlaceableTower& tower : m_placeableTowers)
 	{
@@ -201,9 +290,9 @@ void RunData::OnTowerPlacementSuccess(TowerPlacementRequest const& request)
 //----------------------------------------------------------------------------------------------------------------------
 void RunData::OnSwirlSuccess(TowerSwirlRequest const& request)
 {
-	m_attributes.AddValue("Gold", -request.m_cost);
+	m_attributes.AddValue(AttributeNames::Gold, -request.m_cost);
 	
-	float costRampValue = m_attributes.GetValue("TowerCostRamp", 0.f);
+	float costRampValue = m_attributes.GetValue(AttributeNames::TowerCostRamp, 0.f);
 
 	for (PlaceableTower& tower : m_placeableTowers)
 	{
@@ -219,13 +308,21 @@ void RunData::OnSwirlSuccess(TowerSwirlRequest const& request)
 //----------------------------------------------------------------------------------------------------------------------
 float RunData::GetHealth() const
 {
-	return m_attributes.GetValue("Health", 0.f);
+	return m_attributes.GetValue(AttributeNames::Health, 0.f);
 }
 
 
 
 //----------------------------------------------------------------------------------------------------------------------
-float RunData::GetAttribute(Name attribute, float defaultValue, bool errorIfNotFound) const
+double RunData::GetAttribute(Name attribute, double defaultValue, bool errorIfNotFound) const
+{
+	return m_attributes.GetValue(attribute, defaultValue, errorIfNotFound);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+float RunData::GetFloatAttribute(Name attribute, float defaultValue, bool errorIfNotFound) const
 {
 	return m_attributes.GetValue(attribute, defaultValue, errorIfNotFound);
 }
@@ -235,7 +332,7 @@ float RunData::GetAttribute(Name attribute, float defaultValue, bool errorIfNotF
 //----------------------------------------------------------------------------------------------------------------------
 int RunData::GetIntAttribute(Name attribute, int defaultValue, bool errorIfNotFound) const
 {
-	return static_cast<int>(m_attributes.GetValue(attribute, static_cast<float>(defaultValue), errorIfNotFound));
+	return m_attributes.GetValue(attribute, defaultValue, errorIfNotFound);
 }
 
 
@@ -243,8 +340,8 @@ int RunData::GetIntAttribute(Name attribute, int defaultValue, bool errorIfNotFo
 //----------------------------------------------------------------------------------------------------------------------
 void RunData::AddGold(float gold)
 {
-	float goldGainMulti = m_attributes.GetValue("GoldMulti", 0.f);
-	m_attributes.AddValue("Gold", gold * (1.f + goldGainMulti));
+	float goldGainMulti = m_attributes.GetValue(AttributeNames::GoldMulti, 0.f);
+	m_attributes.AddValue(AttributeNames::Gold, gold * (1.f + goldGainMulti));
 }
 
 
@@ -252,7 +349,7 @@ void RunData::AddGold(float gold)
 //----------------------------------------------------------------------------------------------------------------------
 void RunData::AddSells(int sells)
 {
-	m_attributes.AddValue("SellsUsed", static_cast<float>(sells));
+	m_attributes.AddValue(AttributeNames::SellsUsed, static_cast<float>(sells));
 }
 
 
@@ -260,7 +357,7 @@ void RunData::AddSells(int sells)
 //----------------------------------------------------------------------------------------------------------------------
 void RunData::ApplyPlayerDamage(float damage)
 {
-	m_attributes.AddValue("Health", -damage);
+	m_attributes.AddValue(AttributeNames::Health, -damage);
 }
 
 
@@ -268,14 +365,14 @@ void RunData::ApplyPlayerDamage(float damage)
 //----------------------------------------------------------------------------------------------------------------------
 void RunData::ApplyPlayerHealthRegen(float deltaSeconds)
 {
-	float health = m_attributes.GetValue("Health", 0.f);
+	float health = m_attributes.GetValue(AttributeNames::Health, 0.f);
 	if (health <= 0.f)
 	{
 		return;
 	}
 
-	float healthRegen = m_attributes.GetValue("HealthRegen", 0.f);
-	float maxHealth = m_attributes.GetValue("MaxHealth", 0.f);
+	float healthRegen = m_attributes.GetValue(AttributeNames::HealthRegen, 0.f);
+	float maxHealth = m_attributes.GetValue(AttributeNames::MaxHealth, 0.f);
 
 	health += healthRegen * deltaSeconds;
 	if (health > maxHealth)
@@ -283,7 +380,7 @@ void RunData::ApplyPlayerHealthRegen(float deltaSeconds)
 		health = maxHealth;
 	}
 
-	m_attributes.SetValue("Health", health);
+	m_attributes.SetValue(AttributeNames::Health, health);
 }
 
 
@@ -291,31 +388,33 @@ void RunData::ApplyPlayerHealthRegen(float deltaSeconds)
 //----------------------------------------------------------------------------------------------------------------------
 void RunData::ApplyPlayerIncome()
 {
+	int level = GetCurrentLevel();
+
 	while (m_incomeIntervalSecondsRemaining <= 0.f)
 	{
-		float income = m_attributes.GetValue("Income", StaticGameSettings::s_baseIncome);
-		float incomeIncrease = GetLevelData(m_experience).m_level * StaticGameSettings::s_baseIncomePerLevel;
+		float income = m_attributes.GetValue(AttributeNames::Income, StaticGameSettings::s_baseIncome);
+		float incomeIncrease = level * StaticGameSettings::s_baseIncomePerLevel;
 
 		float totalIncome = income + incomeIncrease;
-		float gold = m_attributes.GetValue("Gold", 0.f);
-		float goldMulti = m_attributes.GetValue("GoldMulti", 0.f);
+		float gold = m_attributes.GetValue(AttributeNames::Gold, 0.f);
+		float goldMulti = m_attributes.GetValue(AttributeNames::GoldMulti, 0.f);
 
 		gold += totalIncome * (1.f + goldMulti);
 
 		if (gold > 0.f)
 		{
-			float savingsInterestRate = m_attributes.GetValue("SavingsInterestRate", StaticGameSettings::s_baseSavingsInterestRate);
+			float savingsInterestRate = m_attributes.GetValue(AttributeNames::SavingsInterestRate, StaticGameSettings::s_baseSavingsInterestRate);
 			gold += gold * savingsInterestRate;
 		}
 		else if (gold < 0.f)
 		{
-			float debtInterestRate = m_attributes.GetValue("DebtInterestRate", StaticGameSettings::s_baseDebtInterestRate);
+			float debtInterestRate = m_attributes.GetValue(AttributeNames::DebtInterestRate, StaticGameSettings::s_baseDebtInterestRate);
 			gold += gold * debtInterestRate;
 		}
 
-		m_attributes.SetValue("Gold", gold);
+		m_attributes.SetValue(AttributeNames::Gold, gold);
 
-		float incomeInterval = m_attributes.GetValue("IncomeInterval", StaticGameSettings::s_baseIncomeInterval);
+		float incomeInterval = m_attributes.GetValue(AttributeNames::IncomeInterval, StaticGameSettings::s_baseIncomeInterval);
 		m_incomeIntervalSecondsRemaining += incomeInterval;
 	}
 }
@@ -325,7 +424,7 @@ void RunData::ApplyPlayerIncome()
 //----------------------------------------------------------------------------------------------------------------------
 float RunData::ApplySell(float costOfPurchase)
 {
-	float refund = costOfPurchase * m_attributes.GetValue("SellRefundRatio", 0.f);
-	m_attributes.AddValue("Gold", refund);
+	float refund = costOfPurchase * m_attributes.GetValue(AttributeNames::SellRefundRatio, 0.f);
+	m_attributes.AddValue(AttributeNames::Gold, refund);
 	return refund;
 }

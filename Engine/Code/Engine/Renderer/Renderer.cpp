@@ -9,7 +9,6 @@
 #include "Texture.h"
 #include "VertexBuffer.h"
 #include "VertexUtils.h"
-#include "Vertex_PCU.h"
 #include "Engine/Assets/AssetManager.h"
 #include "Engine/Assets/Font.h"
 #include "Engine/Assets/ShaderAsset.h"
@@ -23,6 +22,9 @@
 #include "Engine/Debug/DevConsoleUtils.h"
 #endif
 
+#if defined(_DEBUG)
+#include "Engine/Renderer/Vertex_PCU.h"
+#endif
 
 
 //----------------------------------------------------------------------------------------------------------------------

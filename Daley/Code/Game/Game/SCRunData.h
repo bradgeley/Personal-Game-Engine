@@ -52,9 +52,10 @@ struct ExperienceLevelData
 	bool m_isMaxLevel = false;
 	int m_level = 0;
 	float m_percentIntoLevel = 0.f;
-	uint64_t m_experienceIntoLevel = 0;
-	uint64_t m_experienceNeededForNextLevel = 0;
-	uint64_t m_totalExperienceForNextLevel = 0;
+	double m_experience = 0;
+	double m_experienceIntoLevel = 0;
+	double m_experienceNeededForNextLevel = 0;
+	double m_totalExperienceForNextLevel = 0;
 };
 
 
@@ -67,8 +68,12 @@ public:
 	void InitAttributes();
 	void Shutdown();
 
-	static ExperienceLevelData GetLevelData(uint64_t experience);
+	static ExperienceLevelData GetLevelData(double experience);
+	ExperienceLevelData GetCurrentLevelData() const;
+	int GetCurrentLevel() const;
 
+	void RecalculateModifiedAttributes();
+	void SetAllAttributesToBase();
 	void GenerateModifierChoices();
 	void ResetModifiableAttributes();
 	void PrepareForMissionStart();
@@ -76,7 +81,8 @@ public:
 	void OnSwirlSuccess(TowerSwirlRequest const& request);
 
 	float GetHealth() const;
-	float GetAttribute(Name attribute, float defaultValue = 0.f, bool errorIfNotFound = false) const;
+	double GetAttribute(Name attribute, double defaultValue = 0.0, bool errorIfNotFound = false) const;
+	float GetFloatAttribute(Name attribute, float defaultValue = 0.f, bool errorIfNotFound = false) const;
 	int GetIntAttribute(Name attribute, int defaultValue = 0, bool errorIfNotFound = false) const;
 
 	void AddGold(float gold);
@@ -101,19 +107,17 @@ public:
 
 	// Attributes
 	AttributeSet m_attributes;
+	AttributeSet m_baseAttributes; // Unchanged for the duration of the run
 
 	// Persistent Data (carries over from mission to mission)
-	uint64_t 	m_experience					= 0;
-	float		m_fractionalExperience			= 0.f; // overflow exp from multiplier increases
-	int			m_numModifierChoicesRemaining	= 0;
 	int			m_numModifierChoicesCompleted	= 0;
 	std::vector<RunModifier*> m_activeRunModifiers;
-	std::array<PlaceableTower, StaticGameSettings::s_flavorUnlockLimit + 1> m_placeableTowers = { "Wall1x1", Name::Invalid, 'T', 5.f, 5.f }; // +1 is for walls, bc they are not a flavor. Start with wall unlocked always.
-	std::array<uint8_t, StaticGameSettings::s_flavorUnlockLimit + 1> m_towerPlacementKeyBindings = { 'T', 'Q', 'E', 'R', 'Y' }; // todo: move to some kind of user settings, out of run data
+	std::array<PlaceableTower, StaticGameSettings::s_flavorLimit + 1> m_placeableTowers = { "Wall1x1", Name::Invalid, 'T', 5.f, 5.f }; // +1 is for walls, bc they are not a flavor. Start with wall unlocked always.
+	std::array<uint8_t, StaticGameSettings::s_flavorLimit + 1> m_towerPlacementKeyBindings = { 'T', 'Q', 'E', 'R', 'Y' }; // todo: move to some kind of user settings, out of run data
 	
 	// Resettable Data (resets at the start of each mission)
 	float		m_incomeIntervalSecondsRemaining	= StaticGameSettings::s_baseIncomeInterval;
-	int			m_numActiveModifierChoices		= 0;
+	int			m_numActiveModifierChoices			= 0;
 	std::array<RunModifierDef const*, MAX_MODIFIER_CHOICES> m_modifierChoices;
 
 	// Persistent State (carries over from mission to mission)

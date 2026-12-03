@@ -1,5 +1,6 @@
 ﻿// Bradley Christensen - 2022-2026
 #include "SInput.h"
+#include "CommonNames.h"
 #include "CPlaceable.h"
 #include "EntityDef.h"
 #include "GameCommon.h"
@@ -13,7 +14,6 @@
 #include "SCWaves.h"
 #include "SCWindow.h"
 #include "SCWorld.h"
-#include "WorldSettings.h"
 #include "Engine/Core/NamedProperties.h"
 #include "Engine/ECS/SystemContext.h"
 #include "Engine/Events/EventSystem.h"
@@ -87,19 +87,19 @@ void SInput::Run(SystemContext const& context) const
 	camera.m_frameZoomDelta = inputSystem.GetMouseWheelChange();
 	camera.m_framePanDirection = Vec2::ZeroVector;
 	camera.m_relativeZoomFocusPoint = inputSystem.GetMouseClientRelativePosition();
-	if (inputSystem.GetMouseClientRelativePosition().x < 0.05f || inputSystem.IsKeyDown(KeyCode::Left) || inputSystem.IsKeyDown('A'))
+	if (inputSystem.GetMouseClientRelativePosition().x < 0.05f || inputSystem.IsKeyDown(KeyCode::Left) || (inputSystem.IsKeyDown('A') && !inputSystem.IsKeyDown(KeyCode::Ctrl)))
 	{
 		camera.m_framePanDirection.x = -1.f;
 	}
-	if (inputSystem.GetMouseClientRelativePosition().x > 0.95f || inputSystem.IsKeyDown(KeyCode::Right) || inputSystem.IsKeyDown('D'))
+	if (inputSystem.GetMouseClientRelativePosition().x > 0.95f || inputSystem.IsKeyDown(KeyCode::Right) || (inputSystem.IsKeyDown('D') && !inputSystem.IsKeyDown(KeyCode::Ctrl)))
 	{
 		camera.m_framePanDirection.x = 1.f;
 	}
-	if (inputSystem.GetMouseClientRelativePosition().y < 0.05f || inputSystem.IsKeyDown(KeyCode::Down) || inputSystem.IsKeyDown('S'))
+	if (inputSystem.GetMouseClientRelativePosition().y < 0.05f || inputSystem.IsKeyDown(KeyCode::Down) || (inputSystem.IsKeyDown('S') && !inputSystem.IsKeyDown(KeyCode::Ctrl)))
 	{
 		camera.m_framePanDirection.y = -1.f;
 	}
-	if (inputSystem.GetMouseClientRelativePosition().y > 0.95f || inputSystem.IsKeyDown(KeyCode::Up) || inputSystem.IsKeyDown('W'))
+	if (inputSystem.GetMouseClientRelativePosition().y > 0.95f || inputSystem.IsKeyDown(KeyCode::Up) || (inputSystem.IsKeyDown('W') && !inputSystem.IsKeyDown(KeyCode::Ctrl)))
 	{
 		camera.m_framePanDirection.y = 1.f;
 	}
@@ -130,7 +130,7 @@ void SInput::Run(SystemContext const& context) const
 	}
 
 	bool wantedModifierChoice = runData.m_wantsModifierChoice;
-	if ((inputSystem.WasKeyJustPressed('M') && runData.m_numModifierChoicesRemaining > 0) // M to toggle mod selection
+	if ((inputSystem.WasKeyJustPressed('M') && runData.GetIntAttribute(AttributeNames::ModifierChoices) > 0) // M to toggle mod selection
 		|| (runData.m_wantsModifierChoice && inputSystem.WasKeyJustPressed(KeyCode::Escape))) // Esc to cancel mod selection
 	{
 		runData.m_wantsModifierChoice = !runData.m_wantsModifierChoice;
@@ -296,8 +296,8 @@ void SInput::Run(SystemContext const& context) const
 //----------------------------------------------------------------------------------------------------------------------
 bool SInput::CanAffordTower(PlaceableTower const& tower, RunData const& runData)
 {
-	float gold = runData.GetAttribute("Gold", 0.f);
-	float creditLimit = runData.GetAttribute("CreditLimit", 0.f);
+	float gold = runData.GetFloatAttribute(AttributeNames::Gold, 0.f);
+	float creditLimit = runData.GetFloatAttribute(AttributeNames::CreditLimit, 0.f);
 	return gold + creditLimit >= tower.m_cost;
 }
 
@@ -306,8 +306,8 @@ bool SInput::CanAffordTower(PlaceableTower const& tower, RunData const& runData)
 //----------------------------------------------------------------------------------------------------------------------
 bool SInput::CanAffordSwirl(PlaceableTower const& tower, RunData const& runData)
 {
-	float gold = runData.GetAttribute("Gold", 0.f);
-	float creditLimit = runData.GetAttribute("CreditLimit", 0.f);
+	float gold = runData.GetFloatAttribute(AttributeNames::Gold, 0.f);
+	float creditLimit = runData.GetFloatAttribute(AttributeNames::CreditLimit, 0.f);
 	float swirlCost = StaticGameSettings::s_baseSwirlCost + tower.m_cost;
 	return (gold + creditLimit) >= swirlCost;
 }

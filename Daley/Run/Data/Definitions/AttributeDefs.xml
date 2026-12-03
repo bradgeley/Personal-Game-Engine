@@ -17,10 +17,10 @@
   <Attribute name="Haste"               displayName="Haste Duration"            displayType="Decimal"/>
 
   <!-- Base Ability Values -->
-  <Attribute name="CritChance"          displayName="Critical Chance" displayType="PercentSigned"/>
-  <Attribute name="ChainCount"          displayName="Chain Count"     displayType="Integer"/>
-  <Attribute name="ChainChance"         displayName="Chain Chance"    displayType="PercentSigned"/>
-  <Attribute name="Multishot"           displayName="Multishot"       displayType="Integer"/>
+  <Attribute name="CritChance"          displayName="Critical Chance"           displayType="PercentSigned"/>
+  <Attribute name="ChainCount"          displayName="Chain Count"               displayType="Integer"/>
+  <Attribute name="ChainChance"         displayName="Chain Chance"              displayType="PercentSigned"/>
+  <Attribute name="Multishot"           displayName="Multishot"                 displayType="Integer"/>
 
   <!-- Ability Multipliers -->
   <Attribute name="PhysicalMulti"       displayName="Physical Multiplier"         displayType="PercentSigned"/>
@@ -48,18 +48,19 @@
   <Attribute name="SlowResist"          displayName="Slow Resistance"          displayType="PercentSigned"/>
 
   <!-- Enemy Multipliers -->
-  <Attribute name="MoveSpeedMulti"      displayName="Move Speed Multiplier"    displayType="PercentSigned"/>
+  <Attribute name="MoveSpeedMulti"      displayName="Move Speed Multiplier"   displayType="PercentSigned"/>
 
 
   <!-- Meta (Player/Run) -->
 
   <!-- Persistent State -->
-  <Attribute name="Experience"  persistent="true"  displayName="Experience" displayType="Integer"/>
+  <Attribute name="Experience"          persistent="true"     displayName="Experience" displayType="Integer"/>
+  <Attribute name="ModifierChoices"     persistent="true"     displayName="Modifier Choices" displayType="Integer"/>
 
   <!-- Transient State -->
-  <Attribute name="Gold"      state="true"  displayName="Gold"              displayType="Decimal"/>
-  <Attribute name="Health"    state="true"  displayName="Health"            displayType="Decimal"/>
-  <Attribute name="SellsUsed" state="true"  displayName="Sells Used"        displayType="Integer"/>
+  <Attribute name="Gold"           state="true"     displayName="Gold"              displayType="Decimal"/>
+  <Attribute name="Health"         state="true"     displayName="Health"            displayType="Decimal"/>
+  <Attribute name="SellsUsed"      state="true"     displayName="Sells Used"        displayType="Integer"/>
 
   <!-- Base Meta Values -->
   <Attribute name="MaxHealth"           displayName="Max Health"            displayType="Decimal"/>
@@ -71,8 +72,8 @@
   <Attribute name="SellLimit"           displayName="Sell Limit"            displayType="Integer"/>
   <Attribute name="SellRefundRatio"     displayName="Sell Refund Ratio"     displayType="Decimal"/>
   <Attribute name="CreditLimit"         displayName="Credit Limit"          displayType="Integer"/>
-  <Attribute name="SavingsInterestRate" displayName="Savings Interest Rate" displayType="PercentSigned"/>
-  <Attribute name="DebtInterestRate"    displayName="Debt Interest Rate"    displayType="PercentSigned"/>
+  <Attribute name="SavingsInterestRate" displayName="Savings Interest Rate" displayType="Percent"/>
+  <Attribute name="DebtInterestRate"    displayName="Debt Interest Rate"    displayType="Percent"/>
   <Attribute name="TowerCostRamp"       displayName="Tower Cost Ramp"       displayType="Decimal"/>
 
   <!-- Meta Multipliers -->
