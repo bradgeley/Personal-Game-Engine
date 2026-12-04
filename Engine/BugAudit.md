@@ -16,7 +16,7 @@ Status: `[ ]` not started · `[~]` in progress · `[x]` cleared
 | 7 | Events | `Events/` | 9 | [x] | 2026-12-03 | 3 fixes; crashing test fixed; full suite now runs (329/330) |
 | 8 | Input | `Input/` | 6 | [x] | 2026-12-04 | 3 fixes incl. typing latching keys down; builds; not runtime-tested |
 | 9 | Math | `Math/` | 27 | [x] | 2026-12-04 | 10 fixes; 6 new tests; full suite 336/336 |
-| 10 | Multithreading | `Multithreading/` | 12 | [ ] | | |
+| 10 | Multithreading | `Multithreading/` | 12 | [x] | 2026-12-04 | 7 fixes; 6 new tests (all fail/hang on old code); 342/342 |
 | 11 | Performance | `Performance/` | 4 | [ ] | | |
 | 12 | Renderer | `Renderer/` | 51 | [ ] | | |
 | 13 | Time | `Time/` | 8 | [ ] | | |
@@ -255,3 +255,25 @@ Tests: added `MathUtils.Clamp_ReversedRange`, `MathUtils.RangeMapClamped_Descend
 - `GeometryUtils::PushDiscOutOfAABB2D` returns true but doesn't move the disc when its center is inside the box (no direction to push).
 - `Vec2::GetProjectedOnto` divides by the target's length squared with no zero check.
 - `Grid`'s copy constructor is `explicit`, so `Grid<T> g = other;` and pass/return by value don't compile.
+
+### 10. Multithreading — 2026-12-04
+
+Verified: Daley solution (Debug x64) builds. Full unit test suite passes, 342/342 (3 runs).
+
+Tests: added `EngineUnitTests/Code/Game/Tests/Multithreading/TestJobSystem.cpp` (6 tests, with a leak check on every test). On the old code, 4 fail and 2 hang (`CompleteJob_InvalidID_ReturnsImmediately` and `TryCancelLoadingJobs_CancelsAllQueuedAndDeletesThem`, killed after 10s).
+
+**Fixed** (includes the JobSystem bugs logged during the Assets pass)
+- **`PostJobs`** did `resize(n)` and then `emplace_back`, returning n invalid IDs followed by the n real ones. Now `reserve`.
+- **Cancelled jobs leaked.** `TryCancelJob` and `TryCancelLoadingJobs` removed jobs from the queue without deleting them. `TryCancelLoadingJob` did delete, but ignored `GetDeleteAfterCompletion()`, so it would delete a job owned by a `JobGraph`. All three now delete exactly when the job system owns the job.
+- **`TryCancelLoadingJobs` could skip jobs.** It kept iterating the priority queue after `erase`, which re-heapifies it. It now cancels each ID through `TryCancelLoadingJob`.
+- **Cancelling loading jobs without a dedicated loading worker never worked.** `PostLoadingJob` puts them on the general queue in that case, but the cancel functions only searched the loading queue. They now cancel from the general queue.
+- **`CompleteJob(JobID::Invalid, true)` spun forever.** `PostJob` returns `Invalid` when it refuses a job (shutting down), so `SplitSystem`'s `CompleteJobs` or `ExecuteJobGraph` could hang on that receipt. An invalid ID now counts as complete, as the header comment already promised ("complete or don't exist").
+- **Job IDs came from `g_jobSystem`**, not the JobSystem doing the posting (`GetNextJobUniqueID` was static). Posting crashed when `g_jobSystem` was null and mixed counters with more than one JobSystem. It's now per instance, and skips the invalid ID if the counter ever wraps.
+- **`JobGraph` sorted with `std::sort`**, so jobs with equal priority could swap order. Index order decides which of two conflicting jobs runs first. Now `std::stable_sort`.
+
+**Deferred / noted**
+- `CompleteJob(id, true)` still spins forever for a **valid** ID that no longer exists anywhere (e.g. a job that was cancelled). Fixing that needs the job system to track which IDs are outstanding, because in Release builds a running job isn't in any list. That's a bigger change. The AssetManager side of this was already fixed in the Assets pass.
+- In-progress job tracking (`m_inProgressJobs`) only exists in `_DEBUG` builds.
+- `TryDoSpecificJob(s)` only searches the general queue, so blocking on a loading job while the loading worker is busy just yields and waits (expected, but it can't help).
+- `JobWorker::m_condVar` is never used.
+- Job priority now actually works (fixed in the DataStructures pass), and `JobGraph` posts in priority order, but the general queue is still a heap, so equal-priority jobs come out in no particular order.

@@ -84,5 +84,7 @@ bool SortJobsByPrioPredicate(Job const* lhs, Job const* rhs)
 //----------------------------------------------------------------------------------------------------------------------
 void JobGraph::SortByPriority()
 {
-    std::sort(m_jobs.begin(), m_jobs.end(), SortJobsByPrioPredicate);
+    // stable_sort: jobs with equal priority keep the order they were added. Index order decides which of two conflicting
+    // jobs runs first (PostAvailableJobGraphTasks), so an unstable sort could swap them.
+    std::stable_sort(m_jobs.begin(), m_jobs.end(), SortJobsByPrioPredicate);
 } 

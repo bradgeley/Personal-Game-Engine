@@ -96,7 +96,7 @@ protected:
 
 protected:
     
-    static uint32_t GetNextJobUniqueID();
+    uint32_t GetNextJobUniqueID();
     
 protected:
 

@@ -148,7 +148,7 @@ JobID JobSystem::PostLoadingJob(Job* job)
 std::vector<JobID> JobSystem::PostJobs(std::vector<Job*>& jobs)
 {
     std::vector<JobID> result;
-    result.resize(jobs.size());
+    result.reserve(jobs.size()); // reserve, not resize: resize + emplace_back returned N invalid IDs before the real ones
     for (auto& job : jobs)
     {
         result.emplace_back(PostJob(job));
@@ -168,9 +168,16 @@ bool JobSystem::TryCancelJob(JobID jobID)
         {
             continue;
 		}
+        Job* job = *it;
         m_numIncompleteJobs--;
         m_jobQueue.erase(it);
         m_jobQueue.Unlock();
+
+        // The job will never run, so free it like a completed job would be (it used to leak)
+        if (job->GetDeleteAfterCompletion())
+        {
+            delete job;
+        }
         return true;
     }
     m_jobQueue.Unlock();
@@ -182,6 +189,12 @@ bool JobSystem::TryCancelJob(JobID jobID)
 //----------------------------------------------------------------------------------------------------------------------
 bool JobSystem::TryCancelLoadingJob(JobID jobID)
 {
+    if (!m_config.m_deditatedLoadingWorker)
+    {
+        // PostLoadingJob puts loading jobs on the general queue in this case, so that's where they have to be cancelled
+        return TryCancelJob(jobID);
+    }
+
     m_loadingJobQueue.Lock();
     for (auto it = m_loadingJobQueue.begin(); it != m_loadingJobQueue.end(); ++it)
     {
@@ -190,14 +203,16 @@ bool JobSystem::TryCancelLoadingJob(JobID jobID)
             continue;
         }
 
-        Job*& job = *it;
-        delete job;
-        job = nullptr;
-
+        Job* job = *it;
         m_numIncompleteJobs--;
-
         m_loadingJobQueue.erase(it);
         m_loadingJobQueue.Unlock();
+
+        // Only delete jobs the job system owns (job graph jobs are owned and deleted by their graph)
+        if (job->GetDeleteAfterCompletion())
+        {
+            delete job;
+        }
         return true;
     }
     m_loadingJobQueue.Unlock();
@@ -209,32 +224,16 @@ bool JobSystem::TryCancelLoadingJob(JobID jobID)
 //----------------------------------------------------------------------------------------------------------------------
 int JobSystem::TryCancelLoadingJobs(std::vector<JobID> const& jobIDs)
 {
+    // One at a time: the queue is a heap and erase re-heapifies it, so continuing to iterate after an erase (as this
+    // used to) could skip jobs. Cancelled jobs also used to leak.
     int numCancelled = 0;
-    m_loadingJobQueue.Lock();
-    for (auto it = m_loadingJobQueue.begin(); it != m_loadingJobQueue.end();)
+    for (JobID const& jobID : jobIDs)
     {
-        bool cancelled = false;
-
-        for (JobID const& jobID : jobIDs)
+        if (TryCancelLoadingJob(jobID))
         {
-            if ((*it)->m_id != jobID)
-            {
-                continue;
-            }
-
-            cancelled = true;
-            numCancelled++;
-            m_numIncompleteJobs--;
-            it = m_loadingJobQueue.erase(it);
-            break;
-        }
-
-        if (!cancelled)
-        {
-            it++;
+            ++numCancelled;
         }
     }
-    m_loadingJobQueue.Unlock();
     return numCancelled;
 }
 
@@ -243,7 +242,14 @@ int JobSystem::TryCancelLoadingJobs(std::vector<JobID> const& jobIDs)
 //----------------------------------------------------------------------------------------------------------------------
 bool JobSystem::CompleteJob(JobID jobID, bool blockAndHelp /*= true*/)
 {
-    do 
+    if (jobID == JobID::Invalid)
+    {
+        // PostJob returns Invalid when it refuses a job (e.g. during shutdown). That job doesn't exist, so it counts as
+        // complete; blocking on it used to spin forever (e.g. CompleteJobs on SplitSystem's receipts, or ExecuteJobGraph).
+        return true;
+    }
+
+    do
     {
         Job* job = RemoveJobFromCompletedQueue(jobID);
         if (job)
@@ -375,7 +381,15 @@ void JobSystem::ExecuteJobGraph(JobGraph& jobGraph, bool helpWithTasksOnThisThre
 //----------------------------------------------------------------------------------------------------------------------
 uint32_t JobSystem::GetNextJobUniqueID()
 {
-    return g_jobSystem->m_nextJobID.fetch_add(1);
+    // Use this instance's counter (it used to go through g_jobSystem, which crashed when posting to a JobSystem while
+    // g_jobSystem was null, and shared/mixed counters if there was more than one JobSystem)
+    uint32_t id = m_nextJobID.fetch_add(1);
+    if (id == JobID::Invalid.m_uniqueID)
+    {
+        // Wrapped around: never hand out the invalid ID
+        id = m_nextJobID.fetch_add(1);
+    }
+    return id;
 }
 
 

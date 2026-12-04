@@ -26,6 +26,9 @@
     <ClCompile Include="Tests\DataStructures\TestThreadSafePrioQueue.cpp">
       <Filter>Tests\DataStructures</Filter>
     </ClCompile>
+    <ClCompile Include="Tests\Multithreading\TestJobSystem.cpp">
+      <Filter>Tests\Multithreading</Filter>
+    </ClCompile>
     <ClCompile Include="Tests\DataStructures\TestThreadSafeQueue.cpp">
       <Filter>Tests\DataStructures</Filter>
     </ClCompile>
@@ -91,6 +94,9 @@
     </Filter>
     <Filter Include="Tests\ECS">
       <UniqueIdentifier>{8e2f4c1a-6b3d-4a7e-9c51-0d2e7f3b6a94}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Tests\Multithreading">
+      <UniqueIdentifier>{c4a1e8d2-5f37-4b90-a6e1-7d3b2c9f0e58}</UniqueIdentifier>
     </Filter>
     <Filter Include="Tests\Math">
       <UniqueIdentifier>{bf3d5f7c-70ec-440c-8c34-f29ae5b78c2a}</UniqueIdentifier>

@@ -138,6 +138,7 @@
     <ClCompile Include="Tests\TestTemplate.cpp" />
     <ClCompile Include="Tests\Time\TestClock.cpp" />
     <ClCompile Include="Tests\Time\TestTimer.cpp" />
+    <ClCompile Include="Tests\Multithreading\TestJobSystem.cpp" />
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />
