@@ -12,7 +12,7 @@ void DebugDrawMesh2D(Renderer& renderer, std::vector<Vertex_PCU> const& triangle
     VertexBufferID id = renderer.MakeVertexBuffer<Vertex_PCU>();
     VertexBuffer& vbo = *renderer.GetVertexBuffer(id);
     
-    for (size_t i = 0; i < triangles.size(); i += 3)
+    for (size_t i = 0; i + 2 < triangles.size(); i += 3) // Ignore a partial triangle at the end instead of reading past the array
     {
         Vertex_PCU const& v1 = triangles[i];
         Vertex_PCU const& v2 = triangles[i+1];

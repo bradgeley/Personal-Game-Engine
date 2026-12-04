@@ -71,6 +71,8 @@ std::string DevConsoleCommandInfo::ArgTypeToString(DevConsoleArgType argType)
 	{
 		case DevConsoleArgType::Int:
 			return "Int";
+		case DevConsoleArgType::UInt:
+			return "UInt";
 		case DevConsoleArgType::Float:
 			return "Float";
 		case DevConsoleArgType::Bool:

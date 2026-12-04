@@ -11,7 +11,7 @@ Status: `[ ]` not started · `[~]` in progress · `[x]` cleared
 | 2 | Audio | `Audio/` | 6 | [x] | 2026-12-03 | 4 fixes; builds; not runtime-tested |
 | 3 | Core (Name/NameTable, etc.) | `Core/` | 23 | [x] | 2026-12-03 | 9 fixes; 5 new FileUtils tests; Core tests pass |
 | 4 | DataStructures | `DataStructures/` | 4 | [x] | 2026-12-03 | Job priority never worked (fixed); 6 new tests |
-| 5 | Debug | `Debug/` | 19 | [ ] | | |
+| 5 | Debug | `Debug/` | 19 | [x] | 2026-12-03 | 8 fixes incl. Escape never reaching games; builds; not runtime-tested |
 | 6 | ECS | `ECS/` | 18 | [ ] | | |
 | 7 | Events | `Events/` | 9 | [ ] | | |
 | 8 | Input | `Input/` | 6 | [ ] | | |
@@ -141,3 +141,27 @@ Tests: added `EngineUnitTests/Code/Game/Tests/DataStructures/TestThreadSafePrioQ
 - `BitArray` `Get`/`Set`/`Unset`/`Flip` don't bounds-check. A negative index or one past `t_size` writes outside the array (or into the trailing bits, which other functions assume are zero).
 - `ThreadSafePrioQueue::erase` re-heapifies, so iterators after the erased one aren't meaningful. Callers (`JobSystem`) erase once and stop, which is fine.
 - `ThreadSafePrioQueue.cpp` is an empty file.
+
+### 5. Debug — 2026-12-03
+
+Verified: Daley solution (Debug x64) builds with no warnings, and the existing 111 unit tests still pass. Nothing in Debug is unit tested, and none of these fixes were tried in a running game.
+
+**Fixed**
+- **Escape never reached the game.** `DevConsole::HandleKeyDown` consumed Escape (returned `true`) even when the console was closed. Daley and Louganis both register the DevConsole before the InputSystem, so it sees key-downs first and stops them, and `g_input->WasKeyJustPressed(KeyCode::Escape)` could never be true. That broke Daley's main menu, game over screen, mod selection cancel and `SInput` pause handling. Louganis only worked because it checks `WasKeyJustReleased`. Escape is now consumed only when it closes an open console.
+- **Crash typing after Enter with a selection.** `DevConsoleInput::Enter` cleared the line but kept the selection start, so the next keypress erased a range past the end of the empty string. Enter now clears the selection.
+- **Crash on a command of only spaces.** `OnCommandEnteredEvent` stripped empty fragments and then read `commandFragments[0]` from an empty vector.
+- **Paste:** didn't replace the current selection, left the caret before the pasted text, and let newlines/tabs into the command. It now deletes the selection, moves the caret after the paste, and keeps only typeable characters (same range as `HandleChar`).
+- **Selection highlight** was an inverted box when selecting to the left of where you started, so it drew backwards (or not at all with back-face culling). The edges are now ordered.
+- **`DebugDrawMesh2D`** read past the end of the vertex array when the count wasn't a multiple of 3. A partial last triangle is now skipped.
+- **`DevConsoleCommandInfo::ArgTypeToString`** had no `UInt` case, so `help` printed `name=` with no type for unsigned args.
+- Typos: wrong comment in `DevConsoleCommandHistory::ArrowDown`, stray `;` after the `DevConsoleUtils` namespace.
+
+**Deferred / noted**
+- While the console is open, `HandleKeyUp` consumes every key-up. A key held when you open the console (e.g. W) never gets its release in the game, so it stays "held" until pressed again.
+- Ctrl/Shift are only tracked while the console is open, so holding Ctrl *before* opening it doesn't count for Ctrl+V / Ctrl+Backspace.
+- `GuessCommandInput` returns the *last* event whose name contains the input anywhere. With empty input that matches every event, so a random command shows as the grey hint and Tab fills it in. `GetTopInputGuesses` returns nothing for empty input, so the two disagree.
+- `GetTopInputGuesses` gives every match the same score (`numInputChars`), so its sort does nothing and "best guess first" isn't true. It's also capped at 10 by `RenderInputGuessesToBox`, which ignores its `maxLines` argument (the console passes 50).
+- `SaveCommandHistory` is an `ASSERT_OR_DIE`, so failing to write the history file (e.g. read-only folder) crashes the game on shutdown.
+- `DevConsoleInput::CopyToClipboard` is empty (not implemented).
+- `DevConsoleLog` grows without limit.
+- Command history loaded from a file edited with Windows line endings keeps a trailing `\r` on each command.

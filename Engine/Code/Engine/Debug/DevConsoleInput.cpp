@@ -144,9 +144,10 @@ void DevConsoleInput::Enter()
     NamedProperties args;
     args.Set("Command", m_input.m_line);
     m_commandEntered.Broadcast(args);
-    
+
     m_input.m_line.clear();
     m_caretIndex = 0;
+    m_selectionStartIndex = -1; // A stale selection on the now-empty line would erase out of range on the next keypress
 }
 
 
@@ -289,12 +290,16 @@ void DevConsoleInput::RenderSelection(AABB2 const& box) const
     float selectionStartOffsetX = font->GetOffsetXOfCharIndex(LINE_PREFIX + m_input.m_line, m_selectionStartIndex + (int) LINE_PREFIX.size(), textHeight);
     float caretOffsetX = font->GetOffsetXOfCharIndex(LINE_PREFIX + m_input.m_line, m_caretIndex + (int) LINE_PREFIX.size(), textHeight);
 
+    // The selection can extend either side of the caret, so order the edges (an inverted box would render backwards)
+    float leftOffsetX = MathUtils::Min(selectionStartOffsetX, caretOffsetX);
+    float rightOffsetX = MathUtils::Max(selectionStartOffsetX, caretOffsetX);
+
     AABB2 selectionBox;
     selectionBox.mins = box.mins;
-    selectionBox.mins.x += selectionStartOffsetX - caretThickness;
+    selectionBox.mins.x += leftOffsetX - caretThickness;
     selectionBox.maxs = box.mins;
     selectionBox.maxs.y = box.maxs.y;
-    selectionBox.maxs.x += caretOffsetX + caretThickness;
+    selectionBox.maxs.x += rightOffsetX + caretThickness;
 
     VertexBuffer& vbo = *g_renderer->GetVertexBuffer(m_vbo);
     vbo.ClearVerts();
@@ -415,8 +420,25 @@ void DevConsoleInput::PasteFromClipboard()
         ::GlobalUnlock(clipboardHandle);
         ::CloseClipboard();
 
-		// Insert clipboard text at the current caret position
-		m_input.m_line.insert(m_input.m_line.begin() + m_caretIndex, clipboardText.begin(), clipboardText.end());
+		// Keep only characters you could type (same range as DevConsole::HandleChar), so newlines/tabs don't end up in the command
+		std::string printableText;
+		for (char c : clipboardText)
+		{
+			if (c >= 32 && c <= 126)
+			{
+				printableText += c;
+			}
+		}
+
+		// Pasting replaces the selection, like typing does
+		if (IsSelecting())
+		{
+			DeleteSelection();
+		}
+
+		// Insert clipboard text at the current caret position, and put the caret after it
+		m_input.m_line.insert(m_input.m_line.begin() + m_caretIndex, printableText.begin(), printableText.end());
+		m_caretIndex += (int) printableText.size();
     #endif // _WIN32
 }
 

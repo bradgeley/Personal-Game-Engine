@@ -138,7 +138,7 @@ void DevConsoleCommandHistory::ArrowUp()
 //----------------------------------------------------------------------------------------------------------------------
 void DevConsoleCommandHistory::ArrowDown()
 {
-    // Decrement on arrow up so the index is reversed when rendering
+    // Increment on arrow down so the index is reversed when rendering
     m_selectedLineIndex = (int8_t) MathUtils::IncrementIntInRange(m_selectedLineIndex, -1, (int) m_commandHistory.size() - 1, true);
 }
 

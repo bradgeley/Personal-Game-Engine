@@ -498,8 +498,9 @@ bool DevConsole::HandleKeyDown(NamedProperties& args)
         return true;
     }
 
-    if (key == (uint8_t) KeyCode::Escape)
+    if (key == (uint8_t) KeyCode::Escape && m_isShowing)
     {
+        // Only consume Escape when it closes the console. Otherwise the game (InputSystem is registered after us) never sees it.
         Close();
         return true;
     }
@@ -664,6 +665,12 @@ bool DevConsole::OnCommandEnteredEvent(NamedProperties& args)
         {
             ++it;
         }
+    }
+
+    if (commandFragments.empty())
+    {
+        // Command was only spaces
+        return true;
     }
 
     // Fire the event
