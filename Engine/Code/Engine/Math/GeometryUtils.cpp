@@ -77,7 +77,9 @@ bool GeometryUtils::DoesCapsuleOverlapAABB(Vec2 const& capsuleStart, Vec2 const&
         return false;
     }
 
-    float combinedRadii = capsuleRadius + aabb.GetHeight() * MathUtils::SQRT2OVER2F;
+    // Bounding radius of the box is its half diagonal. height * sqrt(2)/2 only equals that for a square box, and was
+    // too small for wide boxes, so this early-out rejected capsules that really did overlap.
+    float combinedRadii = capsuleRadius + aabb.GetHalfDimensions().GetLength();
     float distSquaredToLine = GetShortestDistanceSquaredToLineSegment(aabb.GetCenter(), capsuleStart, capsuleEnd);
     if (distSquaredToLine > combinedRadii * combinedRadii)
     {
@@ -217,6 +219,11 @@ bool GeometryUtils::BounceDiscsOffEachOther2D(Vec2& discPosA, float discRadiusA,
 {
     Vec2 AtoB = discPosB - discPosA;
     float distanceSquared = AtoB.GetLengthSquared();
+    if (distanceSquared == 0.f)
+    {
+        // Same position: no direction to push or bounce along (dividing by the distance below would make NaNs)
+        return false;
+    }
     float combinedRadii = (discRadiusA + discRadiusB);
     float combinedRadiiSquared = combinedRadii * combinedRadii;
     if (distanceSquared < combinedRadiiSquared)
@@ -272,6 +279,11 @@ bool GeometryUtils::BounceDiscsOffEachOther2D(Vec2& discPosA, float discRadiusA,
 {
     Vec2 AtoB = discPosB - discPosA;
     float distanceSquared = AtoB.GetLengthSquared();
+    if (distanceSquared == 0.f)
+    {
+        // Same position: no direction to push or bounce along (dividing by the distance below would make NaNs)
+        return false;
+    }
     float combinedRadii = (discRadiusA + discRadiusB);
     float combinedRadiiSquared = combinedRadii * combinedRadii;
     if (distanceSquared < combinedRadiiSquared)
@@ -493,7 +505,7 @@ float GeometryUtils::GetShortestDistanceSquaredBetweenLineSegments(Vec2 const& a
     }
     if (bStart == bEnd)
     {
-        return GeometryUtils::GetShortestDistanceSquaredToLineSegment(bStart, aStart, bEnd);
+        return GeometryUtils::GetShortestDistanceSquaredToLineSegment(bStart, aStart, aEnd);
     }
 
     if (DoLinesIntersect(aStart, aEnd, bStart, bEnd))

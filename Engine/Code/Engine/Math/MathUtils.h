@@ -223,15 +223,17 @@ T MathUtils::Abs(T const& value)
 template <typename T>
 T MathUtils::Clamp(T const& val, T const& rangeMin, T const& rangeMax)
 {
+	// Ranges may be given in either order, so clamp to the real min/max. Returning rangeMin/rangeMax here clamped a
+	// reversed range to the wrong end (e.g. Clamp(-1, 10, 0) returned 10, breaking RangeMapClamped with a descending output).
 	T min = Min(rangeMin, rangeMax);
 	T max = Max(rangeMin, rangeMax);
 	if (val < min)
 	{
-		return rangeMin;
+		return min;
 	}
 	if (val > max)
 	{
-		return rangeMax;
+		return max;
 	}
 	return val;
 }

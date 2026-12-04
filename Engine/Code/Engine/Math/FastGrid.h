@@ -3,6 +3,7 @@
 #include <vector>
 #include "IntVec2.h"
 #include "MathUtils.h"
+#include "Engine/Core/ErrorUtils.h"
 
 
 
@@ -107,6 +108,8 @@ FastGrid<T, Pow2>::FastGrid(T const& initialValue) : m_dimensions(MathUtils::Pow
 template <typename T, uint8_t Pow2>
 void FastGrid<T, Pow2>::Initialize(IntVec2 const& dimensions, T const& initialValue)
 {
+    // Index math shifts/masks by Pow2, so it's only correct when each row is exactly 2^Pow2 wide
+    ASSERT_OR_DIE(dimensions.x == (1 << Pow2), "FastGrid::Initialize - width must be 2^Pow2.");
     m_dimensions = dimensions;
     m_data.resize((size_t) dimensions.x * dimensions.y);
 

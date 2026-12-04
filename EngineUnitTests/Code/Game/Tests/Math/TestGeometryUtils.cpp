@@ -3,6 +3,7 @@
 #include "Engine/Math/GeometryUtils.h"
 #include "Engine/Math/Vec2.h"
 #include "Engine/Math/AABB2.h"
+#include <cmath>
 
 
 
@@ -343,6 +344,44 @@ namespace TestGeometryUtils
         Vec2 point2(10.0f, 0.0f);
         float t2 = -1.0f;
         EXPECT_FALSE(GeometryUtils::SweepDiscVsPoint(discStart, discEnd, discRadius, point2, t2));
+    }
+
+
+
+    //----------------------------------------------------------------------------------------------------------------------
+    // Wide, short box: the bounding-radius early-out used height * sqrt(2)/2 and rejected this real overlap
+    //
+    TEST(GeometryUtils, DoesCapsuleOverlapAABB_WideBox)
+    {
+        AABB2 wideBox(Vec2(0.f, 0.f), Vec2(20.f, 1.f));
+        // Short capsule near the right end of the box, just above it
+        EXPECT_TRUE(GeometryUtils::DoesCapsuleOverlapAABB(Vec2(18.f, 1.5f), Vec2(19.f, 1.5f), 0.75f, wideBox));
+        EXPECT_FALSE(GeometryUtils::DoesCapsuleOverlapAABB(Vec2(18.f, 3.f), Vec2(19.f, 3.f), 0.75f, wideBox));
+    }
+
+
+
+    //----------------------------------------------------------------------------------------------------------------------
+    // Segment b collapsed to a point: distance must be measured to segment a (aStart->aEnd)
+    //
+    TEST(GeometryUtils, ShortestDistanceBetweenSegments_SecondIsPoint)
+    {
+        Vec2 aStart(0.f, 0.f);
+        Vec2 aEnd(10.f, 0.f);
+        Vec2 point(5.f, 3.f);
+        EXPECT_FLOAT_EQ(GeometryUtils::GetShortestDistanceSquaredBetweenLineSegments(aStart, aEnd, point, point), 9.f);
+    }
+
+
+
+    //----------------------------------------------------------------------------------------------------------------------
+    // Discs at the same position: no direction to bounce, must not produce NaN velocities
+    //
+    TEST(GeometryUtils, BounceDiscs_SamePosition_NoNaN)
+    {
+        Vec2 posA(1.f, 1.f), posB(1.f, 1.f), velA(1.f, 0.f), velB(-1.f, 0.f);
+        EXPECT_FALSE(GeometryUtils::BounceDiscsOffEachOther2D(posA, 1.f, velA, posB, 1.f, velB, 1.f));
+        EXPECT_FALSE(std::isnan(velA.x) || std::isnan(velB.x) || std::isnan(posA.x) || std::isnan(posB.x));
     }
 
 }

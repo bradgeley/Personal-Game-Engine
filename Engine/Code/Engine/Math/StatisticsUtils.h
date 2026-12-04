@@ -31,12 +31,13 @@ namespace StatisticsUtils
         {
             return 0.0;
         }
-        T total = 0;
-        for (int i = 0; i < numVals; ++i)
+        // Sum as double: summing in T overflows small types (e.g. averaging uint8_t values wrapped at 255)
+        double total = 0.0;
+        for (size_t i = 0; i < numVals; ++i)
         {
-            total = total + valArray[i];
+            total += (double) valArray[i];
         }
-        return (double) total / (double) numVals;
+        return total / (double) numVals;
     }
 
 

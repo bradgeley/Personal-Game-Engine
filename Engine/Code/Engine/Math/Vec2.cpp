@@ -297,7 +297,9 @@ void Vec2::ClampLength(float maxLength)
 void Vec2::ClampLengthMin(float minLength)
 {
     float length = GetLength();
-    if (length < minLength && !IsNearlyZero(length))
+    // MathUtils:: is required: unqualified IsNearlyZero(length) called the member Vec2::IsNearlyZero(epsilon), i.e.
+    // "is this vector within 'length' of zero", which is true for every short vector, so they were never clamped
+    if (length < minLength && !MathUtils::IsNearlyZero(length))
     {
         *this /= length; // Normalize
         *this *= minLength; // Set length to new min
@@ -315,7 +317,7 @@ void Vec2::ClampLength(float minLength, float maxLength)
         *this /= length; // Normalize
         *this *= maxLength; // Set length to new max
     }
-    else if (length < minLength)
+    else if (length < minLength && !MathUtils::IsNearlyZero(length)) // A zero vector has no direction to scale (would be NaN)
     {
         *this /= length; // Normalize
         *this *= minLength; // Set length to new min

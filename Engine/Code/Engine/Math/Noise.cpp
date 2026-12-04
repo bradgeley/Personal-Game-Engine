@@ -40,7 +40,7 @@ unsigned int Noise::GetRawNoise2D(int x, int y, int seed)
 
 
 //----------------------------------------------------------------------------------------------------------------------
-size_t GetRawNoise1D_64(int x, size_t seed)
+size_t Noise::GetRawNoise1D_64(int x, size_t seed) // Was defined without Noise::, so the declared Noise::GetRawNoise1D_64 never had a definition
 {
 	size_t bits = static_cast<size_t>(x);
 
@@ -131,7 +131,7 @@ float Noise::GetFractalNoise1D(float position, float scale, unsigned int numOcta
 		++seed;
 	}
 
-	if (renormalize)
+	if (renormalize && maxAmplitude > 0.f) // 0 octaves would divide 0 by 0
 	{
 		totalNoise /= maxAmplitude; // Get back into range -1,1 from the range -A,A (where A = max amplitude from octaves)
 		totalNoise = (totalNoise * 0.5f) + 0.5f;	// Map to 0,1 for smooth step
@@ -191,7 +191,7 @@ float Noise::GetFractalNoise2D(float x, float y, float scale, unsigned int numOc
 		++seed;
 	}
 
-	if (renormalize)
+	if (renormalize && maxAmplitude > 0.f) // 0 octaves would divide 0 by 0
 	{
 		totalNoise /= maxAmplitude; // Get back into range -1,1 from the range -A,A (where A = max amplitude from octaves)
 		totalNoise = (totalNoise * 0.5f) + 0.5f;	// Map to 0,1 for smooth step
@@ -252,7 +252,7 @@ float Noise::GetPerlinNoise1D(float position, float scale, unsigned int numOctav
 		++seed;
 	}
 	
-	if (renormalize)
+	if (renormalize && maxAmplitude > 0.f) // 0 octaves would divide 0 by 0
 	{
 		totalNoise /= maxAmplitude; // Get back into range -1,1 from the range -A,A (where A = max amplitude from octaves)
 		totalNoise = (totalNoise * 0.5f) + 0.5f;	// Map to 0,1 for smooth step

@@ -312,4 +312,29 @@ namespace TestMathUtils
         EXPECT_FLOAT_EQ(GetFractionWithinF(-5.0f, -10.0f, 0.0f), 0.5f);
     }
 
+
+
+    //----------------------------------------------------------------------------------------------------------------------
+    // Ranges given high-to-low must still clamp to the correct end
+    //
+    TEST(MathUtils, Clamp_ReversedRange)
+    {
+        EXPECT_EQ(MathUtils::Clamp(-1, 10, 0), 0);
+        EXPECT_EQ(MathUtils::Clamp(11, 10, 0), 10);
+        EXPECT_EQ(MathUtils::Clamp(5, 10, 0), 5);
+        EXPECT_FLOAT_EQ(MathUtils::Clamp(-0.5f, 1.f, 0.f), 0.f);
+    }
+
+
+
+    //----------------------------------------------------------------------------------------------------------------------
+    // Descending output range, like a fade from full alpha to 0
+    //
+    TEST(MathUtils, RangeMapClamped_DescendingOutput)
+    {
+        EXPECT_FLOAT_EQ(MathUtils::RangeMapClamped(0.75f, 0.5f, 1.f, 200.f, 0.f), 100.f);
+        EXPECT_FLOAT_EQ(MathUtils::RangeMapClamped(1.5f, 0.5f, 1.f, 200.f, 0.f), 0.f) << "Past the end should clamp to 0, not jump back to 200";
+        EXPECT_FLOAT_EQ(MathUtils::RangeMapClamped(0.f, 0.5f, 1.f, 200.f, 0.f), 200.f);
+    }
+
 }

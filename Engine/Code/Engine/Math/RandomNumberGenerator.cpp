@@ -115,7 +115,8 @@ float RandomNumberGenerator::GetRandomFloatInRange(float minInclusive, float max
 //----------------------------------------------------------------------------------------------------------------------
 bool RandomNumberGenerator::CoinFlip(float oddsTrue)
 {
-    return GetRandomFloatZeroToOne() <= oddsTrue;
+    // Strictly less than: the roll is in [0, 1), so <= let CoinFlip(0.f) come up true when the roll was exactly 0
+    return GetRandomFloatZeroToOne() < oddsTrue;
 }
 
 

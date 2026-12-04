@@ -651,4 +651,20 @@ namespace TestVec2
         EXPECT_TRUE(a != c);
     }
 
+
+
+    //----------------------------------------------------------------------------------------------------------------------
+    // A zero vector has no direction, so clamping it to a minimum length must leave it alone (not NaN)
+    //
+    TEST(Vec2, ClampLength_ZeroVector_StaysZero)
+    {
+        Vec2 zero(0.f, 0.f);
+        zero.ClampLength(5.f, 10.f);
+        EXPECT_TRUE(zero.IsZero());
+
+        Vec2 zero2(0.f, 0.f);
+        zero2.ClampLengthMin(5.f);
+        EXPECT_TRUE(zero2.IsZero());
+    }
+
 }

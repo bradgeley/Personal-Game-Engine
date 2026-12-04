@@ -15,7 +15,7 @@ Status: `[ ]` not started · `[~]` in progress · `[x]` cleared
 | 6 | ECS | `ECS/` | 18 | [x] | 2026-12-03 | 9 fixes; 10 new tests (4 fail on old code) |
 | 7 | Events | `Events/` | 9 | [x] | 2026-12-03 | 3 fixes; crashing test fixed; full suite now runs (329/330) |
 | 8 | Input | `Input/` | 6 | [x] | 2026-12-04 | 3 fixes incl. typing latching keys down; builds; not runtime-tested |
-| 9 | Math | `Math/` | 27 | [ ] | | |
+| 9 | Math | `Math/` | 27 | [x] | 2026-12-04 | 10 fixes; 6 new tests; full suite 336/336 |
 | 10 | Multithreading | `Multithreading/` | 12 | [ ] | | |
 | 11 | Performance | `Performance/` | 4 | [ ] | | |
 | 12 | Renderer | `Renderer/` | 51 | [ ] | | |
@@ -227,3 +227,31 @@ Verified: Daley solution (Debug x64) builds. Full unit test suite unchanged (329
 - `m_timeOfLastMouseClick` is never used.
 - `KeyCode` has F1–F11 but no F12.
 - Found while here, belongs to Performance: `PerformanceDebugWindow`'s char handler compares the typed character to `KeyCode::F1` (line ~389). That's the same character-vs-key-code mix-up, so typing `p` matches F1 there too. (Its Escape comparison is fine: Escape's character and key code are both 27.)
+
+### 9. Math — 2026-12-04
+
+Verified: Daley solution (Debug x64) builds. **The full unit test suite passes, 336/336** (2 runs), including the previously failing `Vec2.ClampLengthMin`.
+
+Tests: added `MathUtils.Clamp_ReversedRange`, `MathUtils.RangeMapClamped_DescendingOutput`, `GeometryUtils.DoesCapsuleOverlapAABB_WideBox`, `GeometryUtils.ShortestDistanceBetweenSegments_SecondIsPoint`, `GeometryUtils.BounceDiscs_SamePosition_NoNaN`, `Vec2.ClampLength_ZeroVector_StaysZero`. All of these, plus the existing `Vec2.ClampLengthMin`, fail on the old code and pass with the fixes.
+
+**Fixed**
+- **`Vec2::ClampLengthMin` never lengthened anything** (the failing test). Inside `Vec2`, the unqualified `IsNearlyZero(length)` resolved to the **member** `Vec2::IsNearlyZero(epsilon)`, so it asked "is this vector within `length` of zero?". That's true for every vector shorter than the minimum, so the clamp was always skipped. Now `MathUtils::IsNearlyZero(length)`.
+- **`MathUtils::Clamp` with a reversed range clamped to the wrong end.** It computed the real min/max but returned the original `rangeMin`/`rangeMax`, so `Clamp(-1, 10, 0)` returned 10. That broke `RangeMapClamped` with a descending output range: Daley's `AoEHitAbility` fades alpha with `RangeMapClamped(t, 0.5, 1, maxAlpha, 0)`, and if `t` went past 1 the alpha jumped back to `maxAlpha` instead of staying at 0. Normal-order ranges are unaffected.
+- **`GetShortestDistanceSquaredBetweenLineSegments`**: when segment B was a single point, it measured to `aStart → bEnd` instead of `aStart → aEnd` (copy-paste typo).
+- **`DoesCapsuleOverlapAABB` missed real overlaps with wide boxes.** Its early-out used `height * √2/2` as the box's bounding radius, which only equals the half-diagonal for a square box. Now uses the half-diagonal.
+- **`BounceDiscsOffEachOther2D`** (both overloads) divided by the distance between centers with no zero check, so two discs at the same position got NaN positions/velocities. It now returns false, like `PushDiscsOutOfEachOther2D`.
+- **`Vec2::ClampLength(min, max)`** divided a zero vector by its zero length (NaN) when `min > 0`. A zero vector is now left alone, matching `ClampLengthMin`.
+- **`Noise::GetRawNoise1D_64`** was defined as a free function without `Noise::`, so the declared `Noise::GetRawNoise1D_64` had no definition and calling it failed to link.
+- **Noise renormalize** in `GetFractalNoise1D/2D` and `GetPerlinNoise1D` divided by `maxAmplitude`, which is 0 with 0 octaves (NaN). `GetPerlinNoise2D` already guarded this, and now the rest do too.
+- **`RandomNumberGenerator::CoinFlip`** used `<=` against a roll in [0, 1), so `CoinFlip(0.f)` could come up true. Now `<`.
+- **`StatisticsUtils::GetAverage<T>`** summed in `T`, so averaging small integer types (`uint8_t`, `int16_t`) overflowed and wrapped. It now sums as `double`.
+- **`FastGrid::Initialize`** now asserts that the width is `2^Pow2`. All the index math shifts/masks by `Pow2`, so any other width silently scrambled indices.
+
+**Deferred / noted**
+- `RandomNumberGenerator::GetRandomIntInRange` / `GetRandomFloatInRange` pass their arguments straight to `std::uniform_*_distribution`, which requires min ≤ max. Reversed arguments are undefined behavior (MSVC debug asserts).
+- `RandomNumberGenerator::Rand()` ignores the seed (it reads `std::random_device`). The header documents it as non-deterministic and Daley uses it to pick a run seed, so it's intended, but the name doesn't say so.
+- `MathUtils::QuadraticEquation` divides by `2a` with no check for `a == 0` (a linear equation). `SweepDiscVsPoint` hits this for a disc that isn't moving, which then fails its range check by accident (NaN comparisons are false).
+- `SweepDiscVsPoint` takes the smaller root, so a disc that *starts* overlapping the point gets a negative t and reports no hit.
+- `GeometryUtils::PushDiscOutOfAABB2D` returns true but doesn't move the disc when its center is inside the box (no direction to push).
+- `Vec2::GetProjectedOnto` divides by the target's length squared with no zero check.
+- `Grid`'s copy constructor is `explicit`, so `Grid<T> g = other;` and pass/return by value don't compile.
