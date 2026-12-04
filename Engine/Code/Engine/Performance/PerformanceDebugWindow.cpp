@@ -88,6 +88,12 @@ void PerformanceDebugWindow::BeginFrame()
 //----------------------------------------------------------------------------------------------------------------------
 void PerformanceDebugWindow::Update(float)
 {
+    if (m_wantsToClose)
+    {
+        m_wantsToClose = false;
+        CloseWindow();
+    }
+
     if (g_input && g_input->WasKeyJustPressed(KeyCode::F1))
     {
         OpenWindow();
@@ -131,18 +137,9 @@ void PerformanceDebugWindow::Shutdown()
     }
     m_perfSections.clear();
 
-    if (m_window)
-    {
-        m_window->Shutdown();
-        delete m_window;
-        m_window = nullptr;
-    }
-    
-    if (m_camera)
-    {
-        delete m_camera;
-        m_camera = nullptr;
-    }
+    // CloseWindow also unsubscribes from the window and g_input events. Shutting the window down directly (as this used
+    // to) left the g_input key-up subscription pointing at this destroyed subsystem.
+    CloseWindow();
 }
 
 
@@ -152,6 +149,7 @@ bool PerformanceDebugWindow::OpenWindow()
 {
     if (m_window)
     {
+        m_wantsToClose = false; // Reopened before a pending close happened: keep it open
         return false;
     }
 
@@ -225,7 +223,7 @@ void PerformanceDebugWindow::LogItem(PerfItemData const& info, int sectionID, in
         ASSERT_OR_DIE(section != nullptr, "Cannot find section to log perf data.")
         if (section)
         {
-            ASSERT_OR_DIE(rowID < (int) section->m_perfRows.size(), "Invalid row ID for section");
+            ASSERT_OR_DIE(rowID >= 0 && rowID < (int) section->m_perfRows.size(), "Invalid row ID for section");
             section->m_perfRows[rowID].m_perfItemData.push_back(info);
         }
     }
@@ -343,13 +341,15 @@ void PerformanceDebugWindow::EngineFrameCompleted()
 
         // FPS Counter
 		std::string frameTimeString = Time::GetDisplayString(m_perfFrameData.m_actualDeltaSeconds);
-        std::string frameCounterText = StringUtils::StringF("Frame:(%i) FPS(%.2f) Time(%s) Draw(%i)", m_perfFrameData.m_frameNumber, 1.0 / m_perfFrameData.m_actualDeltaSeconds, frameTimeString.c_str(), g_renderer->GetNumFrameDrawCalls());
+        double fps = (m_perfFrameData.m_actualDeltaSeconds > 0.0) ? (1.0 / m_perfFrameData.m_actualDeltaSeconds) : 0.0; // First frame has 0 delta
+        std::string frameCounterText = StringUtils::StringF("Frame:(%i) FPS(%.2f) Time(%s) Draw(%i)", m_perfFrameData.m_frameNumber, fps, frameTimeString.c_str(), g_renderer->GetNumFrameDrawCalls());
         font->AddVertsForAlignedText2D(textVBO, graphOutline.maxs, Vec2(-1.f, 1.f), FPS_COUNTER_FONT_SIZE, frameCounterText, Rgba8::Black);
 
         // X-Axis Frame Time
-        Vec2 frameBounds = GetItemFrameBounds();
+        double frameStart = 0.0, frameEnd = 0.0;
+        GetItemFrameBounds(frameStart, frameEnd);
         font->AddVertsForAlignedText2D(textVBO, graphOutline.mins, Vec2(1.f, -1.f), FPS_COUNTER_FONT_SIZE, "0", Rgba8::Black);
-		std::string totalFrameTimeString = Time::GetDisplayString(frameBounds.y - frameBounds.x);
+		std::string totalFrameTimeString = Time::GetDisplayString(frameEnd - frameStart);
         font->AddVertsForAlignedText2D(textVBO, graphOutline.GetBottomRight(), Vec2(-1.f, -1.f), FPS_COUNTER_FONT_SIZE, totalFrameTimeString.c_str(), Rgba8::Black);
 
         for (PerfSection const& section : m_perfSections)
@@ -419,7 +419,8 @@ bool PerformanceDebugWindow::HandlePerfWindowKeyUp(NamedProperties& args)
     }
     else if (character == (unsigned char) KeyCode::Escape)
     {
-        CloseWindow();
+        // Don't close here: we're inside m_window's own key event broadcast, and closing deletes m_window
+        m_wantsToClose = true;
     }
 
     return false;
@@ -441,7 +442,8 @@ bool PerformanceDebugWindow::WindowSizeChanged(NamedProperties&)
 //----------------------------------------------------------------------------------------------------------------------
 bool PerformanceDebugWindow::HandleWindowQuit(NamedProperties&)
 {
-    CloseWindow();
+    // Deferred to Update: this runs inside m_window's own quit broadcast, and closing deletes m_window
+    m_wantsToClose = true;
 
     return false;
 }
@@ -560,13 +562,14 @@ void PerformanceDebugWindow::AddUntexturedVertsForRow(VertexBuffer& untexturedVe
     rowOutline.mins = Vec2(sectionOutline.mins.x, sectionOutline.mins.y + sectionOutline.GetHeight() * rowMinsYFraction);
     rowOutline.maxs = Vec2(graphOutline.maxs.x, rowOutline.mins.y + rowHeight);
 
-    Vec2 allItemTimeBounds = GetItemFrameBounds();
+    double itemsStart = 0.0, itemsEnd = 0.0;
+    GetItemFrameBounds(itemsStart, itemsEnd);
 
     // Add items
     for (PerfItemData const& item : row.m_perfItemData)
     {
-        float itemStartTimeFraction = (float) MathUtils::GetFractionWithin(item.m_startTime, allItemTimeBounds.x, allItemTimeBounds.y);
-        float itemEndTimeFraction = (float) MathUtils::GetFractionWithin(item.m_endTime, allItemTimeBounds.x, allItemTimeBounds.y);
+        float itemStartTimeFraction = (float) MathUtils::GetFractionWithin(item.m_startTime, itemsStart, itemsEnd);
+        float itemEndTimeFraction = (float) MathUtils::GetFractionWithin(item.m_endTime, itemsStart, itemsEnd);
         AABB2 itemOutline;
         itemOutline.mins.x = rowOutline.mins.x + rowOutline.GetWidth() * itemStartTimeFraction;
         itemOutline.mins.y = rowOutline.mins.y;
@@ -610,13 +613,14 @@ void PerformanceDebugWindow::AddTextVertsForRow(VertexBuffer& textVerts, PerfSec
     rowOutline.mins = Vec2(sectionOutline.mins.x, sectionOutline.mins.y + sectionOutline.GetHeight() * rowMinsYFraction);
     rowOutline.maxs = Vec2(graphOutline.maxs.x, rowOutline.mins.y + rowHeight);
 
-    Vec2 allItemTimeBounds = GetItemFrameBounds();
+    double itemsStart = 0.0, itemsEnd = 0.0;
+    GetItemFrameBounds(itemsStart, itemsEnd);
 
     // Add items
     for (PerfItemData const& item : row.m_perfItemData)
     {
-        float itemStartTimeFraction = (float) MathUtils::GetFractionWithin(item.m_startTime, allItemTimeBounds.x, allItemTimeBounds.y);
-        float itemEndTimeFraction = (float) MathUtils::GetFractionWithin(item.m_endTime, allItemTimeBounds.x, allItemTimeBounds.y);
+        float itemStartTimeFraction = (float) MathUtils::GetFractionWithin(item.m_startTime, itemsStart, itemsEnd);
+        float itemEndTimeFraction = (float) MathUtils::GetFractionWithin(item.m_endTime, itemsStart, itemsEnd);
         AABB2 itemOutline;
         itemOutline.mins.x = rowOutline.mins.x + rowOutline.GetWidth() * itemStartTimeFraction;
         itemOutline.mins.y = rowOutline.mins.y;
@@ -683,9 +687,9 @@ int PerformanceDebugWindow::CreatePerfSection(Name name)
 {
     PerfSection section;
     section.m_name = name;
-    static int id = 0;
-    section.m_id = id;
-    ++id;
+    // The ID doubles as the index into m_perfSections (see CountNumRowsBeforeSection), so it must match it. It was a
+    // static counter, which kept counting after the sections were cleared.
+    section.m_id = (int) m_perfSections.size();
     m_perfSections.emplace_back(section);
     return section.m_id;
 }
@@ -756,21 +760,28 @@ void PerformanceDebugWindow::GetGraphOutline(AABB2& out_outline) const
 
 
 //----------------------------------------------------------------------------------------------------------------------
-Vec2 PerformanceDebugWindow::GetItemFrameBounds() const
+bool PerformanceDebugWindow::GetItemFrameBounds(double& out_earliestStart, double& out_latestEnd) const
 {
-    Vec2 bounds = Vec2(FLT_MAX, 0.f);
-    float& earliestStartTime = bounds.x;
-    float& latestEndTime = bounds.y;
+    bool foundAny = false;
+    out_earliestStart = DBL_MAX;
+    out_latestEnd = 0.0;
     for (auto& section : m_perfSections)
     {
         for (auto& row : section.m_perfRows)
         {
             for (auto& item : row.m_perfItemData)
             {
-                earliestStartTime = MathUtils::Min(earliestStartTime, (float) item.m_startTime);
-                latestEndTime = MathUtils::Max(latestEndTime, (float) item.m_endTime);
+                out_earliestStart = MathUtils::Min(out_earliestStart, item.m_startTime);
+                out_latestEnd = MathUtils::Max(out_latestEnd, item.m_endTime);
+                foundAny = true;
             }
         }
     }
-    return bounds;
+
+    if (!foundAny)
+    {
+        out_earliestStart = 0.0;
+        out_latestEnd = 0.0;
+    }
+    return foundAny;
 }

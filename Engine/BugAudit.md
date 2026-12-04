@@ -17,7 +17,7 @@ Status: `[ ]` not started · `[~]` in progress · `[x]` cleared
 | 8 | Input | `Input/` | 6 | [x] | 2026-12-04 | 3 fixes incl. typing latching keys down; builds; not runtime-tested |
 | 9 | Math | `Math/` | 27 | [x] | 2026-12-04 | 10 fixes; 6 new tests; full suite 336/336 |
 | 10 | Multithreading | `Multithreading/` | 12 | [x] | 2026-12-04 | 7 fixes; 6 new tests (all fail/hang on old code); 342/342 |
-| 11 | Performance | `Performance/` | 4 | [ ] | | |
+| 11 | Performance | `Performance/` | 4 | [x] | 2026-12-04 | 6 fixes incl. closing the perf window freed it mid-event; builds; not runtime-tested |
 | 12 | Renderer | `Renderer/` | 51 | [ ] | | |
 | 13 | Time | `Time/` | 8 | [ ] | | |
 | 14 | Window | `Window/` | 6 | [ ] | | |
@@ -226,7 +226,7 @@ Verified: Daley solution (Debug x64) builds. Full unit test suite unchanged (329
 - `HandleMouseButtonDown`/`Up` return `true` (consumed) even for an unknown button index, so later subscribers never see it.
 - `m_timeOfLastMouseClick` is never used.
 - `KeyCode` has F1–F11 but no F12.
-- Found while here, belongs to Performance: `PerformanceDebugWindow`'s char handler compares the typed character to `KeyCode::F1` (line ~389). That's the same character-vs-key-code mix-up, so typing `p` matches F1 there too. (Its Escape comparison is fine: Escape's character and key code are both 27.)
+- ~~Found while here, belongs to Performance: PerformanceDebugWindow compares a typed character to F1.~~ **Retracted in the Performance pass:** that handler (`HandleMainWindowKeyUp`) reads the key-up event's virtual-key code, not a typed character, so comparing it to `KeyCode::F1` is correct.
 
 ### 9. Math — 2026-12-04
 
@@ -277,3 +277,22 @@ Tests: added `EngineUnitTests/Code/Game/Tests/Multithreading/TestJobSystem.cpp` 
 - `TryDoSpecificJob(s)` only searches the general queue, so blocking on a loading job while the loading worker is busy just yields and waits (expected, but it can't help).
 - `JobWorker::m_condVar` is never used.
 - Job priority now actually works (fixed in the DataStructures pass), and `JobGraph` posts in priority order, but the general queue is still a heap, so equal-priority jobs come out in no particular order.
+
+### 11. Performance — 2026-12-04
+
+Verified: Daley solution (Debug x64) builds. Full unit test suite unchanged (342/342). Nothing in Performance is unit tested, and opening/closing the perf window wasn't tried in a running game.
+
+Correction: the Input pass logged that the perf window compares a typed character to F1. That was wrong (retracted in the Input entry above). `HandleMainWindowKeyUp` reads the key-up event's virtual-key code, so `KeyCode::F1` is right there.
+
+**Fixed**
+- **Closing the perf window freed it while it was still handling its own event.** Escape in the perf window (`HandlePerfWindowKeyUp`) and its close button (`HandleWindowQuit`) called `CloseWindow()` from inside `m_window`'s own `m_keyUpEvent` / `m_quit` broadcast. That unsubscribed from the delegate being looped over, then deleted the Window that owns it, so the broadcast loop continued through freed memory. Both now set `m_wantsToClose`, and `Update` closes the window afterwards. Opening it again before then cancels the close.
+- **Item timings were converted to `float`.** `GetItemFrameBounds` stored timestamps (seconds since startup) as floats, which can only resolve about 0.1 ms after half an hour of running and gets coarser after that. Sub-millisecond items in the graph snapped to a coarse grid in long sessions. It's now all `double`, and with nothing logged it returns 0 instead of `FLT_MAX`.
+- **`Shutdown` with the window open** shut the window down directly instead of calling `CloseWindow()`, so it never unsubscribed from `g_input->m_keyUpEvent`.
+- **Section IDs** came from a `static` counter but are used as indices into `m_perfSections` (`CountNumRowsBeforeSection`), so they stopped matching if the sections were ever recreated. Now the ID is the index.
+- **The FPS display** divided by the frame's delta seconds, which is 0 on the first frame (inf).
+- **`LogItem`** asserted `rowID < size` but not `>= 0`, so a `-1` row ID (from a timer created before the perf window existed) indexed out of bounds.
+
+**Deferred / noted**
+- An item with zero duration that's the only item logged makes the frame range zero, and `GetFractionWithin` divides by it (NaN position).
+- `ScopedTimer` logs to the dev console from its destructor, so a timer on a worker thread logs from that thread (fine, the console queues lines thread-safely).
+- `AddUntexturedVertsForSection`/`Row` and `AddTextVertsFor*` each recompute the same layout, so there's a lot of duplicated code, but it isn't a bug.

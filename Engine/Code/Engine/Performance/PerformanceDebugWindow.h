@@ -147,7 +147,9 @@ private:
     int CreatePerfRow(PerfSection& section, Name rowName);
 
     void GetGraphOutline(AABB2& out_outline) const;
-    Vec2 GetItemFrameBounds() const;
+    // Earliest start and latest end of all logged items. Doubles: timestamps are seconds since startup, and floats lose
+    // sub-millisecond precision after ~30 minutes. Returns false if nothing has been logged.
+    bool GetItemFrameBounds(double& out_earliestStart, double& out_latestEnd) const;
 
 protected:
 
@@ -167,4 +169,8 @@ protected:
 
     // If true, freezes all logging so you can inspect 1 frame indefinitely
     bool m_freezeLog = false;
+
+    // Set by the perf window's own event handlers. The window can't be closed (deleted) from inside its own event
+    // broadcast, so Update closes it afterwards.
+    bool m_wantsToClose = false;
 };
