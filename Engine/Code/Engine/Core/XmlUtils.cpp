@@ -188,8 +188,9 @@ Rgba8 XmlUtils::ParseXmlAttribute(XmlElement const& element, char const* attribu
             return defaultValue;
         }
 
-        Rgba8 result;
-        uint32_t r, g, b, a;
+        // Start from the default so a channel that fails to parse (e.g. "abc") isn't left as uninitialized garbage
+        Rgba8 result = defaultValue;
+        uint32_t r = defaultValue.r, g = defaultValue.g, b = defaultValue.b, a = defaultValue.a;
 
         // Red
         tinyxml2::XMLUtil::ToUnsigned(strings[0].c_str(), &r);

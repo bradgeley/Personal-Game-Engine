@@ -9,7 +9,7 @@ Status: `[ ]` not started · `[~]` in progress · `[x]` cleared
 |---|--------|--------|------:|:------:|--------------|-------|
 | 1 | Assets / AssetManager | `Assets/` | 25 | [x] | 2026-12-03 | 18 fixes; 35 AssetManager unit tests, all passing |
 | 2 | Audio | `Audio/` | 6 | [x] | 2026-12-03 | 4 fixes; builds; not runtime-tested |
-| 3 | Core (Name/NameTable, etc.) | `Core/` | 23 | [ ] | | |
+| 3 | Core (Name/NameTable, etc.) | `Core/` | 23 | [x] | 2026-12-03 | 9 fixes; 5 new FileUtils tests; Core tests pass |
 | 4 | DataStructures | `DataStructures/` | 4 | [ ] | | |
 | 5 | Debug | `Debug/` | 19 | [ ] | | |
 | 6 | ECS | `ECS/` | 18 | [ ] | | |
@@ -90,3 +90,36 @@ Verified: Daley solution (Debug x64, audio enabled) builds with no warnings. No 
 - `IsSoundPaused` is just `!IsSoundPlaying`, so a sound that finished but hasn't been cleaned up yet by `EndFrame` reports as paused.
 - `RequestSoundID` never skips `s_invalidSoundID`, so after ~4 billion sounds an ID would collide with the invalid ID.
 - Game side (Daley and Louganis `SBackgroundMusic::PlayBGM`): checks `IsSoundPlaying`, which is false for a paused track, so it starts a second copy of the music while the paused one stays loaded.
+
+### 3. Core — 2026-12-03
+
+Verified: Daley solution (Debug x64) builds. Unit tests for Name, StringUtils, BinaryUtils, NamedProperties, FileUtils and AssetManager all pass (84 tests). The clang/GCC branch of BinaryUtils was **not compiled**: there's no clang or Emscripten on this machine, so build the wasm target to confirm it.
+
+Tests: added `EngineUnitTests/Code/Game/Tests/Core/TestFileUtils.cpp` (5 tests) for the `FileMakeDirsInPath` rewrite: extension, no extension, dots in directory names, backslashes, nothing to create.
+
+**Fixed**
+- `FileUtils::FileMakeDirsInPath` built the wrong directories. It split the path on `.`, so:
+  - a path with no extension (e.g. Daley's `save` console command given `Save/save`) created the file name as a directory, and the write then failed;
+  - a bare `save.txt` created `save/` and `save/txt/`;
+  - a path with dots in a directory name (`../Data/x.txt`, `v1.2/file.txt`) split in the wrong places.
+  It also used the throwing `create_directory` overload, which terminates the program on any filesystem error because the engine builds with exceptions off. Now uses `parent_path()` + `create_directories` with an `error_code`. The return value now means "created at least one directory" (it used to reflect only the last one).
+- `BinaryUtils` clang/GCC path (used by the Emscripten/wasm build): the `__builtin_ctzll` result was assigned to the `found` bool and the index was never set, so `FirstSetBit` returned 0 or -1. `FirstUnsetBit` also scanned `mask` instead of `~mask`.
+- `BinaryUtils::FirstSetBit`/`FirstUnsetBit(mask, firstValidIndex)`: shifting by the full bit width (`firstValidIndex >= 64`) is undefined behavior. On x64 the shift wraps to 0 and searches the whole mask. Now returns -1. Also added the missing `<cstddef>` include.
+- `StringUtils::StringToUInt` used `atoi`, which overflows (undefined behavior) above `INT_MAX`. It now uses `strtoul`. The dev console uses it for `uint32_t` command args.
+- `NamedProperties`: `#ifndef RTTI_ENABLED` was always false, because `EngineCommon.h` always defines it (as 0 or 1), so the non-RTTI fallback could never be used. Now `#if !RTTI_ENABLED`. No behavior change with RTTI on (the current setting).
+- `SystemDialogue_YesNoCancel` showed a Yes/No box and returned a bool, so Cancel was impossible. It now shows Yes/No/Cancel and returns 1/0/-1 (documented in the header). No callers.
+- `XmlUtils` Rgba8 parsing left channels uninitialized when a number failed to parse (e.g. `"abc,0,0"`). Unparseable channels now fall back to the default value.
+- Removed `NameTable::Startup()`, which was declared but never defined.
+- Typos: `delimeter` → `delimiter` (StringUtils params/comments), "separated by a commas", "byts", a stale `// Empty` comment in `EngineSubsystem::Shutdown`.
+
+**Deferred / noted**
+- `Engine.h` says Render runs in forward registration order, but `Engine::Render` and `Engine::EndFrame` both run in **reverse** order (and `Update` isn't listed). Either the comment or the code is wrong; you decide which order is intended.
+- `ERROR_RECOVERABLE` calls `RecoverableWarning`, which doesn't exist anywhere, so the macro fails to compile if used. It's currently unused.
+- `TagQuery` with `TagQueryOp::Any`: categories you don't set count as true, so an Any query is true unless all 4 categories are set. Nothing uses `Any` yet (Daley uses the default `All`).
+- `StringUtils::StringF` formats into a fixed 1024-byte buffer and silently truncates longer messages (long asserts, dev console logs).
+- `NamedProperties` matches types by `typeid(T).hash_code()`. Hash codes aren't guaranteed unique, and a collision would `static_cast` a property to the wrong type.
+- `XmlUtils::FindAttribute` creates a `Name` for every attribute on the element it searches, so every attribute name gets added to the NameTable (and may take its write lock). It could compare with `CaseInsensitiveStringEquals` instead. This is performance only, but it's the same concern as the recent "Cut down number of Name objects" commits.
+- `Name(const char*)` with `nullptr` crashes (`std::string(nullptr)`).
+- `NameTable::Get()` dies after `~Engine` shuts the table down, so any `Name::ToString` in a static destructor or late shutdown log would fatal-error.
+- XML `uint8_t` and Rgba8 values above 255 wrap around, while `StringToRgba8` clamps them. These are inconsistent.
+- `CountStringsByDelimiter("")` returns 1.

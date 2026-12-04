@@ -115,6 +115,7 @@
     </ClCompile>
     <ClCompile Include="Tests\Assets\TestAssetManager.cpp" />
     <ClCompile Include="Tests\Core\TestBinaryUtils.cpp" />
+    <ClCompile Include="Tests\Core\TestFileUtils.cpp" />
     <ClCompile Include="Tests\Core\TestName.cpp" />
     <ClCompile Include="Tests\Core\TestStringUtils.cpp" />
     <ClCompile Include="Tests\DataStructures\TestBitArray.cpp" />

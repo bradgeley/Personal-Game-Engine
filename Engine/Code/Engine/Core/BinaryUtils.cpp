@@ -24,7 +24,8 @@ int BinaryUtils::FirstSetBit(size_t mask)
 	#elif defined(_WIN32)
 		foundSetBit = _BitScanForward(&firstSetBitIndex, static_cast<unsigned long>(mask));
 	#elif defined(__clang__) || defined(__GNUC__)
-		foundSetBit = __builtin_ctzll(mask);
+		firstSetBitIndex = static_cast<unsigned long>(__builtin_ctzll(static_cast<unsigned long long>(mask))); // mask != 0 checked above
+		foundSetBit = true;
 	#else
 		#error "No known bit scan for this compiler."
 	#endif
@@ -43,6 +44,11 @@ int BinaryUtils::FirstSetBit(size_t mask)
 int BinaryUtils::FirstSetBit(size_t mask, int firstValidIndex)
 {
 	if (mask == (size_t) 0)
+	{
+		return -1;
+	}
+
+	if (firstValidIndex >= static_cast<int>(sizeof(size_t) * 8))
 	{
 		return -1;
 	}
@@ -73,7 +79,8 @@ int BinaryUtils::FirstUnsetBit(size_t mask)
 	#elif defined(_WIN32)
 		foundUnsetBit = _BitScanForward(&firstUnsetBitIndex, static_cast<unsigned long>(~mask));
 	#elif defined(__clang__) || defined(__GNUC__)
-		foundUnsetBit = __builtin_ctzll(mask);
+		firstUnsetBitIndex = static_cast<unsigned long>(__builtin_ctzll(static_cast<unsigned long long>(~mask))); // mask != SIZE_MAX checked above
+		foundUnsetBit = true;
 	#else
 		#error "No known bit scan for this compiler."
 	#endif
@@ -92,6 +99,11 @@ int BinaryUtils::FirstUnsetBit(size_t mask)
 int BinaryUtils::FirstUnsetBit(size_t mask, int firstValidIndex)
 {
 	if (mask == SIZE_MAX)
+	{
+		return -1;
+	}
+
+	if (firstValidIndex >= static_cast<int>(sizeof(size_t) * 8))
 	{
 		return -1;
 	}

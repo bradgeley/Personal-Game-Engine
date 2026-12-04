@@ -161,17 +161,21 @@ bool SystemDialogue_OkayCancel(std::string const& messageTitle, std::string cons
 int SystemDialogue_YesNoCancel(std::string const& messageTitle, std::string const& messageText,
 	MsgSeverityLevel severity)
 {
-	bool isAnswerYes = true;
+	int answer = 1; // Yes
 
 	#if defined(PLATFORM_WINDOWS)
 	{
 		ShowCursor(TRUE);
 		UINT dialogueIconTypeFlag = GetWindowsMessageBoxIconFlagForSeverityLevel(severity);
-		int buttonClicked = MessageBoxA(NULL, messageText.c_str(), messageTitle.c_str(), MB_YESNO | dialogueIconTypeFlag | MB_TOPMOST);
-		isAnswerYes = (buttonClicked == IDYES);
+		int buttonClicked = MessageBoxA(NULL, messageText.c_str(), messageTitle.c_str(), MB_YESNOCANCEL | dialogueIconTypeFlag | MB_TOPMOST);
+		if (buttonClicked == IDYES)		answer = 1;
+		else if (buttonClicked == IDNO)	answer = 0;
+		else							answer = -1; // Cancel (or the dialog was closed)
 		ShowCursor(FALSE);
 	}
+	#else
+		(void) messageTitle; (void) messageText; (void) severity;
 	#endif
 
-	return isAnswerYes;
+	return answer;
 }

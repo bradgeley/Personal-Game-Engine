@@ -14,6 +14,9 @@
     <ClCompile Include="Tests\Core\TestBinaryUtils.cpp">
       <Filter>Tests\Core</Filter>
     </ClCompile>
+    <ClCompile Include="Tests\Core\TestFileUtils.cpp">
+      <Filter>Tests\Core</Filter>
+    </ClCompile>
     <ClCompile Include="Tests\Core\TestName.cpp">
       <Filter>Tests\Core</Filter>
     </ClCompile>

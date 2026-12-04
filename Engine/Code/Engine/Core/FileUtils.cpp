@@ -119,26 +119,15 @@ int FileUtils::GetFileSize(const std::string& filepath)
 //----------------------------------------------------------------------------------------------------------------------
 bool FileUtils::FileMakeDirsInPath(const std::string& filepath)
 {
-    Strings pathSections = StringUtils::SplitStringOnDelimiter(filepath, '.');
-    if (pathSections.size() == 2)
+    // Make every directory leading up to the file (the last path element is always the file itself, with or without an extension)
+    std::filesystem::path directory = std::filesystem::path(filepath).parent_path();
+    if (directory.empty())
     {
-        // Has an extension, lop it off and the last string 
-        Strings pathSectionsNoFileOrExt = StringUtils::SplitStringOnAnyDelimiter(pathSections[0], "/\\");
-        if (pathSectionsNoFileOrExt.size() >= 2)
-        {
-            pathSectionsNoFileOrExt.erase(pathSectionsNoFileOrExt.begin() + pathSectionsNoFileOrExt.size() - 1);
-            pathSections = pathSectionsNoFileOrExt;
-        }
+        return false;
     }
 
-    bool madeAtLeastOnePath = false;
-    std::string currentPath;
-    for (auto& pathSection : pathSections)
-    {
-        currentPath.append(pathSection);
-        currentPath.push_back('/');
-        bool success = std::filesystem::create_directory(currentPath);
-        madeAtLeastOnePath = success ? true : false;
-    }
-    return madeAtLeastOnePath;
+    // error_code overload: exceptions are disabled in the engine, so the throwing overload would terminate on failure
+    std::error_code error;
+    bool madeAtLeastOnePath = std::filesystem::create_directories(directory, error);
+    return madeAtLeastOnePath && !error;
 }

@@ -26,7 +26,6 @@ public:
 	NameTable();
 	static NameTable& Get();
 
-	void Startup();
 	void Shutdown();
 
 	void AppendDebugString(std::string& out) const;

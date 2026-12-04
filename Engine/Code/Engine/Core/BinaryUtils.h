@@ -1,11 +1,12 @@
 // Bradley Christensen - 2022-2026
 #pragma once
+#include <cstddef>
 
 
 //----------------------------------------------------------------------------------------------------------------------
 // Binary Utils
 //
-// Helpful functions for working with raw bits and byts
+// Helpful functions for working with raw bits and bytes
 //
 
 namespace BinaryUtils

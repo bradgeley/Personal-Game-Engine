@@ -45,7 +45,7 @@ Strings StringUtils::SplitStringOnAnyDelimiter(std::string const& string, std::s
 
 
 //----------------------------------------------------------------------------------------------------------------------
-Strings StringUtils::SplitStringOnDelimiter(std::string const& string, char delimeter)
+Strings StringUtils::SplitStringOnDelimiter(std::string const& string, char delimiter)
 {
     if (string == "")
     {
@@ -59,7 +59,7 @@ Strings StringUtils::SplitStringOnDelimiter(std::string const& string, char deli
     
     for (char const& c : string)
     {
-        if (c == delimeter)
+        if (c == delimiter)
         {
             result.emplace_back(line);
             line.clear();
@@ -245,12 +245,12 @@ bool StringUtils::DoesStringContain(std::string const& string, char c)
 
 
 //----------------------------------------------------------------------------------------------------------------------
-int StringUtils::CountStringsByDelimiter(std::string const& string, char delimeter)
+int StringUtils::CountStringsByDelimiter(std::string const& string, char delimiter)
 {
     int count = 1;
     for (char const& c : string)
     {
-        if (c == delimeter)
+        if (c == delimiter)
         {
             count++;
         }
@@ -308,7 +308,8 @@ int StringUtils::StringToInt(std::string const& intAsString)
 //----------------------------------------------------------------------------------------------------------------------
 uint32_t StringUtils::StringToUInt(std::string const& uintAsString)
 {
-	return static_cast<uint32_t>(atoi(uintAsString.c_str()));
+	// strtoul instead of atoi, which overflows (undefined behavior) for values above INT_MAX
+	return static_cast<uint32_t>(strtoul(uintAsString.c_str(), nullptr, 10));
 }
 
 
@@ -353,7 +354,7 @@ Vec2 StringUtils::StringToVec2(std::string const& vec2AsString)
     Strings asStrings = SplitStringOnDelimiter(vec2AsString, ',');
     if (asStrings.size() <= 1 || asStrings.size() >= 3)
     {
-		DevConsoleUtils::LogError("StringToVec2: Arg {%s} did not contain 2 floats separated by a commas e.g. {5.55,-6.876}", vec2AsString.c_str());
+		DevConsoleUtils::LogError("StringToVec2: Arg {%s} did not contain 2 floats separated by commas e.g. {5.55,-6.876}", vec2AsString.c_str());
     }
 
     if (asStrings.size() >= 2)
@@ -374,7 +375,7 @@ IntVec2 StringUtils::StringToIntVec2(std::string const& intVec2AsString)
     Strings asStrings = SplitStringOnDelimiter(intVec2AsString, ',');
     if (asStrings.size() <= 1 || asStrings.size() >= 3)
     {
-		DevConsoleUtils::LogError("StringToIntVec2: Arg {%s} did not contain 2 ints separated by a commas e.g. {5,-6}", intVec2AsString.c_str());
+		DevConsoleUtils::LogError("StringToIntVec2: Arg {%s} did not contain 2 ints separated by commas e.g. {5,-6}", intVec2AsString.c_str());
     }
 
     if (asStrings.size() >= 2)

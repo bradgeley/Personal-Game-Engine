@@ -32,7 +32,7 @@ namespace StringUtils
     bool IsUpper(char c);
     bool IsLower(char c);
     bool DoesStringContain(std::string const& string, char c);
-    int CountStringsByDelimiter(std::string const& string, char delimeter);
+    int CountStringsByDelimiter(std::string const& string, char delimiter);
 	int GetLongestStringIndex(Strings const& strings);
 
 
@@ -54,10 +54,10 @@ namespace StringUtils
 
 
     //----------------------------------------------------------------------------------------------------------------------
-    // Splits a string upon reaching any of the characters inside the delimeters string
+    // Splits a string upon reaching any of the characters inside the delimiters string
     //
     Strings SplitStringOnAnyDelimiter(std::string const& string, std::string const& delimiters);
-    Strings SplitStringOnDelimiter(std::string const& string, char delimeter);
+    Strings SplitStringOnDelimiter(std::string const& string, char delimiter);
     bool DoesStringContainChar(std::string const& string, uint8_t character);
 
 
