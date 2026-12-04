@@ -210,6 +210,16 @@ inline CType* SystemContext::GetComponentUnsafe(EntityID entityID) const
 
 
 //----------------------------------------------------------------------------------------------------------------------
+template<typename CType>
+inline CType const* SystemContext::GetComponentConstUnsafe(EntityID entityID) const
+{
+    ASSERT_OR_DIE(IsComponentAccessValid(typeid(CType), false), "SystemContext::GetComponentConstUnsafe - Does not have read access.");
+    return g_ecs->GetComponentUnsafe<CType>(entityID);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 template <typename CType>
 CType& SystemContext::GetSingleton() const
 {

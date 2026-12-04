@@ -64,6 +64,7 @@ void AdminSystem::Shutdown()
 	}
 
 	m_componentStorage.clear();
+	m_componentStorageByBit.clear();
 	m_componentBitMasks.clear();
 	
 	delete m_systemScheduler;
@@ -350,18 +351,23 @@ int AdminSystem::GetNumRegisteredComponents() const
 //----------------------------------------------------------------------------------------------------------------------
 void AdminSystem::RegisterComponentBit(std::type_index typeIndex)
 {
-	if (m_componentBitMasks.find(typeIndex) != m_componentBitMasks.end())
+	auto bitIt = m_componentBitMasks.find(typeIndex);
+	if (bitIt == m_componentBitMasks.end())
 	{
-		// Already registered
-		return;
-	}
-	
-	constexpr int maxComponents = sizeof(size_t) * 8;
-	ASSERT_OR_DIE(m_componentBitMasks.size() < maxComponents, "Max number of components reached.")
+		constexpr int maxComponents = sizeof(size_t) * 8;
+		ASSERT_OR_DIE(m_componentBitMasks.size() < maxComponents, "Max number of components reached.")
 
-	size_t componentIndex = m_componentBitMasks.size();
-	BitMask bitMask = ((BitMask) 1 << componentIndex);
-	m_componentBitMasks.emplace(typeIndex, bitMask);
+		size_t componentIndex = m_componentBitMasks.size();
+		BitMask bitMask = ((BitMask) 1 << componentIndex);
+		bitIt = m_componentBitMasks.emplace(typeIndex, bitMask).first;
+	}
+
+	// Keep the bit -> storage lookup in sync. Resources registered by type have a bit but no storage.
+	auto storageIt = m_componentStorage.find(typeIndex);
+	if (storageIt != m_componentStorage.end())
+	{
+		m_componentStorageByBit[bitIt->second] = storageIt->second;
+	}
 }
 
 
@@ -374,8 +380,19 @@ void AdminSystem::RemoveComponent(EntityID entityID, BitMask componentBit)
 		return;
 	}
 
-	BitMask& entityComp = m_entityComposition[entityID.GetIndex()];
+	// Each bit is the ID of one component type, so exactly one may be set
+	ASSERT_OR_DIE(componentBit != 0 && (componentBit & (componentBit - 1)) == 0, "AdminSystem::RemoveComponent - componentBit must have exactly 1 bit set.");
+
+	int entityIndex = entityID.GetIndex();
+	BitMask& entityComp = m_entityComposition[entityIndex];
 	entityComp &= (~componentBit);
+
+	// Also clear the stored data (same as RemoveComponent<CType>)
+	auto storageIt = m_componentStorageByBit.find(componentBit);
+	if (storageIt != m_componentStorageByBit.end())
+	{
+		storageIt->second->Destroy(entityIndex);
+	}
 }
 
 
@@ -479,7 +496,7 @@ EntityID AdminSystem::CreateEntity(int searchBeginEntityID)
 //----------------------------------------------------------------------------------------------------------------------
 EntityID AdminSystem::CreateEntityInPlace(int entityID)
 {
-	if (m_entities.Get(entityID))
+	if (entityID < 0 || entityID >= (int) MAX_ENTITIES || m_entities.Get(entityID))
 	{
 		return EntityID::Invalid;
 	}

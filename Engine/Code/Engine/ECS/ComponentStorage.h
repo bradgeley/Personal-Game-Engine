@@ -111,16 +111,18 @@ public:
 		return &slot;
 	}
 
+	// Reset to a default value rather than calling ~CType() directly: the array element stays alive, so an explicit
+	// destructor call means the next Add assigns into a destroyed object, and the array's own destructor destroys it again.
 	virtual void			Destroy(int entityIndex)						override
 	{
-		m_data[entityIndex].~CType();
+		m_data[entityIndex] = CType();
 	}
 
 	virtual void			Clear()											override
 	{
 		for (CType& component : m_data)
 		{
-			component.~CType();
+			component = CType();
 		}
 	}
 
@@ -211,16 +213,15 @@ public:
 		return nullptr;
 	}
 	
+	// insert_or_assign so Add always stores the new value (emplace silently keeps a stale existing entry), matching ArrayStorage
 	virtual CType*			Add(int entityIndex)							override
 	{
-		m_data.emplace(entityIndex, CType());
-		return &m_data[entityIndex];
+		return &m_data.insert_or_assign(entityIndex, CType()).first->second;
 	}
-	
+
 	virtual CType*			Add(int entityIndex, CType const& copy)			override
 	{
-		m_data.emplace(entityIndex, copy);
-		return &m_data[entityIndex];
+		return &m_data.insert_or_assign(entityIndex, copy).first->second;
 	}
 	
 	virtual void			Destroy(int entityIndex)						override

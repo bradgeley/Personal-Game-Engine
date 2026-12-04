@@ -25,15 +25,16 @@ bool SystemContext::IsComponentAccessValid(std::type_index componentType, bool i
 //----------------------------------------------------------------------------------------------------------------------
 bool SystemContext::IsComponentAccessValid(BitMask componentBitMask, bool isWriteAccess) const
 {
+	// Every bit in the mask must be covered, not just one of them (matters when checking several component types at once)
+	BitMask writeDeps = m_system->GetWriteDependencies();
 	if (isWriteAccess)
 	{
-		return (m_system->GetWriteDependencies() & componentBitMask) != 0;
+		return (writeDeps & componentBitMask) == componentBitMask;
 	}
 	else
 	{
-		bool isWriteOk = (m_system->GetWriteDependencies() & componentBitMask) != 0;
-		bool isReadOk = (m_system->GetReadDependencies() & componentBitMask) != 0;
-		return isWriteOk || isReadOk;
+		BitMask readOrWriteDeps = writeDeps | m_system->GetReadDependencies();
+		return (readOrWriteDeps & componentBitMask) == componentBitMask;
 	}
 }
 

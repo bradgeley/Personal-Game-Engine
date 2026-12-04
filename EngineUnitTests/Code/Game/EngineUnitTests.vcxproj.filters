@@ -35,6 +35,9 @@
     <ClCompile Include="Tests\DataStructures\TestNamedProperties.cpp">
       <Filter>Tests\DataStructures</Filter>
     </ClCompile>
+    <ClCompile Include="Tests\ECS\TestAdminSystem.cpp">
+      <Filter>Tests\ECS</Filter>
+    </ClCompile>
     <ClCompile Include="Tests\Events\TestEvents.cpp">
       <Filter>Tests\Events</Filter>
     </ClCompile>
@@ -85,6 +88,9 @@
     </Filter>
     <Filter Include="Tests\Assets">
       <UniqueIdentifier>{3a7c51e2-9d4b-4f0e-8b61-2c5e7f9a1d40}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Tests\ECS">
+      <UniqueIdentifier>{8e2f4c1a-6b3d-4a7e-9c51-0d2e7f3b6a94}</UniqueIdentifier>
     </Filter>
     <Filter Include="Tests\Math">
       <UniqueIdentifier>{bf3d5f7c-70ec-440c-8c34-f29ae5b78c2a}</UniqueIdentifier>

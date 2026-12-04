@@ -106,7 +106,8 @@ void SystemScheduler::ScheduleFrame(std::vector<SystemSubgraph>& systems)
 	// Within each subgraph, sort each system by priority
 	for (SystemSubgraph* subgraph : m_systemSubgraphs)
 	{
-		std::sort(subgraph->m_systems.begin(), subgraph->m_systems.end(), SystemPriorityComparator);
+		// stable_sort: systems with equal priority keep their registration order instead of possibly swapping between frames
+		std::stable_sort(subgraph->m_systems.begin(), subgraph->m_systems.end(), SystemPriorityComparator);
 	}
 }
 
@@ -151,7 +152,7 @@ void SystemScheduler::RunFrame(float deltaSeconds)
 void SystemScheduler::RunSubgraph(SystemSubgraph const& subgraph, float deltaSeconds) const
 {
 	SystemSubgraph copy = subgraph;
-	std::sort(copy.m_systems.begin(), copy.m_systems.end(), SystemPriorityComparator);
+	std::stable_sort(copy.m_systems.begin(), copy.m_systems.end(), SystemPriorityComparator);
 	
 	bool multithreaded = g_jobSystem && g_ecs->IsAutoMultithreadingActive();
 	TryRunSubgraph(copy, deltaSeconds, multithreaded);
@@ -231,7 +232,7 @@ void RunSystem(SystemContext& context)
 	perfItem.m_startTime = Time::GetCurrentTimeSeconds();
 
 	int systemSplittingNumJobs = context.m_system->GetSystemSplittingNumJobs();
-	if (g_ecs->IsSystemSplittingActive() && systemSplittingNumJobs > 1)
+	if (g_jobSystem && g_ecs->IsSystemSplittingActive() && systemSplittingNumJobs > 1) // Splitting posts jobs, so it needs a job system
 	{
 		SplitSystem(context, systemSplittingNumJobs);
 	}

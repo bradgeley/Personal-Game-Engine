@@ -184,7 +184,7 @@ public:
 	template <typename CType>
 	void RemoveComponent(EntityID entityID);
 
-	void RemoveComponent(EntityID entityID, BitMask componentBit);
+	void RemoveComponent(EntityID entityID, BitMask componentBits);
 
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -250,10 +250,11 @@ protected:
 
 	BitArray<MAX_ENTITIES>			m_entities;
 	BitMask							m_entityComposition[MAX_ENTITIES] = { 0 }; // Todo: if user needs more than 32 or 64 components, allow them to use a fixed size BitArray for entity composition, so the max component count would be uncapped
-	uint16_t						m_entityGeneration[MAX_ENTITIES] = { 0 }; // 8 bit to match the 8 bits inside of EntityID
+	uint16_t						m_entityGeneration[MAX_ENTITIES] = { 0 }; // Holds ENTITY_GENERATION_BITS (14) bits, masked on increment to match EntityID
 	int								m_highWatermarkEntityID = 0; // highest entity ID ever allocated, speeds up system iteration by only searching up to this ID
 
 	std::unordered_map<std::type_index, BaseStorage*>	m_componentStorage;
+	std::unordered_map<BitMask, BaseStorage*>			m_componentStorageByBit; // Same storages keyed by component bit, for RemoveComponent(EntityID, BitMask). Not owning.
 	std::unordered_map<std::type_index, BitMask>		m_componentBitMasks;
 };
 
@@ -541,6 +542,13 @@ void AdminSystem::RemoveComponent(EntityID entityID)
 	BitMask& entityComp = m_entityComposition[entityIndex];
 	BitMask& componentBitMask = m_componentBitMasks[typeIndex];
 	entityComp &= (~componentBitMask);
+
+	// Also clear the stored data, otherwise tags still read as set and map entries linger with stale values
+	auto storageIt = m_componentStorage.find(typeIndex);
+	if (storageIt != m_componentStorage.end())
+	{
+		storageIt->second->Destroy(entityIndex);
+	}
 }
 
 

@@ -46,7 +46,7 @@ public:
 
 private:
 
-	// Generation is the top 8 bits, index is the bottom 24
+	// Generation is the top ENTITY_GENERATION_BITS (14), index is the bottom ENTITY_INDEX_BITS (18)
 	uint32_t m_generationAndId = MAX_ENTITIES;
 };
 

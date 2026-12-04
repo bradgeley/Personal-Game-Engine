@@ -25,15 +25,15 @@ bool GroupIter::IsValid() const
 //----------------------------------------------------------------------------------------------------------------------
 void GroupIter::Next()
 {
-	do
+	// Check the bound before reading: the old do/while read m_entityComposition[m_endIndex + 1], which is past the
+	// end of the array when iterating up to the last entity slot
+	while (++m_currentIndex <= m_endIndex)
 	{
-		++m_currentIndex;
 		if ((g_ecs->m_entityComposition[m_currentIndex] & m_groupMask) == m_groupMask)
 		{
 			return;
 		}
 	}
-	while (m_currentIndex <= m_endIndex);
 }
 
 

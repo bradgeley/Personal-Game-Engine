@@ -12,7 +12,7 @@ Status: `[ ]` not started · `[~]` in progress · `[x]` cleared
 | 3 | Core (Name/NameTable, etc.) | `Core/` | 23 | [x] | 2026-12-03 | 9 fixes; 5 new FileUtils tests; Core tests pass |
 | 4 | DataStructures | `DataStructures/` | 4 | [x] | 2026-12-03 | Job priority never worked (fixed); 6 new tests |
 | 5 | Debug | `Debug/` | 19 | [x] | 2026-12-03 | 8 fixes incl. Escape never reaching games; builds; not runtime-tested |
-| 6 | ECS | `ECS/` | 18 | [ ] | | |
+| 6 | ECS | `ECS/` | 18 | [x] | 2026-12-03 | 9 fixes; 10 new tests (4 fail on old code) |
 | 7 | Events | `Events/` | 9 | [ ] | | |
 | 8 | Input | `Input/` | 6 | [ ] | | |
 | 9 | Math | `Math/` | 27 | [ ] | | |
@@ -165,3 +165,29 @@ Verified: Daley solution (Debug x64) builds with no warnings, and the existing 1
 - `DevConsoleInput::CopyToClipboard` is empty (not implemented).
 - `DevConsoleLog` grows without limit.
 - Command history loaded from a file edited with Windows line endings keeps a trailing `\r` on each command.
+
+### 6. ECS — 2026-12-03
+
+Verified: Daley solution (Debug x64) builds. Unit tests pass (119 tests, 2 runs). Louganis and GalaxyBrain don't build, with or without these changes, so they couldn't be used to check this pass. Louganis's game code has 830 errors against the current engine (and its game project still targets the v143 toolset). GalaxyBrain is missing `Game/Framework/EngineBuildPreferences.h`.
+
+Tests: added `EngineUnitTests/Code/Game/Tests/ECS/TestAdminSystem.cpp` (10 tests, including remove-by-bit for array/tag/map storage and for a type whose storage is registered after its bit). Four of them fail on the old code: map remove/re-add (both overloads), tag remove, and out-of-range `CreateEntityInPlace`. The array double-destroy and iterator overrun tests pass either way, because MSVC's standard library happens to tolerate that undefined behavior.
+
+**Fixed**
+- **`ArrayStorage` destroyed components twice.** `Destroy`/`Clear` called `~CType()` directly on array elements that stay alive. The next `Add` then assigned into a destroyed object, and deleting the storage at shutdown destroyed every one of those elements again. That's undefined behavior for any component with owning members (Daley has array components with `std::vector`s). It works today only because MSVC's vector/string destructors leave the object empty. They now reset the slot to `CType()`.
+- **Removing a component left its data behind.** `RemoveComponent<T>` and `RemoveComponent(id, mask)` only cleared the composition bit. A removed tag still read `true` from `GetTagStorage<T>()[id]`, and a removed map component stayed in the map. Then, because `MapStorage::Add` used `emplace` (which does nothing when the key exists), re-adding it returned the **old** value instead of the new one. Remove now clears the stored data, and `MapStorage::Add` overwrites with `insert_or_assign`. `RemoveComponent(id, bit)` asserts that exactly one bit is set and finds the storage through a new bit-to-storage map (`m_componentStorageByBit`, filled at registration).
+- **`GroupIter::Next` read one past the end of `m_entityComposition`** when iterating up to the last entity slot (it incremented and read before checking the bound).
+- **`CreateEntityInPlace`** didn't bounds-check, so a negative or `>= MAX_ENTITIES` index wrote outside the entity arrays. It now returns `EntityID::Invalid`.
+- **`SystemContext::IsComponentAccessValid(mask, ...)`** passed if *any* bit in the mask was allowed, instead of *all* of them. Today's callers only pass one bit, so this only matters for multi-component masks.
+- **`SystemContext::GetComponentConstUnsafe`** was declared but never defined, so calling it failed to link.
+- **System splitting with no job system:** `RunSystem` split systems whenever multithreading was enabled in the config, even if `g_jobSystem` was null, which would crash calling `PostJob`. It now requires a job system.
+- **Unstable system order:** systems with equal local priority were sorted with `std::sort` every frame, so their relative order wasn't guaranteed and could change between frames. Now `std::stable_sort`, which keeps registration order.
+- Comments: `EntityID` said generation was "top 8 bits / index bottom 24" (it's 14/18), and `m_entityGeneration` claimed to be 8-bit.
+
+**Deferred / noted**
+- `SystemContext::GetComponentUnsafe` returns a mutable `CType*` but only checks **read** access. Changing it to require write access could start asserting in existing game systems, so I left it alone.
+- `SystemScheduler::RunSubgraph` (used by `AdminSystem::RunSystemSubgraph`) runs on a *copy* of the subgraph, so a time-stepped subgraph run that way never keeps its accumulated time. Nothing calls `RunSystemSubgraph` today.
+- A subgraph with a time step has no cap on catch-up runs per frame, so a long frame can run it many times in a row (a "spiral of death").
+- `SystemScheduler` has a member named `g_ecs` that hides the global `g_ecs`. It points at the same object, but the name is misleading.
+- Iterating with an empty component list (`IterateAll<>()`) matches every slot up to the high watermark, including dead entities, because iteration doesn't check `m_entities`.
+- `TryRunSubgraph` steps while accumulated time is `>` the time step (not `>=`), so accumulated time exactly equal to the step waits another frame.
+- Found while here, belongs to Math: the existing test `Vec2.ClampLengthMin` fails (322 of 323 non-Events tests pass).
