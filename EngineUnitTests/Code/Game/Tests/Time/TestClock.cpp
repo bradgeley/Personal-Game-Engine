@@ -91,6 +91,27 @@ namespace TestClock
 
 
     //-----------------------------------------------------------------------------------------------------------------------
+    // Manual Update(deltaSeconds) advances the parent's current time, not just its children's
+    //
+    TEST(ClockTests, ManualUpdateAdvancesCurrentTime)
+    {
+        Clock parent;
+        Clock child(&parent);
+        parent.SetLocalTimeDilation(2.0);
+        child.SetLocalTimeDilation(0.5);
+
+        parent.Update(0.25);
+        parent.Update(0.25);
+
+        EXPECT_DOUBLE_EQ(parent.GetDeltaSeconds(), 0.5);
+        EXPECT_DOUBLE_EQ(parent.GetCurrentTimeSeconds(), 1.0);
+        EXPECT_DOUBLE_EQ(child.GetDeltaSeconds(), 0.25);
+        EXPECT_DOUBLE_EQ(child.GetCurrentTimeSeconds(), 0.5);
+    }
+
+
+
+    //-----------------------------------------------------------------------------------------------------------------------
     // Attach/Detach
     //
     TEST(ClockTests, AttachDetach)

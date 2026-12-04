@@ -13,6 +13,7 @@ public:
 
 	Clock();
 	Clock(Clock const& other) = delete;
+	Clock& operator=(Clock const& other) = delete; // would share (and double delete) m_internalData
 	explicit Clock(Clock* parentClock);
 	~Clock();
 

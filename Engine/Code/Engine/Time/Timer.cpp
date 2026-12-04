@@ -27,7 +27,7 @@ bool Timer::Set(Clock* parentClock, double durationSeconds, bool looping /*= fal
 {
 	ASSERT_OR_DIE(durationSeconds > 0.0, "Timer being set with 0 or negative duration.");
 
-	if (durationSeconds <= 0.f)
+	if (durationSeconds <= 0.0)
 	{
 		return false;
 	}
@@ -47,7 +47,9 @@ bool Timer::Update()
 {
 	ASSERT_OR_DIE(m_parentClock != nullptr, "Cannot update timer with a null parent clock.");
 
-	if (m_parentClock == nullptr || m_durationSeconds <= 0.0 || m_remainingSeconds <= 0.0)
+	// Completed timers are handled in Update(deltaSeconds): non-looping ones report completion once, looping ones (e.g.
+	// after ForceComplete) keep going
+	if (m_parentClock == nullptr || m_durationSeconds <= 0.0)
 	{
 		return false;
 	}
@@ -61,6 +63,12 @@ bool Timer::Update()
 //-----------------------------------------------------------------------------------------------------------------------
 bool Timer::Update(double deltaSeconds)
 {
+	if (!m_looping && m_remainingSeconds <= 0.0)
+	{
+		// Already completed, only report completion once
+		return false;
+	}
+
 	m_remainingSeconds -= deltaSeconds;
 
 	if (m_remainingSeconds <= 0.0)
@@ -91,6 +99,12 @@ int Timer::UpdateAndCount(double deltaSeconds)
 {
 	ASSERT_OR_DIE(m_durationSeconds >= 0.0, "Timer has invalid duration.");
 
+	if (!m_looping && m_remainingSeconds <= 0.0)
+	{
+		// Already completed, only count the completion once
+		return 0;
+	}
+
 	m_remainingSeconds -= deltaSeconds;
 
 	if (m_looping)
@@ -100,13 +114,25 @@ int Timer::UpdateAndCount(double deltaSeconds)
 			return 0;
 		}
 
+		if (m_durationSeconds <= 0.0)
+		{
+			// Zero duration would divide by zero below. Elapse once per update, same as Update(deltaSeconds).
+			m_remainingSeconds = 0.0;
+			return 1;
+		}
+
 		double overshootAmount = -m_remainingSeconds;
 
 		int numElapsed = static_cast<int>(overshootAmount / m_durationSeconds) + 1; // +1 because we know we elapsed at least once if we are in this branch
 
 		m_remainingSeconds += numElapsed * m_durationSeconds; // add back the duration for each time we elapsed, to get the new remaining seconds
 
-		ASSERT_OR_DIE(m_remainingSeconds > 0.0, "Something went wrong with calculating the new remaining seconds after multiple loops elapsed. Remaining seconds should always be positive after this calculation.");
+		if (m_remainingSeconds <= 0.0)
+		{
+			// Rounding: overshoot landed exactly on a multiple of the duration but the division came out just under it
+			m_remainingSeconds += m_durationSeconds;
+			++numElapsed;
+		}
 
 		return numElapsed;
 	}

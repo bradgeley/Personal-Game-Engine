@@ -136,6 +136,7 @@ void Clock::Update(double deltaSeconds)
 	// so long as the clock is updating using this function instead of Update().
 
 	m_deltaSeconds = deltaSeconds * GetLocalTimeDilation();
+	m_currentTimeSeconds += m_deltaSeconds;
 
 	std::chrono::high_resolution_clock clock;
 	std::chrono::time_point<std::chrono::high_resolution_clock> now = clock.now();

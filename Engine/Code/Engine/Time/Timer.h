@@ -19,7 +19,7 @@ class Clock;
 // m_timer.Set(g_clock, 1.0);
 // 
 // Updating:
-// if (timer.Update()) 
+// if (m_timer.Update())
 // { 
 //	   timer complete logic 
 // }

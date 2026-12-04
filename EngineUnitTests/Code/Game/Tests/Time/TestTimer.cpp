@@ -145,7 +145,7 @@ namespace TestTimer
         parentClock.SetLocalTimeDilation(0.5);   // Parent runs at half speed
         childClock.SetLocalTimeDilation(0.5);    // Child runs at half speed of parent (total 0.25)
 
-        // Timer on child clock, 0.01s duration (real time should be 0.8s due to dilation)
+        // Timer on child clock, 0.01s duration (real time should be 0.04s due to dilation)
         Timer timer(&childClock, 0.01, false);
 
         // Simulate time passing on parent clock
@@ -160,9 +160,107 @@ namespace TestTimer
             completed = timer.Update();
         }
 
-        // Timer should be complete, and real time should be close to 0.8s (0.2 / 0.25)
+        // Timer should be complete, and real time should be close to 0.04s (0.01 / 0.25)
         EXPECT_TRUE(timer.IsComplete());
         EXPECT_NEAR(elapsedRealTime, 0.04, 0.01);
+    }
+
+
+
+    //----------------------------------------------------------------------------------------------------------------------
+    // A non-looping timer updated with explicit deltas reports completion once, not every update after
+    //
+    TEST(TimerTests, NonLoopingUpdateDeltaCompletesOnce)
+    {
+        Timer timer(1.0, false);
+        EXPECT_FALSE(timer.Update(0.6));
+        EXPECT_TRUE(timer.Update(0.6));
+        EXPECT_FALSE(timer.Update(0.6));
+        EXPECT_FALSE(timer.Update(0.6));
+        EXPECT_TRUE(timer.IsComplete());
+        EXPECT_DOUBLE_EQ(timer.GetRemainingSeconds(), 0.0);
+    }
+
+
+
+    //----------------------------------------------------------------------------------------------------------------------
+    TEST(TimerTests, NonLoopingUpdateAndCountCountsOnce)
+    {
+        Timer timer(1.0, false);
+        EXPECT_EQ(timer.UpdateAndCount(5.0), 1);
+        EXPECT_EQ(timer.UpdateAndCount(5.0), 0);
+        EXPECT_EQ(timer.UpdateAndCount(5.0), 0);
+    }
+
+
+
+    //----------------------------------------------------------------------------------------------------------------------
+    TEST(TimerTests, LoopingUpdateAndCountCountsMultipleLoops)
+    {
+        Timer timer(1.0, true);
+        EXPECT_EQ(timer.UpdateAndCount(0.5), 0);
+        EXPECT_EQ(timer.UpdateAndCount(2.75), 3); // 0.5 remaining, overshoot by 2.25 -> 3 loops, 0.75 remaining
+        EXPECT_NEAR(timer.GetRemainingSeconds(), 0.75, 1e-9);
+    }
+
+
+
+    //----------------------------------------------------------------------------------------------------------------------
+    // Zero duration looping timer used to divide by zero, cast inf to int, and die on the assert
+    //
+    TEST(TimerTests, LoopingUpdateAndCountZeroDuration)
+    {
+        Timer timer(0.0, true);
+        EXPECT_EQ(timer.UpdateAndCount(0.016), 1);
+        EXPECT_EQ(timer.UpdateAndCount(0.016), 1);
+    }
+
+
+
+    //----------------------------------------------------------------------------------------------------------------------
+    // Overshooting by exactly k durations can make the division round just under k, leaving 0 remaining. That used to
+    // trip the assert (and kill the process); the timer must always end with remaining time > 0.
+    //
+    TEST(TimerTests, LoopingUpdateAndCountExactMultiplesStayPositive)
+    {
+        double durations[] = { 0.1, 0.2, 0.3, 0.7, 1.0 / 3.0, 1.0 / 60.0, 1.0 / 7.0, 0.05, 1.1, 2.3 };
+        for (double duration : durations)
+        {
+            for (int k = 1; k <= 500; ++k)
+            {
+                Timer timer(duration, true);
+                timer.ForceComplete();
+                double delta = k * duration;
+                int count = timer.UpdateAndCount(delta);
+                ASSERT_GT(timer.GetRemainingSeconds(), 0.0) << "duration " << duration << " k " << k;
+                EXPECT_TRUE(count == k || count == k + 1) << "duration " << duration << " k " << k << " count " << count;
+            }
+        }
+    }
+
+
+
+    //----------------------------------------------------------------------------------------------------------------------
+    // ForceComplete on a looping timer (used to make the first loop fire immediately) must not stop the clock-based
+    // Update from ever firing again
+    //
+    TEST(TimerTests, LoopingForceCompleteThenClockUpdate)
+    {
+        Clock clock;
+        Timer timer(&clock, 1.0, true);
+        timer.ForceComplete();
+
+        clock.Update(0.1);
+        EXPECT_TRUE(timer.Update());
+        EXPECT_NEAR(timer.GetRemainingSeconds(), 0.9, 1e-9);
+
+        int numFired = 0;
+        for (int i = 0; i < 10; ++i)
+        {
+            clock.Update(0.1);
+            numFired += timer.Update() ? 1 : 0;
+        }
+        EXPECT_EQ(numFired, 1);
     }
 
 
