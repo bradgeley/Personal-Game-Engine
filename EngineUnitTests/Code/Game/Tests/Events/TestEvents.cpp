@@ -46,6 +46,20 @@ bool TestFunc1(NamedProperties& args)
 
 
 //-----------------------------------------------------------------------------------------------------------------------
+bool TestFunc1b(NamedProperties& args) // Same as TestFunc1, but a different function (binding one function twice is a fatal error)
+{
+    int* counter = nullptr;
+    counter = args.Get<int*>("counter", counter);
+    if (counter)
+    {
+        (*counter)++;
+    }
+    return false;
+}
+
+
+
+//-----------------------------------------------------------------------------------------------------------------------
 bool TestFunc2(NamedProperties& args)
 {
     int* counter = nullptr;
@@ -91,8 +105,9 @@ namespace EventSystemTests
         NamedProperties args;
         args.Set("counter", &counter);
 
+        // Two different functions: subscribing the same function twice is a deliberate fatal error (double binding)
         EventUtils::SubscribeEventCallbackFunction("TestEvent", TestFunc1);
-        EventUtils::SubscribeEventCallbackFunction("TestEvent", TestFunc1);
+        EventUtils::SubscribeEventCallbackFunction("TestEvent", TestFunc1b);
 
         int numCalled = EventUtils::FireEvent("TestEvent", args);
 
@@ -100,6 +115,69 @@ namespace EventSystemTests
         EXPECT_EQ(numCalled, 2);
 
         ShutdownTest();
+    }
+
+
+
+    //-----------------------------------------------------------------------------------------------------------------------
+    // Unsubscribing a function must only remove that function, even when methods are bound to the same event
+    //
+    TEST(EventSystemTests, UnsubscribeFunction_WithMethodOnSameEvent)
+    {
+        StartupTest();
+
+        int counter = 0;
+        NamedProperties args;
+        args.Set("counter", &counter);
+
+        TestObj obj;
+        g_eventSystem->SubscribeMethod("TestEvent", &obj, &TestObj::OnEvent);
+        g_eventSystem->SubscribeFunction("TestEvent", TestFunc1);
+        EXPECT_TRUE(g_eventSystem->IsFunctionBound("TestEvent", TestFunc1));
+        EXPECT_FALSE(g_eventSystem->IsFunctionBound("TestEvent", TestFunc2));
+
+        g_eventSystem->UnsubscribeFunction("TestEvent", TestFunc1);
+        EXPECT_FALSE(g_eventSystem->IsFunctionBound("TestEvent", TestFunc1));
+        EXPECT_TRUE(g_eventSystem->IsMethodBound("TestEvent", &obj, &TestObj::OnEvent));
+
+        int numCalled = g_eventSystem->FireEvent("TestEvent", args);
+        EXPECT_EQ(numCalled, 1);
+        EXPECT_EQ(counter, 0);
+        EXPECT_EQ(obj.callCount, 1);
+
+        g_eventSystem->UnsubscribeMethod("TestEvent", &obj, &TestObj::OnEvent);
+        EXPECT_FALSE(g_eventSystem->IsEventBound("TestEvent"));
+
+        ShutdownTest();
+    }
+
+
+
+    //-----------------------------------------------------------------------------------------------------------------------
+    // EventDelegate must be able to find and remove function subscribers (it used to never match them)
+    //
+    TEST(EventSystemTests, EventDelegate_UnsubscribeFunction)
+    {
+        int counter = 0;
+        NamedProperties args;
+        args.Set("counter", &counter);
+
+        TestObj obj;
+        EventDelegate delegateObj;
+        delegateObj.SubscribeFunction(TestFunc1);
+        delegateObj.SubscribeMethod(&obj, &TestObj::OnEvent);
+
+        EXPECT_TRUE(delegateObj.IsFunctionBound(TestFunc1));
+        EXPECT_FALSE(delegateObj.IsFunctionBound(TestFunc2));
+
+        delegateObj.UnsubscribeFunction(TestFunc1);
+        EXPECT_FALSE(delegateObj.IsFunctionBound(TestFunc1));
+        EXPECT_TRUE(delegateObj.IsMethodBound(&obj, &TestObj::OnEvent));
+
+        int numExecuted = delegateObj.Broadcast(args);
+        EXPECT_EQ(numExecuted, 1);
+        EXPECT_EQ(counter, 0) << "Unsubscribed function should not run";
+        EXPECT_EQ(obj.callCount, 1);
     }
 
 

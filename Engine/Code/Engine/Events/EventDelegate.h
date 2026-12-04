@@ -10,7 +10,12 @@
 //----------------------------------------------------------------------------------------------------------------------
 struct EventDelegate
 {
+    EventDelegate() = default;
     ~EventDelegate();
+
+    // Owns its subscribers (raw pointers deleted in the destructor), so a copy would delete them twice
+    EventDelegate(EventDelegate const&) = delete;
+    EventDelegate& operator=(EventDelegate const&) = delete;
 
     int Broadcast(NamedProperties& args) const;
     

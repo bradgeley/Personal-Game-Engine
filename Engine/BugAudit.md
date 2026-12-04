@@ -13,7 +13,7 @@ Status: `[ ]` not started · `[~]` in progress · `[x]` cleared
 | 4 | DataStructures | `DataStructures/` | 4 | [x] | 2026-12-03 | Job priority never worked (fixed); 6 new tests |
 | 5 | Debug | `Debug/` | 19 | [x] | 2026-12-03 | 8 fixes incl. Escape never reaching games; builds; not runtime-tested |
 | 6 | ECS | `ECS/` | 18 | [x] | 2026-12-03 | 9 fixes; 10 new tests (4 fail on old code) |
-| 7 | Events | `Events/` | 9 | [ ] | | |
+| 7 | Events | `Events/` | 9 | [x] | 2026-12-03 | 3 fixes; crashing test fixed; full suite now runs (329/330) |
 | 8 | Input | `Input/` | 6 | [ ] | | |
 | 9 | Math | `Math/` | 27 | [ ] | | |
 | 10 | Multithreading | `Multithreading/` | 12 | [ ] | | |
@@ -191,3 +191,22 @@ Tests: added `EngineUnitTests/Code/Game/Tests/ECS/TestAdminSystem.cpp` (10 tests
 - Iterating with an empty component list (`IterateAll<>()`) matches every slot up to the high watermark, including dead entities, because iteration doesn't check `m_entities`.
 - `TryRunSubgraph` steps while accumulated time is `>` the time step (not `>=`), so accumulated time exactly equal to the step waits another frame.
 - Found while here, belongs to Math: the existing test `Vec2.ClampLengthMin` fails (322 of 323 non-Events tests pass).
+
+### 7. Events — 2026-12-03
+
+Verified: Daley solution (Debug x64) builds. The **full** unit test suite now runs to the end for the first time: 329 of 330 pass (2 runs). The only failure is `Vec2.ClampLengthMin` (Math pass).
+
+**The test crash:** `EventSystemTests.MultipleSubscribers` subscribed the *same* function to an event twice. `EventSystem::SubscribeFunction` deliberately treats that as a fatal error ("Double binding"), which exited the test process and skipped every test after it. The engine was right and the test was stale: it now subscribes two different functions.
+
+Tests: added `EventSystemTests.UnsubscribeFunction_WithMethodOnSameEvent` and `EventSystemTests.EventDelegate_UnsubscribeFunction`.
+
+**Fixed**
+- **`EventDelegate` could never find or remove a function subscriber.** `UnsubscribeFunction` and `IsFunctionBound` look for subscribers with `DoesObjectMatch(nullptr)`, but `EventSubscriberFunction::DoesObjectMatch` always returned `false`. It now returns true for `nullptr` (a plain function has no object). Nothing subscribes plain functions to delegates today, so no current behavior changes.
+- **`EventSystem` function lookups ran on method subscribers too.** `IsFunctionBound`/`SubscribeFunction`'s double-binding check and `UnsubscribeFunction` passed a function pointer to every subscriber's `DoesFunctionMatch`. A method subscriber read that address as a pointer to a member-function pointer, i.e. it read the function's machine code as data (undefined behavior, and in principle a false "double binding" fatal error). They now check `DoesObjectMatch(nullptr)` first, like `EventDelegate` does.
+- **`EventDelegate` could be copied** even though it deletes its raw subscriber pointers in its destructor, so two copies would delete them twice. Copy construction and assignment are now deleted. Daley and the tests still build, so nothing was copying one.
+
+**Deferred / noted**
+- `EventDelegate::Broadcast` loops over `m_subs` directly. A callback that subscribes or unsubscribes on the same delegate invalidates the loop (and unsubscribing deletes the subscriber that's running). `EventSystem::FireEvent` avoids this with a shared_ptr snapshot; `EventDelegate` doesn't. Nothing does this today (the window/input delegates only change subscriptions in Startup/Shutdown).
+- Method matching compares member-function pointers by reinterpreting one as the other's type. If the same object were subscribed through two different class types (e.g. as base and as derived), MSVC member pointers can be different sizes and the comparison would read the wrong bytes.
+- `EventSystem` treats subscribing the same function or method twice as fatal, while `EventDelegate` silently allows duplicates. These are inconsistent.
+- Unsubscribe in `EventDelegate` removes only the first match (and the comment says single binding is enforced), but nothing in `EventDelegate` enforces it.

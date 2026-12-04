@@ -119,7 +119,8 @@ bool EventSystem::IsFunctionBoundUnsafe(Name eventName, EventCallbackFunction ca
     for (std::shared_ptr<EventSubscriber> const& sub : subList)
     {
         ASSERT_OR_DIE(sub != nullptr, "EventSystem::IsFunctionBound() - EventSubscriber is null");
-        if (sub->DoesFunctionMatch((void const*) callbackFunc))
+        // Check "no object" first: a method subscriber would read the function pointer as a member function pointer
+        if (sub->DoesObjectMatch(nullptr) && sub->DoesFunctionMatch((void const*) callbackFunc))
         {
             return true;
         }
@@ -162,7 +163,7 @@ void EventSystem::UnsubscribeFunction(Name eventName, EventCallbackFunction call
     {
         std::shared_ptr<EventSubscriber> const& sub = *subIt;
         ASSERT_OR_DIE(sub != nullptr, "EventSystem::UnsubscribeFunction() - EventSubscriber is null");
-        if (sub->DoesFunctionMatch((void const*) callbackFunc))
+        if (sub->DoesObjectMatch(nullptr) && sub->DoesFunctionMatch((void const*) callbackFunc))
         {
             subIt = subList.erase(subIt);
         }

@@ -12,9 +12,11 @@ EventSubscriberFunction::EventSubscriberFunction(EventCallbackFunction f) : m_ca
 
 
 //----------------------------------------------------------------------------------------------------------------------
-bool EventSubscriberFunction::DoesObjectMatch(void const*) const
+bool EventSubscriberFunction::DoesObjectMatch(void const* objectAddress) const
 {
-    return false;
+    // A plain function has no object, so it matches "no object". Callers look up function subscribers with
+    // DoesObjectMatch(nullptr), which used to always fail, so delegates could never find or unsubscribe them.
+    return objectAddress == nullptr;
 }
 
 
