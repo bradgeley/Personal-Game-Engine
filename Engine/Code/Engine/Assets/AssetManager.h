@@ -178,7 +178,12 @@ inline AssetID AssetManager::LoadSynchronous(Name assetName)
     {
         return AssetID::Invalid;
     }
-	return LoadSynchronousInternal(GetAssetKey<T>(assetName));
+    AssetID id = LoadSynchronousInternal(GetAssetKey<T>(assetName));
+    if (IsValid(id))
+    {
+        ChangeRefCount(id, 1);
+    }
+    return id;
 }
 
 
@@ -192,7 +197,10 @@ inline AssetID AssetManager::AsyncLoad(Name assetName, int priority /*= 0*/)
         return AssetID::Invalid;
     }
     AssetID id = AsyncLoadInternal(GetAssetKey<T>(assetName), priority);
-	ChangeRefCount(id, 1);
+    if (IsValid(id))
+    {
+        ChangeRefCount(id, 1);
+    }
     return id;
 }
 
@@ -207,13 +215,12 @@ inline bool AssetManager::AsyncReload(AssetID assetID, int priority /*= 0*/)
         return false;
     }
 	AssetKey key;
-	bool found = FindAssetKey(assetID, key);
-	ASSERT_OR_DIE(key.m_typeIndex == std::type_index(typeid(T)), "AssetManager::AsyncReload - Found asset type does not match the requested type.");
-    if (found)
+	if (!FindAssetKey(assetID, key))
     {
-		AsyncReloadInternal(assetID, key, priority);
+        return false;
     }
-    return false;
+	ASSERT_OR_DIE(key.m_typeIndex == std::type_index(typeid(T)), "AssetManager::AsyncReload - Found asset type does not match the requested type.");
+	return IsValid(AsyncReloadInternal(assetID, key, priority));
 }
 
 

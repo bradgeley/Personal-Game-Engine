@@ -11,7 +11,7 @@
 void SpriteAnimationGroup::LoadFromXml(void const* xmlElement)
 {
 	XmlElement const* element = static_cast<XmlElement const*>(xmlElement);
-	ASSERT_OR_DIE(element != nullptr, "SpriteAnimationDef::LoadFromXml - xmlElement is null");
+	ASSERT_OR_DIE(element != nullptr, "SpriteAnimationGroup::LoadFromXml - xmlElement is null");
 	if (!element)
 	{
 		return;

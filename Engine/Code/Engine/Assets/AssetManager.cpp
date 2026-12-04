@@ -223,6 +223,14 @@ bool AssetManager::TryCancelAsyncLoad(AssetID assetID)
 	}
 
 	bool cancelled = g_jobSystem->TryCancelLoadingJob(futureIt->second.m_jobID);
+    if (cancelled)
+    {
+        // The job is gone, so nothing will ever complete this future. Remove it and its ID (same as Release does when
+        // cancelling), otherwise a later blocking CompleteJob on the dead job ID would wait forever.
+        // Any refs callers still hold now point at nothing: Get returns nullptr and Release is a no-op.
+        m_futureAssets.erase(futureIt);
+        DeleteAssetID(assetID);
+    }
     return cancelled;
 }
 
@@ -284,7 +292,6 @@ AssetID AssetManager::LoadSynchronousInternal(AssetKey key)
         // If not loaded, we must have just cancelled the future, so fallthrough and load
         if (IsLoaded(assetID))
         {
-            ChangeRefCount(assetID, 1);
             return assetID;
         }
 	}
@@ -304,15 +311,28 @@ AssetID AssetManager::LoadSynchronousInternal(AssetKey key)
     if (!asset)
     {
         LogError(key.m_name, AssetManagerError::FailedToLoad);
+        if (IsValid(assetID))
+        {
+            // Don't leave a stale ID behind that is neither loaded nor future
+            DeleteAssetID(assetID);
+        }
         return AssetID::Invalid;
     }
+
+    // Name must be set before completing, same as the async path, since Complete*Load may use it (e.g. to load dependencies)
+    asset->m_name = key.m_name;
 
     // ~Complete the load~
     bool succeeded = asset->CompleteSyncLoad();
     if (!succeeded)
     {
         asset->ReleaseResources();
-        m_loadedAssets.erase(assetID);
+        delete asset;
+        if (IsValid(assetID))
+        {
+            // Don't leave a stale ID behind that is neither loaded nor future
+            DeleteAssetID(assetID);
+        }
 		return AssetID::Invalid;
     }
 
@@ -333,7 +353,7 @@ AssetID AssetManager::LoadSynchronousInternal(AssetKey key)
     loaded.m_asset = asset;
     loaded.m_key = key;
 
-    ChangeRefCount(assetID, 1);
+    // Ref count is changed by the caller (LoadSynchronous), so that async/reload fallbacks don't double count
     return assetID;
 }
 
@@ -429,7 +449,7 @@ AssetID AssetManager::AsyncReloadInternal(AssetID assetID, AssetKey key, int pri
 	futureAsset.m_key = key;
     m_futureAssets.emplace(assetID, futureAsset);
 
-    return true;
+    return assetID;
 }
 
 
@@ -437,6 +457,12 @@ AssetID AssetManager::AsyncReloadInternal(AssetID assetID, AssetKey key, int pri
 //----------------------------------------------------------------------------------------------------------------------
 void AssetManager::ChangeRefCount(AssetID assetID, int32_t delta)
 {
+	int32_t absDelta = std::abs(delta);
+    if (absDelta > 999'999)
+    {
+		ERROR_AND_DIE("AssetManager::ChangeRefCount - Ref count delta is extremely large. Bug?");
+    }
+
     if (delta > 0)
     {
 		m_refCounts[assetID] += delta;
@@ -446,7 +472,16 @@ void AssetManager::ChangeRefCount(AssetID assetID, int32_t delta)
         auto it = m_refCounts.find(assetID);
         if (it != m_refCounts.end())
         {
-            it->second += delta;
+			uint32_t& refCount = it->second;
+
+            if (static_cast<uint32_t>(absDelta) >= refCount)
+            {
+                refCount = 0;
+                return;
+            }
+
+			int32_t newRefCount = static_cast<int32_t>(refCount) + delta;
+            refCount = newRefCount;
         }
     }
 }
@@ -631,6 +666,11 @@ bool AssetManager::StaticReload(NamedProperties& params)
         {
             assetKey.m_name = assetName;
 			AssetID assetID = g_assetManager->GetAssetID(assetKey);
+            if (!g_assetManager->IsValid(assetID))
+            {
+                DevConsoleUtils::LogError("Cannot reload %s '%s', it is not loaded.", assetTypeName.ToCStr(), assetName.ToCStr());
+                return false;
+            }
 
 			g_assetManager->AsyncReloadInternal(assetID, assetKey, 0);
             return true;
@@ -651,7 +691,7 @@ bool AssetManager::StaticReloadAllAssets(NamedProperties&)
 
     if (g_assetManager->m_futureAssets.size() > 0)
     {
-        DevConsoleUtils::LogError("Cannot reload all assets while there are still %i assets in the process of being async loaded.", g_assetManager->m_futureAssets.size());
+        DevConsoleUtils::LogError("Cannot reload all assets while there are still %i assets in the process of being async loaded.", static_cast<int>(g_assetManager->m_futureAssets.size()));
         return false;
 	}
 

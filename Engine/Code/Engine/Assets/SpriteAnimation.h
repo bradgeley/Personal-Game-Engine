@@ -19,7 +19,7 @@ enum class SpriteAnimationType
 
 
 //----------------------------------------------------------------------------------------------------------------------
-// Shared defintion for a sprite animation
+// Shared definition for a sprite animation
 //
 class SpriteAnimationDef
 {
@@ -81,5 +81,5 @@ protected:
 	int m_currentDirection		= 1;	// 1 for forward, -1 for backward
 	int m_currentFrame			= 0;
 	float m_speedMultiplier		= 1.f;
-	float m_t					= 0.f;	// 0-1, representes the interpolation between the current frame and the next frame
+	float m_t					= 0.f;	// 0-1, represents the interpolation between the current frame and the next frame
 };

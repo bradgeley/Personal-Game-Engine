@@ -49,8 +49,8 @@ namespace TestGeometryUtils
         Vec2 discPos(2.0f, 2.0f);
         float discRadius = 1.0f;
         AABB2 aabb(Vec2(0.0f, 0.0f), Vec2(3.0f, 3.0f));
-        EXPECT_TRUE(GeometryUtils::IsDiscTouchingAABB(discPos, discRadius, aabb));
-        EXPECT_FALSE(GeometryUtils::IsDiscTouchingAABB(Vec2(5.0f, 5.0f), discRadius, aabb));
+        EXPECT_TRUE(GeometryUtils::DoesDiscOverlapAABB(discPos, discRadius, aabb));
+        EXPECT_FALSE(GeometryUtils::DoesDiscOverlapAABB(Vec2(5.0f, 5.0f), discRadius, aabb));
     }
 
 

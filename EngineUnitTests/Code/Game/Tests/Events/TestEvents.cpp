@@ -3,7 +3,7 @@
 #include "Engine/Events/EventSystem.h"
 #include "Engine/Events/EventUtils.h"
 #include "Engine/Events/EventDelegate.h"
-#include "Engine/DataStructures/NamedProperties.h"
+#include "Engine/Core/NamedProperties.h"
 #include "Engine/Core/NameTable.h"
 #include <gtest/gtest.h>
 
@@ -12,8 +12,6 @@
 //-----------------------------------------------------------------------------------------------------------------------
 void StartupTest()
 {
-    g_nameTable = new NameTable();
-    g_nameTable->Startup();
     g_eventSystem = new EventSystem(EventSystemConfig{});
     g_eventSystem->Startup();
 }
@@ -28,12 +26,6 @@ void ShutdownTest()
         g_eventSystem->Shutdown();
         delete g_eventSystem;
         g_eventSystem = nullptr;
-    }
-    if (g_nameTable) 
-    {
-        g_nameTable->Shutdown();
-        delete g_nameTable;
-		g_nameTable = nullptr;
     }
 }
 

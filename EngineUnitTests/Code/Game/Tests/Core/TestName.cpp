@@ -18,14 +18,11 @@ namespace TestName
     {
         NameTableScope()
         {
-            g_nameTable = new NameTable();
-            g_nameTable->Startup();
+            // NameTable is a lazily created process-wide singleton now (NameTable::Get), nothing to set up
         }
         ~NameTableScope()
         {
-            g_nameTable->Shutdown();
-            delete g_nameTable;
-            g_nameTable = nullptr;
+            // Shutting the NameTable down would break every later test (Get() dies after Shutdown)
         }
     };
 
@@ -58,13 +55,6 @@ namespace TestName
         EXPECT_EQ(n1.ToString(), "Alice");
         EXPECT_EQ(n2.ToString(), "Bob");
         EXPECT_EQ(n4.ToString(), "Charlie");
-
-    #if defined(_DEBUG)
-        EXPECT_EQ(n1.ToString(), n1.GetDebugString());
-        EXPECT_EQ(n2.ToString(), n2.GetDebugString());
-        EXPECT_EQ(n3.ToString(), n3.GetDebugString());
-        EXPECT_EQ(n4.ToString(), n4.GetDebugString());
-    #endif
     }
 
 
@@ -156,8 +146,8 @@ namespace TestName
 
         Name invalid;
         EXPECT_FALSE(invalid.IsValid());
-        EXPECT_EQ(invalid, Name::s_invalidName);
-        EXPECT_EQ(invalid.ToString(), Name::s_invalidNameString);
+        EXPECT_EQ(invalid, Name::Invalid);
+        EXPECT_EQ(invalid.ToString(), Name::GetInvalidNameString());
     }
 
 

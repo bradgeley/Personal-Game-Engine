@@ -37,6 +37,7 @@ Asset* Font::Load(Name assetName)
 	XmlError error = resourcesXMLDoc.LoadFile(assetName.ToCStr());
 	if (error != XmlError::XML_SUCCESS)
 	{
+		delete font;
 		return nullptr;
 	}
 
@@ -45,7 +46,7 @@ Asset* Font::Load(Name assetName)
 	{
 		auto commonElem = fontElem->FirstChildElement("common");
 		int lineHeight = commonElem->FindAttribute("lineHeight")->IntValue();
-		float oneOverLightHeight = 1.f / (float) lineHeight;
+		float oneOverLineHeight = 1.f / (float) lineHeight;
 		int imagePixelWidth = commonElem->FindAttribute("scaleW")->IntValue();
 		int imagePixelHeight = commonElem->FindAttribute("scaleH")->IntValue();
 		int pages = commonElem->FindAttribute("pages")->IntValue();
@@ -67,7 +68,7 @@ Asset* Font::Load(Name assetName)
 		ASSERT_OR_DIE(charCount <= 256, StringUtils::StringF("Font: %s::Load - char count exceeds supported amount (256)", assetName.ToCStr()))
 
 		auto charElem = charsElem->FirstChildElement("char");
-		for (int i = 0; i < charCount; ++i)
+		for (int i = 0; i < charCount && charElem; ++i)
 		{
 			int charID = charElem->FindAttribute("id")->IntValue();
 			int width = charElem->FindAttribute("width")->IntValue();
@@ -78,6 +79,13 @@ Asset* Font::Load(Name assetName)
 			int xadvance = charElem->FindAttribute("xadvance")->IntValue();
 			int yoffset = charElem->FindAttribute("yoffset")->IntValue();
 
+			if (charID < 0 || charID >= MAX_GLYPHS)
+			{
+				// Glyph outside the supported range (e.g. unicode chars), skip it rather than writing out of bounds
+				charElem = charElem->NextSiblingElement("char");
+				continue;
+			}
+
 			float uvMinX = float(x) / float(imagePixelWidth);
 			float uvMaxX = float(x + width) / float(imagePixelWidth);
 			float uvMinY = float(imagePixelHeight - y - height) / float(imagePixelHeight); // min y uvs has the added height because 0,0 is in top left
@@ -87,30 +95,37 @@ Asset* Font::Load(Name assetName)
 			charData.m_aspect = float(width) / float(height);
 			charData.m_uvMins = Vec2(uvMinX, uvMinY);
 			charData.m_uvMaxs = Vec2(uvMaxX, uvMaxY);
-			charData.a = float(xoffset) * oneOverLightHeight;
-			charData.b = float(width) * oneOverLightHeight;
-			charData.c = float(xadvance - width - xoffset) * oneOverLightHeight;
-			charData.m_xAdvance = float(xadvance) * oneOverLightHeight;
-			charData.m_yOffset = float(yoffset) * oneOverLightHeight;
-			charData.m_width = float(width) * oneOverLightHeight;
-			charData.m_height = float(height) * oneOverLightHeight;
+			charData.a = float(xoffset) * oneOverLineHeight;
+			charData.b = float(width) * oneOverLineHeight;
+			charData.c = float(xadvance - width - xoffset) * oneOverLineHeight;
+			charData.m_xAdvance = float(xadvance) * oneOverLineHeight;
+			charData.m_yOffset = float(yoffset) * oneOverLineHeight;
+			charData.m_width = float(width) * oneOverLineHeight;
+			charData.m_height = float(height) * oneOverLineHeight;
 			charElem = charElem->NextSiblingElement("char");
 		}
 
+		// Kernings block is optional (BMFont omits it when there are no kerning pairs)
 		auto kerningsElem = fontElem->FirstChildElement("kernings");
-		int kerningsCount = kerningsElem->FindAttribute("count")->IntValue();
-		auto kerningElem = kerningsElem->FirstChildElement("kerning");
-
-		for (int i = 0; i < kerningsCount; ++i)
+		if (kerningsElem)
 		{
-			int first = kerningElem->FindAttribute("first")->IntValue();
-			int second = kerningElem->FindAttribute("second")->IntValue();
-			int amount = kerningElem->FindAttribute("amount")->IntValue();
+			int kerningsCount = kerningsElem->FindAttribute("count")->IntValue();
+			auto kerningElem = kerningsElem->FirstChildElement("kerning");
 
-			float scaledKerning = (float) amount * oneOverLightHeight;
+			for (int i = 0; i < kerningsCount && kerningElem; ++i)
+			{
+				int first = kerningElem->FindAttribute("first")->IntValue();
+				int second = kerningElem->FindAttribute("second")->IntValue();
+				int amount = kerningElem->FindAttribute("amount")->IntValue();
 
-			font->m_kerningData[first].emplace_back(second, scaledKerning);
-			kerningElem = kerningElem->NextSiblingElement("kerning");
+				float scaledKerning = (float) amount * oneOverLineHeight;
+
+				if (first >= 0 && first < MAX_GLYPHS)
+				{
+					font->m_kerningData[first].emplace_back(second, scaledKerning);
+				}
+				kerningElem = kerningElem->NextSiblingElement("kerning");
+			}
 		}
 	}
 

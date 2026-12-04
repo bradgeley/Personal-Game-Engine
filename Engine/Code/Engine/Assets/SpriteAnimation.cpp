@@ -87,8 +87,8 @@ void SpriteAnimationDef::LoadFromXml(void const* xmlElement)
 //----------------------------------------------------------------------------------------------------------------------
 void SpriteAnimationDef::Init(SpriteAnimationType type, std::vector<int> const& frames, float secondsPerFrame)
 {
-	ASSERT_OR_DIE(!frames.empty(), "SpriteAnimation::Init - frames vector cannot be empty");
-	ASSERT_OR_DIE(secondsPerFrame > 0.f, "SpriteAnimation::Init - secondsPerFrame cannot be negative");
+	ASSERT_OR_DIE(!frames.empty(), "SpriteAnimationDef::Init - frames vector cannot be empty");
+	ASSERT_OR_DIE(secondsPerFrame > 0.f, "SpriteAnimationDef::Init - secondsPerFrame must be positive");
 	m_type = type;
 	m_frames = frames;
 	m_secondsPerFrame = secondsPerFrame;
@@ -190,8 +190,13 @@ void SpriteAnimation::Update(float deltaSeconds)
     if (m_def->m_type == SpriteAnimationType::SingleFrame || m_def->m_frames.size() <= 1)
     {
         // Single frame animations do not update
-        m_t += deltaSeconds / GetSecondsPerFrame();
-        m_t = MathUtils::Clamp01F(m_t);
+        float secondsPerFrame = GetSecondsPerFrame();
+        if (!MathUtils::IsNearlyZero(secondsPerFrame))
+        {
+            // Guard against divide by zero (speed multiplier 0 or secondsPerFrame 0), which would make m_t NaN
+            m_t += deltaSeconds / secondsPerFrame;
+            m_t = MathUtils::Clamp01F(m_t);
+        }
         return;
 	}
 
@@ -311,7 +316,7 @@ bool SpriteAnimation::IsFinished() const
 {
     if (m_currentDirection == 1)
     {
-        return (m_currentFrame == m_def->m_frames.size() - 1) && MathUtils::IsNearlyEqual(m_t, 1.f);
+        return (m_currentFrame == (int) m_def->m_frames.size() - 1) && MathUtils::IsNearlyEqual(m_t, 1.f);
     }
     else
     {

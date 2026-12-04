@@ -17,13 +17,13 @@ namespace TestStringUtils
 {
 
     //----------------------------------------------------------------------------------------------------------------------
-    // SplitStringOnAnyDelimeter
+    // SplitStringOnAnyDelimiter
     //
-    TEST(StringUtils, SplitStringOnAnyDelimeter)
+    TEST(StringUtils, SplitStringOnAnyDelimiter)
     {
         std::string s = "a,b;c|d";
         std::string delims = ",;|";
-        Strings result = StringUtils::SplitStringOnAnyDelimeter(s, delims);
+        Strings result = StringUtils::SplitStringOnAnyDelimiter(s, delims);
         ASSERT_EQ(result.size(), 4);
         EXPECT_EQ(result[0], "a");
         EXPECT_EQ(result[1], "b");
@@ -34,12 +34,12 @@ namespace TestStringUtils
 
 
     //----------------------------------------------------------------------------------------------------------------------
-    // SplitStringOnDelimeter
+    // SplitStringOnDelimiter
     //
-    TEST(StringUtils, SplitStringOnDelimeter)
+    TEST(StringUtils, SplitStringOnDelimiter)
     {
         std::string s = "a,b,c";
-        Strings result = StringUtils::SplitStringOnDelimeter(s, ',');
+        Strings result = StringUtils::SplitStringOnDelimiter(s, ',');
         ASSERT_EQ(result.size(), 3);
         EXPECT_EQ(result[0], "a");
         EXPECT_EQ(result[1], "b");

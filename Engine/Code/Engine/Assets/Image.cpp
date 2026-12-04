@@ -52,12 +52,12 @@ Asset* Image::Load(Name assetName)
     int numComponentsRequested = 0;
 
     int dimsX = 0;
-    int dimxY = 0;
+    int dimsY = 0;
     stbi_set_flip_vertically_on_load(true);
     uint8_t* imageData = stbi_load(
         assetName.ToCStr(),
         &dimsX,
-        &dimxY,
+        &dimsY,
         &numComponents,
         numComponentsRequested);
 
@@ -66,8 +66,8 @@ Asset* Image::Load(Name assetName)
 
     if (imageData)
     {
-        int numPixels = dimsX * dimxY;
-        result->m_pixels.m_dimensions = IntVec2(dimsX, dimxY);
+        int numPixels = dimsX * dimsY;
+        result->m_pixels.m_dimensions = IntVec2(dimsX, dimsY);
         result->m_pixels.m_data.reserve((size_t) numPixels);
 
         uint8_t* pixelIterator = imageData;

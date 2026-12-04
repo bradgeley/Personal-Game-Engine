@@ -8,6 +8,9 @@
     <ClCompile Include="Tests\Math\TestVec3.cpp">
       <Filter>Tests\Math</Filter>
     </ClCompile>
+    <ClCompile Include="Tests\Assets\TestAssetManager.cpp">
+      <Filter>Tests\Assets</Filter>
+    </ClCompile>
     <ClCompile Include="Tests\Core\TestBinaryUtils.cpp">
       <Filter>Tests\Core</Filter>
     </ClCompile>
@@ -73,6 +76,9 @@
   <ItemGroup>
     <Filter Include="Tests">
       <UniqueIdentifier>{5799753e-7729-417e-8e30-4e0d1486e3c5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Tests\Assets">
+      <UniqueIdentifier>{3a7c51e2-9d4b-4f0e-8b61-2c5e7f9a1d40}</UniqueIdentifier>
     </Filter>
     <Filter Include="Tests\Math">
       <UniqueIdentifier>{bf3d5f7c-70ec-440c-8c34-f29ae5b78c2a}</UniqueIdentifier>

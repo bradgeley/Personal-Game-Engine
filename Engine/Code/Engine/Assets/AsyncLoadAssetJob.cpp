@@ -9,13 +9,13 @@
 //----------------------------------------------------------------------------------------------------------------------
 void AsyncLoadAssetJob::Execute()
 {
+    ASSERT_OR_DIE(g_assetManager != nullptr, "AsyncLoadAssetJob::Execute - AssetManager is null");
     if (!g_assetManager->IsEnabled())
     {
         return;
     }
 
 	ASSERT_OR_DIE(m_loaderFunc != nullptr, "AsyncLoadAssetJob::Execute - Loader function is null");
-    ASSERT_OR_DIE(g_assetManager != nullptr, "AsyncLoadAssetJob::Execute - AssetManager is null");
     if (m_loaderFunc)
     {
         m_loadedAsset = m_loaderFunc(m_assetKey.m_name);
@@ -34,6 +34,7 @@ void AsyncLoadAssetJob::Execute()
 //----------------------------------------------------------------------------------------------------------------------
 bool AsyncLoadAssetJob::Complete()
 {
+	ASSERT_OR_DIE(g_assetManager != nullptr, "AsyncLoadAssetJob::Complete - AssetManager is null");
     if (!g_assetManager->IsEnabled())
     {
         // The asset manager is disabled, so we know the engine is shutting down. We should not keep trying to load
@@ -49,7 +50,6 @@ bool AsyncLoadAssetJob::Complete()
         return true;
     }
 
-	ASSERT_OR_DIE(g_assetManager != nullptr, "AsyncLoadAssetJob::Complete - AssetManager is null");
 	ASSERT_OR_DIE(m_loadedAsset != nullptr, StringUtils::StringF("Asset %s failed to load.", m_assetKey.m_name.ToCStr()));
     bool completed = m_loadedAsset->CompleteAsyncLoad();
     if (completed)
@@ -72,6 +72,11 @@ bool AsyncLoadAssetJob::Complete()
 //----------------------------------------------------------------------------------------------------------------------
 JobID AsyncLoadAssetJob::GetCompletionDependency() const
 {
+    if (!m_loadedAsset)
+    {
+        return JobID();
+    }
+
 	AssetID loadDependency = m_loadedAsset->GetLoadDependency();
     if (loadDependency != AssetID::Invalid)
     {

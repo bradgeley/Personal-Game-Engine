@@ -28,7 +28,7 @@ Asset* TextureAsset::Load(Name assetName)
 //----------------------------------------------------------------------------------------------------------------------
 AssetID TextureAsset::GetImageAssetID() const
 {
-	return m_assetID;
+	return m_imageAssetID;
 }
 
 

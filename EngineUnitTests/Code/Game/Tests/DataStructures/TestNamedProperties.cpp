@@ -1,6 +1,6 @@
 // Bradley Christensen - 2022-2025
 #include "pch.h"
-#include "Engine/DataStructures/NamedProperties.h"
+#include "Engine/Core/NamedProperties.h"
 #include "Engine/Core/NameTable.h"
 #include <gtest/gtest.h>
 #include <string>
@@ -25,8 +25,7 @@ namespace TestNamedProperties
     //----------------------------------------------------------------------------------------------------------------------
     void InitNameTable()
     {
-        g_nameTable = new NameTable();
-		g_nameTable->Startup();
+        // NameTable is a lazily created process-wide singleton now (NameTable::Get), nothing to set up
     }
 
 
@@ -34,8 +33,7 @@ namespace TestNamedProperties
     //----------------------------------------------------------------------------------------------------------------------
     void DestroyNameTable()
     {
-        g_nameTable->Shutdown();
-        delete g_nameTable;
+        // Shutting the NameTable down would break every later test (Get() dies after Shutdown)
     }
 
 

@@ -1,5 +1,6 @@
 ﻿// Bradley Christensen - 2022-2026
 #include "Engine/Renderer/ConstantBuffer.h"
+#include "Engine/Renderer/GPUBuffer.h"
 #include "D3D11/D3D11GPUBuffer.h"
 
 

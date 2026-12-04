@@ -32,11 +32,11 @@ bool GridSpriteSheet::CreateFromTexture(TextureID texture, IntVec2 const& layout
 //----------------------------------------------------------------------------------------------------------------------
 Asset* GridSpriteSheet::Load(Name assetName)
 {
-	std::string const& xmlPath = assetName.ToString();
+	std::string xmlPath = assetName.ToString();
 	Strings pathAndExt = StringUtils::SplitStringOnDelimiter(xmlPath, '.');
 	if (pathAndExt.size() == 1)
 	{
-		pathAndExt[0] += ".xml"; // Assume no extension means XML
+		xmlPath += ".xml"; // Assume no extension means XML
 	}
 
 	if (pathAndExt.size() == 2)
@@ -157,11 +157,10 @@ bool GridSpriteSheet::CompleteSyncLoad()
 //----------------------------------------------------------------------------------------------------------------------
 void GridSpriteSheet::ReleaseResources()
 {
-	if (g_renderer)
-	{
-		g_renderer->ReleaseTexture(m_texture);
-	}
+	// The texture is owned by the TextureAsset (possibly shared with other sheets), so only release our ref to it
 	g_assetManager->Release(m_textureAsset);
+	m_textureAsset = AssetID::Invalid;
+	m_texture = RendererUtils::InvalidID;
 	m_spriteUVs.Clear();
 	m_animationGroups.clear();
 }
