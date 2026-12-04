@@ -167,6 +167,9 @@ SoundID MiniAudioSystem::PlaySoundFromFile(const char* filepath, bool looping /*
 		ma_sound_start(&newSound.m_sound);
 		return newID;
 	}
+
+	// Don't leave an uninitialized sound in the map, EndFrame and Shutdown would call into miniaudio with it
+	m_miniAudioImpl->m_sounds.erase(newID);
 	return s_invalidSoundID;
 }
 
@@ -207,7 +210,7 @@ bool MiniAudioSystem::TogglePaused(SoundID id)
 	{
 		ma_sound_get_cursor_in_pcm_frames(&it->second.m_sound, &it->second.m_cursor);
 		ma_result result = ma_sound_stop(&it->second.m_sound);
-		isPlaying = result == MA_SUCCESS;
+		isPlaying = result != MA_SUCCESS; // Still playing only if the stop failed
 	}
 	else
 	{

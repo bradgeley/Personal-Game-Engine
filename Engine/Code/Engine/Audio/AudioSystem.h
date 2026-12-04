@@ -9,6 +9,7 @@
 
 
 #include "Engine/Core/EngineSubsystem.h"
+#include <cstdint>
 
 
 
@@ -47,7 +48,7 @@ public:
 	// Play sound
 	virtual SoundID PlaySoundFromFile(const char* filepath, bool looping = false, float volume = 1.f) = 0;
 	virtual bool ResumeSound(SoundID id) = 0; // return value = whether the sound is playing or not
-	virtual bool TogglePaused(SoundID id) = 0;
+	virtual bool TogglePaused(SoundID id) = 0; // return value = whether the sound is playing or not
 
 	// Stop sound
 	virtual void PauseSound(SoundID id) = 0;

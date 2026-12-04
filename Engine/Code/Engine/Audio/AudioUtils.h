@@ -20,7 +20,7 @@ namespace AudioUtils
 	// Factory function for making an audio system of the correct type based on EngineBuildPreferences
 	//
 	AudioSystem* MakeAudioSystem(AudioSystemConfig const& config);
-};
+}
 
 
 

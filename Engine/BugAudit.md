@@ -8,7 +8,7 @@ Status: `[ ]` not started · `[~]` in progress · `[x]` cleared
 | # | System | Folder | Files | Status | Date cleared | Notes |
 |---|--------|--------|------:|:------:|--------------|-------|
 | 1 | Assets / AssetManager | `Assets/` | 25 | [x] | 2026-12-03 | 18 fixes; 35 AssetManager unit tests, all passing |
-| 2 | Audio | `Audio/` | 6 | [ ] | | |
+| 2 | Audio | `Audio/` | 6 | [x] | 2026-12-03 | 4 fixes; builds; not runtime-tested |
 | 3 | Core (Name/NameTable, etc.) | `Core/` | 23 | [ ] | | |
 | 4 | DataStructures | `DataStructures/` | 4 | [ ] | | |
 | 5 | Debug | `Debug/` | 19 | [ ] | | |
@@ -73,3 +73,20 @@ Tests: `EngineUnitTests/Code/Game/Tests/Assets/TestAssetManager.cpp`, 35 tests u
 - `EngineUnitTests.vcxproj`: toolset v143 → v145 (what the Engine uses), C++17, and force-enabled the googletest NuGet package (it switches itself off above v143).
 - Stale tests updated for API renames: Noise namespace, `Name::Invalid`, `GetInvalidNameString()`, removed `GetDebugString`, `SplitStringOnDelimiter` spelling, `NamedProperties.h` moved to Core, `DoesDiscOverlapAABB`.
 - Test `NameTable` setup helpers are now no-ops, since `NameTable` is a lazily created singleton whose `Shutdown()` deletes itself.
+
+### 2. Audio — 2026-12-03
+
+Verified: Daley solution (Debug x64, audio enabled) builds with no warnings. No unit tests cover Audio, and this was not tested in a running game.
+
+**Fixed**
+- `MiniAudioSystem::PlaySoundFromFile` inserted the sound into the map before loading the file, and left it there when the load failed (missing or bad file). The next `EndFrame` called `ma_sound_at_end` on an uninitialized `ma_sound`, and `Shutdown` called `ma_sound_uninit` on it. Reachable from the dev console's open sound with a bad path. Failed entries are now removed.
+- `TogglePaused` returned `true` ("playing") after successfully pausing. Now returns whether the sound is playing, like `ResumeSound`. No callers use the return value.
+- `AudioSystem.h` used `uint32_t` without including `<cstdint>`.
+- Stray `;` after the `AudioUtils` namespace.
+
+**Deferred / noted**
+- Every `MiniAudioSystem` function dereferences `m_miniAudioImpl` without a null check, so calling anything before `Startup` (or after `Shutdown`, or if `ma_engine_init` fails with asserts disabled) crashes.
+- `MiniAudioSound::m_cursor` is written on pause/resume/toggle but never read. Miniaudio keeps the position across stop/start on its own, so it's dead state.
+- `IsSoundPaused` is just `!IsSoundPlaying`, so a sound that finished but hasn't been cleaned up yet by `EndFrame` reports as paused.
+- `RequestSoundID` never skips `s_invalidSoundID`, so after ~4 billion sounds an ID would collide with the invalid ID.
+- Game side (Daley and Louganis `SBackgroundMusic::PlayBGM`): checks `IsSoundPlaying`, which is false for a paused track, so it starts a second copy of the music while the paused one stays loaded.
