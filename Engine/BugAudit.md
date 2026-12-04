@@ -14,7 +14,7 @@ Status: `[ ]` not started · `[~]` in progress · `[x]` cleared
 | 5 | Debug | `Debug/` | 19 | [x] | 2026-12-03 | 8 fixes incl. Escape never reaching games; builds; not runtime-tested |
 | 6 | ECS | `ECS/` | 18 | [x] | 2026-12-03 | 9 fixes; 10 new tests (4 fail on old code) |
 | 7 | Events | `Events/` | 9 | [x] | 2026-12-03 | 3 fixes; crashing test fixed; full suite now runs (329/330) |
-| 8 | Input | `Input/` | 6 | [ ] | | |
+| 8 | Input | `Input/` | 6 | [x] | 2026-12-04 | 3 fixes incl. typing latching keys down; builds; not runtime-tested |
 | 9 | Math | `Math/` | 27 | [ ] | | |
 | 10 | Multithreading | `Multithreading/` | 12 | [ ] | | |
 | 11 | Performance | `Performance/` | 4 | [ ] | | |
@@ -210,3 +210,20 @@ Tests: added `EventSystemTests.UnsubscribeFunction_WithMethodOnSameEvent` and `E
 - Method matching compares member-function pointers by reinterpreting one as the other's type. If the same object were subscribed through two different class types (e.g. as base and as derived), MSVC member pointers can be different sizes and the comparison would read the wrong bytes.
 - `EventSystem` treats subscribing the same function or method twice as fatal, while `EventDelegate` silently allows duplicates. These are inconsistent.
 - Unsubscribe in `EventDelegate` removes only the first match (and the comment says single binding is enforced), but nothing in `EventDelegate` enforces it.
+
+### 8. Input — 2026-12-04
+
+Verified: Daley solution (Debug x64) builds. Full unit test suite unchanged (329/330, only `Vec2.ClampLengthMin`). Nothing in Input is unit tested: the handlers are private and Startup needs a real window. None of this was tried in a running game.
+
+**Fixed**
+- **Typing latched unrelated keys down.** `InputSystem::HandleChar` called `m_keyStates[character].Press()`, but `m_keyStates` is indexed by virtual-key codes and the char event carries the *typed character* (`WM_CHAR`). There's no char-up to release it, so the key stayed held. Typing `p` (112) pressed **F1** (112), and `q`…`z` pressed F2…F11. `a`…`o` pressed numpad keys, `.` pressed Delete, and `(` `&` `%` `'` pressed the arrow keys. For example, `PerformanceDebugWindow` checks `WasKeyJustPressed(KeyCode::F1)`, so typing a lowercase `p` toggled it, and F1 then counted as held until really pressed and released. Key states now come only from key down/up. Digits and Space were unaffected, because their character equals their key code and key-down already handles them.
+- **Mouse wheel:** `HandleMouseWheel` *assigned* each wheel message to `m_frameMouseWheelChange`, so with several wheel messages in one frame only the last counted. It now accumulates for the frame. The up/down events now use each message's own change rather than the running total.
+- **`GetMouseViewportRelativePosition`** divided by zero when the window had no size (e.g. minimized), returning inf/NaN. It now returns zero.
+- Removed `IsMouseTouchingTopEdgeOfWindow()`, which was declared but never defined.
+
+**Deferred / noted**
+- No handling for losing window focus: a key or mouse button held while alt-tabbing away never gets its release, so it stays down until pressed again. That belongs in the Window pass (`WM_KILLFOCUS` isn't handled).
+- `HandleMouseButtonDown`/`Up` return `true` (consumed) even for an unknown button index, so later subscribers never see it.
+- `m_timeOfLastMouseClick` is never used.
+- `KeyCode` has F1–F11 but no F12.
+- Found while here, belongs to Performance: `PerformanceDebugWindow`'s char handler compares the typed character to `KeyCode::F1` (line ~389). That's the same character-vs-key-code mix-up, so typing `p` matches F1 there too. (Its Escape comparison is fine: Escape's character and key code are both 27.)

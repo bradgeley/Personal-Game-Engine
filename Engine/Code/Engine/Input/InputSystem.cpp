@@ -244,6 +244,11 @@ Vec2 InputSystem::GetMouseViewportRelativePosition(float letterboxedViewportAspe
 {
     IntVec2 clientPos = GetMouseClientPosition();
     IntVec2 windowSize = g_window->GetActualWindowResolution();
+    if (windowSize.x <= 0 || windowSize.y <= 0 || letterboxedViewportAspect <= 0.f)
+    {
+        // e.g. minimized window: avoid dividing by zero below (which returned inf/NaN positions)
+        return Vec2::ZeroVector;
+    }
 
     float windowAspect = windowSize.GetAspect();
 
@@ -283,9 +288,11 @@ bool InputSystem::HandleChar(NamedProperties& args)
     int character = args.Get(s_charName, -1);
     if (IsValidKey(character))
     {
-        m_keyStates[character].Press();
+        // Don't touch m_keyStates here: it's indexed by virtual key codes, but this is a typed character (WM_CHAR), and
+        // there's no matching "char up" to release it. e.g. typing 'p' (112) used to press VK_F1 (112) and leave it held.
+        // Key states come from HandleKeyDown/HandleKeyUp only.
         m_charInputEvent.Broadcast(args);
-        return true; 
+        return true;
     }
     return false;
 }
@@ -388,14 +395,16 @@ bool InputSystem::HandleMouseWheel(NamedProperties& args)
         return false;
         
     }
-	m_frameMouseWheelChange = args.Get(s_wheelChangeName, 0);
+	// Accumulate: several wheel messages can arrive in one frame, and assigning kept only the last one
+	int wheelChange = args.Get(s_wheelChangeName, 0);
+	m_frameMouseWheelChange += wheelChange;
     m_mouseWheelEvent.Broadcast(args);
 
-    if (m_frameMouseWheelChange > 0)
+    if (wheelChange > 0)
     {
         m_mouseWheelUpEvent.Broadcast(args);
     }
-    else if (m_frameMouseWheelChange < 0)
+    else if (wheelChange < 0)
     {
         m_mouseWheelDownEvent.Broadcast(args);
     }
