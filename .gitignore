@@ -86,3 +86,5 @@ Daley/enc_temp_folder/
 .github/upgrades/scenarios/cppbuildtoolsupgrade/scenario.json
 
 Daley/Run/Save/
+
+*.exe
