@@ -52,6 +52,7 @@ namespace TestAssetManager
             m_failLoadNames.clear();
             m_failCompleteNames.clear();
             m_enteredNames.clear();
+            m_loadOrder.clear();
             m_loadCalls = 0;
             m_releaseCalls = 0;
             m_liveInstances = 0;
@@ -115,6 +116,7 @@ namespace TestAssetManager
         {
             std::unique_lock lock(m_mutex);
             ++m_enteredNames[name];
+            m_loadOrder.push_back(name);
             ++m_loadCalls;
             m_cv.notify_all();
             m_cv.wait(lock, [&] { return m_blockedNames.count(name) == 0; });
@@ -147,6 +149,7 @@ namespace TestAssetManager
         std::unordered_set<std::string> m_failLoadNames;
         std::unordered_set<std::string> m_failCompleteNames;
         std::unordered_map<std::string, int> m_enteredNames;
+        std::vector<std::string> m_loadOrder; // Every loader call, in the order the loading thread started them
         std::atomic<int> m_loadCalls = 0;
         std::atomic<int> m_releaseCalls = 0;
         std::atomic<int> m_liveInstances = 0;
@@ -590,6 +593,44 @@ namespace TestAssetManager
         m_assetManager->Release(id1);
         m_assetManager->Release(id2);
         EXPECT_FALSE(m_assetManager->IsLoaded(id1));
+    }
+
+
+
+    //----------------------------------------------------------------------------------------------------------------------
+    TEST_F(AssetManagerTest, AsyncLoad_QueuedLoadsRunInPriorityOrder)
+    {
+        // Lower priority value loads first. Queue them all behind a blocker so they're all waiting at once.
+        OccupyLoadingWorker();
+
+        std::vector<std::pair<std::string, int>> requests = { { "p5", 5 }, { "p1", 1 }, { "p9", 9 }, { "p3", 3 }, { "pNeg", -2 }, { "p7", 7 } };
+        std::vector<AssetID> ids;
+        for (auto const& [name, priority] : requests)
+        {
+            ids.push_back(m_assetManager->AsyncLoad<FakeAsset>(Name(name), priority));
+        }
+
+        ReleaseLoadingWorker();
+        ASSERT_TRUE(PumpUntil([&]
+        {
+            for (AssetID id : ids)
+            {
+                if (!m_assetManager->IsLoaded(id)) return false;
+            }
+            return true;
+        }));
+
+        std::vector<std::string> expected = { "blocker", "pNeg", "p1", "p3", "p5", "p7", "p9" };
+        {
+            std::unique_lock lock(g_control.m_mutex);
+            EXPECT_EQ(g_control.m_loadOrder, expected);
+        }
+
+        for (AssetID id : ids)
+        {
+            m_assetManager->Release(id);
+        }
+        m_assetManager->Release(m_blockerID);
     }
 
 

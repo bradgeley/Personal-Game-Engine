@@ -10,7 +10,7 @@ Status: `[ ]` not started · `[~]` in progress · `[x]` cleared
 | 1 | Assets / AssetManager | `Assets/` | 25 | [x] | 2026-12-03 | 18 fixes; 35 AssetManager unit tests, all passing |
 | 2 | Audio | `Audio/` | 6 | [x] | 2026-12-03 | 4 fixes; builds; not runtime-tested |
 | 3 | Core (Name/NameTable, etc.) | `Core/` | 23 | [x] | 2026-12-03 | 9 fixes; 5 new FileUtils tests; Core tests pass |
-| 4 | DataStructures | `DataStructures/` | 4 | [ ] | | |
+| 4 | DataStructures | `DataStructures/` | 4 | [x] | 2026-12-03 | Job priority never worked (fixed); 6 new tests |
 | 5 | Debug | `Debug/` | 19 | [ ] | | |
 | 6 | ECS | `ECS/` | 18 | [ ] | | |
 | 7 | Events | `Events/` | 9 | [ ] | | |
@@ -123,3 +123,21 @@ Tests: added `EngineUnitTests/Code/Game/Tests/Core/TestFileUtils.cpp` (5 tests) 
 - `NameTable::Get()` dies after `~Engine` shuts the table down, so any `Name::ToString` in a static destructor or late shutdown log would fatal-error.
 - XML `uint8_t` and Rgba8 values above 255 wrap around, while `StringToRgba8` clamps them. These are inconsistent.
 - `CountStringsByDelimiter("")` returns 1.
+
+### 4. DataStructures — 2026-12-03
+
+Verified: Daley solution (Debug x64) builds. BitArray, ThreadSafeQueue, ThreadSafePrioQueue, NamedProperties, Core and AssetManager tests all pass (111 tests, 3 runs).
+
+Tests: added `EngineUnitTests/Code/Game/Tests/DataStructures/TestThreadSafePrioQueue.cpp` (5 tests: priority order, random push order, erase keeps order, non-blocking pop on empty, Quit wakes a blocking pop) and `AssetManagerTest.AsyncLoad_QueuedLoadsRunInPriorityOrder`. I confirmed 4 of these fail with the old code and pass with the fix.
+
+**Fixed**
+- **`ThreadSafePrioQueue` ignored priority entirely.** It stores `T*` and called `std::push_heap`/`pop_heap`/`make_heap` without a comparator, so the heap compared the **pointer addresses**, not the objects. `Job::operator<` was never called, so `Job::SetPriority` (and `AsyncLoad`'s `priority` argument) had no effect: jobs came out in memory-address order. The heap now compares the pointed-to objects, with the lowest priority value first, matching the "Lower is better" comment on `Job::m_priority`. In practice almost every job uses the default priority, so ordering only changes where priorities differ.
+- `ThreadSafePrioQueue.h` and `ThreadSafeQueue.h` used `std::mutex` without including `<mutex>`, and `ThreadSafeQueue.h` used `std::deque` with only `<queue>` included.
+- `BitArray::CountSetBits` used `__popcnt`/`__popcnt64` without including `<intrin.h>`.
+- Typo: `;;` in `BitArray.h`.
+
+**Deferred / noted**
+- `ThreadSafePrioQueue` isn't FIFO among equal priorities (heaps aren't stable). Jobs with the same priority come out in arbitrary order, as they did before.
+- `BitArray` `Get`/`Set`/`Unset`/`Flip` don't bounds-check. A negative index or one past `t_size` writes outside the array (or into the trailing bits, which other functions assume are zero).
+- `ThreadSafePrioQueue::erase` re-heapifies, so iterators after the erased one aren't meaningful. Callers (`JobSystem`) erase once and stop, which is fine.
+- `ThreadSafePrioQueue.cpp` is an empty file.

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <atomic>
 #include <condition_variable>
+#include <mutex>
 #include <vector>
 
 
@@ -35,8 +36,15 @@ public:
     
 private:
 
+    // The heap holds pointers, so it must compare the pointed-to objects (T::operator<), not the pointer addresses.
+    // std heaps put the "largest" element at the front, so this is reversed to make the lowest value come out first
+    // (lower priority value = more important, see Job::m_priority).
+    static bool ComesOutAfter(T const* a, T const* b) { return *b < *a; }
+
+private:
+
     std::atomic<bool>       m_isQuitting = false;
-    
+
     mutable std::mutex      m_lock;
     std::condition_variable m_condVar;
     std::vector<T*>         m_heap;
@@ -73,7 +81,7 @@ void ThreadSafePrioQueue<T>::Push(T* obj)
 {
     std::unique_lock<std::mutex> uniqueLock(m_lock);
     m_heap.push_back(obj);
-	std::push_heap(m_heap.begin(), m_heap.end());
+	std::push_heap(m_heap.begin(), m_heap.end(), &ComesOutAfter);
     uniqueLock.unlock(); // supposedly faster and still safe to unlock before notifying?
     m_condVar.notify_one();
 }
@@ -100,7 +108,7 @@ T* ThreadSafePrioQueue<T>::Pop(bool blocking)
     if (!m_heap.empty())
     {
         result = m_heap.front();
-		std::pop_heap(m_heap.begin(), m_heap.end());
+		std::pop_heap(m_heap.begin(), m_heap.end(), &ComesOutAfter);
         m_heap.pop_back();
     }
  
@@ -190,6 +198,6 @@ typename ThreadSafePrioQueue<T>::iterator ThreadSafePrioQueue<T>::erase(typename
     }
     std::iter_swap(where, m_heap.end() - 1);
     m_heap.pop_back();
-    std::make_heap(m_heap.begin(), m_heap.end());
+    std::make_heap(m_heap.begin(), m_heap.end(), &ComesOutAfter);
     return where;
 }

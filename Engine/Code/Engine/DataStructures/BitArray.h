@@ -4,10 +4,14 @@
 #include <cstdint>
 #include <string.h> // for memset
 
+#if defined(_WIN32)
+#include <intrin.h> // for __popcnt/__popcnt64 in CountSetBits
+#endif
+
 
 
 //----------------------------------------------------------------------------------------------------------------------
-constexpr int BIT_ARRAY_NUM_BITS_PER_ROW			= sizeof(size_t) * 8;;
+constexpr int BIT_ARRAY_NUM_BITS_PER_ROW			= sizeof(size_t) * 8;
 constexpr int BIT_ARRAY_BYTE_MASK_LOWER_BITS		= BIT_ARRAY_NUM_BITS_PER_ROW - 1; 
 
 // Shifting the index by this many bits is the same as dividing by the number of bits in a row, which gives us the index -> row conversion.
