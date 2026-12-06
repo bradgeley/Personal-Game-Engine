@@ -1,6 +1,9 @@
 ﻿// Bradley Christensen - 2022-2025
 #include "SCamera.h"
+#include "SCRenderer.h"
+#include "Engine/ECS/SystemContext.h"
 #include "SCCamera.h"
+#include "SCWindow.h"
 #include "CPlayerController.h"
 #include "CRender.h"
 #include "Engine/Window/Window.h"
@@ -11,31 +14,35 @@
 //----------------------------------------------------------------------------------------------------------------------
 void SCamera::Startup()
 {
-    AddWriteDependencies<SCCamera, Renderer>();
-    AddReadDependencies<CRender>();
+    AddWriteDependencies<SCCamera, SCRenderer>();
+    AddReadDependencies<CRender, SCWindow>();
 }
 
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SCamera::Run(SystemContext const& context)
+void SCamera::Run(SystemContext const& context) const
 {
-	SCCamera& camera = g_ecs->GetSingleton<SCCamera>();
-	auto& renderStorage = g_ecs->GetArrayStorage<CRender>();
+	SCWindow const& window = context.GetSingletonConst<SCWindow>();
+	SCRenderer& scRenderer = context.GetSingleton<SCRenderer>();
+	Renderer& renderer = *scRenderer.GetRenderer();
 
-    Vec2 cameraDims = Vec2(g_window->GetAspect() * camera.m_baseOrthoHeight, camera.m_baseOrthoHeight);
+	SCCamera& camera = context.GetSingleton<SCCamera>();
+	auto& renderStorage = context.GetArrayStorageConst<CRender>();
+
+    Vec2 cameraDims = Vec2(window.GetWindow()->GetAspect() * camera.m_baseOrthoHeight, camera.m_baseOrthoHeight);
     Vec2 cameraMins = -cameraDims * 0.5f * camera.m_zoomAmount;
     Vec2 cameraMaxs =  cameraDims * 0.5f * camera.m_zoomAmount;
     AABB2 cameraBounds = AABB2(cameraMins, cameraMaxs);
     camera.m_camera.SetOrthoBounds2D(cameraBounds);
 
-    for (auto it = g_ecs->Iterate<CRender, CPlayerController>(context); it.IsValid();)
+    for (auto it = context.Iterate<CRender, CPlayerController>(); it.IsValid();)
     {
-		camera.m_attachedEntity = it.m_currentIndex;
+		camera.m_attachedEntity = it.GetEntityID();
         break;
 	}
 
-	bool attachedEntityExists = g_ecs->DoesEntityExist(camera.m_attachedEntity);
+	bool attachedEntityExists = context.IsValid(camera.m_attachedEntity);
     if (attachedEntityExists)
     {
         CRender const& render = *renderStorage.Get(camera.m_attachedEntity);
@@ -43,8 +50,8 @@ void SCamera::Run(SystemContext const& context)
 	}
     else
     {
-		camera.m_attachedEntity = ENTITY_ID_INVALID;
+		camera.m_attachedEntity = EntityID::Invalid;
     }
 
-    g_renderer->BeginCameraAndWindow(&camera.m_camera, g_window);
+    renderer.BeginCameraAndWindow(&camera.m_camera, window.GetWindow());
 }

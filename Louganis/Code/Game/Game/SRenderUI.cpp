@@ -1,8 +1,9 @@
 ﻿// Bradley Christensen - 2022-2025
 #include "SRenderUI.h"
+#include "Engine/ECS/SystemContext.h"
 #include "CHealth.h"
 #include "CRender.h"
-#include "SCRender.h"
+#include "SCRenderer.h"
 #include "Engine/Renderer/Renderer.h"
 #include "Engine/Renderer/Vertex_PCU.h"
 #include "Engine/Renderer/VertexUtils.h"
@@ -13,27 +14,29 @@
 //----------------------------------------------------------------------------------------------------------------------
 void SRenderUI::Startup()
 {
-	AddReadDependencies<CHealth, CRender, SCRender>();
-	AddWriteDependencies<Renderer>();
+	AddReadDependencies<CHealth, CRender>();
+	AddWriteDependencies<SCRenderer>();
 
-	SCRender& scRender = g_ecs->GetSingleton<SCRender>();
-	scRender.m_uiVBO = g_renderer->MakeVertexBuffer<Vertex_PCU>();
+	SCRenderer& scRenderer = g_ecs->GetSingleton<SCRenderer>();
+	Renderer& renderer = *scRenderer.GetRenderer();
+	scRenderer.m_uiVBO = renderer.MakeVertexBuffer<Vertex_PCU>();
 }
 
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SRenderUI::Run(SystemContext const& context)
+void SRenderUI::Run(SystemContext const& context) const
 {
-	auto& renderStorage = g_ecs->GetArrayStorage<CRender>();
-	auto& healthStorage = g_ecs->GetArrayStorage<CHealth>();
-	SCRender const& scRender = g_ecs->GetSingleton<SCRender>();
+	auto& renderStorage = context.GetArrayStorageConst<CRender>();
+	auto& healthStorage = context.GetArrayStorageConst<CHealth>();
+	SCRenderer& scRenderer = context.GetSingleton<SCRenderer>();
+	Renderer& renderer = *scRenderer.GetRenderer();
 
-	VertexBuffer& vbo = *g_renderer->GetVertexBuffer(scRender.m_uiVBO);
+	VertexBuffer& vbo = *renderer.GetVertexBuffer(scRenderer.m_uiVBO);
 	vbo.ClearVerts();
 
 	// Render Health bars
-	for (auto it = g_ecs->Iterate<CRender, CHealth>(context); it.IsValid(); ++it)
+	for (auto it = context.Iterate<CRender, CHealth>(); it.IsValid(); ++it)
 	{
 		CRender const& render = renderStorage[it];
 		if (!render.GetIsInCameraView())
@@ -66,17 +69,18 @@ void SRenderUI::Run(SystemContext const& context)
 		VertexUtils::AddVertsForAABB2(vbo, healthVerts, Rgba8::Crimson);
 	}
 
-	g_renderer->SetModelMatrix(Mat44::Identity);
-	g_renderer->BindTexture(nullptr);
-	g_renderer->BindShader(nullptr);
-	g_renderer->DrawVertexBuffer(vbo);
+	renderer.SetModelMatrix(Mat44::Identity);
+	renderer.BindTexture();
+	renderer.BindShader();
+	renderer.DrawVertexBuffer(vbo);
 }
 
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SRenderUI::Shutdown()
+void SRenderUI::Shutdown() const
 {
-	SCRender& scRender = g_ecs->GetSingleton<SCRender>();
-	g_renderer->ReleaseVertexBuffer(scRender.m_uiVBO);
+	SCRenderer& scRenderer = g_ecs->GetSingleton<SCRenderer>();
+	Renderer& renderer = *scRenderer.GetRenderer();
+	renderer.ReleaseVertexBuffer(scRenderer.m_uiVBO);
 }

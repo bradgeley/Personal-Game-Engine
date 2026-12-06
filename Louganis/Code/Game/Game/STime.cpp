@@ -1,5 +1,6 @@
 // Bradley Christensen - 2022-2025
 #include "STime.h"
+#include "Engine/ECS/SystemContext.h"
 #include "SCTime.h"
 #include "SCWorld.h"
 #include "CTime.h"
@@ -24,11 +25,11 @@ void STime::Startup()
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void STime::Run(SystemContext const& context)
+void STime::Run(SystemContext const& context) const
 {
-	auto& timeStorage = g_ecs->GetArrayStorage<CTime>();
-	SCTime& scTime = g_ecs->GetSingleton<SCTime>();
-	SCWorld const& scWorld = g_ecs->GetSingleton<SCWorld>();
+	auto& timeStorage = context.GetArrayStorage<CTime>();
+	SCTime& scTime = context.GetSingleton<SCTime>();
+	SCWorld const& scWorld = context.GetSingletonConst<SCWorld>();
 
 	// Time of day
 	bool completedState = scTime.m_dayTimer.Update(context.m_deltaSeconds);
@@ -49,7 +50,7 @@ void STime::Run(SystemContext const& context)
 	}
 
 	// Entity clocks
-	for (auto it = g_ecs->Iterate<CTime>(context); it.IsValid(); ++it)
+	for (auto it = context.Iterate<CTime>(); it.IsValid(); ++it)
 	{
 		CTime& cTime = timeStorage[it];
 

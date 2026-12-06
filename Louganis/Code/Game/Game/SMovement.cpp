@@ -1,5 +1,6 @@
 ﻿// Bradley Christensen - 2022-2025
 #include "SMovement.h"
+#include "Engine/ECS/SystemContext.h"
 #include "CMovement.h"
 #include "CTransform.h"
 #include "CDeath.h"
@@ -17,19 +18,19 @@ void SMovement::Startup()
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SMovement::Run(SystemContext const& context)
+void SMovement::Run(SystemContext const& context) const
 {
-    auto& moveStorage = g_ecs->GetArrayStorage<CMovement>();
-    auto& deathStorage = g_ecs->GetArrayStorage<CDeath>();
-    auto& transformStorage = g_ecs->GetArrayStorage<CTransform>();
-    auto& timeStorage = g_ecs->GetArrayStorage<CTime>();
+    auto& moveStorage = context.GetArrayStorage<CMovement>();
+    auto& deathStorage = context.GetArrayStorageConst<CDeath>();
+    auto& transformStorage = context.GetArrayStorage<CTransform>();
+    auto& timeStorage = context.GetArrayStorageConst<CTime>();
 
-	BitMask deathBitMask = g_ecs->GetComponentBitMask<CDeath>();
+	BitMask deathBitMask = context.GetComponentBitMask<CDeath>();
 
-    for (auto it = g_ecs->Iterate<CMovement, CTransform, CTime>(context); it.IsValid(); ++it)
+    for (auto it = context.Iterate<CMovement, CTransform, CTime>(); it.IsValid(); ++it)
     {
         CMovement& move = moveStorage[it];
-        if (g_ecs->DoesEntityHaveComponents(it.m_currentIndex, deathBitMask))
+        if (context.HasComponentsUnsafe(it.m_currentIndex, deathBitMask))
         {
             CDeath const& death = deathStorage[it];
             if (death.GetIsDead())

@@ -16,6 +16,8 @@
 struct WorldSettings;
 class WorldCoords;
 class Image;
+class Renderer;
+class AssetManager;
 
 
 
@@ -24,12 +26,12 @@ class Chunk
 {
 public:
 
-	void Generate(IntVec2 const& chunkCoords, WorldSettings const& worldSettings, std::vector<SpawnInfo>& out_spawnInfos);
-	void GenerateVBO();
-	void GenerateLightmap();
+	void Generate(IntVec2 const& chunkCoords, WorldSettings const& worldSettings, Renderer& renderer, std::vector<SpawnInfo>& out_spawnInfos);
+	void GenerateVBO(Renderer& renderer, AssetManager& assetManager);
+	void GenerateLightmap(Renderer& renderer);
 	void GenerateLightmapImage(Image& out_image);
 	static TileGeneratedData GenerateTileData(IntVec2 const& globalTileCoords, WorldSettings const& worldSettings);
-	void Destroy();
+	void Destroy(Renderer& renderer);
 
 	bool IsTileSolid(IntVec2 const& localTileCoords) const;
 	bool IsTileSolid(int localTileIndex) const;

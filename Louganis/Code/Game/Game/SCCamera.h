@@ -8,7 +8,7 @@
 //----------------------------------------------------------------------------------------------------------------------
 struct SCCamera
 {
-	EntityID m_attachedEntity = ENTITY_ID_INVALID; // Entity that the camera should follow, if any
+	EntityID m_attachedEntity = EntityID::Invalid; // Entity that the camera should follow, if any
 
     // Transient Data
     Camera m_camera;

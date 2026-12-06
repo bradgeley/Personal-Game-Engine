@@ -1,6 +1,8 @@
 ﻿// Bradley Christensen - 2022-2025
 #include "SInput.h"
+#include "Engine/ECS/SystemContext.h"
 #include "SCCamera.h"
+#include "SCInputSystem.h"
 #include "CPlayerController.h"
 #include "CMovement.h"
 #include "Engine/Input/InputSystem.h"
@@ -12,19 +14,21 @@
 void SInput::Startup()
 {
     AddWriteDependencies<SCCamera, CMovement>();
-    AddReadDependencies<InputSystem>();
+    AddReadDependencies<SCInputSystem>();
 }
 
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SInput::Run(SystemContext const& context)
+void SInput::Run(SystemContext const& context) const
 {
-    auto& moveStorage = g_ecs->GetArrayStorage<CMovement>();
-	SCCamera& camera = g_ecs->GetSingleton<SCCamera>();
+	SCInputSystem const& scInput = context.GetSingletonConst<SCInputSystem>();
+	InputSystem const& input = *scInput.GetInputSystem();
+    auto& moveStorage = context.GetArrayStorage<CMovement>();
+	SCCamera& camera = context.GetSingleton<SCCamera>();
 
     // Camera input
-    int wheelChange = g_input->GetMouseWheelChange();
+    int wheelChange = input.GetMouseWheelChange();
     if (wheelChange != 0)
     {
         float zoomMulti = 1.f + static_cast<float>(-1 * wheelChange) * camera.m_zoomMultiplier;
@@ -33,30 +37,30 @@ void SInput::Run(SystemContext const& context)
     }
 
     // Player input
-    for (auto it = g_ecs->Iterate<CMovement, CPlayerController>(context); it.IsValid(); ++it)
+    for (auto it = context.Iterate<CMovement, CPlayerController>(); it.IsValid(); ++it)
     {
         CMovement& move = moveStorage[it];
 
         move.m_frameMoveDir = Vec2::ZeroVector;
-        if (g_input->IsKeyDown('W'))
+        if (input.IsKeyDown('W'))
         {
             move.m_frameMoveDir += Vec2(0.f, 1.f);
         }
-        if (g_input->IsKeyDown('A'))
+        if (input.IsKeyDown('A'))
         {
             move.m_frameMoveDir += Vec2(-1.f, 0.f);
         }
-        if (g_input->IsKeyDown('S'))
+        if (input.IsKeyDown('S'))
         {
             move.m_frameMoveDir += Vec2(0.f, -1.f);
         }
-        if (g_input->IsKeyDown('D'))
+        if (input.IsKeyDown('D'))
         {
             move.m_frameMoveDir += Vec2(1.f, 0.f);
         }
         move.m_frameMoveDir.Normalize();
 
-        if (g_input->IsKeyDown(KeyCode::Shift))
+        if (input.IsKeyDown(KeyCode::Shift))
         {
             move.SetIsSprinting(true);
         }

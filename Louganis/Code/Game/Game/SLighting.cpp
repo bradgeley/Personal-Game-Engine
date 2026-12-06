@@ -1,7 +1,8 @@
 ﻿// Bradley Christensen - 2022-2025
 #include "SLighting.h"
+#include "Engine/ECS/SystemContext.h"
 #include "Chunk.h"
-#include "SCRender.h"
+#include "SCRenderer.h"
 #include "SCTime.h"
 #include "SCWorld.h"
 #include "SCCamera.h"
@@ -18,11 +19,12 @@
 //----------------------------------------------------------------------------------------------------------------------
 void SLighting::Startup()
 {
-    AddReadDependencies<SCTime, SCWorld, SCCamera, SCRender>();
-	AddWriteDependencies<SCLighting, Renderer>();
+    AddReadDependencies<SCTime, SCWorld, SCCamera>();
+	AddWriteDependencies<SCLighting, SCRenderer>();
 
-    SCRender& scRender = g_ecs->GetSingleton<SCRender>();
-    scRender.m_lightingConstantsBuffer = g_renderer->MakeConstantBuffer(sizeof(LightingConstants));
+    SCRenderer& scRenderer = g_ecs->GetSingleton<SCRenderer>();
+    Renderer& renderer = *scRenderer.GetRenderer();
+    scRenderer.m_lightingConstantsBuffer = renderer.MakeConstantBuffer(sizeof(LightingConstants));
 
 	DevConsoleUtils::AddDevConsoleCommand("ToggleLighting", &SLighting::ToggleLighting);
 }
@@ -30,13 +32,14 @@ void SLighting::Startup()
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SLighting::Run(SystemContext const&)
+void SLighting::Run(SystemContext const& context) const
 {
-    SCRender const& scRender = g_ecs->GetSingleton<SCRender>();
-    SCTime const& scTime = g_ecs->GetSingleton<SCTime>();
-	SCWorld const& scWorld = g_ecs->GetSingleton<SCWorld>();
-	SCCamera const& scCamera = g_ecs->GetSingleton<SCCamera>();
-	SCLighting& scLighting = g_ecs->GetSingleton<SCLighting>();
+    SCRenderer& scRenderer = context.GetSingleton<SCRenderer>();
+    Renderer& renderer = *scRenderer.GetRenderer();
+    SCTime const& scTime = context.GetSingletonConst<SCTime>();
+	SCWorld const& scWorld = context.GetSingletonConst<SCWorld>();
+	SCCamera const& scCamera = context.GetSingletonConst<SCCamera>();
+	SCLighting& scLighting = context.GetSingleton<SCLighting>();
 
     static IntVec2 neighborOffsets[4] = { IntVec2(1, 0), IntVec2(-1, 0), IntVec2(0, 1), IntVec2(0, -1) };
 
@@ -52,7 +55,7 @@ void SLighting::Run(SystemContext const&)
     lightingConstants.m_ambientLightIntensity = 0.01f; // 0 = pitch black, 1 = full brightness
 	lightingConstants.m_isLightingEnabled = scLighting.m_isLightingEnabled ? 1 : 0;
 
-    ConstantBuffer* lightingCbo = g_renderer->GetConstantBuffer(scRender.m_lightingConstantsBuffer);
+    ConstantBuffer* lightingCbo = renderer.GetConstantBuffer(scRenderer.m_lightingConstantsBuffer);
     lightingCbo->Update(lightingConstants);
 
 	AABB2 cameraBounds = scCamera.m_camera.GetTranslatedOrthoBounds2D();
@@ -157,7 +160,7 @@ void SLighting::Run(SystemContext const&)
 
     for (Chunk* dirtyChunk : scLighting.m_dirtyChunks)
     {
-        dirtyChunk->GenerateLightmap();
+        dirtyChunk->GenerateLightmap(renderer);
 	}
     scLighting.m_dirtyChunks.clear();
 }
@@ -165,10 +168,11 @@ void SLighting::Run(SystemContext const&)
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SLighting::Shutdown()
+void SLighting::Shutdown() const
 {
-    SCRender& scRender = g_ecs->GetSingleton<SCRender>();
-    g_renderer->ReleaseConstantBuffer(scRender.m_lightingConstantsBuffer);
+    SCRenderer& scRenderer = g_ecs->GetSingleton<SCRenderer>();
+    Renderer& renderer = *scRenderer.GetRenderer();
+    renderer.ReleaseConstantBuffer(scRenderer.m_lightingConstantsBuffer);
 
 	DevConsoleUtils::RemoveDevConsoleCommand("ToggleLighting", &SLighting::ToggleLighting);
 }

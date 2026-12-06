@@ -1,10 +1,12 @@
 ﻿// Bradley Christensen - 2022-2025
 #include "SUnloadChunks.h"
+#include "Engine/ECS/SystemContext.h"
 #include "Chunk.h"
 #include "CPlayerController.h"
 #include "CTransform.h"
 #include "EntityDef.h"
 #include "SCEntityFactory.h"
+#include "SCRenderer.h"
 #include "SCWorld.h"
 
 
@@ -12,18 +14,20 @@
 //----------------------------------------------------------------------------------------------------------------------
 void SUnloadChunks::Startup()
 {
-	AddWriteDependencies<SCWorld, SCLoadChunks, SCEntityFactory>();
+	AddWriteDependencies<SCWorld, SCLoadChunks, SCEntityFactory, SCRenderer>(); // SCRenderer: Chunk::Destroy releases GPU resources
 	AddReadDependencies<CTransform>();
 }
 
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SUnloadChunks::Run(SystemContext const& context)
+void SUnloadChunks::Run(SystemContext const& context) const
 {
-	SCWorld& world = g_ecs->GetSingleton<SCWorld>();
-	SCLoadChunks& scLoadChunks = g_ecs->GetSingleton<SCLoadChunks>();
-	SCEntityFactory& entityFactory = g_ecs->GetSingleton<SCEntityFactory>();
+	SCWorld& world = context.GetSingleton<SCWorld>();
+	SCLoadChunks& scLoadChunks = context.GetSingleton<SCLoadChunks>();
+	SCEntityFactory& entityFactory = context.GetSingleton<SCEntityFactory>();
+	SCRenderer& scRenderer = context.GetSingleton<SCRenderer>();
+	Renderer& renderer = *scRenderer.GetRenderer();
 	scLoadChunks.m_numUnloadedChunksThisFrame = 0;
 
 	if (!world.GetPlayerChangedWorldCoordsThisFrame() && !world.m_isWorldSeedDirty)
@@ -31,13 +35,13 @@ void SUnloadChunks::Run(SystemContext const& context)
 		return;
 	}
 
-	auto playerIt = g_ecs->Iterate<CTransform, CPlayerController>(context);
+	auto playerIt = context.Iterate<CTransform, CPlayerController>();
 	if (!playerIt.IsValid())
 	{
 		return;
 	}
 
-	auto& transformStorage = g_ecs->GetArrayStorage<CTransform>();
+	auto& transformStorage = context.GetArrayStorageConst<CTransform>();
 	CTransform const& playerTransform = *transformStorage.Get(playerIt);
 
 	float unloadRadius = world.GetChunkUnloadRadius();
@@ -54,7 +58,7 @@ void SUnloadChunks::Run(SystemContext const& context)
 		{
 			chunkIt = world.m_activeChunks.erase(chunkIt);
 			entityFactory.m_entitiesToDestroy.insert(entityFactory.m_entitiesToDestroy.end(), chunk->m_spawnedEntities.begin(), chunk->m_spawnedEntities.end());
-			chunk->Destroy();
+			chunk->Destroy(renderer);
 			delete chunk;
 			numChunksUnloaded++;
 		}
@@ -70,7 +74,7 @@ void SUnloadChunks::Run(SystemContext const& context)
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SUnloadChunks::Shutdown()
+void SUnloadChunks::Shutdown() const
 {
 
 }

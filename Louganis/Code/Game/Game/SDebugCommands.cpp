@@ -1,5 +1,6 @@
 ﻿// Bradley Christensen - 2022-2025
 #include "SDebugCommands.h"
+#include "Engine/ECS/SystemContext.h"
 #include "CAIController.h"
 #include "CCollision.h"
 #include "CHealth.h"
@@ -11,7 +12,7 @@
 #include "SCLoadChunks.h"
 #include "SCTime.h"
 #include "TileDef.h"
-#include "Engine/DataStructures/NamedProperties.h"
+#include "Engine/Core/NamedProperties.h"
 #include "Engine/Debug/DevConsoleUtils.h"
 
 
@@ -33,7 +34,7 @@ void SDebugCommands::Startup()
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SDebugCommands::Run(SystemContext const&)
+void SDebugCommands::Run(SystemContext const&) const
 {
     // Empty
 }
@@ -41,7 +42,7 @@ void SDebugCommands::Run(SystemContext const&)
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SDebugCommands::Shutdown()
+void SDebugCommands::Shutdown() const
 {
 	DevConsoleUtils::RemoveDevConsoleCommand("DamagePlayer", &SDebugCommands::DamagePlayer);
 	DevConsoleUtils::RemoveDevConsoleCommand("GodMode", &SDebugCommands::GodMode);

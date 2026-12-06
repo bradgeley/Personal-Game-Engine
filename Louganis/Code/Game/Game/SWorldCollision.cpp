@@ -1,5 +1,6 @@
 // Bradley Christensen - 2022-2025
 #include "SWorldCollision.h"
+#include "Engine/ECS/SystemContext.h"
 #include "CCollision.h"
 #include "CTransform.h"
 #include "Chunk.h"
@@ -19,12 +20,12 @@ void SWorldCollision::Startup()
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SWorldCollision::Run(SystemContext const&)
+void SWorldCollision::Run(SystemContext const& context) const
 {
-    auto& transStorage = g_ecs->GetArrayStorage<CTransform>();
-    auto& collStorage = g_ecs->GetArrayStorage<CCollision>();
-    SCWorld const& scWorld = g_ecs->GetSingleton<SCWorld>();
-    SCCollision const& scCollision = g_ecs->GetSingleton<SCCollision>();
+    auto& transStorage = context.GetArrayStorage<CTransform>();
+    auto& collStorage = context.GetArrayStorageConst<CCollision>();
+    SCWorld const& scWorld = context.GetSingletonConst<SCWorld>();
+    SCCollision const& scCollision = context.GetSingletonConst<SCCollision>();
 
     scWorld.ForEachSolidWorldCoordsOverlappingAABB(scCollision.m_collisionUpdateBounds, [&](WorldCoords const& worldCoords, Chunk& chunk)
     {

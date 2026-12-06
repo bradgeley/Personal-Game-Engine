@@ -1,5 +1,6 @@
 // Bradley Christensen - 2022-2025
 #include "SLifetime.h"
+#include "Engine/ECS/SystemContext.h"
 #include "CLifetime.h"
 #include "CTime.h"
 #include "SCEntityFactory.h"
@@ -16,21 +17,21 @@ void SLifetime::Startup()
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SLifetime::Run(SystemContext const& context)
+void SLifetime::Run(SystemContext const& context) const
 {
-	SCEntityFactory& entityFactory = g_ecs->GetSingleton<SCEntityFactory>();
-	auto& lifetimeStorage = g_ecs->GetArrayStorage<CLifetime>();
-	auto& timeStorage = g_ecs->GetArrayStorage<CTime>();
+	SCEntityFactory& entityFactory = context.GetSingleton<SCEntityFactory>();
+	auto& lifetimeStorage = context.GetArrayStorage<CLifetime>();
+	auto& timeStorage = context.GetArrayStorageConst<CTime>();
 
-	BitMask timeBitMask = g_ecs->GetComponentBitMask<CTime>();
+	BitMask timeBitMask = context.GetComponentBitMask<CTime>();
 
-	for (auto it = g_ecs->Iterate<CLifetime>(context); it.IsValid(); ++it)
+	for (auto it = context.Iterate<CLifetime>(); it.IsValid(); ++it)
 	{
 		CLifetime& lifetime = lifetimeStorage[it];
 		if (lifetime.m_lifetimeRemaining >= 0.f)
 		{
 			float timeDilation = 1.f;
-			if (g_ecs->DoesEntityHaveComponents(it.m_currentIndex, timeBitMask))
+			if (context.HasComponentsUnsafe(it.m_currentIndex, timeBitMask))
 			{
 				CTime const& time = timeStorage[it];
 				timeDilation = time.m_clock.GetTimeDilationF();
@@ -40,7 +41,7 @@ void SLifetime::Run(SystemContext const& context)
 
 			if (lifetime.m_lifetimeRemaining < 0.f)
 			{
-				entityFactory.m_entitiesToDestroy.push_back(it.m_currentIndex);
+				entityFactory.m_entitiesToDestroy.push_back(it.GetEntityID());
 			}
 		}
 	}
@@ -49,7 +50,7 @@ void SLifetime::Run(SystemContext const& context)
  
 
 //----------------------------------------------------------------------------------------------------------------------
-void SLifetime::Shutdown()
+void SLifetime::Shutdown() const
 {
 
 }

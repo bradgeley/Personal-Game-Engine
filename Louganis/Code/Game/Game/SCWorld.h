@@ -13,6 +13,7 @@
 
 class VertexBuffer;
 class Chunk;
+class Renderer;
 
 
 
@@ -56,12 +57,12 @@ public:
     AABB2 GetTileBounds(WorldCoords const& worldCoords) const;
     AABB2 GetTileBounds(IntVec2 const& worldTileCoords) const;
     
-    Chunk* LoadChunk(IntVec2 const& chunkCoords, std::vector<SpawnInfo>& out_entitiesToSpawn);
+    Chunk* LoadChunk(IntVec2 const& chunkCoords, Renderer& renderer, std::vector<SpawnInfo>& out_entitiesToSpawn);
     bool IsChunkLoaded(IntVec2 const& chunkCoords) const;
-    bool RemoveActiveChunk(IntVec2 const& coords);
-    void RemoveActiveChunk(int chunkX, int chunkY);
-    void RemoveActiveChunks(std::vector<IntVec2> const& coordsList);
-    void ClearActiveChunks();
+    bool RemoveActiveChunk(IntVec2 const& coords, Renderer& renderer);
+    void RemoveActiveChunk(int chunkX, int chunkY, Renderer& renderer);
+    void RemoveActiveChunks(std::vector<IntVec2> const& coordsList, Renderer& renderer);
+    void ClearActiveChunks(Renderer& renderer);
 
     float GetChunkUnloadRadius() const;
 

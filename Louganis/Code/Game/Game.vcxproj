@@ -384,7 +384,7 @@
     <ClInclude Include="Game\SAnimation.h" />
     <ClInclude Include="Game\SBackgroundMusic.h" />
     <ClInclude Include="Game\SCamera.h" />
-    <ClInclude Include="Game\SCAudio.h" />
+    <ClInclude Include="Game\SCAudioSystem.h" />
     <ClInclude Include="Game\SCCollision.h" />
     <ClInclude Include="Game\SCLighting.h" />
     <ClInclude Include="Game\SCStorm.h" />
@@ -392,10 +392,13 @@
     <ClInclude Include="Game\SCDebug.h" />
     <ClInclude Include="Game\SCEntityFactory.h" />
     <ClInclude Include="Game\SCFlowField.h" />
+    <ClInclude Include="Game\SCInputSystem.h" />
     <ClInclude Include="Game\SCLoadChunks.h" />
     <ClInclude Include="Game\SCollision.h" />
     <ClInclude Include="Game\SCollisionHash.h" />
-    <ClInclude Include="Game\SCRender.h" />
+    <ClInclude Include="Game\SCAssetManager.h" />
+    <ClInclude Include="Game\SCRenderer.h" />
+    <ClInclude Include="Game\SCWindow.h" />
     <ClInclude Include="Game\SDeath.h" />
     <ClInclude Include="Game\SDebugCommands.h" />
     <ClInclude Include="Game\SDebugInput.h" />

@@ -1,5 +1,6 @@
 ﻿// Bradley Christensen - 2022-2025
 #include "SHealth.h"
+#include "Engine/ECS/SystemContext.h"
 #include "CHealth.h"
 #include "Engine/Math/MathUtils.h"
 
@@ -14,11 +15,11 @@ void SHealth::Startup()
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SHealth::Run(SystemContext const& context)
+void SHealth::Run(SystemContext const& context) const
 {
-	auto& healthStorage = g_ecs->GetArrayStorage<CHealth>();
+	auto& healthStorage = context.GetArrayStorage<CHealth>();
 
-	for (auto it = g_ecs->Iterate<CHealth>(context); it.IsValid(); ++it)
+	for (auto it = context.Iterate<CHealth>(); it.IsValid(); ++it)
 	{
 		CHealth& health = healthStorage[it];
 
@@ -40,7 +41,7 @@ void SHealth::Run(SystemContext const& context)
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SHealth::Shutdown()
+void SHealth::Shutdown() const
 {
 
 }

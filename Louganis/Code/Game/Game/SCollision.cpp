@@ -1,5 +1,6 @@
 ﻿// Bradley Christensen - 2022-2025
 #include "SCollision.h"
+#include "Engine/ECS/SystemContext.h"
 #include "CCollision.h"
 #include "SCCollision.h"
 #include "SCWorld.h"
@@ -18,17 +19,22 @@ void SCollision::Startup()
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SCollision::Run(SystemContext const&)
+void SCollision::Run(SystemContext const& context) const
 {
-    SCCollision& scCollision = g_ecs->GetSingleton<SCCollision>();
+    SCCollision const& scCollision = context.GetSingletonConst<SCCollision>();
 
-	auto& transformStorage = g_ecs->GetArrayStorage<CTransform>();
-	auto& collisionStorage = g_ecs->GetArrayStorage<CCollision>();
+	auto& transformStorage = context.GetArrayStorage<CTransform>();
+	auto& collisionStorage = context.GetArrayStorageConst<CCollision>();
 
-	SCWorld const& scWorld = g_ecs->GetSingleton<SCWorld>();
+	SCWorld const& scWorld = context.GetSingletonConst<SCWorld>();
     scWorld.ForEachChunkCoordsOverlappingAABB(scCollision.m_collisionUpdateBounds, [&](IntVec2 const& chunkCoords)
     {
-        ChunkCollisionData const& chunkCollisionData = scCollision.m_chunkCollisionData[chunkCoords];
+        auto chunkCollisionIt = scCollision.m_chunkCollisionData.find(chunkCoords);
+        if (chunkCollisionIt == scCollision.m_chunkCollisionData.end())
+        {
+            return true; // no entities hashed into this chunk, continue iterating
+        }
+        ChunkCollisionData const& chunkCollisionData = chunkCollisionIt->second;
         auto& tileBuckets = chunkCollisionData.m_tileBuckets;
 
         for (auto tileIt = tileBuckets.begin(); tileIt != tileBuckets.end(); ++tileIt)

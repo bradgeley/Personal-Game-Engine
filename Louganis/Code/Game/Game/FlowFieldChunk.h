@@ -3,7 +3,6 @@
 #include "Engine/DataStructures/BitArray.h"
 #include "Engine/Math/AABB2.h"
 #include "Engine/Math/FastGrid.h"
-#include "Engine/Renderer/RendererUtils.h"
 #include "WorldSettings.h"
 
 
@@ -19,8 +18,7 @@ class FlowFieldChunk
 {
 public:
 
-	explicit FlowFieldChunk(Chunk* chunk, SCWorld* world);
-	~FlowFieldChunk();
+	explicit FlowFieldChunk(Chunk* chunk, SCWorld const* world);
 
 	void HardReset();
 	void SoftReset();
@@ -36,7 +34,7 @@ public:
 
 protected:
 
-	SCWorld* m_world = nullptr;
+	SCWorld const* m_world = nullptr;
 	Chunk* m_chunk = nullptr;
 	IntVec2 m_chunkCoords;
 	AABB2 m_chunkBounds;
@@ -47,5 +45,4 @@ public:
 	FastGrid<float, StaticWorldSettings::s_worldChunkSizePowerOfTwo> m_distanceField;
 	FastGrid<Vec2, StaticWorldSettings::s_worldChunkSizePowerOfTwo> m_gradient;
 	BitArray<StaticWorldSettings::s_numTilesInChunk> m_consideredCells;
-	VertexBufferID m_debugVBO = RendererUtils::InvalidID;
 };

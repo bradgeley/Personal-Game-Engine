@@ -2,6 +2,7 @@
 #include "SAnimation.h"
 #include "CAnimation.h"
 #include "CRender.h"
+#include "SCAssetManager.h"
 #include "Engine/Assets/AssetManager.h"
 #include "Engine/Assets/GridSpriteSheet.h"
 #include "Engine/Core/StringUtils.h"
@@ -12,19 +13,22 @@
 //----------------------------------------------------------------------------------------------------------------------
 void SAnimation::Startup()
 {
-	AddWriteDependencies<CAnimation, AssetManager>();
+	AddWriteDependencies<CAnimation, SCAssetManager>();
 	AddReadDependencies<CRender>();
 }
 
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SAnimation::Run(SystemContext const& context)
+void SAnimation::Run(SystemContext const& context) const
 {
-	auto& renderStorage = g_ecs->GetArrayStorage<CRender>();
-	auto& animStorage = g_ecs->GetArrayStorage<CAnimation>();
+	SCAssetManager& scAssetManager = context.GetSingleton<SCAssetManager>();
+	AssetManager& assetManager = *scAssetManager.GetAssetManager();
 
-    for (auto it = g_ecs->Iterate<CRender, CAnimation>(context); it.IsValid(); ++it)
+	auto& renderStorage = context.GetArrayStorageConst<CRender>();
+	auto& animStorage = context.GetArrayStorage<CAnimation>();
+
+    for (auto it = context.Iterate<CRender, CAnimation>(); it.IsValid(); ++it)
     {
         CRender const& render = renderStorage[it];
         if (!render.GetIsInCameraView())
@@ -47,10 +51,10 @@ void SAnimation::Run(SystemContext const& context)
 
         if (anim.m_gridSpriteSheet == AssetID::Invalid && anim.m_spriteSheetName != Name::Invalid)
         {
-            anim.m_gridSpriteSheet = g_assetManager->AsyncLoad<GridSpriteSheet>(anim.m_spriteSheetName);
+            anim.m_gridSpriteSheet = assetManager.AsyncLoad<GridSpriteSheet>(anim.m_spriteSheetName);
         }
 
-        GridSpriteSheet* spriteSheet = g_assetManager->Get<GridSpriteSheet>(anim.m_gridSpriteSheet);
+        GridSpriteSheet const* spriteSheet = assetManager.Get<GridSpriteSheet>(anim.m_gridSpriteSheet);
         if (!spriteSheet)
         {
 			continue; // Wait until the sprite sheet is loaded before proceeding

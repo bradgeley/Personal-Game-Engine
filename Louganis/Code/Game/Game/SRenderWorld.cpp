@@ -1,8 +1,10 @@
 ﻿// Bradley Christensen - 2022-2025
 #include "SRenderWorld.h"
+#include "SCAssetManager.h"
+#include "SCRenderer.h"
+#include "Engine/ECS/SystemContext.h"
 #include "Chunk.h"
 #include "SCCamera.h"
-#include "SCRender.h"
 #include "SCWorld.h"
 #include "WorldShaderCPU.h"
 #include "Engine/Assets/AssetManager.h"
@@ -16,22 +18,22 @@
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void DrawChunk(Chunk* chunk);
+void DrawChunk(Chunk* chunk, Renderer& renderer, AssetManager& assetManager);
 
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void DrawChunk(Chunk* chunk)
+void DrawChunk(Chunk* chunk, Renderer& renderer, AssetManager& assetManager)
 {
     if (!chunk)
     {
         return;
     }
 
-    chunk->GenerateVBO();
+    chunk->GenerateVBO(renderer, assetManager);
 
-	g_renderer->BindTexture(chunk->m_lightmap, 1);
-    g_renderer->DrawVertexBuffer(chunk->m_vbo);
+	renderer.BindTexture(chunk->m_lightmap, 1);
+    renderer.DrawVertexBuffer(chunk->m_vbo);
 }
 
 
@@ -39,38 +41,46 @@ void DrawChunk(Chunk* chunk)
 //----------------------------------------------------------------------------------------------------------------------
 void SRenderWorld::Startup()
 {
-    AddWriteDependencies<SCRender, Renderer, AssetManager>();
+	SCAssetManager& scAssetManager = g_ecs->GetSingleton<SCAssetManager>();
+	AssetManager& assetManager = *scAssetManager.GetAssetManager();
+
+    AddWriteDependencies<SCRenderer, SCAssetManager>();
     AddReadDependencies<SCCamera, SCWorld>();
 
-    SCRender& scRender = g_ecs->GetSingleton<SCRender>();
-	scRender.m_staticWorldConstantsBuffer = g_renderer->MakeConstantBuffer(sizeof(StaticWorldConstants));
+    SCRenderer& scRenderer = g_ecs->GetSingleton<SCRenderer>();
+    Renderer& renderer = *scRenderer.GetRenderer();
+	scRenderer.m_staticWorldConstantsBuffer = renderer.MakeConstantBuffer(sizeof(StaticWorldConstants));
 
     StaticWorldConstants worldConstants;
 	worldConstants.m_chunkWidth = StaticWorldSettings::s_chunkWidth;
 	worldConstants.m_numTilesInRow = StaticWorldSettings::s_numTilesInRow;
 	worldConstants.m_tileWidth = StaticWorldSettings::s_tileWidth;
 
-	ConstantBuffer* worldConstantsBuffer = g_renderer->GetConstantBuffer(scRender.m_staticWorldConstantsBuffer);
+	ConstantBuffer* worldConstantsBuffer = renderer.GetConstantBuffer(scRenderer.m_staticWorldConstantsBuffer);
     worldConstantsBuffer->Update(worldConstants);
 
-	scRender.m_worldShaderAsset = g_assetManager->AsyncLoad<ShaderAsset>("Data/Shaders/WorldShader.xml");
+	scRenderer.m_worldShaderAsset = assetManager.AsyncLoad<ShaderAsset>("Data/Shaders/WorldShader.xml");
 
     // This is mostly to ref count the sheet so it stays loaded
     SCWorld& scWorld = g_ecs->GetSingleton<SCWorld>();
-	scWorld.m_worldSpriteSheet = g_assetManager->AsyncLoad<GridSpriteSheet>("Data/SpriteSheets/Terrain.xml");
+	scWorld.m_worldSpriteSheet = assetManager.AsyncLoad<GridSpriteSheet>("Data/SpriteSheets/Terrain.xml");
 	ASSERT_OR_DIE(scWorld.m_worldSpriteSheet != AssetID::Invalid, "Failed to load world sprite sheet in SRenderWorld::Startup");
 }
 
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SRenderWorld::Run(SystemContext const&)
+void SRenderWorld::Run(SystemContext const& context) const
 {
-	SCRender& scRender = g_ecs->GetSingleton<SCRender>();
-    SCWorld const& world = g_ecs->GetSingleton<SCWorld>();
-	SCCamera const& scCamera = g_ecs->GetSingleton<SCCamera>();
+	SCAssetManager& scAssetManager = context.GetSingleton<SCAssetManager>();
+	AssetManager& assetManager = *scAssetManager.GetAssetManager();
 
-	GridSpriteSheet* worldSpriteSheet = g_assetManager->Get<GridSpriteSheet>(world.m_worldSpriteSheet);
+	SCRenderer& scRenderer = context.GetSingleton<SCRenderer>();
+	Renderer& renderer = *scRenderer.GetRenderer();
+    SCWorld const& world = context.GetSingletonConst<SCWorld>();
+	SCCamera const& scCamera = context.GetSingletonConst<SCCamera>();
+
+	GridSpriteSheet const* worldSpriteSheet = assetManager.Get<GridSpriteSheet>(world.m_worldSpriteSheet);
     if (worldSpriteSheet)
     {
         worldSpriteSheet->SetRendererState();
@@ -80,26 +90,26 @@ void SRenderWorld::Run(SystemContext const&)
         return;
     }
 
-	ShaderAsset* shaderAsset = g_assetManager->Get<ShaderAsset>(scRender.m_worldShaderAsset);
+	ShaderAsset const* shaderAsset = assetManager.Get<ShaderAsset>(scRenderer.m_worldShaderAsset);
     if (shaderAsset)
     {
-		scRender.m_worldShaderID = shaderAsset->GetShaderID();
+		scRenderer.m_worldShaderID = shaderAsset->GetShaderID();
     }
     else
     {
-		scRender.m_worldShaderID = RendererUtils::InvalidID;
+		scRenderer.m_worldShaderID = RendererUtils::InvalidID;
         return;
     }
 
-    g_renderer->BindShader(scRender.m_worldShaderID);
-	g_renderer->BindConstantBuffer(scRender.m_staticWorldConstantsBuffer, StaticWorldConstants::GetSlot());
-	g_renderer->BindConstantBuffer(scRender.m_lightingConstantsBuffer, LightingConstants::GetSlot());
+    renderer.BindShader(scRenderer.m_worldShaderID);
+	renderer.BindConstantBuffer(scRenderer.m_staticWorldConstantsBuffer, StaticWorldConstants::GetSlot());
+	renderer.BindConstantBuffer(scRenderer.m_lightingConstantsBuffer, LightingConstants::GetSlot());
 
     AABB2 cameraOrthoBounds2D = scCamera.m_camera.GetTranslatedOrthoBounds2D();
 
-    world.ForEachChunkOverlappingAABB(cameraOrthoBounds2D, [worldSpriteSheet](Chunk& chunk)
+    world.ForEachChunkOverlappingAABB(cameraOrthoBounds2D, [&renderer, &assetManager](Chunk& chunk)
     {
-        DrawChunk(&chunk);
+        DrawChunk(&chunk, renderer, assetManager);
         return true;
     });
 }
@@ -107,12 +117,16 @@ void SRenderWorld::Run(SystemContext const&)
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SRenderWorld::Shutdown()
+void SRenderWorld::Shutdown() const
 {
-    auto& scWorld = g_ecs->GetSingleton<SCWorld>();
-	g_assetManager->Release(scWorld.m_worldSpriteSheet);
+	SCAssetManager& scAssetManager = g_ecs->GetSingleton<SCAssetManager>();
+	AssetManager& assetManager = *scAssetManager.GetAssetManager();
 
-    SCRender& scRender = g_ecs->GetSingleton<SCRender>();
-	g_assetManager->Release(scRender.m_worldShaderAsset);
-	g_renderer->ReleaseConstantBuffer(scRender.m_spriteSheetConstantsBuffer);
+    auto& scWorld = g_ecs->GetSingleton<SCWorld>();
+	assetManager.Release(scWorld.m_worldSpriteSheet);
+
+    SCRenderer& scRenderer = g_ecs->GetSingleton<SCRenderer>();
+    Renderer& renderer = *scRenderer.GetRenderer();
+	assetManager.Release(scRenderer.m_worldShaderAsset);
+	renderer.ReleaseConstantBuffer(scRenderer.m_staticWorldConstantsBuffer);
 }

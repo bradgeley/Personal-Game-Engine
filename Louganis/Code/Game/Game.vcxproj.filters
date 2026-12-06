@@ -259,13 +259,22 @@
     <ClInclude Include="Game\WorldCoords.h">
       <Filter>Game\World</Filter>
     </ClInclude>
-    <ClInclude Include="Game\SCRender.h">
+    <ClInclude Include="Game\SCAssetManager.h">
+      <Filter>ECS\Singletons</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\SCRenderer.h">
+      <Filter>ECS\Singletons</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\SCWindow.h">
+      <Filter>ECS\Singletons</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\SCInputSystem.h">
       <Filter>ECS\Singletons</Filter>
     </ClInclude>
     <ClInclude Include="Game\SCLoadChunks.h">
       <Filter>ECS\Singletons</Filter>
     </ClInclude>
-    <ClInclude Include="Game\SCAudio.h">
+    <ClInclude Include="Game\SCAudioSystem.h">
       <Filter>ECS\Singletons</Filter>
     </ClInclude>
     <ClInclude Include="Game\AllSingletonComponents.h">

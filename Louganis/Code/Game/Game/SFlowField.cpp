@@ -1,5 +1,6 @@
 ﻿// Bradley Christensen - 2022-2025
 #include "SFlowField.h"
+#include "Engine/ECS/SystemContext.h"
 #include "CTransform.h"
 #include "SCWorld.h"
 #include "SCLoadChunks.h"
@@ -33,28 +34,28 @@ void SFlowField::Startup()
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SFlowField::Run(SystemContext const& context)
+void SFlowField::Run(SystemContext const& context) const
 {
     Vec2 firstPlayerLocation;
 
-    SCFlowField& scFlowField = g_ecs->GetSingleton<SCFlowField>();
+    SCFlowField& scFlowField = context.GetSingleton<SCFlowField>();
     FlowField& flowField = scFlowField.m_toPlayerFlowField;
-    auto& transStorage = g_ecs->GetArrayStorage<CTransform>();
-    auto playerTransformIt = g_ecs->Iterate<CTransform, CPlayerController>(context);
+    auto& transStorage = context.GetArrayStorageConst<CTransform>();
+    auto playerTransformIt = context.Iterate<CTransform, CPlayerController>();
     if (playerTransformIt.IsValid())
     {
         firstPlayerLocation = transStorage.Get(playerTransformIt)->m_pos;
     }
 
-    SCWorld& world = g_ecs->GetSingleton<SCWorld>();
-    SCLoadChunks& scLoadChunks = g_ecs->GetSingleton<SCLoadChunks>();
+    SCWorld const& world = context.GetSingletonConst<SCWorld>();
+    SCLoadChunks const& scLoadChunks = context.GetSingletonConst<SCLoadChunks>();
     bool playerChangedCoords = world.GetPlayerChangedWorldCoordsThisFrame();
 
     int chunksCreated = 0;
     if (world.m_isWorldSeedDirty || playerChangedCoords || scLoadChunks.m_numLoadedChunksThisFrame > 0)
     {
-        DestroyStaleFlowFieldChunks(firstPlayerLocation);
-        chunksCreated = CreateMissingFlowFieldChunks(firstPlayerLocation);
+        DestroyStaleFlowFieldChunks(flowField, world, firstPlayerLocation);
+        chunksCreated = CreateMissingFlowFieldChunks(flowField, world, firstPlayerLocation);
     }
 
     bool needsGenerate = world.m_isWorldSeedDirty || playerChangedCoords || chunksCreated > 0;
@@ -73,14 +74,14 @@ void SFlowField::Run(SystemContext const& context)
     if (needsGenerate)
     {
         flowField.SoftReset();
-        GenerateFlow(flowField, world.m_lastKnownPlayerWorldCoords);
+        GenerateFlow(flowField, world, world.m_lastKnownPlayerWorldCoords);
     }
 }
 
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SFlowField::Shutdown()
+void SFlowField::Shutdown() const
 {
     SCFlowField& scFlowField = g_ecs->GetSingleton<SCFlowField>();
     FlowField& flowField = scFlowField.m_toPlayerFlowField;
@@ -91,11 +92,8 @@ void SFlowField::Shutdown()
 
 
 //----------------------------------------------------------------------------------------------------------------------
-int SFlowField::CreateMissingFlowFieldChunks(Vec2 const& anchorLocation)
+int SFlowField::CreateMissingFlowFieldChunks(FlowField& flowField, SCWorld const& world, Vec2 const& anchorLocation) const
 {
-    SCFlowField& scFlowField = g_ecs->GetSingleton<SCFlowField>();
-    SCWorld& world = g_ecs->GetSingleton<SCWorld>();
-    FlowField& flowField = scFlowField.m_toPlayerFlowField;
 
     int numCreated = 0;
 
@@ -123,11 +121,8 @@ int SFlowField::CreateMissingFlowFieldChunks(Vec2 const& anchorLocation)
 
 
 //----------------------------------------------------------------------------------------------------------------------
-int SFlowField::DestroyStaleFlowFieldChunks(Vec2 const& anchorLocation)
+int SFlowField::DestroyStaleFlowFieldChunks(FlowField& flowField, SCWorld const& world, Vec2 const& anchorLocation) const
 {
-    SCFlowField& scFlowField = g_ecs->GetSingleton<SCFlowField>();
-    SCWorld& world = g_ecs->GetSingleton<SCWorld>();
-    FlowField& flowField = scFlowField.m_toPlayerFlowField;
 
     // Destroy flow field chunks that no longer have a valid chunk
     static std::vector<IntVec2> coordsToRemove;
@@ -165,7 +160,7 @@ int SFlowField::DestroyStaleFlowFieldChunks(Vec2 const& anchorLocation)
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SFlowField::GenerateFlow(FlowField& flowField, WorldCoords const& destination)
+void SFlowField::GenerateFlow(FlowField& flowField, SCWorld const& world, WorldCoords const& destination) const
 {
     ScopedTimer timer("GenerateFlow");
 
@@ -176,19 +171,18 @@ void SFlowField::GenerateFlow(FlowField& flowField, WorldCoords const& destinati
     }
 
     flowField.m_openList.emplace(destination, 0.f);
-    GenerateDistanceField(flowField);
+    GenerateDistanceField(flowField, world);
 
     flowField.m_openList.emplace(destination, 0.f);
-    GenerateGradient(flowField);
+    GenerateGradient(flowField, world);
 }
 
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SFlowField::GenerateDistanceField(FlowField& flowField)
+void SFlowField::GenerateDistanceField(FlowField& flowField, SCWorld const& world) const
 {
     //ScopedTimer timer("- Generate Distance Field");
-    SCWorld& world = g_ecs->GetSingleton<SCWorld>();
 
     while (!flowField.m_openList.empty())
     {
@@ -290,10 +284,9 @@ void SFlowField::GenerateDistanceField(FlowField& flowField)
     }
 }
 
-void SFlowField::GenerateGradient(FlowField& flowField)
+void SFlowField::GenerateGradient(FlowField& flowField, SCWorld const& world) const
 {
     //ScopedTimer timer("- Generate Gradient");
-    SCWorld& world = g_ecs->GetSingleton<SCWorld>();
 
     flowField.ResetConsideredCells();
 

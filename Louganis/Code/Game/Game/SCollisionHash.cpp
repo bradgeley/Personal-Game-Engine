@@ -1,5 +1,6 @@
 ﻿// Bradley Christensen - 2022-2025
 #include "SCollisionHash.h"
+#include "Engine/ECS/SystemContext.h"
 #include "SCCamera.h"
 #include "CCollision.h"
 #include "CTransform.h"
@@ -25,11 +26,11 @@ void SCollisionHash::Startup()
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SCollisionHash::PreRun()
+void SCollisionHash::PreRun(SystemContext const& context) const
 {
-    SCWorld& world = g_ecs->GetSingleton<SCWorld>();
-	SCCamera& camera = g_ecs->GetSingleton<SCCamera>();
-    SCCollision& scCollision = g_ecs->GetSingleton<SCCollision>();
+    SCWorld& world = context.GetSingleton<SCWorld>();
+	SCCamera const& camera = context.GetSingletonConst<SCCamera>();
+    SCCollision& scCollision = context.GetSingleton<SCCollision>();
 
     // clear out stale data and remove any chunk entries that are no longer loaded
     for (auto it = scCollision.m_chunkCollisionData.begin(); it != scCollision.m_chunkCollisionData.end();)
@@ -71,23 +72,23 @@ void SCollisionHash::PreRun()
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SCollisionHash::Run(SystemContext const& context)
+void SCollisionHash::Run(SystemContext const& context) const
 {
-    SCWorld& world = g_ecs->GetSingleton<SCWorld>();
-    SCCollision& scCollision = g_ecs->GetSingleton<SCCollision>();
-    auto& transStorage = g_ecs->GetArrayStorage<CTransform>();
-    auto& collStorage = g_ecs->GetArrayStorage<CCollision>();
+    SCWorld& world = context.GetSingleton<SCWorld>();
+    SCCollision& scCollision = context.GetSingleton<SCCollision>();
+    auto& transStorage = context.GetArrayStorageConst<CTransform>();
+    auto& collStorage = context.GetArrayStorageConst<CCollision>();
 
     // Hash entities for this split system
-    for (GroupIter it = g_ecs->Iterate<CTransform, CCollision>(context); it.IsValid(); ++it)
+    for (GroupIter it = context.Iterate<CTransform, CCollision>(); it.IsValid(); ++it)
     {
-        CCollision& coll = *collStorage.Get(it);
+        CCollision const& coll = *collStorage.Get(it);
         if (!coll.IsCollisionEnabled())
         {
             continue;
         }
 
-        CTransform& trans = transStorage[it];
+        CTransform const& trans = transStorage[it];
 
         Vec2 pos = trans.m_pos + coll.m_offset;
         float radius = coll.m_radius + world.m_worldSettings.m_collisionHashWiggleRoom;
@@ -101,7 +102,7 @@ void SCollisionHash::Run(SystemContext const& context)
 
         world.ForEachActiveChunkOverlappingCircle(pos, radius, [&](Chunk const& chunk)
         {
-            thisThreadCollisionData[chunk.m_chunkCoords].m_chunkBucket.push_back(it.m_currentIndex);
+            thisThreadCollisionData[chunk.m_chunkCoords].m_chunkBucket.push_back(it.GetEntityID());
             return true; // continue iterating
         });
 
@@ -109,7 +110,7 @@ void SCollisionHash::Run(SystemContext const& context)
         {
             ChunkCollisionData& threadChunkCollisionData = thisThreadCollisionData[worldCoords.m_chunkCoords];
             int tileIndex = chunk.m_tiles.GetIndexForCoords(worldCoords.m_localTileCoords);
-            threadChunkCollisionData.m_tileBuckets[tileIndex].push_back(it.m_currentIndex);
+            threadChunkCollisionData.m_tileBuckets[tileIndex].push_back(it.GetEntityID());
             return true; // continue iterating
         });
     }
@@ -118,9 +119,9 @@ void SCollisionHash::Run(SystemContext const& context)
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SCollisionHash::PostRun()
+void SCollisionHash::PostRun(SystemContext const& context) const
 {
-    auto& scCollision = g_ecs->GetSingleton<SCCollision>();
+    auto& scCollision = context.GetSingleton<SCCollision>();
 
     int numEntitiesHashed = 0;
     int numEntitiesHashedTiles = 0;

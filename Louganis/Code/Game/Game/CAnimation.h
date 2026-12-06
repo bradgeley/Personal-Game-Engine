@@ -1,6 +1,7 @@
 ﻿// Bradley Christensen - 2022-2025
 #pragma once
 #include "Engine/Assets/SpriteAnimation.h"
+#include "Engine/Assets/AssetID.h"
 #include <vector>
 
 

@@ -2,8 +2,6 @@
 #include "FlowFieldChunk.h"
 #include "Chunk.h"
 #include "SCWorld.h"
-#include "Engine/Renderer/VertexBuffer.h"
-#include "Engine/Renderer/Renderer.h"
 
 
 
@@ -12,7 +10,7 @@ constexpr float MAX_DISTANCE = 999.f;
 
 
 //----------------------------------------------------------------------------------------------------------------------
-FlowFieldChunk::FlowFieldChunk(Chunk* chunk, SCWorld* world) :
+FlowFieldChunk::FlowFieldChunk(Chunk* chunk, SCWorld const* world) :
 	m_world(world),
 	m_chunk(chunk),
 	m_chunkCoords(chunk->m_chunkCoords),
@@ -22,15 +20,6 @@ FlowFieldChunk::FlowFieldChunk(Chunk* chunk, SCWorld* world) :
 	m_gradient(Vec2::ZeroVector),
 	m_consideredCells(false)
 {
-	m_debugVBO = g_renderer->MakeVertexBuffer<Vertex_PCU>();
-}
-
-
-
-//----------------------------------------------------------------------------------------------------------------------
-FlowFieldChunk::~FlowFieldChunk()
-{
-	g_renderer->ReleaseVertexBuffer(m_debugVBO);
 }
 
 
@@ -42,7 +31,6 @@ void FlowFieldChunk::HardReset()
 	m_costField.SetAll(0);
 	m_distanceField.SetAll(MAX_DISTANCE);
 	m_gradient.SetAll(Vec2::ZeroVector);
-	g_renderer->GetVertexBuffer(m_debugVBO)->ClearVerts();
 }
 
 
@@ -54,7 +42,6 @@ void FlowFieldChunk::SoftReset()
 	m_consideredCells.SetAll(false);
 	m_distanceField.SetAll(MAX_DISTANCE);
 	m_gradient.SetAll(Vec2());
-	g_renderer->GetVertexBuffer(m_debugVBO)->ClearVerts();
 }
 
 

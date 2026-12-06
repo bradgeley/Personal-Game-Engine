@@ -1,5 +1,6 @@
 ﻿// Bradley Christensen - 2022-2025
 #include "SMovementAnimation.h"
+#include "Engine/ECS/SystemContext.h"
 #include "CAnimation.h"
 #include "CMovement.h"
 #include "CRender.h"
@@ -16,16 +17,16 @@ void SMovementAnimation::Startup()
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SMovementAnimation::Run(SystemContext const& context)
+void SMovementAnimation::Run(SystemContext const& context) const
 {
-    auto& moveStorage = g_ecs->GetArrayStorage<CMovement>();
-    auto& animationStorage = g_ecs->GetArrayStorage<CAnimation>();
-	auto& renderStorage = g_ecs->GetArrayStorage<CRender>();
+    auto& moveStorage = context.GetArrayStorageConst<CMovement>();
+    auto& animationStorage = context.GetArrayStorage<CAnimation>();
+	auto& renderStorage = context.GetArrayStorageConst<CRender>();
 
     static Name idleAnimName = "Idle";
     static Name walkAnimName = "Walk";
 
-    for (auto it = g_ecs->Iterate<CMovement, CAnimation, CRender>(context); it.IsValid(); ++it)
+    for (auto it = context.Iterate<CMovement, CAnimation, CRender>(); it.IsValid(); ++it)
     {
         CRender const& render = renderStorage[it];
         if (!render.GetIsInCameraView())

@@ -552,10 +552,10 @@ AABB2 SCWorld::GetTileBounds(IntVec2 const& worldTileCoords) const
 
 
 //----------------------------------------------------------------------------------------------------------------------
-Chunk* SCWorld::LoadChunk(IntVec2 const& chunkCoords, std::vector<SpawnInfo>& out_entitiesToSpawn)
+Chunk* SCWorld::LoadChunk(IntVec2 const& chunkCoords, Renderer& renderer, std::vector<SpawnInfo>& out_entitiesToSpawn)
 {
 	Chunk* chunk = new Chunk();
-	chunk->Generate(chunkCoords, m_worldSettings, out_entitiesToSpawn);
+	chunk->Generate(chunkCoords, m_worldSettings, renderer, out_entitiesToSpawn);
 	m_activeChunks.emplace(chunkCoords, chunk);
 	return chunk;
 }
@@ -571,13 +571,13 @@ bool SCWorld::IsChunkLoaded(IntVec2 const& chunkCoords) const
 
 
 //----------------------------------------------------------------------------------------------------------------------
-bool SCWorld::RemoveActiveChunk(IntVec2 const& coords)
+bool SCWorld::RemoveActiveChunk(IntVec2 const& coords, Renderer& renderer)
 {
 	auto it = m_activeChunks.find(coords);
 	if (it != m_activeChunks.end())
 	{
 		Chunk* chunk = it->second;
-		chunk->Destroy();
+		chunk->Destroy(renderer);
 		delete chunk;
 		m_activeChunks.erase(it);
 		return true;
@@ -588,31 +588,31 @@ bool SCWorld::RemoveActiveChunk(IntVec2 const& coords)
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SCWorld::RemoveActiveChunk(int chunkX, int chunkY)
+void SCWorld::RemoveActiveChunk(int chunkX, int chunkY, Renderer& renderer)
 {
 	IntVec2 chunkCoords(chunkX, chunkY);
-	RemoveActiveChunk(chunkCoords);
+	RemoveActiveChunk(chunkCoords, renderer);
 }
 
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SCWorld::RemoveActiveChunks(std::vector<IntVec2> const& coordsList)
+void SCWorld::RemoveActiveChunks(std::vector<IntVec2> const& coordsList, Renderer& renderer)
 {
 	for (IntVec2 const& coords : coordsList)
 	{
-		RemoveActiveChunk(coords);
+		RemoveActiveChunk(coords, renderer);
 	}
 }
 
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SCWorld::ClearActiveChunks()
+void SCWorld::ClearActiveChunks(Renderer& renderer)
 {
 	for (auto chunk : m_activeChunks)
 	{
-		chunk.second->Destroy();
+		chunk.second->Destroy(renderer);
 		delete chunk.second;
 	}
 	m_activeChunks.clear();

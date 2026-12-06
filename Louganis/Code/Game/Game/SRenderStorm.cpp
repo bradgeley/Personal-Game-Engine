@@ -1,5 +1,7 @@
 ﻿// Bradley Christensen - 2022-2026
 #include "SRenderStorm.h"
+#include "SCRenderer.h"
+#include "Engine/ECS/SystemContext.h"
 #include "SCStorm.h"
 #include "Engine/Renderer/Renderer.h"
 #include "Engine/Renderer/VertexUtils.h"
@@ -10,16 +12,19 @@
 //----------------------------------------------------------------------------------------------------------------------
 void SRenderStorm::Startup()
 {
+	SCRenderer& scRenderer = g_ecs->GetSingleton<SCRenderer>();
+	Renderer& renderer = *scRenderer.GetRenderer();
+
 	AddReadDependencies<SCStorm>();
-	AddWriteDependencies<Renderer>();
+	AddWriteDependencies<SCRenderer>();
 
 	constexpr int numSides = 1024;
 	constexpr int numVerts = numSides * 3;
 	SCStorm& scStorm = g_ecs->GetSingleton<SCStorm>();
-	scStorm.m_stormCircleVertexBuffer = g_renderer->MakeVertexBuffer<Vertex_PCU>(numVerts);
+	scStorm.m_stormCircleVertexBuffer = renderer.MakeVertexBuffer<Vertex_PCU>(numVerts);
 	
 	VertexUtils::AddVertsForDisc2D(
-		*g_renderer->GetVertexBuffer(scStorm.m_stormCircleVertexBuffer),
+		*renderer.GetVertexBuffer(scStorm.m_stormCircleVertexBuffer),
 		Vec2::ZeroVector,
 		1.f,
 		1024,
@@ -31,10 +36,13 @@ void SRenderStorm::Startup()
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SRenderStorm::Run(SystemContext const& context)
+void SRenderStorm::Run(SystemContext const& context) const
 {
-	SCStorm const& scStorm = g_ecs->GetSingleton<SCStorm>();
-	VertexBuffer* stormCircleVBO = g_renderer->GetVertexBuffer(scStorm.m_stormCircleVertexBuffer);
+	SCRenderer& scRenderer = context.GetSingleton<SCRenderer>();
+	Renderer& renderer = *scRenderer.GetRenderer();
+
+	SCStorm const& scStorm = context.GetSingletonConst<SCStorm>();
+	VertexBuffer* stormCircleVBO = renderer.GetVertexBuffer(scStorm.m_stormCircleVertexBuffer);
 
 	ModelConstants stormConstants;
 	stormConstants.m_modelMatrix = Mat44::CreateTranslation3D(scStorm.m_stormLocation.x, scStorm.m_stormLocation.y, 0.f);
@@ -43,20 +51,23 @@ void SRenderStorm::Run(SystemContext const& context)
 	stormTint.GetAsFloats(stormConstants.m_modelRgba);
 	stormConstants.m_modelRgba[3] = 0.25f;
 
-	g_renderer->SetBlendMode(BlendMode::Alpha);
-	g_renderer->SetModelConstants(stormConstants);
-	g_renderer->BindTexture(nullptr); // No texture
-	g_renderer->BindShader(nullptr);  // No shader (for now)
-	g_renderer->DrawVertexBuffer(*stormCircleVBO);
+	renderer.SetBlendMode(BlendMode::Alpha);
+	renderer.SetModelConstants(stormConstants);
+	renderer.BindTexture(); // No texture
+	renderer.BindShader();  // No shader (for now)
+	renderer.DrawVertexBuffer(*stormCircleVBO);
 
-	g_renderer->ResetModelConstants();
+	renderer.ResetModelConstants();
 }
 
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SRenderStorm::Shutdown()
+void SRenderStorm::Shutdown() const
 {
+	SCRenderer& scRenderer = g_ecs->GetSingleton<SCRenderer>();
+	Renderer& renderer = *scRenderer.GetRenderer();
+
 	SCStorm& scStorm = g_ecs->GetSingleton<SCStorm>();
-	g_renderer->ReleaseVertexBuffer(scStorm.m_stormCircleVertexBuffer);
+	renderer.ReleaseVertexBuffer(scStorm.m_stormCircleVertexBuffer);
 }

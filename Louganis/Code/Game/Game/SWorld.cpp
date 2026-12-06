@@ -1,10 +1,12 @@
 ﻿// Bradley Christensen - 2022-2025
 #include "SWorld.h"
+#include "Engine/ECS/SystemContext.h"
 #include "Chunk.h"
 #include "CPlayerController.h"
 #include "CTransform.h"
 #include "EntityDef.h"
 #include "SCEntityFactory.h"
+#include "SCRenderer.h"
 #include "SCWorld.h"
 #include "Engine/Math/RandomNumberGenerator.h"
 
@@ -33,14 +35,14 @@ void SWorld::Startup()
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SWorld::Run(SystemContext const& context)
+void SWorld::Run(SystemContext const& context) const
 {
-	SCWorld& world = g_ecs->GetSingleton<SCWorld>();
+	SCWorld& world = context.GetSingleton<SCWorld>();
 
-	auto it = g_ecs->Iterate<CTransform, CPlayerController>(context);
+	auto it = context.Iterate<CTransform, CPlayerController>();
 	if (it.IsValid())
 	{
-		Vec2 firstPlayerLocation = g_ecs->GetComponent<CTransform>(it)->m_pos;
+		Vec2 firstPlayerLocation = context.GetComponentConst<CTransform>(it)->m_pos;
 		UpdateLastKnownPlayerLocation(world, firstPlayerLocation);
 	}
 }
@@ -48,9 +50,9 @@ void SWorld::Run(SystemContext const& context)
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SWorld::EndFrame()
+void SWorld::EndFrame(SystemContext const& context) const
 {
-	SCWorld& world = g_ecs->GetSingleton<SCWorld>();
+	SCWorld& world = context.GetSingleton<SCWorld>();
 	for (auto& it : world.m_activeChunks)
 	{
 		Chunk* chunk = it.second;
@@ -61,10 +63,13 @@ void SWorld::EndFrame()
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SWorld::Shutdown()
+void SWorld::Shutdown() const
 {
 	SCWorld& world = g_ecs->GetSingleton<SCWorld>();
-	world.ClearActiveChunks();
+	SCRenderer& scRenderer = g_ecs->GetSingleton<SCRenderer>();
+	Renderer& renderer = *scRenderer.GetRenderer();
+
+	world.ClearActiveChunks(renderer);
 }
 
 

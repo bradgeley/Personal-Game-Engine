@@ -9,6 +9,7 @@ struct IntVec2;
 class FlowFieldChunk;
 class FlowField;
 class WorldCoords;
+class SCWorld;
 
 
 
@@ -19,14 +20,14 @@ public:
 
     SFlowField(Name name = "FlowField", Rgba8 const& debugTint = Rgba8::Cyan) : System(name, debugTint) {};
     void Startup() override;
-    void Run(SystemContext const& context) override;
-    void Shutdown() override;
-    int CreateMissingFlowFieldChunks(Vec2 const& anchorLocation);
-    int DestroyStaleFlowFieldChunks(Vec2 const& anchorLocation);
+    void Run(SystemContext const& context) const override;
+    void Shutdown() const override;
+    int CreateMissingFlowFieldChunks(FlowField& flowField, SCWorld const& world, Vec2 const& anchorLocation) const;
+    int DestroyStaleFlowFieldChunks(FlowField& flowField, SCWorld const& world, Vec2 const& anchorLocation) const;
 
 private:
     
-    void GenerateFlow(FlowField& flowField, WorldCoords const& destination);
-    void GenerateDistanceField(FlowField& flowField);
-    void GenerateGradient(FlowField& flowField);
+    void GenerateFlow(FlowField& flowField, SCWorld const& world, WorldCoords const& destination) const;
+    void GenerateDistanceField(FlowField& flowField, SCWorld const& world) const;
+    void GenerateGradient(FlowField& flowField, SCWorld const& world) const;
 };

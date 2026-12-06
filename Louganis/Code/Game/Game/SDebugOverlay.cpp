@@ -1,15 +1,19 @@
 ﻿// Bradley Christensen - 2022-2025
 #include "SDebugOverlay.h"
+#include "SCInputSystem.h"
+#include "SCRenderer.h"
+#include "Engine/ECS/SystemContext.h"
 #include "Chunk.h"
 #include "CPlayerController.h"
 #include "CTransform.h"
 #include "SCDebug.h"
+#include "SCWindow.h"
 #include "SCWorld.h"
 #include "Engine/Debug/DevConsoleUtils.h"
 #include "Engine/Core/StringUtils.h"
 #include "Engine/Input/InputSystem.h"
 #include "Engine/Renderer/Camera.h"
-#include "Engine/Renderer/Font.h"
+#include "Engine/Assets/Font.h"
 #include "Engine/Renderer/Renderer.h"
 #include "Engine/Renderer/VertexUtils.h"
 #include "Engine/Renderer/VertexBuffer.h"
@@ -28,12 +32,18 @@ void SDebugOverlay::Startup()
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SDebugOverlay::Run(SystemContext const& context)
+void SDebugOverlay::Run(SystemContext const& context) const
 {
-	SCDebug& scDebug = g_ecs->GetSingleton<SCDebug>();
-	SCWorld& scWorld = g_ecs->GetSingleton<SCWorld>();
+	SCInputSystem const& scInput = context.GetSingletonConst<SCInputSystem>();
+	InputSystem const& input = *scInput.GetInputSystem();
+	SCWindow const& window = context.GetSingletonConst<SCWindow>();
+	SCRenderer& scRenderer = context.GetSingleton<SCRenderer>();
+	Renderer& renderer = *scRenderer.GetRenderer();
 
-	if (g_input->IsKeyDown(KeyCode::Ctrl) && g_input->WasKeyJustPressed('D'))
+	SCDebug& scDebug = context.GetSingleton<SCDebug>();
+	SCWorld& scWorld = context.GetSingleton<SCWorld>();
+
+	if (input.IsKeyDown(KeyCode::Ctrl) && input.WasKeyJustPressed('D'))
 	{
 		scDebug.m_debugOverlayEnabled = !scDebug.m_debugOverlayEnabled;
 	}
@@ -43,12 +53,16 @@ void SDebugOverlay::Run(SystemContext const& context)
 		return;
 	}
 
-	VertexBuffer& untexVerts = *g_renderer->GetVertexBuffer(scDebug.m_frameUntexVerts);
-	VertexBuffer& fontVerts = *g_renderer->GetVertexBuffer(scDebug.m_frameDefaultFontVerts);
-	Font* font = g_renderer->GetDefaultFont();
+	VertexBuffer& untexVerts = *renderer.GetVertexBuffer(scDebug.m_frameUntexVerts);
+	VertexBuffer& fontVerts = *renderer.GetVertexBuffer(scDebug.m_frameDefaultFontVerts);
+	Font const* font = renderer.GetDefaultFont();
+	if (!font)
+	{
+		return;
+	}
 
 	Camera screenCamera;
-	IntVec2 resolution = g_window->GetRenderResolution();
+	IntVec2 resolution = window.GetWindow()->GetRenderResolution();
 	AABB2 screenBounds = AABB2(0.f, 0.f, (float) resolution.x, (float) resolution.y);
 	screenCamera.SetOrthoBounds2D(screenBounds);
 
@@ -56,10 +70,10 @@ void SDebugOverlay::Run(SystemContext const& context)
 	VertexUtils::AddVertsForAABB2(untexVerts, screenBounds, Rgba8(0, 0, 0, 120), AABB2::ZeroToOne);
 
 	Vec2 playerLocation = Vec2::ZeroVector;
-	auto it = g_ecs->Iterate<CTransform, CPlayerController>(context);
+	auto it = context.Iterate<CTransform, CPlayerController>();
 	if (it.IsValid())
 	{
-		playerLocation = g_ecs->GetComponent<CTransform>(it)->m_pos;
+		playerLocation = context.GetComponent<CTransform>(it)->m_pos;
 	}
 
 	// Player location + world coords
@@ -77,24 +91,24 @@ void SDebugOverlay::Run(SystemContext const& context)
 	tileDataString += tileData.ToStringVerbose();
 	font->AddVertsForAlignedText2D(fontVerts, screenBounds.GetTopLeft() + Vec2(10.f, -10.f), Font::AlignBottomRight, 25.f, tileDataString, Rgba8::White, 0.25f);
 
-	g_renderer->BeginCamera(&screenCamera);
+	renderer.BeginCamera(&screenCamera);
 
 	// Render->clear debug verts 
-	g_renderer->BindTexture(nullptr);
-	g_renderer->BindShader(nullptr);
-	g_renderer->DrawVertexBuffer(untexVerts);
+	renderer.BindTexture();
+	renderer.BindShader();
+	renderer.DrawVertexBuffer(untexVerts);
 	untexVerts.ClearVerts();
 
 	// Render->clear debug text verts 
-	font->SetRendererState();
-	g_renderer->DrawVertexBuffer(fontVerts);
+	font->SetRendererState(renderer);
+	renderer.DrawVertexBuffer(fontVerts);
 	fontVerts.ClearVerts();
 }
 
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SDebugOverlay::Shutdown()
+void SDebugOverlay::Shutdown() const
 {
 	DevConsoleUtils::RemoveDevConsoleCommand("ToggleDebugOverlay", &SDebugOverlay::ToggleDebugOverlay);
 }

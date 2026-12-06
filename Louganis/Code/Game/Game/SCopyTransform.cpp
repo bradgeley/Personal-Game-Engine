@@ -1,5 +1,6 @@
 ﻿// Bradley Christensen - 2022-2025
 #include "SCopyTransform.h"
+#include "Engine/ECS/SystemContext.h"
 #include "CRender.h"
 #include "CTransform.h"
 
@@ -15,12 +16,12 @@ void SCopyTransform::Startup()
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SCopyTransform::Run(SystemContext const& context)
+void SCopyTransform::Run(SystemContext const& context) const
 {
-    auto& renderStorage = g_ecs->GetArrayStorage<CRender>();
-    auto& transStorage = g_ecs->GetArrayStorage<CTransform>();
+    auto& renderStorage = context.GetArrayStorage<CRender>();
+    auto& transStorage = context.GetArrayStorageConst<CTransform>();
 
-    for (auto renderIt = g_ecs->Iterate<CRender, CTransform>(context); renderIt.IsValid(); ++renderIt)
+    for (auto renderIt = context.Iterate<CRender, CTransform>(); renderIt.IsValid(); ++renderIt)
     {
         CRender& render = *renderStorage.Get(renderIt);
         CTransform const& transform = *transStorage.Get(renderIt);
@@ -33,7 +34,7 @@ void SCopyTransform::Run(SystemContext const& context)
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SCopyTransform::Shutdown()
+void SCopyTransform::Shutdown() const
 {
 
 }

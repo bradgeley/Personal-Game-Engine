@@ -19,17 +19,17 @@ void SAIController::Startup()
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SAIController::Run(SystemContext const& context)
+void SAIController::Run(SystemContext const& context) const
 {
-    auto& transStorage = g_ecs->GetArrayStorage<CTransform>();
-    auto& moveStorage = g_ecs->GetArrayStorage<CMovement>();
-    SCFlowField const& scFlow = g_ecs->GetSingleton<SCFlowField>();
-    SCWorld const& scWorld = g_ecs->GetSingleton<SCWorld>(); // not a true dependency bc we are just calling GetWorldCoordsAtLocation, which is essentially a static function
+    auto& transStorage = context.GetArrayStorageConst<CTransform>();
+    auto& moveStorage = context.GetArrayStorage<CMovement>();
+    SCFlowField const& scFlow = context.GetSingletonConst<SCFlowField>();
+    SCWorld const& scWorld = context.GetSingletonConst<SCWorld>(); // not a true dependency bc we are just calling GetWorldCoordsAtLocation, which is essentially a static function
 
 	WorldCoords playerWorldCoords = scWorld.m_lastKnownPlayerWorldCoords;
     Vec2 playerWorldPos = scWorld.GetTileBounds(playerWorldCoords).GetCenter();
 
-    for (auto it = g_ecs->Iterate<CTransform, CMovement, CAIController>(context); it.IsValid(); ++it)
+    for (auto it = context.Iterate<CTransform, CMovement, CAIController>(); it.IsValid(); ++it)
     {
         CTransform const& transform = *transStorage.Get(it);
         float distSquaredToPlayer = playerWorldPos.GetDistanceSquaredTo(transform.m_pos);
@@ -48,7 +48,7 @@ void SAIController::Run(SystemContext const& context)
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SAIController::Shutdown()
+void SAIController::Shutdown() const
 {
 
 }

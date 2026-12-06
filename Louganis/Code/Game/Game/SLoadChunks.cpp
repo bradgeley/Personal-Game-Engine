@@ -1,6 +1,8 @@
 ﻿// Bradley Christensen - 2022-2025
 #include "SLoadChunks.h"
+#include "Engine/ECS/SystemContext.h"
 #include "SCLoadChunks.h"
+#include "SCRenderer.h"
 #include "SCWorld.h"
 #include "CPlayerController.h"
 #include "CTransform.h"
@@ -25,11 +27,13 @@ void SLoadChunks::Startup()
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SLoadChunks::Run(SystemContext const& context)
+void SLoadChunks::Run(SystemContext const& context) const
 {
-	SCWorld& world = g_ecs->GetSingleton<SCWorld>();
-	SCLoadChunks& scLoadChunks = g_ecs->GetSingleton<SCLoadChunks>();
-	auto& transformStorage = g_ecs->GetArrayStorage<CTransform>();
+	SCWorld& world = context.GetSingleton<SCWorld>();
+	SCLoadChunks& scLoadChunks = context.GetSingleton<SCLoadChunks>();
+	auto& transformStorage = context.GetArrayStorage<CTransform>();
+	SCRenderer& scRenderer = context.GetSingleton<SCRenderer>();
+	Renderer& renderer = *scRenderer.GetRenderer();
 
 	scLoadChunks.m_numLoadedChunksThisFrame = 0;
 	if (!world.m_isWorldSeedDirty && !(scLoadChunks.m_unloadedChunksInRadius || world.GetPlayerChangedWorldCoordsThisFrame()))
@@ -59,16 +63,16 @@ void SLoadChunks::Run(SystemContext const& context)
 	sharedEntitiesToSpawn.reserve(100);
 
 	scLoadChunks.m_unloadedChunksInRadius = false;
-	for (auto it = g_ecs->Iterate<CTransform, CPlayerController>(context); it.IsValid(); ++it)
+	for (auto it = context.Iterate<CTransform, CPlayerController>(); it.IsValid(); ++it)
 	{
 		CTransform& playerTransform = *transformStorage.Get(it);
 
- 		world.ForEachChunkCoordsOverlappingCircle_InRadialOrder(playerTransform.m_pos, chunkLoadRadius, [&world, &scLoadChunks, &sharedEntitiesToSpawn](IntVec2 const& chunkCoords)
+ 		world.ForEachChunkCoordsOverlappingCircle_InRadialOrder(playerTransform.m_pos, chunkLoadRadius, [&context, &world, &scLoadChunks, &renderer, &sharedEntitiesToSpawn](IntVec2 const& chunkCoords)
 		{ 
 			bool shouldContinueLooping = true;
 			if (!world.IsChunkLoaded(chunkCoords) && !world.m_isWorldSeedDirty)
 			{
-				Chunk* chunk = world.LoadChunk(chunkCoords, sharedEntitiesToSpawn);
+				Chunk* chunk = world.LoadChunk(chunkCoords, renderer, sharedEntitiesToSpawn);
 				scLoadChunks.m_numLoadedChunksThisFrame++;
 				bool hitLimit = scLoadChunks.m_numLoadedChunksThisFrame >= StaticWorldSettings::s_maxNumChunksToLoadPerFrame;
 				scLoadChunks.m_unloadedChunksInRadius = hitLimit;
@@ -76,8 +80,8 @@ void SLoadChunks::Run(SystemContext const& context)
 
 				for (SpawnInfo const& spawnInfo : sharedEntitiesToSpawn)
 				{
-					EntityID spawnedEntity = SEntityFactory::SpawnEntity(spawnInfo);
-					if (spawnedEntity != ENTITY_ID_INVALID)
+					EntityID spawnedEntity = SEntityFactory::SpawnEntity(context, spawnInfo);
+					if (spawnedEntity != EntityID::Invalid)
 					{
 						chunk->m_spawnedEntities.push_back(spawnedEntity);
 					}
@@ -92,7 +96,7 @@ void SLoadChunks::Run(SystemContext const& context)
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SLoadChunks::Shutdown()
+void SLoadChunks::Shutdown() const
 {
 
 }

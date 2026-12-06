@@ -1,5 +1,8 @@
 ﻿// Bradley Christensen - 2022-2025
 #include "SDebugRender.h"
+#include "SCInputSystem.h"
+#include "SCRenderer.h"
+#include "Engine/ECS/SystemContext.h"
 #include "SCCamera.h"
 #include "CCollision.h"
 #include "Chunk.h"
@@ -8,6 +11,7 @@
 #include "CRender.h"
 #include "FlowField.h"
 #include "FlowFieldChunk.h"
+#include "SCWindow.h"
 #include "SCWorld.h"
 #include "SCFlowField.h"
 #include "SCCollision.h"
@@ -19,9 +23,10 @@
 #include "Engine/Input/InputSystem.h"
 #include "Engine/Renderer/Camera.h"
 #include "Engine/Renderer/Renderer.h"
+#include "Engine/Renderer/Vertex_PCU.h"
 #include "Engine/Renderer/VertexBuffer.h"
 #include "Engine/Renderer/VertexUtils.h"
-#include "Engine/Renderer/Font.h"
+#include "Engine/Assets/Font.h"
 #include "Engine/Core/StringUtils.h"
 #include "Engine/Debug/DevConsoleUtils.h"
 #include "Engine/Performance/ScopedTimer.h"
@@ -32,6 +37,9 @@
 //----------------------------------------------------------------------------------------------------------------------
 void SDebugRender::Startup()
 {
+	SCRenderer& scRenderer = g_ecs->GetSingleton<SCRenderer>();
+	Renderer& renderer = *scRenderer.GetRenderer();
+
     AddWriteAllDependencies();
 
     DevConsoleUtils::AddDevConsoleCommand("DebugRenderMouseRaycast", &SDebugRender::DebugRenderMouseRaycast);
@@ -46,32 +54,42 @@ void SDebugRender::Startup()
     DevConsoleUtils::AddDevConsoleCommand("DebugRenderTileIDs", &SDebugRender::DebugRenderTileIDs);
 
     SCDebug& scDebug = g_ecs->GetSingleton<SCDebug>();
-    scDebug.m_frameUntexVerts = g_renderer->MakeVertexBuffer<Vertex_PCU>();
-    scDebug.m_frameDefaultFontVerts = g_renderer->MakeVertexBuffer<Vertex_PCU>();
+    scDebug.m_frameUntexVerts = renderer.MakeVertexBuffer<Vertex_PCU>();
+    scDebug.m_frameDefaultFontVerts = renderer.MakeVertexBuffer<Vertex_PCU>();
 }
 
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SDebugRender::Run(SystemContext const& context)
+void SDebugRender::Run(SystemContext const& context) const
 {
-    auto& transStorage = g_ecs->GetArrayStorage<CTransform>();
-	auto& collStorage = g_ecs->GetArrayStorage<CCollision>();
-    auto& renderStorage = g_ecs->GetArrayStorage<CRender>();
-    auto& camera = g_ecs->GetSingleton<SCCamera>();
-    SCWorld& world = g_ecs->GetSingleton<SCWorld>();
-    SCDebug& scDebug = g_ecs->GetSingleton<SCDebug>();
-    SCFlowField const& scFlowfield = g_ecs->GetSingleton<SCFlowField>();
-    FlowField const& flowField = scFlowfield.m_toPlayerFlowField;
-    Font* font = g_renderer->GetDefaultFont();
+	SCInputSystem const& scInput = context.GetSingletonConst<SCInputSystem>();
+	InputSystem const& input = *scInput.GetInputSystem();
+	SCWindow const& window = context.GetSingletonConst<SCWindow>();
+	SCRenderer& scRenderer = context.GetSingleton<SCRenderer>();
+	Renderer& renderer = *scRenderer.GetRenderer();
 
-    VertexBuffer& frameVerts = *g_renderer->GetVertexBuffer(scDebug.m_frameUntexVerts);
-    VertexBuffer& frameTextVerts = *g_renderer->GetVertexBuffer(scDebug.m_frameDefaultFontVerts);
+    auto& transStorage = context.GetArrayStorage<CTransform>();
+	auto& collStorage = context.GetArrayStorage<CCollision>();
+    auto& renderStorage = context.GetArrayStorage<CRender>();
+    auto& camera = context.GetSingleton<SCCamera>();
+    SCWorld& world = context.GetSingleton<SCWorld>();
+    SCDebug& scDebug = context.GetSingleton<SCDebug>();
+    SCFlowField const& scFlowfield = context.GetSingleton<SCFlowField>();
+    FlowField const& flowField = scFlowfield.m_toPlayerFlowField;
+    Font const* font = renderer.GetDefaultFont();
+    if (!font)
+    {
+    	return;
+    }
+
+    VertexBuffer& frameVerts = *renderer.GetVertexBuffer(scDebug.m_frameUntexVerts);
+    VertexBuffer& frameTextVerts = *renderer.GetVertexBuffer(scDebug.m_frameDefaultFontVerts);
     AABB2 cameraBounds = camera.m_camera.GetTranslatedOrthoBounds2D();
 
-    if (g_window->HasFocus())
+    if (window.GetWindow()->HasFocus())
     {
-        Vec2 relMousePos = g_input->GetMouseClientRelativePosition();
+        Vec2 relMousePos = input.GetMouseClientRelativePosition();
         scDebug.m_debugMouseLocation = camera.m_camera.ScreenToWorldOrtho(relMousePos);
 		scDebug.m_debugMouseWorldCoords = world.GetWorldCoordsAtLocation(scDebug.m_debugMouseLocation);
     }
@@ -81,10 +99,10 @@ void SDebugRender::Run(SystemContext const& context)
     {
         world.ForEachChunkOverlappingAABB(cameraBounds, [&](Chunk& chunk)
         {
-            g_renderer->BindTexture(nullptr);
-            g_renderer->BindShader(nullptr);
+            renderer.BindTexture();
+            renderer.BindShader();
 			#if defined(_DEBUG)
-			    g_renderer->DrawVertexBuffer(chunk.m_debugVBO);
+			    renderer.DrawVertexBuffer(chunk.m_debugVBO);
             #else 
                 UNUSED(chunk);
 			    DevConsoleUtils::LogError("Debug render grid is _DEBUG only");
@@ -97,11 +115,11 @@ void SDebugRender::Run(SystemContext const& context)
     // Mouse Raycast
     if (scDebug.m_debugRenderToMouseRaycast)
     {
-        for (auto it = g_ecs->Iterate<CTransform, CPlayerController>(context); it.IsValid(); ++it)
+        for (auto it = context.Iterate<CTransform, CPlayerController>(); it.IsValid(); ++it)
         {
             CTransform* playerTransform = transStorage.Get(it);
             Vec2 playerLocation = playerTransform->m_pos;
-            Vec2 relMousePos = g_input->GetMouseClientRelativePosition();
+            Vec2 relMousePos = input.GetMouseClientRelativePosition();
             Vec2 worldMousePos = camera.m_camera.ScreenToWorldOrtho(relMousePos);
             Vec2 playerToMouse = worldMousePos - playerLocation;
             WorldRaycast raycast(playerLocation, playerToMouse.GetNormalized(), playerToMouse.GetLength());
@@ -114,7 +132,7 @@ void SDebugRender::Run(SystemContext const& context)
     // Mouse Disc Cast
     if (scDebug.m_debugRenderToMouseDiscCast)
     {
-        for (auto it = g_ecs->Iterate<CTransform, CPlayerController>(context); it.IsValid(); ++it)
+        for (auto it = context.Iterate<CTransform, CPlayerController>(); it.IsValid(); ++it)
         {
             CTransform* playerTransform = transStorage.Get(it);
             Vec2 playerLocation = playerTransform->m_pos;
@@ -248,7 +266,7 @@ void SDebugRender::Run(SystemContext const& context)
     }
 
     // Render Collision Stuff
-    SCCollision& scCollision = g_ecs->GetSingleton<SCCollision>();
+    SCCollision& scCollision = context.GetSingleton<SCCollision>();
     if (scDebug.m_debugRenderCollision)
     {
 		VertexUtils::AddVertsForWireBox2D(frameVerts, scCollision.m_collisionUpdateBounds, 0.25f, Rgba8::Magenta);
@@ -257,7 +275,7 @@ void SDebugRender::Run(SystemContext const& context)
 		VertexUtils::AddVertsForWireBox2D(frameVerts, cameraBounds, 0.25f, Rgba8::Cyan);
 		font->AddVertsForAlignedText2D(frameTextVerts, cameraBounds.GetTopLeft() + Vec2(cameraBounds.GetWidth() * 0.01f, cameraBounds.GetWidth() * -0.01f), Vec2(1, -1), cameraBounds.GetWidth() * 0.01f, "Camera Bounds", Rgba8::Cyan);
 
-        for (auto it = g_ecs->Iterate<CTransform, CCollision>(context); it.IsValid(); ++it)
+        for (auto it = context.Iterate<CTransform, CCollision>(); it.IsValid(); ++it)
         {
 			CTransform const& transform = *transStorage.Get(it);
 			CCollision const& collision = *collStorage.Get(it);
@@ -310,26 +328,29 @@ void SDebugRender::Run(SystemContext const& context)
     }
     
     // Render->clear debug verts 
-    g_renderer->BindTexture(nullptr);
-    g_renderer->BindShader(nullptr);
-    g_renderer->DrawVertexBuffer(frameVerts);
+    renderer.BindTexture();
+    renderer.BindShader();
+    renderer.DrawVertexBuffer(frameVerts);
     frameVerts.ClearVerts();
 
     // Render->clear debug text verts 
-    font->SetRendererState();
-    g_renderer->DrawVertexBuffer(frameTextVerts);
+    font->SetRendererState(renderer);
+    renderer.DrawVertexBuffer(frameTextVerts);
     frameTextVerts.ClearVerts();
 }
 
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SDebugRender::Shutdown()
+void SDebugRender::Shutdown() const
 {
+	SCRenderer& scRenderer = g_ecs->GetSingleton<SCRenderer>();
+	Renderer& renderer = *scRenderer.GetRenderer();
+
     SCDebug& scDebug = g_ecs->GetSingleton<SCDebug>();
 
-    g_renderer->ReleaseVertexBuffer(scDebug.m_frameDefaultFontVerts);
-    g_renderer->ReleaseVertexBuffer(scDebug.m_frameUntexVerts);
+    renderer.ReleaseVertexBuffer(scDebug.m_frameDefaultFontVerts);
+    renderer.ReleaseVertexBuffer(scDebug.m_frameUntexVerts);
 
     DevConsoleUtils::RemoveDevConsoleCommand("DebugRenderMouseRaycast", &SDebugRender::DebugRenderMouseRaycast);
     DevConsoleUtils::RemoveDevConsoleCommand("DebugRenderMouseDiscCast", &SDebugRender::DebugRenderMouseDiscCast);

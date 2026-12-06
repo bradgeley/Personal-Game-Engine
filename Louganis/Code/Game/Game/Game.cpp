@@ -11,9 +11,9 @@
 #include "Engine/Core/Engine.h"
 #include "Engine/Core/EngineCommon.h"
 #include "Engine/Core/ErrorUtils.h"
-#include "Engine/DataStructures/NamedProperties.h"
+#include "Engine/Core/NamedProperties.h"
 #include "Engine/Debug/DevConsole.h"
-#include "Engine/ECS/AdminSystem.h"
+#include "Engine/ECS/SystemContext.h"
 #include "Engine/Events/EventSystem.h"
 #include "Engine/Input/InputSystem.h"
 #include "Engine/Math/RandomNumberGenerator.h"
@@ -23,7 +23,7 @@
 #include "Engine/Window/WindowUtils.h"
 #include "Engine/Renderer/Renderer.h"
 #include "Engine/Renderer/Camera.h"
-#include "Engine/Renderer/Font.h"
+#include "Engine/Assets/Font.h"
 
 #include "Game/Framework/Application.h"
 #include "AllComponents.h"
@@ -214,7 +214,6 @@ void Game::ConfigureECS()
     g_ecs->RegisterComponentMap<CPlayerController>();
 
     // Singleton components
-    g_ecs->RegisterComponentSingleton<SCAudio>();
     g_ecs->RegisterComponentSingleton<SCCamera>();
     g_ecs->RegisterComponentSingleton<SCCollision>();
     g_ecs->RegisterComponentSingleton<SCDebug>();
@@ -222,16 +221,23 @@ void Game::ConfigureECS()
     g_ecs->RegisterComponentSingleton<SCFlowField>();
     g_ecs->RegisterComponentSingleton<SCLighting>();
     g_ecs->RegisterComponentSingleton<SCLoadChunks>();
-    g_ecs->RegisterComponentSingleton<SCRender>();
     g_ecs->RegisterComponentSingleton<SCStorm>();
     g_ecs->RegisterComponentSingleton<SCTime>();
     g_ecs->RegisterComponentSingleton<SCWorld>();
 
-    // Other resource types (Engine Subsystems)
-    g_ecs->RegisterResourceByType<AudioSystem>();
-    g_ecs->RegisterResourceByType<InputSystem>();
-    g_ecs->RegisterResourceByType<Renderer>();
-    g_ecs->RegisterResourceByType<AssetManager>();
+    // Engine Proxies
+    g_ecs->RegisterComponentSingleton<SCAssetManager>();
+    g_ecs->RegisterComponentSingleton<SCAudioSystem>();
+    g_ecs->RegisterComponentSingleton<SCInputSystem>();
+    g_ecs->RegisterComponentSingleton<SCRenderer>();
+    g_ecs->RegisterComponentSingleton<SCWindow>();
+
+    // Connect Engine to ECS world
+    g_ecs->GetSingleton<SCAssetManager>().SetAssetManager(g_assetManager);
+    g_ecs->GetSingleton<SCAudioSystem>().SetAudioSystem(g_audioSystem);
+    g_ecs->GetSingleton<SCInputSystem>().SetInputSystem(g_input);
+    g_ecs->GetSingleton<SCRenderer>().SetRenderer(g_renderer);
+    g_ecs->GetSingleton<SCWindow>().SetWindow(g_window);
 
 
     //----------------------------------------------------------------------------------------------------------------------

@@ -6,13 +6,14 @@
 #include "Engine/Core/ErrorUtils.h"
 #include "Engine/Assets/Image.h"
 #include "Engine/Renderer/Renderer.h"
+#include "Engine/Renderer/Vertex_PCU.h"
 #include "Engine/Renderer/Texture.h"
 #include "Engine/Renderer/VertexBuffer.h"
 #include "Engine/Renderer/VertexUtils.h"
 #include "Engine/Math/Noise.h"
 #include "Engine/Math/MathUtils.h"
 #include "Engine/Math/StatisticsUtils.h"
-#include "Engine/DataStructures/NamedProperties.h"
+#include "Engine/Core/NamedProperties.h"
 #include "EntityDef.h"
 #include "TileDef.h"
 #include "WorldShaderCPU.h"
@@ -37,7 +38,7 @@ constexpr float DEEP_WATER_TERRAIN_HEIGHT		= 0.25f;
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void Chunk::Generate(IntVec2 const& chunkCoords, WorldSettings const& worldSettings, std::vector<SpawnInfo>& out_spawnInfos)
+void Chunk::Generate(IntVec2 const& chunkCoords, WorldSettings const& worldSettings, Renderer& renderer, std::vector<SpawnInfo>& out_spawnInfos)
 {
 	m_chunkCoords = chunkCoords;
 	Vec2 chunkOrigin = Vec2(chunkCoords.x, chunkCoords.y) * StaticWorldSettings::s_chunkWidth;
@@ -155,8 +156,8 @@ void Chunk::Generate(IntVec2 const& chunkCoords, WorldSettings const& worldSetti
 	}
 
 	#if defined(_DEBUG)
-		m_debugVBO = g_renderer->MakeVertexBuffer<Vertex_PCU>();
-		VertexBuffer& debugVBO = *g_renderer->GetVertexBuffer(m_debugVBO);
+		m_debugVBO = renderer.MakeVertexBuffer<Vertex_PCU>();
+		VertexBuffer& debugVBO = *renderer.GetVertexBuffer(m_debugVBO);
 		VertexUtils::AddVertsForWireGrid(debugVBO, m_chunkBounds, IntVec2(StaticWorldSettings::s_numTilesInRow, StaticWorldSettings::s_numTilesInRow), 0.01f, Rgba8::Black);
 		VertexUtils::AddVertsForWireBox2D(debugVBO, m_chunkBounds, 0.03f, Rgba8::Red);
 	#endif
@@ -165,7 +166,7 @@ void Chunk::Generate(IntVec2 const& chunkCoords, WorldSettings const& worldSetti
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void Chunk::GenerateVBO()
+void Chunk::GenerateVBO(Renderer& renderer, AssetManager& assetManager)
 {
 	if (!m_isVBODirty)
 	{
@@ -179,17 +180,17 @@ void Chunk::GenerateVBO()
 	Vec2 lightmapUVsHalfStepSize = lightmapUVsStepSize * 0.5f;
 
 	// Get sprite sheet ready
-	AssetID terrainID = g_assetManager->LoadSynchronous<GridSpriteSheet>("Data/SpriteSheets/Terrain.xml");
-	GridSpriteSheet const* terrainSpriteSheet = g_assetManager->Get<GridSpriteSheet>(terrainID);
+	AssetID terrainID = assetManager.LoadSynchronous<GridSpriteSheet>("Data/SpriteSheets/Terrain.xml");
+	GridSpriteSheet const* terrainSpriteSheet = assetManager.Get<GridSpriteSheet>(terrainID);
 	ASSERT_OR_DIE(terrainSpriteSheet != nullptr, "Chunk::Generate - Failed to load terrain sprite sheet");
 
 	// Get VBO ready
 	if (m_vbo == RendererUtils::InvalidID)
 	{
-		m_vbo = g_renderer->MakeVertexBuffer<TerrainVertex>(StaticWorldSettings::s_numVertsInChunk);
+		m_vbo = renderer.MakeVertexBuffer<TerrainVertex>(StaticWorldSettings::s_numVertsInChunk);
 	}
 
-	VertexBuffer& vbo = *g_renderer->GetVertexBuffer(m_vbo);
+	VertexBuffer& vbo = *renderer.GetVertexBuffer(m_vbo);
 	vbo.Resize(StaticWorldSettings::s_numVertsInChunk);
 
 	for (int y = 0; y < StaticWorldSettings::s_numTilesInRow; ++y)
@@ -237,23 +238,23 @@ void Chunk::GenerateVBO()
 	}
 
 	m_isVBODirty = false;
-	g_assetManager->Release(terrainID);
+	assetManager.Release(terrainID);
 }
 
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void Chunk::GenerateLightmap()
+void Chunk::GenerateLightmap(Renderer& renderer)
 {
 	if (m_lightmap == RendererUtils::InvalidID)
 	{
-		m_lightmap = g_renderer->MakeTexture();
+		m_lightmap = renderer.MakeTexture();
 	}
 
 	Image image(IntVec2(StaticWorldSettings::s_numTilesInRow, StaticWorldSettings::s_numTilesInRow), Rgba8::TransparentBlack);
 	GenerateLightmapImage(image);
 
-	Texture* lightmapTex = g_renderer->GetTexture(m_lightmap);
+	Texture* lightmapTex = renderer.GetTexture(m_lightmap);
 	lightmapTex->CreateFromImage(image, false, false);
 }
 
@@ -290,27 +291,27 @@ TileGeneratedData Chunk::GenerateTileData(IntVec2 const& globalTileCoords, World
 	Vec2 worldTileLocation = Vec2(globalTileCoords);
 
 	// Mountainness
-	tileGenData.m_mountainness = GetPerlinNoise2D(worldTileLocation.x, worldTileLocation.y, worldSettings.m_mountainnessScale, worldSettings.m_mountainnessDetailLevel, 0.5f, 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed));
+	tileGenData.m_mountainness = Noise::GetPerlinNoise2D(worldTileLocation.x, worldTileLocation.y, worldSettings.m_mountainnessScale, worldSettings.m_mountainnessDetailLevel, 0.5f, 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed));
 	tileGenData.m_mountainness = MathUtils::AbsF(tileGenData.m_mountainness);
 	tileGenData.m_mountainness = MathUtils::SmoothStep3(tileGenData.m_mountainness);
 
 	// Terrain Height
-	tileGenData.m_terrainHeightOffset = GetPerlinNoise2D_01(worldTileLocation.x, worldTileLocation.y, worldSettings.m_terrainHeightOffsetScale, worldSettings.m_terrainHeightDetailLevel, 0.5f, 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed + 1));
+	tileGenData.m_terrainHeightOffset = Noise::GetPerlinNoise2D_01(worldTileLocation.x, worldTileLocation.y, worldSettings.m_terrainHeightOffsetScale, worldSettings.m_terrainHeightDetailLevel, 0.5f, 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed + 1));
 	tileGenData.m_terrainHeightOffset *= tileGenData.m_mountainness;
 
 	// Humidity
-	tileGenData.m_humidity = GetPerlinNoise2D_01(worldTileLocation.x, worldTileLocation.y, worldSettings.m_humidityScale, worldSettings.m_humidityDetailLevel, 0.5f, 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed + 2));
+	tileGenData.m_humidity = Noise::GetPerlinNoise2D_01(worldTileLocation.x, worldTileLocation.y, worldSettings.m_humidityScale, worldSettings.m_humidityDetailLevel, 0.5f, 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed + 2));
 	tileGenData.m_humidity = MathUtils::SmoothStep3(tileGenData.m_humidity);
 	tileGenData.m_humidity *= -1.f; // Invert so higher moisture is lower value
 	tileGenData.m_humidity = MathUtils::RangeMapClamped(tileGenData.m_humidity, -1.f, 0.f, 0.f, 0.5f);
 
 	// Oceanness
-	tileGenData.m_oceanness = GetPerlinNoise2D_01(worldTileLocation.x, worldTileLocation.y, worldSettings.m_oceannessScale, worldSettings.m_oceannessDetailLevel, 0.5f, 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed + 3));
+	tileGenData.m_oceanness = Noise::GetPerlinNoise2D_01(worldTileLocation.x, worldTileLocation.y, worldSettings.m_oceannessScale, worldSettings.m_oceannessDetailLevel, 0.5f, 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed + 3));
 	tileGenData.m_oceanness = MathUtils::SmoothStep3(tileGenData.m_oceanness);
 
 	// Riverness
 	float rivernessScale = worldSettings.m_rivernessScale;
-	tileGenData.m_riverness = GetPerlinNoise2D(worldTileLocation.x, worldTileLocation.y, rivernessScale, worldSettings.m_rivernessDetailLevel, 0.5f, 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed + 4));
+	tileGenData.m_riverness = Noise::GetPerlinNoise2D(worldTileLocation.x, worldTileLocation.y, rivernessScale, worldSettings.m_rivernessDetailLevel, 0.5f, 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed + 4));
 	tileGenData.m_riverness = MathUtils::AbsF(tileGenData.m_riverness);
 
 	// River
@@ -318,15 +319,15 @@ TileGeneratedData Chunk::GenerateTileData(IntVec2 const& globalTileCoords, World
 	float riverThreshold = MathUtils::RangeMapClamped(tileGenData.m_humidity, 1.f, 0.f, worldSettings.m_riverThreshold, 0.f);
 
 	// Island
-	tileGenData.m_islandness = GetPerlinNoise2D_01(worldTileLocation.x, worldTileLocation.y, worldSettings.m_islandnessScale, worldSettings.m_islandnessDetailLevel, 0.5f, 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed + 5));
+	tileGenData.m_islandness = Noise::GetPerlinNoise2D_01(worldTileLocation.x, worldTileLocation.y, worldSettings.m_islandnessScale, worldSettings.m_islandnessDetailLevel, 0.5f, 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed + 5));
 	tileGenData.m_islandness = MathUtils::SmoothStep3(tileGenData.m_islandness);
 
 	// Temperature
-	tileGenData.m_temperature = GetPerlinNoise2D_01(worldTileLocation.x, worldTileLocation.y, worldSettings.m_temperatureScale, worldSettings.m_temperatureDetailLevel, 0.5f, 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed + 6));
+	tileGenData.m_temperature = Noise::GetPerlinNoise2D_01(worldTileLocation.x, worldTileLocation.y, worldSettings.m_temperatureScale, worldSettings.m_temperatureDetailLevel, 0.5f, 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed + 6));
 	tileGenData.m_temperature = MathUtils::SmoothStep3(tileGenData.m_temperature);
 
 	// Forestness
-	tileGenData.m_forestness = GetPerlinNoise2D_01(worldTileLocation.x, worldTileLocation.y, worldSettings.m_forestnessScale, worldSettings.m_forestnessDetailLevel, 0.5f, 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed + 7));
+	tileGenData.m_forestness = Noise::GetPerlinNoise2D_01(worldTileLocation.x, worldTileLocation.y, worldSettings.m_forestnessScale, worldSettings.m_forestnessDetailLevel, 0.5f, 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed + 7));
 	tileGenData.m_forestness = MathUtils::SmoothStep3(tileGenData.m_forestness);
 
 	tileGenData.m_isIsland = tileGenData.m_islandness > worldSettings.m_islandThreshold;
@@ -396,7 +397,7 @@ TileGeneratedData Chunk::GenerateTileData(IntVec2 const& globalTileCoords, World
 	{
 		treeScale /= worldSettings.m_desertTreeMultiplier; // make scale larger when multiplier is < 1
 	}
-	float localTreeness = GetPerlinNoise2D_01(worldTileLocation.x, worldTileLocation.y, treeScale, 5, tileGenData.m_forestness, 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed + 8));
+	float localTreeness = Noise::GetPerlinNoise2D_01(worldTileLocation.x, worldTileLocation.y, treeScale, 5, tileGenData.m_forestness, 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed + 8));
 	tileGenData.m_treeness = localTreeness;
 
 	tileGenData.m_canGrowTrees = tileGenData.m_terrainHeight >= SEA_LEVEL && tileGenData.m_terrainHeight < MOUNTAIN_TERRAIN_HEIGHT;
@@ -405,26 +406,26 @@ TileGeneratedData Chunk::GenerateTileData(IntVec2 const& globalTileCoords, World
 	{
 		float neighborForestness[8] =
 		{
-			MathUtils::SmoothStep3(GetPerlinNoise2D_01(worldTileLocation.x + 1.f, worldTileLocation.y,	     worldSettings.m_forestnessScale, worldSettings.m_forestnessDetailLevel, 0.5f, 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed + 7))),
-			MathUtils::SmoothStep3(GetPerlinNoise2D_01(worldTileLocation.x - 1.f, worldTileLocation.y,	     worldSettings.m_forestnessScale, worldSettings.m_forestnessDetailLevel, 0.5f, 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed + 7))),
-			MathUtils::SmoothStep3(GetPerlinNoise2D_01(worldTileLocation.x,		  worldTileLocation.y + 1.f, worldSettings.m_forestnessScale, worldSettings.m_forestnessDetailLevel, 0.5f, 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed + 7))),
-			MathUtils::SmoothStep3(GetPerlinNoise2D_01(worldTileLocation.x,		  worldTileLocation.y - 1.f, worldSettings.m_forestnessScale, worldSettings.m_forestnessDetailLevel, 0.5f, 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed + 7))),
-			MathUtils::SmoothStep3(GetPerlinNoise2D_01(worldTileLocation.x + 1.f, worldTileLocation.y + 1.f, worldSettings.m_forestnessScale, worldSettings.m_forestnessDetailLevel, 0.5f, 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed + 7))),
-			MathUtils::SmoothStep3(GetPerlinNoise2D_01(worldTileLocation.x + 1.f, worldTileLocation.y - 1.f, worldSettings.m_forestnessScale, worldSettings.m_forestnessDetailLevel, 0.5f, 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed + 7))),
-			MathUtils::SmoothStep3(GetPerlinNoise2D_01(worldTileLocation.x - 1.f, worldTileLocation.y + 1.f, worldSettings.m_forestnessScale, worldSettings.m_forestnessDetailLevel, 0.5f, 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed + 7))),
-			MathUtils::SmoothStep3(GetPerlinNoise2D_01(worldTileLocation.x - 1.f, worldTileLocation.y - 1.f, worldSettings.m_forestnessScale, worldSettings.m_forestnessDetailLevel, 0.5f, 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed + 7))),
+			MathUtils::SmoothStep3(Noise::GetPerlinNoise2D_01(worldTileLocation.x + 1.f, worldTileLocation.y,	     worldSettings.m_forestnessScale, worldSettings.m_forestnessDetailLevel, 0.5f, 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed + 7))),
+			MathUtils::SmoothStep3(Noise::GetPerlinNoise2D_01(worldTileLocation.x - 1.f, worldTileLocation.y,	     worldSettings.m_forestnessScale, worldSettings.m_forestnessDetailLevel, 0.5f, 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed + 7))),
+			MathUtils::SmoothStep3(Noise::GetPerlinNoise2D_01(worldTileLocation.x,		  worldTileLocation.y + 1.f, worldSettings.m_forestnessScale, worldSettings.m_forestnessDetailLevel, 0.5f, 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed + 7))),
+			MathUtils::SmoothStep3(Noise::GetPerlinNoise2D_01(worldTileLocation.x,		  worldTileLocation.y - 1.f, worldSettings.m_forestnessScale, worldSettings.m_forestnessDetailLevel, 0.5f, 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed + 7))),
+			MathUtils::SmoothStep3(Noise::GetPerlinNoise2D_01(worldTileLocation.x + 1.f, worldTileLocation.y + 1.f, worldSettings.m_forestnessScale, worldSettings.m_forestnessDetailLevel, 0.5f, 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed + 7))),
+			MathUtils::SmoothStep3(Noise::GetPerlinNoise2D_01(worldTileLocation.x + 1.f, worldTileLocation.y - 1.f, worldSettings.m_forestnessScale, worldSettings.m_forestnessDetailLevel, 0.5f, 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed + 7))),
+			MathUtils::SmoothStep3(Noise::GetPerlinNoise2D_01(worldTileLocation.x - 1.f, worldTileLocation.y + 1.f, worldSettings.m_forestnessScale, worldSettings.m_forestnessDetailLevel, 0.5f, 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed + 7))),
+			MathUtils::SmoothStep3(Noise::GetPerlinNoise2D_01(worldTileLocation.x - 1.f, worldTileLocation.y - 1.f, worldSettings.m_forestnessScale, worldSettings.m_forestnessDetailLevel, 0.5f, 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed + 7))),
 		};
 
 		float neighborTreeness[8] =
 		{
-			GetPerlinNoise2D_01(worldTileLocation.x + 1.f, worldTileLocation.y,		  treeScale, 5, neighborForestness[0], 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed + 8)),
-			GetPerlinNoise2D_01(worldTileLocation.x - 1.f, worldTileLocation.y,		  treeScale, 5, neighborForestness[1], 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed + 8)),
-			GetPerlinNoise2D_01(worldTileLocation.x,	   worldTileLocation.y + 1.f, treeScale, 5, neighborForestness[2], 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed + 8)),
-			GetPerlinNoise2D_01(worldTileLocation.x,	   worldTileLocation.y - 1.f, treeScale, 5, neighborForestness[3], 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed + 8)),
-			GetPerlinNoise2D_01(worldTileLocation.x + 1.f, worldTileLocation.y + 1.f, treeScale, 5, neighborForestness[4], 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed + 8)),
-			GetPerlinNoise2D_01(worldTileLocation.x + 1.f, worldTileLocation.y - 1.f, treeScale, 5, neighborForestness[5], 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed + 8)),
-			GetPerlinNoise2D_01(worldTileLocation.x - 1.f, worldTileLocation.y + 1.f, treeScale, 5, neighborForestness[6], 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed + 8)),
-			GetPerlinNoise2D_01(worldTileLocation.x - 1.f, worldTileLocation.y - 1.f, treeScale, 5, neighborForestness[7], 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed + 8)),
+			Noise::GetPerlinNoise2D_01(worldTileLocation.x + 1.f, worldTileLocation.y,		  treeScale, 5, neighborForestness[0], 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed + 8)),
+			Noise::GetPerlinNoise2D_01(worldTileLocation.x - 1.f, worldTileLocation.y,		  treeScale, 5, neighborForestness[1], 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed + 8)),
+			Noise::GetPerlinNoise2D_01(worldTileLocation.x,	   worldTileLocation.y + 1.f, treeScale, 5, neighborForestness[2], 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed + 8)),
+			Noise::GetPerlinNoise2D_01(worldTileLocation.x,	   worldTileLocation.y - 1.f, treeScale, 5, neighborForestness[3], 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed + 8)),
+			Noise::GetPerlinNoise2D_01(worldTileLocation.x + 1.f, worldTileLocation.y + 1.f, treeScale, 5, neighborForestness[4], 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed + 8)),
+			Noise::GetPerlinNoise2D_01(worldTileLocation.x + 1.f, worldTileLocation.y - 1.f, treeScale, 5, neighborForestness[5], 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed + 8)),
+			Noise::GetPerlinNoise2D_01(worldTileLocation.x - 1.f, worldTileLocation.y + 1.f, treeScale, 5, neighborForestness[6], 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed + 8)),
+			Noise::GetPerlinNoise2D_01(worldTileLocation.x - 1.f, worldTileLocation.y - 1.f, treeScale, 5, neighborForestness[7], 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed + 8)),
 		};
 
 		// If this tile has the highest treeness of its neighbors and is above a certain threshold, it has a tree
@@ -446,9 +447,9 @@ TileGeneratedData Chunk::GenerateTileData(IntVec2 const& globalTileCoords, World
 			}
 		}
 		float averageTreeHeight = 2.f + tileGenData.m_forestness * 2.f;
-		float treeHeightOffset = GetPerlinNoise2D(worldTileLocation.x, worldTileLocation.y, tileGenData.m_forestness, 1, 0.5f, 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed));
+		float treeHeightOffset = Noise::GetPerlinNoise2D(worldTileLocation.x, worldTileLocation.y, tileGenData.m_forestness, 1, 0.5f, 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed));
 		tileGenData.m_treeScale = averageTreeHeight + treeHeightOffset;
-		float t = GetPerlinNoise2D_01(worldTileLocation.x, worldTileLocation.y, 25.f, 2, 0.5f, 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed));
+		float t = Noise::GetPerlinNoise2D_01(worldTileLocation.x, worldTileLocation.y, 25.f, 2, 0.5f, 2.f, true, static_cast<unsigned int>(worldSettings.m_worldSeed));
 		t = t * 0.5f;
 		tileGenData.m_treeTint = Rgba8::Lerp(Rgba8::White, Rgba8::ForestGreen, t);
 	}
@@ -475,15 +476,15 @@ TileGeneratedData Chunk::GenerateTileData(IntVec2 const& globalTileCoords, World
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void Chunk::Destroy()
+void Chunk::Destroy(Renderer& renderer)
 {
 	m_tiles.Clear();
 
-	g_renderer->ReleaseTexture(m_lightmap);
+	renderer.ReleaseTexture(m_lightmap);
 
-	g_renderer->ReleaseVertexBuffer(m_vbo);
+	renderer.ReleaseVertexBuffer(m_vbo);
 	#if defined(_DEBUG)
-		g_renderer->ReleaseVertexBuffer(m_debugVBO);
+		renderer.ReleaseVertexBuffer(m_debugVBO);
 	#endif
 }
 

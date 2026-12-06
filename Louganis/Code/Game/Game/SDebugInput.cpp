@@ -1,10 +1,12 @@
 ﻿// Bradley Christensen - 2022-2025
 #include "SDebugInput.h"
+#include "Engine/ECS/SystemContext.h"
 #include "Chunk.h"
 #include "CPlayerController.h"
 #include "CMovement.h"
 #include "CTransform.h"
 #include "SCCamera.h"
+#include "SCInputSystem.h"
 #include "SCWorld.h"
 #include "SCDebug.h"
 #include "TileDef.h"
@@ -16,22 +18,24 @@
 void SDebugInput::Startup()
 {
     AddWriteDependencies<SCCamera, CMovement>();
-	AddReadDependencies<InputSystem, SCWorld, SCDebug, CTransform>();
+	AddReadDependencies<SCInputSystem, SCWorld, SCDebug, CTransform>();
 }
 
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SDebugInput::Run(SystemContext const& context)
+void SDebugInput::Run(SystemContext const& context) const
 {
-	SCCamera& camera = g_ecs->GetSingleton<SCCamera>();
-	SCDebug const& debug = g_ecs->GetSingleton<SCDebug>();
-	SCWorld const& world = g_ecs->GetSingleton<SCWorld>();
-	auto& moveStorage = g_ecs->GetArrayStorage<CMovement>();
-	auto& transformStorage = g_ecs->GetArrayStorage<CTransform>();
+	SCInputSystem const& scInput = context.GetSingletonConst<SCInputSystem>();
+	InputSystem const& input = *scInput.GetInputSystem();
+	SCCamera& camera = context.GetSingleton<SCCamera>();
+	SCDebug const& debug = context.GetSingletonConst<SCDebug>();
+	SCWorld const& world = context.GetSingletonConst<SCWorld>();
+	auto& moveStorage = context.GetArrayStorage<CMovement>();
+	auto& transformStorage = context.GetArrayStorageConst<CTransform>();
 
 	// Max/Min Zoom Toggle
-	if (g_input->WasKeyJustPressed('Z'))
+	if (input.WasKeyJustPressed('Z'))
 	{
 		if (camera.m_zoomAmount == camera.m_maxZoom)
 		{
@@ -44,7 +48,7 @@ void SDebugInput::Run(SystemContext const& context)
 	}
 
 	// Debug Tile Placement
-	if (g_input->IsKeyDown(KeyCode::Ctrl) && g_input->IsKeyDown('B'))
+	if (input.IsKeyDown(KeyCode::Ctrl) && input.IsKeyDown('B'))
 	{
 		Chunk* chunk = world.GetActiveChunk(debug.m_debugMouseWorldCoords);
 		TileDef const* tileDef = TileDef::GetTileDef(debug.m_debugPlacementTileID);
@@ -57,14 +61,14 @@ void SDebugInput::Run(SystemContext const& context)
 	}
 
 	// Teleportation
-	for (auto it = g_ecs->Iterate<CMovement, CTransform, CPlayerController>(context); it.IsValid(); ++it)
+	for (auto it = context.Iterate<CMovement, CTransform, CPlayerController>(); it.IsValid(); ++it)
 	{
 		CMovement& move = moveStorage[it];
 		CTransform const& transform = transformStorage[it];
 
-		if (g_input->IsKeyDown(KeyCode::Ctrl) && g_input->WasKeyJustPressed('T'))
+		if (input.IsKeyDown(KeyCode::Ctrl) && input.WasKeyJustPressed('T'))
 		{
-			Vec2 relMousePos = g_input->GetMouseClientRelativePosition();
+			Vec2 relMousePos = input.GetMouseClientRelativePosition();
 			Vec2 worldMousePos = camera.m_camera.ScreenToWorldOrtho(relMousePos);
 			move.m_frameMovement = worldMousePos - transform.m_pos;
 			move.SetIsTeleporting(true);
@@ -79,7 +83,7 @@ void SDebugInput::Run(SystemContext const& context)
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SDebugInput::Shutdown()
+void SDebugInput::Shutdown() const
 {
 
 }

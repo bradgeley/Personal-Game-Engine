@@ -1,7 +1,10 @@
 ﻿// Bradley Christensen - 2022-2025
 #include "SInitView.h"
+#include "SCRenderer.h"
+#include "Engine/ECS/SystemContext.h"
 #include "CRender.h"
 #include "SCCamera.h"
+#include "SCWindow.h"
 #include "Engine/Renderer/Renderer.h"
 #include "Engine/Window/Window.h"
 #include "Engine/Math/GeometryUtils.h"
@@ -11,24 +14,28 @@
 //----------------------------------------------------------------------------------------------------------------------
 void SInitView::Startup()
 {
-    AddReadDependencies<SCCamera>();
-    AddWriteDependencies<CRender, Renderer>();
+    AddReadDependencies<SCCamera, SCWindow>();
+    AddWriteDependencies<CRender, SCRenderer>();
 }
 
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SInitView::Run(SystemContext const& context)
+void SInitView::Run(SystemContext const& context) const
 {
-	SCCamera const& camera = g_ecs->GetSingleton<SCCamera>();
+	SCWindow const& window = context.GetSingletonConst<SCWindow>();
+	SCRenderer& scRenderer = context.GetSingleton<SCRenderer>();
+	Renderer& renderer = *scRenderer.GetRenderer();
+
+	SCCamera const& camera = context.GetSingletonConst<SCCamera>();
     AABB2 cameraBounds = camera.m_camera.GetTranslatedOrthoBounds2D();
 
-    g_renderer->BeginCameraAndWindow(&camera.m_camera, g_window);
-    g_renderer->ClearScreen(Rgba8::LightGray);
+    renderer.BeginCameraAndWindow(&camera.m_camera, window.GetWindow());
+    renderer.ClearScreen(Rgba8::LightGray);
 
-	auto& renderStorage = g_ecs->GetArrayStorage<CRender>();
+	auto& renderStorage = context.GetArrayStorage<CRender>();
 
-    for (auto it = g_ecs->Iterate<CRender>(context); it.IsValid(); ++it)
+    for (auto it = context.Iterate<CRender>(); it.IsValid(); ++it)
     {
         CRender& render = renderStorage[it];
 

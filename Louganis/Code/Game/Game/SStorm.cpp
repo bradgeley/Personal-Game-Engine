@@ -1,5 +1,6 @@
 // Bradley Christensen - 2022-2025
 #include "SStorm.h"
+#include "Engine/ECS/SystemContext.h"
 #include "SCStorm.h"
 #include "SCWorld.h"
 #include "Engine/Math/MathUtils.h"
@@ -23,10 +24,10 @@ void SStorm::Startup()
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SStorm::Run(SystemContext const& context)
+void SStorm::Run(SystemContext const& context) const
 {
-	SCStorm& scStorm = g_ecs->GetSingleton<SCStorm>();
-	SCWorld const& scWorld = g_ecs->GetSingleton<SCWorld>();
+	SCStorm& scStorm = context.GetSingleton<SCStorm>();
+	SCWorld const& scWorld = context.GetSingletonConst<SCWorld>();
 
 	Vec2 playerLocation = scWorld.GetTileBounds(scWorld.m_lastKnownPlayerWorldCoords).GetCenter();
 	

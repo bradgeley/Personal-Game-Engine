@@ -36,7 +36,7 @@ void Application::Startup()
 //----------------------------------------------------------------------------------------------------------------------
 void Application::Run()
 {
-    static float timeThen = GetCurrentTimeSecondsF();
+    static float timeThen = Time::GetCurrentTimeSecondsF();
     
     while (!IsQuitting())
     {

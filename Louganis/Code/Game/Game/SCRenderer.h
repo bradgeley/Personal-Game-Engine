@@ -6,9 +6,19 @@
 
 
 
+class Renderer;
+
+
+
 //----------------------------------------------------------------------------------------------------------------------
-class SCRender
+class SCRenderer
 {
+public:
+
+	Renderer const* GetRenderer() const		{ return m_renderer; }
+	Renderer* GetRenderer()					{ return m_renderer; }
+	void SetRenderer(Renderer* renderer)	{ m_renderer = renderer; }
+
 public:
 
 	AssetID m_spriteShaderAsset = AssetID::Invalid;			// Owned by SRenderEntities
@@ -25,5 +35,9 @@ public:
 	std::unordered_map<AssetID, InstanceBufferID> instancesPerSpriteSheet; // Owned by SRenderEntities
 
 	VertexBufferID m_uiVBO = RendererUtils::InvalidID;		// Owned by SRenderUI
+
+private:
+
+	Renderer* m_renderer = nullptr;
 };
 

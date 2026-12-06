@@ -1,5 +1,7 @@
 // Bradley Christensen - 2022-2025
 #include "SPhysics.h"
+#include "SCRenderer.h"
+#include "Engine/ECS/SystemContext.h"
 #include "CCollision.h"
 #include "CMovement.h"
 #include "CTransform.h"
@@ -18,7 +20,7 @@
 void SPhysics::Startup()
 {
     AddWriteDependencies<CMovement, CTransform>();
-    AddWriteDependencies<Renderer>();
+    AddWriteDependencies<SCRenderer>();
     AddReadDependencies<CCollision, SCDebug, SCWorld>();
 
 	DevConsoleUtils::AddDevConsoleCommand("DebugRenderPreventativePhysics", &SPhysics::DebugRenderPreventativePhysics);
@@ -30,15 +32,18 @@ void SPhysics::Startup()
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SPhysics::Run(SystemContext const& context)
+void SPhysics::Run(SystemContext const& context) const
 {
-    auto& moveStorage = g_ecs->GetArrayStorage<CMovement>();
-    auto& transStorage = g_ecs->GetArrayStorage<CTransform>();
-    auto& collisionStorage = g_ecs->GetArrayStorage<CCollision>();
-    SCWorld const& scWorld = g_ecs->GetSingleton<SCWorld>();
-    SCDebug const& scDebug = g_ecs->GetSingleton<SCDebug>();
+	SCRenderer& scRenderer = context.GetSingleton<SCRenderer>();
+	Renderer& renderer = *scRenderer.GetRenderer();
 
-    for (auto it = g_ecs->Iterate<CMovement, CTransform, CCollision>(context); it.IsValid(); ++it)
+    auto& moveStorage = context.GetArrayStorage<CMovement>();
+    auto& transStorage = context.GetArrayStorage<CTransform>();
+    auto& collisionStorage = context.GetArrayStorageConst<CCollision>();
+    SCWorld const& scWorld = context.GetSingletonConst<SCWorld>();
+    SCDebug const& scDebug = context.GetSingletonConst<SCDebug>();
+
+    for (auto it = context.Iterate<CMovement, CTransform, CCollision>(); it.IsValid(); ++it)
     {
         CCollision const& collision = collisionStorage[it];
         CMovement& move = moveStorage[it];
@@ -73,7 +78,7 @@ void SPhysics::Run(SystemContext const& context)
 
             if (scDebug.m_debugRenderPreventativePhysics) 
             {
-				AddVertsForDiscCast(*g_renderer->GetVertexBuffer(scDebug.m_frameUntexVerts), result, 1.f);
+				AddVertsForDiscCast(*renderer.GetVertexBuffer(scDebug.m_frameUntexVerts), result, 1.f);
             }
 
             if (result.m_immediateHit)
@@ -109,7 +114,7 @@ void SPhysics::Run(SystemContext const& context)
  
 
 //----------------------------------------------------------------------------------------------------------------------
-void SPhysics::Shutdown()
+void SPhysics::Shutdown() const
 {
 	DevConsoleUtils::RemoveDevConsoleCommand("DebugRenderPreventativePhysics", &SPhysics::DebugRenderPreventativePhysics);
 }

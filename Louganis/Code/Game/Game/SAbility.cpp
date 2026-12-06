@@ -13,14 +13,14 @@ void SAbility::Startup()
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SAbility::Run(SystemContext const&)
+void SAbility::Run(SystemContext const&) const
 {
 }
 
  
 
 //----------------------------------------------------------------------------------------------------------------------
-void SAbility::Shutdown()
+void SAbility::Shutdown() const
 {
 
 }
