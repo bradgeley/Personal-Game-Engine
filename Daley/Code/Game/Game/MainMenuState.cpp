@@ -65,6 +65,7 @@ void MainMenuState::Exit(NamedProperties const& props)
 
 	g_renderer->ReleaseVertexBuffer(m_untexturedVerts);
 	g_renderer->ReleaseVertexBuffer(m_textVerts);
+	g_assetManager->Release(m_fontID);
 }
 
 

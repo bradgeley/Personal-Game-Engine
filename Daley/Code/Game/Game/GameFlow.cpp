@@ -159,7 +159,9 @@ void GameFlow::HandlePendingTransition()
 {
 	while (m_pendingTransitions.empty() == false)
 	{
-		StateTransition const& transition = m_pendingTransitions.front();
+		// Copy and dequeue first: entering a state can queue more transitions, which may reallocate the vector
+		StateTransition const transition = m_pendingTransitions.front();
+		m_pendingTransitions.erase(m_pendingTransitions.begin());
 		Name toState = transition.m_props.Get<Name>("state", Name::Invalid);
 
 		switch (transition.m_type)
@@ -201,8 +203,6 @@ void GameFlow::HandlePendingTransition()
 				break;
 			}
 		}
-
-		m_pendingTransitions.erase(m_pendingTransitions.begin());
 	}
 	
 }

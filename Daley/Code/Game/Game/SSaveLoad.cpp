@@ -70,6 +70,11 @@ bool SSaveLoad::LoadGame(NamedProperties& args)
 	std::string saveString;
 	FileUtils::FileReadToString(filepath, saveString);
 	Strings lines = StringUtils::SplitStringOnDelimiter(saveString, '\n');
+	if (lines.size() < 2)
+	{
+		DevConsoleUtils::LogError("LoadGame: could not read save file %s", filepath.c_str());
+		return false;
+	}
 
 	int seed = StringUtils::StringToInt(lines[0]);
 	Name mapDefName = Name(lines[1]);
