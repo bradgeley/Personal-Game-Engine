@@ -141,6 +141,7 @@
     <ClCompile Include="Tests\Time\TestTimer.cpp" />
     <ClCompile Include="Tests\Multithreading\TestJobSystem.cpp" />
     <ClCompile Include="Tests\Renderer\TestCamera.cpp" />
+    <ClCompile Include="Tests\Renderer\TestRendererResources.cpp" />
     <ClCompile Include="Tests\Renderer\TestRgba8.cpp" />
     <ClCompile Include="Tests\Renderer\TestVertexUtils.cpp" />
   </ItemGroup>

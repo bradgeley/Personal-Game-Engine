@@ -18,7 +18,7 @@ Status: `[ ]` not started · `[~]` in progress · `[x]` cleared
 | 9 | Math | `Math/` | 27 | [x] | 2026-12-04 | 10 fixes; 6 new tests; full suite 336/336 |
 | 10 | Multithreading | `Multithreading/` | 12 | [x] | 2026-12-04 | 7 fixes; 6 new tests (all fail/hang on old code); 342/342 |
 | 11 | Performance | `Performance/` | 4 | [x] | 2026-12-04 | 6 fixes incl. closing the perf window freed it mid-event; builds; not runtime-tested |
-| 12 | Renderer | `Renderer/` | 51 | [~] | 2026-12-06 | Split in 3: 12a data/vertex utils/camera done (4 fixes, 25 new tests, 374/374); 12b buffers/resources (incl. their `D3D11/` implementations) and 12c Renderer + `D3D11/D3D11Renderer` to do |
+| 12 | Renderer | `Renderer/` | 51 | [~] | 2026-12-06 | Split in 3: 12a data/vertex utils/camera done (4 fixes, 25 new tests); 12b buffers/resources incl. their `D3D11/` implementations done (5 fixes, 10 new tests, 384/384); 12c Renderer + `D3D11/D3D11Renderer` to do |
 | 13 | Time | `Time/` | 8 | [x] | 2026-12-06 | 6 fixes incl. 2 `UpdateAndCount` crashes; 7 new tests (6 fail/crash on old code); 349/349 |
 | 14 | Window | `Window/` | 6 | [x] | 2026-12-06 | 9 fixes incl. close button destroying the window early and stuck keys/buttons; builds; 349/349; not runtime-tested |
 
@@ -363,3 +363,31 @@ The four tests aimed at the fixes (`SetOrthoCenter`, texture slots, disc UVs, wi
 - `ScreenToWorldOrtho`/`WorldToScreenRelativeOrtho` ignore the camera's 2D rotation.
 - `RendererUtils::InvalidID` is a mutable global; nothing writes it, but it could be `const`.
 - Found while writing the fake buffer, for 12b: `VertexBuffer`'s destructor is `= default` and doesn't call `ReleaseResources()`, so a `D3D11VertexBuffer` deleted without going through the renderer leaks its `GPUBuffer`. Also, the `const` `GetVertInternal` calls the non-const `GPUBuffer::GetCPUBufferData()`, which marks the buffer dirty, so just reading a vert forces a GPU re-upload.
+
+### 12b. Renderer: buffers and resources — 2026-12-06
+
+Files: `GPUBuffer`, `VertexBuffer`, `InstanceBuffer`, `ConstantBuffer`, `InputLayout`, `Shader`, `Texture`, `RenderTarget`, `Swapchain`, and their `D3D11/` implementations (`D3D11GPUBuffer`, `D3D11VertexBuffer`, `D3D11InstanceBuffer`, `D3D11ConstantBuffer`, `D3D11Shader`, `D3D11Texture`, `D3D11Swapchain`, `D3D11Utils`, `D3D11Internal.h`).
+
+Verified: Daley solution (Debug x64) builds. Full unit test suite passes (384/384). 10 new tests in `Tests/Renderer/TestRendererResources.cpp` (`FakeVertexBuffer.h` gained a `FakeInstanceBuffer`):
+- `GPUBuffer` dirty tracking, appending, overwriting from the start.
+- `VertexBuffer`/`InstanceBuffer` const reads don't mark the buffer dirty; vertex resize/clear/counts.
+- `ShaderConfig::MakeFromXML` reads names, entry points and input layout (per-slot byte offsets), and keeps the default entry points when the attributes are missing.
+- `InputLayout` format parsing/sizes and `Combine` slot assignment.
+
+The three tests aimed at the fixes (vertex const read, instance const read, missing entry points) fail on the old code; the rest are regression tests. The D3D11 fixes aren't unit tested (they need a device).
+
+**Fixed**
+- **Reading a vert or instance through a `const` buffer marked it dirty.** The `const` `GetVertInternal`/`GetInstanceInternal` called the non-const `GPUBuffer::GetCPUBufferData()`, which sets `m_isDirty`, so every read forced a GPU re-upload. They now call the `const` overload.
+- **`ShaderConfig::MakeFromXML`** turned a missing `vertex`/`pixel` attribute into an empty entry point name, which fails to compile, instead of keeping the `VertexMain`/`PixelMain` defaults. Also asserts `inputSlot < 20` instead of writing past the per-slot byte-count array.
+- **`D3D11GPUBuffer::UpdateGPUBuffer`** with an empty CPU buffer asked D3D11 for a 0-byte buffer, which fails and dies. It now just clears the dirty flag. (The renderer's draw calls already skip empty buffers; this was reachable through a direct bind.)
+- **`D3D11Shader::FullCompileFromSource`**: the error blob and byte code pointers were uninitialized, and a failed compile with no error blob dereferenced it; a successful pixel compile that returned a warnings blob leaked it when the vertex compile overwrote the pointer.
+- **`D3D11Texture` mip count** was `floor(log2(smaller dim))` in floats, one short of the full chain (the full-size level wasn't counted) and at risk of float truncation for powers of two. Now counted in integers. Dropped the now-unused `MathUtils` include.
+
+**Deferred / noted**
+- `VertexBuffer`/`InstanceBuffer`/`ConstantBuffer` destructors are `= default` and don't call `ReleaseResources()`; the renderer always releases before deleting, but anything else leaks the `GPUBuffer`.
+- `D3D11Shader::FullCompileFromSource` doesn't release previously created shader objects, so recompiling one would leak. Not reachable today (`ShaderAsset` compiles each shader once).
+- `ResolveSubresource` is used for the backbuffer copy, which requires an MSAA source; the `m_msaaEnabled` setting is ignored.
+- `RenderTarget::InitAsBackbuffer`/`InitAsDepthBuffer` don't release existing resources first, and `RenderTarget::ReleaseResources` doesn't reset its texture IDs.
+- `D3D11GPUBuffer` recreates the GPU buffer at exactly the CPU size on every growth (no headroom), so a buffer that grows by one vert per frame is recreated every frame.
+- `s_inputLayoutAttributeFormatNames` is a `static std::string` array in a header, so every translation unit gets its own copy.
+- `ConstantBuffer.cpp` includes a D3D11 header it doesn't need; `CreateFromImage`'s `createMipMap` path ignores `isRenderTarget`.

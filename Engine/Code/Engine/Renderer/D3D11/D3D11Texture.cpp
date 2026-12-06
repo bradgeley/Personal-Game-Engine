@@ -10,7 +10,6 @@
 #include "Engine/Assets/Image.h"
 #include "Engine/Core/ErrorUtils.h"
 #include "Engine/Core/StringUtils.h"
-#include "Engine/Math/MathUtils.h"
 
 
 
@@ -67,8 +66,15 @@ bool D3D11Texture::CreateFromImage(Image const& image, bool createMipMap /*= tru
     if (createMipMap)
     {
         // Figure out how many levels we need (how many times we have to divide the dims by 2 to get to a 1x1, 1xY or Xx1 texture)
-        float smallerOfXandY = static_cast<float>(m_dimensions.x < m_dimensions.y ? m_dimensions.x : m_dimensions.y);
-        float mipLevels = MathUtils::LogF(smallerOfXandY) / MathUtils::LogF(2.f);
+        // Counted in integers, plus 1 for the full-size level: floor(log2(smaller)) alone left out the last level, and
+        // float logs can land just under a whole number for powers of two and drop another one.
+        int smallerOfXandY = m_dimensions.x < m_dimensions.y ? m_dimensions.x : m_dimensions.y;
+        int mipLevels = 1;
+        while (smallerOfXandY > 1)
+        {
+            smallerOfXandY /= 2;
+            ++mipLevels;
+        }
 
         D3D11_TEXTURE2D_DESC mipDesc = {};
         mipDesc.Width = m_dimensions.x;

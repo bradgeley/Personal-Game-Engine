@@ -100,9 +100,9 @@ bool D3D11Shader::FullCompileFromSource(std::string const& sourceCode)
 	ID3D11Device* device = D3D11Renderer::Get()->GetDevice();
 
 	DWORD compileFlags = GetCompileFlags();
-	ID3DBlob* errorBuffer;
+	ID3DBlob* errorBuffer = nullptr;
 
-	ID3DBlob* pixelByteCode;
+	ID3DBlob* pixelByteCode = nullptr;
 	HRESULT pixelResult = D3DCompile(
 		sourceCode.c_str(),
 		sourceCode.size(),
@@ -133,11 +133,14 @@ bool D3D11Shader::FullCompileFromSource(std::string const& sourceCode)
 	}
 	else
 	{
-		char const* errorString = (char const*) errorBuffer->GetBufferPointer();
+		char const* errorString = errorBuffer ? (char const*) errorBuffer->GetBufferPointer() : "Failed to compile pixel shader (no error message).";
 		ERROR_AND_DIE(errorString)
 	}
 
-	ID3DBlob* vertexByteCode;
+	// A successful compile can still return a blob of warnings; release it before the vertex compile overwrites it
+	DX_SAFE_RELEASE(errorBuffer);
+
+	ID3DBlob* vertexByteCode = nullptr;
 	HRESULT vertexResult = D3DCompile(
 		sourceCode.c_str(),
 		sourceCode.size(),
@@ -171,7 +174,7 @@ bool D3D11Shader::FullCompileFromSource(std::string const& sourceCode)
 	}
 	else
 	{
-		char const* errorString = (char const*) errorBuffer->GetBufferPointer();
+		char const* errorString = errorBuffer ? (char const*) errorBuffer->GetBufferPointer() : "Failed to compile vertex shader (no error message).";
 		ERROR_AND_DIE(errorString)
 	}
 
@@ -190,7 +193,7 @@ bool D3D11Shader::CreateInputLayout(void* byteCode, size_t byteCodeSize)
 	ASSERT_OR_DIE(device, "No device found in D3D11Renderer");
 
 	constexpr int maxElements = 20;
-	D3D11_INPUT_ELEMENT_DESC vertexDesc[maxElements]; // 10 slots for now
+	D3D11_INPUT_ELEMENT_DESC vertexDesc[maxElements];
 
 	int numElements = (int) m_config.m_inputLayout.m_attributes.size();
 	ASSERT_OR_DIE(numElements <= maxElements, "Too many input layout elements, raise the max.");

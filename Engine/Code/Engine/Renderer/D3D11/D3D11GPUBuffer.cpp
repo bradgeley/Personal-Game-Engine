@@ -34,6 +34,13 @@ void D3D11GPUBuffer::UpdateGPUBuffer()
 		return;
 	}
 
+	if (m_cpuBuffer.empty())
+	{
+		// Nothing to upload. Creating a buffer for it below would ask D3D11 for a 0-byte buffer, which fails and dies.
+		m_isDirty = false;
+		return;
+	}
+
 	if (!m_handle || GetCPUBufferSize() > m_gpuBufferSize)
 	{
 		// If we don't have a buffer yet, or if the size has increased, reinitialize it

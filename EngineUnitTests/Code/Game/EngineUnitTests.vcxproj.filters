@@ -81,6 +81,9 @@
     <ClCompile Include="Tests\Renderer\TestCamera.cpp">
       <Filter>Tests\Renderer</Filter>
     </ClCompile>
+    <ClCompile Include="Tests\Renderer\TestRendererResources.cpp">
+      <Filter>Tests\Renderer</Filter>
+    </ClCompile>
     <ClCompile Include="Tests\Renderer\TestRgba8.cpp">
       <Filter>Tests\Renderer</Filter>
     </ClCompile>

@@ -26,13 +26,15 @@ ShaderConfig ShaderConfig::MakeFromXML(char const* xmlFilePath)
 	ASSERT_OR_DIE(element, StringUtils::StringF("ShaderConfig XML file %s has no root element", xmlFilePath));
 	result.m_name = XmlUtils::ParseXmlAttribute(*element, "name", Name::Invalid);
 	result.m_sourceFilePath = XmlUtils::ParseXmlAttribute(*element, "source", "");
-	result.m_pixelEntry = XmlUtils::ParseXmlAttribute(*element, "pixel", "");
-	result.m_vertexEntry = XmlUtils::ParseXmlAttribute(*element, "vertex", "");
+	// Missing attributes keep the defaults (VertexMain/PixelMain) instead of becoming empty entry point names
+	result.m_pixelEntry = XmlUtils::ParseXmlAttribute(*element, "pixel", result.m_pixelEntry);
+	result.m_vertexEntry = XmlUtils::ParseXmlAttribute(*element, "vertex", result.m_vertexEntry);
 
 	XmlElement const* inputLayoutElement = element->FirstChildElement("InputLayout");
 	if (inputLayoutElement)
 	{
-		int numBytesInInputLayoutSlot[20] = { 0 };
+		constexpr uint32_t maxInputSlots = 20;
+		int numBytesInInputLayoutSlot[maxInputSlots] = { 0 };
 		XmlElement const* attributeElement = inputLayoutElement->FirstChildElement("InputLayoutAttribute");
 		while (attributeElement)
 		{
@@ -43,6 +45,7 @@ ShaderConfig ShaderConfig::MakeFromXML(char const* xmlFilePath)
 			std::string formatString = XmlUtils::ParseXmlAttribute(*attributeElement, "format", "");
 			attribute.m_format = InputLayout::GetInputLayoutAttributeFormatFromString(formatString);
 			attribute.m_inputSlot = (uint32_t) XmlUtils::ParseXmlAttribute(*attributeElement, "inputSlot", 0);
+			ASSERT_OR_DIE(attribute.m_inputSlot < maxInputSlots, StringUtils::StringF("ShaderConfig XML file %s: inputSlot %u is out of range", xmlFilePath, attribute.m_inputSlot));
 			attribute.m_alignedByteOffset = numBytesInInputLayoutSlot[attribute.m_inputSlot];
 			numBytesInInputLayoutSlot[attribute.m_inputSlot] += InputLayout::GetNumBytesForFormat(attribute.m_format);
 			attribute.m_isPerInstance = XmlUtils::ParseXmlAttribute(*attributeElement, "isPerInstance", false);

@@ -139,10 +139,11 @@ void const* VertexBuffer::GetVertInternal(size_t vertSize, size_t index) const
 {
     ASSERT_OR_DIE(m_gpuBuffer != nullptr && m_vertSize > 0, "VertexBuffer - Vertex buffer not properly initialized.");
     ASSERT_OR_DIE(vertSize == m_vertSize, "VertexBuffer - Vertex size does not match the initialized vertex size.");
-    uint8_t* data = m_gpuBuffer->GetCPUBufferData();
+    // Const access: the non-const GetCPUBufferData marks the buffer dirty, forcing a GPU re-upload just for reading
+    uint8_t const* data = static_cast<GPUBuffer const*>(m_gpuBuffer)->GetCPUBufferData();
     size_t byteIndex = index * m_vertSize;
     ASSERT_OR_DIE(data != nullptr && byteIndex < m_gpuBuffer->GetCPUBufferSize(), "VertexBuffer - Index out of bounds.");
-    return (void*) (data + byteIndex);
+    return (void const*) (data + byteIndex);
 }
 
 
