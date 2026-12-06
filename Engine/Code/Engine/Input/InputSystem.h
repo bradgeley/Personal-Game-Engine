@@ -72,6 +72,7 @@ private:
     bool HandleMouseButtonDown(NamedProperties& args);
     bool HandleMouseButtonUp(NamedProperties& args);
     bool HandleMouseWheel(NamedProperties& args);
+    bool HandleFocusChanged(NamedProperties& args);
 
     void CacheMouseClientPosition();
     void CacheMouseClientRelativePosition();

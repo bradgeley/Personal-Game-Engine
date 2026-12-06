@@ -23,7 +23,6 @@ public:
 
     void* GetHWND() const;
 
-    WindowMode GetCurrentWindowMode() const;
     void Minimize();
 
     IntVec2 GetDesiredWindowResolution() const;
@@ -48,11 +47,6 @@ private:
 
     void WindowModeChanged(WindowMode previousMode);
     void WindowFocusChanged();
-
-protected:
-
-    void* m_windowHandle            = nullptr; // HWND
-    void* m_displayContext          = nullptr; // HDC
 };
 
 #endif // _WIN32

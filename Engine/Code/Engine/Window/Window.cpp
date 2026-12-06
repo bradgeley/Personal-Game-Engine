@@ -49,6 +49,7 @@ void Window::Shutdown()
     }
 
     g_renderer->ReleaseRenderTarget(m_renderTargetID);
+    m_renderTargetID = RendererUtils::InvalidID;
 }
 
 

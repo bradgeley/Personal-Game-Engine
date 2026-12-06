@@ -38,6 +38,7 @@ void InputSystem::Startup()
     g_window->m_mouseButtonDownEvent.SubscribeMethod(this, &InputSystem::HandleMouseButtonDown);
     g_window->m_mouseButtonUpEvent.SubscribeMethod(this, &InputSystem::HandleMouseButtonUp);
     g_window->m_mouseWheelEvent.SubscribeMethod(this, &InputSystem::HandleMouseWheel);
+    g_window->m_focusChanged.SubscribeMethod(this, &InputSystem::HandleFocusChanged);
 }
 
 
@@ -86,6 +87,37 @@ void InputSystem::Shutdown()
     g_window->m_mouseButtonDownEvent.UnsubscribeMethod(this, &InputSystem::HandleMouseButtonDown);
     g_window->m_mouseButtonUpEvent.UnsubscribeMethod(this, &InputSystem::HandleMouseButtonUp);
     g_window->m_mouseWheelEvent.UnsubscribeMethod(this, &InputSystem::HandleMouseWheel);
+    g_window->m_focusChanged.UnsubscribeMethod(this, &InputSystem::HandleFocusChanged);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+bool InputSystem::HandleFocusChanged(NamedProperties& args)
+{
+    static Name s_hasFocusName = "HasFocus";
+
+    // Once the window loses focus it stops getting key/button up messages, so anything held while alt-tabbing away
+    // would stay down until pressed again. Release everything instead.
+    bool hasFocus = args.Get(s_hasFocusName, true);
+    if (!hasFocus)
+    {
+        for (auto& key : m_keyStates)
+        {
+            if (key.IsPressed())
+            {
+                key.Release();
+            }
+        }
+        for (auto& mouseBtn : m_mouseButtonStates)
+        {
+            if (mouseBtn.IsPressed())
+            {
+                mouseBtn.Release();
+            }
+        }
+    }
+    return false;
 }
 
 

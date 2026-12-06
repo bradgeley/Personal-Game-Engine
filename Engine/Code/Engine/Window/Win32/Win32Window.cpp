@@ -144,6 +144,11 @@ Vec2 Win32Window::GetMouseClientRelativePosition(bool originBottomLeft) const
     Vec2 relativePosition = Vec2(GetMouseClientPosition(originBottomLeft));
     RECT clientRect;
     ::GetClientRect((HWND) m_windowHandle, &clientRect);
+    if (clientRect.right <= 0 || clientRect.bottom <= 0)
+    {
+        // Minimized
+        return Vec2::ZeroVector;
+    }
     relativePosition.y /= static_cast<float>(clientRect.bottom);
     relativePosition.x /= static_cast<float>(clientRect.right);
     return relativePosition;
@@ -252,6 +257,7 @@ uint32_t Win32Window::GetWindowStyleExFlags() const
 void Win32Window::MakeChildOf(Window* parentWindow)
 {
 	Win32Window* win32Window = dynamic_cast<Win32Window*>(parentWindow);
+    ASSERT_OR_DIE(win32Window != nullptr, "MakeChildOf: parent is not a Win32Window.");
     ::SetWindowLongPtr((HWND) m_windowHandle, GWLP_HWNDPARENT, reinterpret_cast<LONG_PTR>(win32Window->GetHWND()));
 }
 
@@ -311,7 +317,7 @@ void Win32Window::MakeWindow()
     }
     else
     {
-        ::ShowWindow(hwnd, SW_SHOW);
+        ::ShowWindow(hwnd, SW_SHOWNOACTIVATE);
     }
 }
 
@@ -360,10 +366,11 @@ void Win32Window::WindowModeChanged(WindowMode previousMode)
     GetMonitorInfo(hMon, &mi);
     monitorRect = mi.rcMonitor;
 
-    if (IsFullscreen())
+    if (previousMode == WindowMode::Fullscreen)
     {
+        // Leave exclusive fullscreen before restyling/moving the window
         bool succeeded = g_renderer->SetFullscreenState(m_renderTargetID, false);
-        ASSERT_OR_DIE(succeeded, "Failed to set fullscreen.");
+        ASSERT_OR_DIE(succeeded, "Failed to exit fullscreen.");
     }
 
     // Set style
@@ -453,11 +460,25 @@ LRESULT CALLBACK WindowsMessageHandlingProcedure(Window* window, HWND windowHand
         return ::DefWindowProc(windowHandle, wmMessageCode, wParam, lParam);
     }
 
+    // Capture the mouse while any button is held, so releasing it outside the window still sends the button up
+    if (wmMessageCode == WM_LBUTTONDOWN || wmMessageCode == WM_RBUTTONDOWN || wmMessageCode == WM_MBUTTONDOWN)
+    {
+        ::SetCapture(windowHandle);
+    }
+    else if (wmMessageCode == WM_LBUTTONUP || wmMessageCode == WM_RBUTTONUP || wmMessageCode == WM_MBUTTONUP)
+    {
+        if ((wParam & (MK_LBUTTON | MK_RBUTTON | MK_MBUTTON)) == 0)
+        {
+            ::ReleaseCapture();
+        }
+    }
+
     switch (wmMessageCode)
     {
         case WM_ACTIVATE:
         {
-            int code = (int) wParam;
+            // Low word is the activation state, high word is nonzero if the window is minimized
+            int code = (int) LOWORD(wParam);
             window->SetHasFocus(code != WA_INACTIVE);
             break;
         }
@@ -466,7 +487,10 @@ LRESULT CALLBACK WindowsMessageHandlingProcedure(Window* window, HWND windowHand
             NamedProperties args;
             args.Set(windowName, window);
             window->m_quit.Broadcast(args);
-            break;
+
+            // Don't pass to DefWindowProc, which would destroy the window right now while the app is still using it.
+            // Quit subscribers close it (Shutdown destroys the HWND).
+            return 0;
         }
         case WM_MOVE:
         {
@@ -508,6 +532,7 @@ LRESULT CALLBACK WindowsMessageHandlingProcedure(Window* window, HWND windowHand
             break;
         }
         case WM_KEYDOWN:
+        case WM_SYSKEYDOWN: // Alt, F10, and any key pressed while Alt is held
         {
             NamedProperties args;
             int keyCode = (int) wParam;
@@ -516,6 +541,7 @@ LRESULT CALLBACK WindowsMessageHandlingProcedure(Window* window, HWND windowHand
             break;
         }
         case WM_KEYUP:
+        case WM_SYSKEYUP: // Otherwise a key released while Alt is held never reports its release
         {
             NamedProperties args;
             int keyCode = (int) wParam;

@@ -19,8 +19,8 @@ Status: `[ ]` not started · `[~]` in progress · `[x]` cleared
 | 10 | Multithreading | `Multithreading/` | 12 | [x] | 2026-12-04 | 7 fixes; 6 new tests (all fail/hang on old code); 342/342 |
 | 11 | Performance | `Performance/` | 4 | [x] | 2026-12-04 | 6 fixes incl. closing the perf window freed it mid-event; builds; not runtime-tested |
 | 12 | Renderer | `Renderer/` | 51 | [ ] | | |
-| 13 | Time | `Time/` | 8 | [ ] | | |
-| 14 | Window | `Window/` | 6 | [ ] | | |
+| 13 | Time | `Time/` | 8 | [x] | 2026-12-06 | 6 fixes incl. 2 `UpdateAndCount` crashes; 7 new tests (6 fail/crash on old code); 349/349 |
+| 14 | Window | `Window/` | 6 | [x] | 2026-12-06 | 9 fixes incl. close button destroying the window early and stuck keys/buttons; builds; 349/349; not runtime-tested |
 
 ## Log
 
@@ -296,3 +296,45 @@ Correction: the Input pass logged that the perf window compares a typed characte
 - An item with zero duration that's the only item logged makes the frame range zero, and `GetFractionWithin` divides by it (NaN position).
 - `ScopedTimer` logs to the dev console from its destructor, so a timer on a worker thread logs from that thread (fine, the console queues lines thread-safely).
 - `AddUntexturedVertsForSection`/`Row` and `AddTextVertsFor*` each recompute the same layout, so there's a lot of duplicated code, but it isn't a bug.
+
+### 13. Time — 2026-12-06
+
+Verified: Daley solution (Debug x64) builds. Full unit test suite passes (349/349). Of the 7 new tests, 6 fail or crash against the pre-fix code; `LoopingUpdateAndCountCountsMultipleLoops` is a plain regression test.
+
+**Fixed**
+- **Non-looping timers reported completion every update after finishing.** `Timer::Update(deltaSeconds)` returned true, and `UpdateAndCount` returned 1, on every call once the timer was done. The header says completion is reported once. `Update()` (clock-based) already guarded this; the delta versions now do too.
+- **`UpdateAndCount` on a looping timer with zero duration crashed.** It divided by zero, cast infinity to `int`, then hit the "remaining seconds should be positive" assert. Daley allows a wave stream `time` of 0 (`Max(0, …)`), giving a 0-duration spawn timer. It now counts one completion per update, like `Update(deltaSeconds)`.
+- **`UpdateAndCount` could also hit that assert from rounding.** An overshoot landing exactly on a multiple of the duration can divide to just under that multiple, leaving 0 remaining. It now adds one more loop instead of dying.
+- **A looping timer that was `ForceComplete`d never fired again through `Update()`.** The clock-based `Update()` returned false whenever remaining time was 0, so the timer was stuck. That's the pattern Daley uses to fire the first wave immediately (it happens to use `UpdateAndCount`, so it wasn't hit).
+- **`Clock::Update(deltaSeconds)`** set the clock's delta and updated its children but never advanced its own `m_currentTimeSeconds`.
+- **`Clock` copy assignment** wasn't deleted (only the copy constructor was), so assigning one clock to another would share and double-delete `m_internalData`.
+- Typos: `IndependentClock.h` had a copy-pasted "Only call on parent-most clocks" comment, the `Timer.h` usage example used `timer` instead of `m_timer`, and an existing Timer test's comments said 0.8s where the test (correctly) expects 0.04s.
+
+**Deferred / noted**
+- No cycle check when attaching clocks (existing todo): attaching a clock to itself or its own descendant recurses forever on update.
+- `Clock::Update(deltaSeconds)` doesn't refresh the stored last-update time, so switching a clock from manual to automatic updates gives one huge delta. The code comment says this is intended.
+- `Time::GetDisplayString` formats negative values as seconds and uses singular "year"/"day". Cosmetic.
+- Found while here, belongs to Daley: `SWaveSpawner.cpp:75` uses `m_currentWaveIndex + waveIndex` while also incrementing `m_currentWaveIndex` in the same loop. If two or more waves start in one frame, it skips waves and can index past the end of `m_waves`.
+
+### 14. Window — 2026-12-06
+
+Verified: Daley solution (Debug x64) builds. Full unit test suite unchanged (349/349). Nothing here is unit tested (Win32 message handling, and the InputSystem handlers are private), and none of it was tried in a running game.
+
+**Fixed**
+- **The close button destroyed the window immediately.** `WM_CLOSE` broadcast `m_quit` and then fell through to `DefWindowProc`, which calls `DestroyWindow` straight away. Every app (and the perf window) handles `m_quit` by closing on its own schedule, so the rest of that frame rendered to a destroyed HWND. `WM_CLOSE` now returns 0 after the broadcast, and `Shutdown` destroys the window as before.
+- **Focus was misread from `WM_ACTIVATE`.** It compared the whole `wParam` to `WA_INACTIVE`, but the high word is the minimized flag, so deactivating while minimized counted as gaining focus. Uses `LOWORD(wParam)` now.
+- **Keys and mouse buttons stuck down after losing focus** (logged in the Input pass). A key held while alt-tabbing away never got its release. InputSystem now subscribes to `m_focusChanged` and releases every pressed key and mouse button when focus is lost.
+- **Keys released while Alt was held stuck down.** With Alt held, Windows sends `WM_SYSKEYDOWN`/`WM_SYSKEYUP` instead of `WM_KEYDOWN`/`WM_KEYUP`, and those weren't handled. Pressing W, then Alt, then releasing W left W down. Both are now handled like the normal key messages (still passed to `DefWindowProc`, so Alt+F4 works). Alt itself now registers as a key.
+- **Mouse buttons released outside the window stuck down.** Without mouse capture, releasing a button after dragging off the window sent no button-up. The window now captures the mouse while any button is held.
+- **Leaving fullscreen never left exclusive fullscreen.** `WindowModeChanged` checked `IsFullscreen()` (the new mode) before turning fullscreen off, so switching *to* fullscreen turned it off (a no-op), and switching *from* fullscreen to windowed/borderless never did. It now checks `previousMode`.
+- **`Win32Window` shadowed `m_windowHandle` and `m_displayContext`** with its own copies, so the base `Window` members were never set. Removed the duplicates. Also removed `Win32Window::GetCurrentWindowMode()`, which was declared but never defined.
+- **`m_takeFocusWhenCreated = false` still activated the window**: both branches called `ShowWindow(SW_SHOW)`. The false branch now uses `SW_SHOWNOACTIVATE`.
+- Smaller: `GetMouseClientRelativePosition` divided by a zero client size while minimized; `MakeChildOf` didn't check that the parent is a `Win32Window`; `Shutdown` left `m_renderTargetID` set after releasing it.
+
+**Deferred / noted**
+- Mouse wheel deltas are divided by 120 as ints, so high-resolution wheels and touchpads (deltas under 120 per message) never scroll. Fixing it means carrying the remainder or making the wheel value fractional, which changes the input API.
+- `RefreshWindowSize` has no callers. It computes an adjusted rect and never uses it, ORs two results together before asserting (so it passes if either succeeded), passes ex-style 0 to `AdjustWindowRectEx`, and moves the window to (0, 0).
+- In windowed mode `CreateWindowEx` is given the desired resolution as the outer window size, so the client area comes out smaller by the border. `WindowModeChanged` does adjust for this.
+- `WindowModeChanged` updates `GWL_STYLE` but not `GWL_EXSTYLE` (`WS_EX_APPWINDOW`).
+- `MakeWindow` calls `RegisterClassEx` with the same class name for every window; it fails harmlessly after the first.
+- `SetWindowMode` silently ignores an unknown mode string.
