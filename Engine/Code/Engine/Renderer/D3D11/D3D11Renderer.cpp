@@ -29,6 +29,7 @@ D3D11_FILTER GetD3D11SamplerFilter(SamplerFilter filter, float& out_maxAnisotrop
 D3D11_TEXTURE_ADDRESS_MODE GetD3D11SamplerAddressMode(SamplerAddressMode addressMode);
 D3D11_CULL_MODE GetD3D11CullMode(CullMode cullMode);
 D3D11_FILL_MODE GetD3D11FillMode(FillMode fillMode);
+D3D11_COMPARISON_FUNC GetD3D11DepthFunc(DepthTest depthTest);
 
 
 
@@ -111,6 +112,26 @@ D3D11_FILL_MODE GetD3D11FillMode(FillMode fillMode)
 	default:
 		return D3D11_FILL_SOLID;
 	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+D3D11_COMPARISON_FUNC GetD3D11DepthFunc(DepthTest depthTest)
+{
+	switch (depthTest)
+	{
+	case DepthTest::Always:			return D3D11_COMPARISON_ALWAYS;
+	case DepthTest::Never:			return D3D11_COMPARISON_NEVER;
+	case DepthTest::Equal:			return D3D11_COMPARISON_EQUAL;
+	case DepthTest::NotEqual:		return D3D11_COMPARISON_NOT_EQUAL;
+	case DepthTest::Less:			return D3D11_COMPARISON_LESS;
+	case DepthTest::LessOrEqual:	return D3D11_COMPARISON_LESS_EQUAL;
+	case DepthTest::Greater:		return D3D11_COMPARISON_GREATER;
+	case DepthTest::GreaterOrEqual:	return D3D11_COMPARISON_GREATER_EQUAL;
+	default:						break;
+	}
+	ERROR_AND_DIE("DepthTest not supported.")
 }
 
 
@@ -628,9 +649,10 @@ void D3D11Renderer::DepthStencilStateUpdated()
 	// Stencil fields are filled with the D3D11 defaults: left uninitialized, they were stack garbage that
 	// CreateDepthStencilState validates even with stencil disabled
 	D3D11_DEPTH_STENCIL_DESC desc = {};
+	// Depth stays enabled (D3D11 doesn't write depth when it's disabled); DepthTest::Always turns the test off
 	desc.DepthEnable = TRUE;
-	desc.DepthWriteMask = D3D11_DEPTH_WRITE_MASK_ALL;
-	desc.DepthFunc = D3D11_COMPARISON_LESS_EQUAL;
+	desc.DepthWriteMask = m_settings.m_writeDepth ? D3D11_DEPTH_WRITE_MASK_ALL : D3D11_DEPTH_WRITE_MASK_ZERO;
+	desc.DepthFunc = GetD3D11DepthFunc(m_settings.m_depthTest);
 	desc.StencilEnable = FALSE;
 	desc.StencilReadMask = D3D11_DEFAULT_STENCIL_READ_MASK;
 	desc.StencilWriteMask = D3D11_DEFAULT_STENCIL_WRITE_MASK;

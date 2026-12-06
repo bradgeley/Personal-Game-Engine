@@ -645,6 +645,22 @@ void Renderer::SetFillMode(FillMode fillMode)
 
 
 //----------------------------------------------------------------------------------------------------------------------
+void Renderer::SetDepthTest(DepthTest depthTest)
+{
+	m_dirtySettings.m_depthTest = depthTest;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void Renderer::SetWriteDepth(bool writeDepth)
+{
+	m_dirtySettings.m_writeDepth = writeDepth;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 void Renderer::BindTexture(TextureID texture /*= RendererUtils::InvalidID*/, int slot /*= 0*/)
 {
 	ASSERT_OR_DIE(slot >= 0 && slot < 16, "Texture slot out of range.");

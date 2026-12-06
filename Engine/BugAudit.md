@@ -18,7 +18,7 @@ Status: `[ ]` not started · `[~]` in progress · `[x]` cleared
 | 9 | Math | `Math/` | 27 | [x] | 2026-12-04 | 10 fixes; 6 new tests; full suite 336/336 |
 | 10 | Multithreading | `Multithreading/` | 12 | [x] | 2026-12-04 | 7 fixes; 6 new tests (all fail/hang on old code); 342/342 |
 | 11 | Performance | `Performance/` | 4 | [x] | 2026-12-04 | 6 fixes incl. closing the perf window freed it mid-event; builds; not runtime-tested |
-| 12 | Renderer | `Renderer/` | 51 | [x] | 2026-12-06 | Split in 3: 12a data/vertex utils/camera (4 fixes, 25 new tests); 12b buffers/resources incl. their `D3D11/` implementations (5 fixes, 10 new tests); 12c Renderer + `D3D11/D3D11Renderer` (6 fixes, no new tests: needs a device). 384/384. Game-space transform fixed in a follow-up (2 more tests, 386/386) |
+| 12 | Renderer | `Renderer/` | 51 | [x] | 2026-12-06 | Split in 3: 12a data/vertex utils/camera (4 fixes, 25 new tests); 12b buffers/resources incl. their `D3D11/` implementations (5 fixes, 10 new tests); 12c Renderer + `D3D11/D3D11Renderer` (6 fixes, no new tests: needs a device). 384/384. Game-space transform and depth settings fixed in follow-ups (3 more tests, 387/387) |
 | 13 | Time | `Time/` | 8 | [x] | 2026-12-06 | 6 fixes incl. 2 `UpdateAndCount` crashes; 7 new tests (6 fail/crash on old code); 349/349 |
 | 14 | Window | `Window/` | 6 | [x] | 2026-12-06 | 9 fixes incl. close button destroying the window early and stuck keys/buttons; builds; 349/349; not runtime-tested |
 
@@ -408,7 +408,7 @@ Verified: Daley solution (Debug x64) builds and runs (8-second smoke run, no ass
 
 **Deferred / noted**
 - **Game-space transform**: fixed, see the 12 follow-up below.
-- **Depth settings are ignored.** `RendererSettings` has `m_depthTest` (default `LessOrEqual`) and `m_writeDepth` (default `false`), but `DepthStencilStateUpdated` always uses `LESS_EQUAL` with depth writes on, and `Renderer` has no setter for either. Wiring them in as is would turn depth writes off.
+- **Depth settings are ignored. FIXED in the depth follow-up below.** `RendererSettings` has `m_depthTest` (default `LessOrEqual`) and `m_writeDepth` (default `false`), but `DepthStencilStateUpdated` always uses `LESS_EQUAL` with depth writes on, and `Renderer` has no setter for either. Wiring them in as is would turn depth writes off.
 - The debug vertex-buffer draw calls `BindShader()`/`BindTexture()` and leaves them bound, so the caller's next draw uses the default shader and texture.
 - `EndFrame` sleeps 1 ms every frame.
 - `Present`, `ClearScreen` and `ClearDepth` read `m_renderTargets` without the mutex; `ClearScreen`/`ClearDepth` use `.at()`, which throws instead of asserting when no target is bound.
@@ -429,3 +429,12 @@ Net effect today: Daley and GalaxyBrain both use the render axes as their game a
 
 **Deferred / noted**
 - Considered removing the model matrix (`ModelConstants::m_modelMatrix`, `SetModelMatrix`) since Daley doesn't use it, but it's still used by `DevConsole.cpp`, GalaxyBrain's per-entity render, and Louganis's storm and UI. Kept.
+
+### 12 follow-up. Renderer: depth settings — 2026-12-06
+
+Verified: Daley solution (Debug x64) builds and runs (8-second smoke run). Full unit test suite passes (387/387). New test `RendererSettingsTests.DepthDefaultsMatchPreviousBehavior` checks the defaults (fails on the old code, where `m_writeDepth` defaulted to `false`).
+
+**Fixed**
+- **`DepthStencilStateUpdated` ignored `m_depthTest` and `m_writeDepth`**, always using `LESS_EQUAL` with depth writes on. It now maps `m_depthTest` to the matching `D3D11_COMPARISON_*` (new `GetD3D11DepthFunc`) and `m_writeDepth` to the write mask. Depth stays enabled, since D3D11 won't write depth when it's disabled; `DepthTest::Always` turns the test off.
+- **No way to set them.** Added `Renderer::SetDepthTest` and `Renderer::SetWriteDepth`. Like the other settings, they're reset to the defaults at each `BeginCamera`.
+- **`m_writeDepth` defaulted to `false`**, the opposite of what the renderer actually did. Now defaults to `true`, so nothing changes for existing games until they call the setters.

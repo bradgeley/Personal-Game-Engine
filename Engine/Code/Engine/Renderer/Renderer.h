@@ -140,6 +140,8 @@ public:
     void SetCullMode(CullMode cullMode);
     void SetWindingOrder(Winding winding);
     void SetFillMode(FillMode fillMode);
+    void SetDepthTest(DepthTest depthTest);
+    void SetWriteDepth(bool writeDepth);
 
     // Binding
     void BindShader(ShaderID shader = RendererUtils::InvalidID);

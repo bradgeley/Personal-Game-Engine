@@ -110,7 +110,7 @@ struct RendererSettings
     SamplerFilter m_samplerFilter           = SamplerFilter::Point;
     SamplerAddressMode m_samplerAddressMode = SamplerAddressMode::Clamp;
     DepthTest m_depthTest                   = DepthTest::LessOrEqual;
-    bool m_writeDepth                       = false;
+    bool m_writeDepth                       = true; // Matches what the renderer always did before these settings were wired in
 };
 
 

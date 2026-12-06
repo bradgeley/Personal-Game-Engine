@@ -126,4 +126,17 @@ namespace TestCamera
             EXPECT_EQ(settings.m_boundTextures[slot], RendererUtils::InvalidID) << "slot " << slot;
         }
     }
+
+
+
+    //------------------------------------------------------------------------------------------------------------------
+    // The D3D11 renderer always tested LessOrEqual and wrote depth; the settings now drive it, so their defaults must match
+    // (m_writeDepth used to default to false, which would have turned depth writes off everywhere once wired in)
+    //
+    TEST(RendererSettingsTests, DepthDefaultsMatchPreviousBehavior)
+    {
+        RendererSettings settings;
+        EXPECT_EQ(settings.m_depthTest, DepthTest::LessOrEqual);
+        EXPECT_TRUE(settings.m_writeDepth);
+    }
 }
