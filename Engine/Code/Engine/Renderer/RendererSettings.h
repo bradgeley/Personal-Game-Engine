@@ -2,6 +2,7 @@
 #pragma once
 #include "EngineConstantBuffers.h"
 #include "RendererUtils.h"
+#include <array>
 #include <cstdint>
 
 
@@ -93,11 +94,13 @@ enum class DepthTest : uint8_t
 //
 struct RendererSettings
 {
+    RendererSettings();
+
     CameraConstants m_cameraConstants;
     ModelConstants m_modelConstants;
     FontConstants m_fontConstants;
 
-    TextureID m_boundTextures[16]           = { RendererUtils::InvalidID };
+    std::array<TextureID, 16> m_boundTextures;
     ShaderID m_boundShader                  = RendererUtils::InvalidID;
     
     FillMode m_fillMode                     = FillMode::Solid;

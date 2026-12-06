@@ -225,6 +225,7 @@ void VertexUtils::AddVertsForDisc2D(VertexBuffer& out_verts, Vec2 const& center,
     ASSERT_OR_DIE(radius > 0.f && numSides >= 3, StringUtils::StringF("Cannot add verts for a disc with: radius=%f numSides=%i", radius, numSides));
 
     Vec2 uvCenter = UVs.GetCenter();
+    Vec2 uvHalfDims = UVs.GetDimensions() * 0.5f;
 
     float thetaStepSize = 360.f / (float) numSides;
     for (int i = 0; i < numSides; ++i)
@@ -238,8 +239,9 @@ void VertexUtils::AddVertsForDisc2D(VertexBuffer& out_verts, Vec2 const& center,
         Vec2 cornerPt1 = center + unitCirclePos1 * radius;
         Vec2 cornerPt2 = center + unitCirclePos2 * radius;
 
-        Vec2 uv1 = uvCenter + unitCirclePos1 * 0.5f;
-        Vec2 uv2 = uvCenter + unitCirclePos2 * 0.5f;
+        // Scale by the UV box, not a fixed 0.5 (which only fit ZeroToOne UVs)
+        Vec2 uv1 = uvCenter + unitCirclePos1 * uvHalfDims;
+        Vec2 uv2 = uvCenter + unitCirclePos2 * uvHalfDims;
 
         out_verts.AddVert(Vertex_PCU(Vec3(center, z), tint, uvCenter));
 		out_verts.AddVert(Vertex_PCU(Vec3(cornerPt1, z), tint, uv1));
@@ -358,7 +360,8 @@ void VertexUtils::AddVertsForWireMesh2D(VertexBuffer& out_verts, VertexBuffer co
         return;
     }
 
-    for (size_t i = 0; i < triangles.GetNumVerts(); i += 3)
+    // i + 2 < numVerts: a trailing partial triangle would read past the end
+    for (size_t i = 0; i + 2 < triangles.GetNumVerts(); i += 3)
     {
         Vertex_PCU const& v1 = triangles.GetVert<Vertex_PCU>(i);
         Vertex_PCU const& v2 = triangles.GetVert<Vertex_PCU>(i + 1);

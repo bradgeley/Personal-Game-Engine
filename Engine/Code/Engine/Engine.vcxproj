@@ -331,6 +331,7 @@
     <ClCompile Include="Renderer\InputLayout.cpp" />
     <ClCompile Include="Renderer\InstanceBuffer.cpp" />
     <ClCompile Include="Renderer\Renderer.cpp" />
+    <ClCompile Include="Renderer\RendererSettings.cpp" />
     <ClCompile Include="Renderer\RendererUtils.cpp" />
     <ClCompile Include="Renderer\RenderTarget.cpp" />
     <ClCompile Include="Renderer\Rgba8.cpp" />

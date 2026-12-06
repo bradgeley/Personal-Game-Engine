@@ -78,9 +78,21 @@
       <Filter>Tests\Math</Filter>
     </ClCompile>
     <ClCompile Include="Tests\Time\TestTimer.cpp" />
+    <ClCompile Include="Tests\Renderer\TestCamera.cpp">
+      <Filter>Tests\Renderer</Filter>
+    </ClCompile>
+    <ClCompile Include="Tests\Renderer\TestRgba8.cpp">
+      <Filter>Tests\Renderer</Filter>
+    </ClCompile>
+    <ClCompile Include="Tests\Renderer\TestVertexUtils.cpp">
+      <Filter>Tests\Renderer</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Framework\pch.h" />
+    <ClInclude Include="Tests\Renderer\FakeVertexBuffer.h">
+      <Filter>Tests\Renderer</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />
@@ -112,6 +124,9 @@
     </Filter>
     <Filter Include="Tests\Time">
       <UniqueIdentifier>{6d8f395d-dcde-4565-a822-9cb3483eeff5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Tests\Renderer">
+      <UniqueIdentifier>{a2e6c4f1-3b8d-4d27-9f50-6c1e8b7d2a39}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
 </Project>

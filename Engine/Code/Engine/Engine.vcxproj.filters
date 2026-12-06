@@ -305,6 +305,7 @@
       <Filter>Assets\Rendering</Filter>
     </ClCompile>
     <ClCompile Include="Math\Vec4.cpp" />
+    <ClCompile Include="Renderer\RendererSettings.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Multithreading\Job.h">

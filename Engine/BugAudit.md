@@ -18,7 +18,7 @@ Status: `[ ]` not started · `[~]` in progress · `[x]` cleared
 | 9 | Math | `Math/` | 27 | [x] | 2026-12-04 | 10 fixes; 6 new tests; full suite 336/336 |
 | 10 | Multithreading | `Multithreading/` | 12 | [x] | 2026-12-04 | 7 fixes; 6 new tests (all fail/hang on old code); 342/342 |
 | 11 | Performance | `Performance/` | 4 | [x] | 2026-12-04 | 6 fixes incl. closing the perf window freed it mid-event; builds; not runtime-tested |
-| 12 | Renderer | `Renderer/` | 51 | [ ] | | |
+| 12 | Renderer | `Renderer/` | 51 | [~] | 2026-12-06 | Split in 3: 12a data/vertex utils/camera done (4 fixes, 25 new tests, 374/374); 12b buffers/resources (incl. their `D3D11/` implementations) and 12c Renderer + `D3D11/D3D11Renderer` to do |
 | 13 | Time | `Time/` | 8 | [x] | 2026-12-06 | 6 fixes incl. 2 `UpdateAndCount` crashes; 7 new tests (6 fail/crash on old code); 349/349 |
 | 14 | Window | `Window/` | 6 | [x] | 2026-12-06 | 9 fixes incl. close button destroying the window early and stuck keys/buttons; builds; 349/349; not runtime-tested |
 
@@ -338,3 +338,28 @@ Verified: Daley solution (Debug x64) builds. Full unit test suite unchanged (349
 - `WindowModeChanged` updates `GWL_STYLE` but not `GWL_EXSTYLE` (`WS_EX_APPWINDOW`).
 - `MakeWindow` calls `RegisterClassEx` with the same class name for every window; it fails harmlessly after the first.
 - `SetWindowMode` silently ignores an unknown mode string.
+
+### 12a. Renderer: data, vertex utils, camera — 2026-12-06
+
+Files: `Rgba8`, `Vertex_PCU`, `VertexUtils`, `Camera`, `EngineConstantBuffers`, `RendererSettings.h`, `RendererUtils`.
+
+Verified: Daley solution (Debug x64) builds. Full unit test suite passes (374/374). 25 new tests in `Tests/Renderer/`:
+- `TestCamera.cpp` (4): camera ortho center/bounds, screen/world round trip, all texture slots start unbound.
+- `TestVertexUtils.cpp` (10): rect, line, wire box, wire grid, grid colors, disc positions and UVs, wire mesh. Uses `FakeVertexBuffer.h`, CPU-only `GPUBuffer`/`VertexBuffer` subclasses (only the GPU upload functions are stubbed), which 12b can reuse.
+- `TestRgba8.cpp` (11): `Rgba8` lerp/scale/blend/packing/equality, and that every field of `ModelConstants`, `FontConstants` and the view/projection matrices of `CameraConstants` makes `!=` true (the renderer only re-uploads constants that compare unequal).
+
+The four tests aimed at the fixes (`SetOrthoCenter`, texture slots, disc UVs, wire mesh partial triangle) fail or crash on the old code; the rest are regression tests.
+
+**Fixed**
+- **`Camera::SetOrthoCenter`** assigned `center - halfDims` to `m_maxs` instead of `m_mins`, collapsing the bounds to zero size. (`SetOrthoCenter2D` was right.)
+- **Texture slots 1–15 started "bound" to texture ID 0.** `m_boundTextures[16] = { InvalidID }` only sets slot 0 and zero-fills the rest, and 0 is a valid texture ID. A forced settings update bound whatever texture had ID 0 to every other slot, and `GetBoundTexture(1..15)` returned it. `m_boundTextures` is now a `std::array` filled with `InvalidID` by a `RendererSettings` constructor in the new `RendererSettings.cpp` (an invalid ID unbinds the slot in D3D11).
+- **`AddVertsForDisc2D` ignored the size of the UV box**, always using a radius of 0.5 around its center, so a disc textured from part of a sprite sheet sampled outside that sprite. UVs are now scaled by the box's half dimensions.
+- **`AddVertsForWireMesh2D`** read past the end of the buffer when the vert count wasn't a multiple of 3.
+
+**Deferred / noted**
+- **Game-space transform is never sent to the shaders (needs a decision).** `Camera::DefineGameSpace` fills `m_gameToRenderTransform`, but `GetCameraConstants` never copies it into `CameraConstants::m_gameToRender`, and `CameraConstants::operator==` ignores that field. The shaders multiply by `gameToRender`, which is therefore always identity. Daley calls `DefineGameSpace` with forward = -Z, so wiring it in would flip Daley's z axis and could change what draws. Left as is.
+- `Rgba8::Blend(start, num)` divides by `num` with no zero check; `Rgba8::Lerp` doesn't clamp `t`, so a `t` outside [0, 1] wraps the bytes.
+- `Rgba8::Gold` is (255, 127, 0), which is orange, and `Green` and `Lime` are identical; the "darkest to lightest" ordering doesn't hold in a few groups. Cosmetic.
+- `ScreenToWorldOrtho`/`WorldToScreenRelativeOrtho` ignore the camera's 2D rotation.
+- `RendererUtils::InvalidID` is a mutable global; nothing writes it, but it could be `const`.
+- Found while writing the fake buffer, for 12b: `VertexBuffer`'s destructor is `= default` and doesn't call `ReleaseResources()`, so a `D3D11VertexBuffer` deleted without going through the renderer leaks its `GPUBuffer`. Also, the `const` `GetVertInternal` calls the non-const `GPUBuffer::GetCPUBufferData()`, which marks the buffer dirty, so just reading a vert forces a GPU re-upload.

@@ -130,7 +130,7 @@ void Camera::SetOrthoCenter(Vec3 const& center)
 {
     Vec3 halfDims = GetOrthoHalfDimensions();
     m_maxs = center + halfDims;
-    m_maxs = center - halfDims;
+    m_mins = center - halfDims;
 }
 
 
