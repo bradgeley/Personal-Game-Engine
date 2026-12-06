@@ -81,7 +81,12 @@ bool SBackgroundMusic::SetVolume_BGM(NamedProperties& args)
 void SBackgroundMusic::PlayBGM()
 {
 	SCAudio& scAudio = g_ecs->GetSingleton<SCAudio>();
-	if (!g_audioSystem->IsSoundPlaying(scAudio.m_bgmSoundID))
+	// A paused track isn't "playing" but is still loaded: resume it rather than starting a second copy
+	if (g_audioSystem->IsValidSoundID(scAudio.m_bgmSoundID))
+	{
+		g_audioSystem->ResumeSound(scAudio.m_bgmSoundID);
+	}
+	else
 	{
 		scAudio.m_bgmSoundID = g_audioSystem->PlaySoundFromFile(BGM_FILEPATH, true, scAudio.m_bgmVolume);
 	}

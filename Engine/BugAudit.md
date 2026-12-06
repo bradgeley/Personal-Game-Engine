@@ -89,7 +89,7 @@ Verified: Daley solution (Debug x64, audio enabled) builds with no warnings. No 
 - `MiniAudioSound::m_cursor` is written on pause/resume/toggle but never read. Miniaudio keeps the position across stop/start on its own, so it's dead state.
 - `IsSoundPaused` is just `!IsSoundPlaying`, so a sound that finished but hasn't been cleaned up yet by `EndFrame` reports as paused.
 - `RequestSoundID` never skips `s_invalidSoundID`, so after ~4 billion sounds an ID would collide with the invalid ID.
-- Game side (Daley and Louganis `SBackgroundMusic::PlayBGM`): checks `IsSoundPlaying`, which is false for a paused track, so it starts a second copy of the music while the paused one stays loaded.
+- **FIXED (deferred follow-up).** - Game side (Daley and Louganis `SBackgroundMusic::PlayBGM`): checks `IsSoundPlaying`, which is false for a paused track, so it starts a second copy of the music while the paused one stays loaded.
 
 ### 3. Core — 2026-12-03
 
@@ -157,11 +157,11 @@ Verified: Daley solution (Debug x64) builds with no warnings, and the existing 1
 - Typos: wrong comment in `DevConsoleCommandHistory::ArrowDown`, stray `;` after the `DevConsoleUtils` namespace.
 
 **Deferred / noted**
-- While the console is open, `HandleKeyUp` consumes every key-up. A key held when you open the console (e.g. W) never gets its release in the game, so it stays "held" until pressed again.
-- Ctrl/Shift are only tracked while the console is open, so holding Ctrl *before* opening it doesn't count for Ctrl+V / Ctrl+Backspace.
+- **FIXED (deferred follow-up).** - While the console is open, `HandleKeyUp` consumes every key-up. A key held when you open the console (e.g. W) never gets its release in the game, so it stays "held" until pressed again.
+- **FIXED (deferred follow-up).** - Ctrl/Shift are only tracked while the console is open, so holding Ctrl *before* opening it doesn't count for Ctrl+V / Ctrl+Backspace.
 - `GuessCommandInput` returns the *last* event whose name contains the input anywhere. With empty input that matches every event, so a random command shows as the grey hint and Tab fills it in. `GetTopInputGuesses` returns nothing for empty input, so the two disagree.
 - `GetTopInputGuesses` gives every match the same score (`numInputChars`), so its sort does nothing and "best guess first" isn't true. It's also capped at 10 by `RenderInputGuessesToBox`, which ignores its `maxLines` argument (the console passes 50).
-- `SaveCommandHistory` is an `ASSERT_OR_DIE`, so failing to write the history file (e.g. read-only folder) crashes the game on shutdown.
+- **FIXED (deferred follow-up).** - `SaveCommandHistory` is an `ASSERT_OR_DIE`, so failing to write the history file (e.g. read-only folder) crashes the game on shutdown.
 - `DevConsoleInput::CopyToClipboard` is empty (not implemented).
 - `DevConsoleLog` grows without limit.
 - Command history loaded from a file edited with Windows line endings keeps a trailing `\r` on each command.
@@ -206,7 +206,7 @@ Tests: added `EventSystemTests.UnsubscribeFunction_WithMethodOnSameEvent` and `E
 - **`EventDelegate` could be copied** even though it deletes its raw subscriber pointers in its destructor, so two copies would delete them twice. Copy construction and assignment are now deleted. Daley and the tests still build, so nothing was copying one.
 
 **Deferred / noted**
-- `EventDelegate::Broadcast` loops over `m_subs` directly. A callback that subscribes or unsubscribes on the same delegate invalidates the loop (and unsubscribing deletes the subscriber that's running). `EventSystem::FireEvent` avoids this with a shared_ptr snapshot; `EventDelegate` doesn't. Nothing does this today (the window/input delegates only change subscriptions in Startup/Shutdown).
+- **FIXED (deferred follow-up).** - `EventDelegate::Broadcast` loops over `m_subs` directly. A callback that subscribes or unsubscribes on the same delegate invalidates the loop (and unsubscribing deletes the subscriber that's running). `EventSystem::FireEvent` avoids this with a shared_ptr snapshot; `EventDelegate` doesn't. Nothing does this today (the window/input delegates only change subscriptions in Startup/Shutdown).
 - Method matching compares member-function pointers by reinterpreting one as the other's type. If the same object were subscribed through two different class types (e.g. as base and as derived), MSVC member pointers can be different sizes and the comparison would read the wrong bytes.
 - `EventSystem` treats subscribing the same function or method twice as fatal, while `EventDelegate` silently allows duplicates. These are inconsistent.
 - Unsubscribe in `EventDelegate` removes only the first match (and the comment says single binding is enforced), but nothing in `EventDelegate` enforces it.
@@ -314,7 +314,7 @@ Verified: Daley solution (Debug x64) builds. Full unit test suite passes (349/34
 - No cycle check when attaching clocks (existing todo): attaching a clock to itself or its own descendant recurses forever on update.
 - `Clock::Update(deltaSeconds)` doesn't refresh the stored last-update time, so switching a clock from manual to automatic updates gives one huge delta. The code comment says this is intended.
 - `Time::GetDisplayString` formats negative values as seconds and uses singular "year"/"day". Cosmetic.
-- Found while here, belongs to Daley: `SWaveSpawner.cpp:75` uses `m_currentWaveIndex + waveIndex` while also incrementing `m_currentWaveIndex` in the same loop. If two or more waves start in one frame, it skips waves and can index past the end of `m_waves`.
+- **FIXED (deferred follow-up).** - Found while here, belongs to Daley: `SWaveSpawner.cpp:75` uses `m_currentWaveIndex + waveIndex` while also incrementing `m_currentWaveIndex` in the same loop. If two or more waves start in one frame, it skips waves and can index past the end of `m_waves`.
 
 ### 14. Window — 2026-12-06
 
@@ -438,3 +438,22 @@ Verified: Daley solution (Debug x64) builds and runs (8-second smoke run). Full 
 - **`DepthStencilStateUpdated` ignored `m_depthTest` and `m_writeDepth`**, always using `LESS_EQUAL` with depth writes on. It now maps `m_depthTest` to the matching `D3D11_COMPARISON_*` (new `GetD3D11DepthFunc`) and `m_writeDepth` to the write mask. Depth stays enabled, since D3D11 won't write depth when it's disabled; `DepthTest::Always` turns the test off.
 - **No way to set them.** Added `Renderer::SetDepthTest` and `Renderer::SetWriteDepth`. Like the other settings, they're reset to the defaults at each `BeginCamera`.
 - **`m_writeDepth` defaulted to `false`**, the opposite of what the renderer actually did. Now defaults to `true`, so nothing changes for existing games until they call the setters.
+
+### Deferred follow-up: top five — 2026-12-06
+
+Picked from the deferred notes above as the ones worth fixing now (each marked **FIXED (deferred follow-up)** where it was logged).
+
+Verified: Daley solution (Debug x64) builds and runs (8-second smoke run). Full unit test suite passes (390/390). 3 new tests in `TestEvents.cpp` for a delegate changing during its own broadcast: unsubscribe self, unsubscribe a later subscriber, subscribe (with enough subscriptions to reallocate the vector). On the old code the "unsubscribe a later subscriber" test crashes; the other two hit undefined behavior that happened to pass. The Daley, BGM and dev console fixes aren't unit tested (they need the game or a window).
+
+**Fixed**
+- **Daley skipped waves** (`SWaveSpawner.cpp`): the index was `m_currentWaveIndex + waveIndex` while `m_currentWaveIndex` also advanced in the same loop, so starting 2+ waves in one frame skipped waves and could index past the end of `m_waves`. Now uses `m_currentWaveIndex` and stops once the last wave has started.
+- **BGM could start a second copy while paused** (Daley and Louganis `SBackgroundMusic::PlayBGM`): it checked `IsSoundPlaying`, which is false for a paused track. Now resumes a valid (loaded) track and only plays a new one when the ID is invalid. Not reachable from today's callers (startup, and `ToggleBGM` only when the ID is invalid), but the check was wrong.
+- **Keys held when the dev console opened stayed "held" in the game**: the console consumed every key-up and mouse-up while open. It now only consumes a release if it consumed the matching press (`m_consumedKeyDowns`/`m_consumedMouseButtonDowns`), so the game gets releases for keys it saw go down, but not for keys typed into the console (some game handlers act on key-up, e.g. F1 in the performance window). Ctrl/Shift are now tracked while the console is closed too, so holding Ctrl before opening works for Ctrl+V / Ctrl+Backspace. Windows repeats key-downs for a held key, and the repeats reach the console while it is open, so it also tracks which keys the game holds (`m_gameHeldKeys`, presses passed through while closed): their repeats are swallowed but not recorded as consumed, and their release always goes to the game.
+- **`EventDelegate::Broadcast` wasn't reentrancy-safe**: a callback that subscribed or unsubscribed on the same delegate invalidated the loop, and unsubscribing deleted the running subscriber. Broadcast now runs a snapshot; subscribers removed mid-broadcast are skipped and deleted when the outermost broadcast ends; subscribers added mid-broadcast first run on the next broadcast.
+- **A failed command-history save crashed the game on exit** (`DevConsole::SaveCommandHistory`, `ASSERT_OR_DIE`). Now ignored.
+
+**Also changed**
+- Louganis retargeted from the v143 toolset (not installed) to v145, matching the Engine and Daley.
+
+**Deferred / noted**
+- **Louganis doesn't compile against the current engine** (unrelated to these fixes): its systems override `Run`/`Shutdown`/`PreRun`/`PostRun` signatures that no longer exist, and `CAnimation.h` uses an old `AssetID` API. Porting it is its own task.

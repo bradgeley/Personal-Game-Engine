@@ -298,4 +298,101 @@ namespace EventSystemTests
         ShutdownTest();
     }
 
+
+
+    //-----------------------------------------------------------------------------------------------------------------------
+    // Subscribers that change the delegate they're being broadcast from. Broadcast used to loop over m_subs directly, so
+    // this invalidated the loop (and unsubscribing deleted the subscriber that was running).
+    //
+    struct ReentrantObj
+    {
+        EventDelegate* delegate = nullptr;
+        ReentrantObj* toRemove = nullptr;   // unsubscribed when this one runs
+        TestObj* toAdd = nullptr;           // subscribed when this one runs
+        int callCount = 0;
+
+        bool OnEvent(NamedProperties&)
+        {
+            ++callCount;
+            if (toRemove)
+            {
+                delegate->UnsubscribeMethod(toRemove, &ReentrantObj::OnEvent);
+                toRemove = nullptr;
+            }
+            if (toAdd)
+            {
+                // Enough subscriptions to force the vector to reallocate mid-broadcast
+                for (int i = 0; i < 64; ++i)
+                {
+                    delegate->SubscribeFunction(TestFunc1);
+                }
+                delegate->SubscribeMethod(toAdd, &TestObj::OnEvent);
+                toAdd = nullptr;
+            }
+            return false;
+        }
+    };
+
+
+
+    //-----------------------------------------------------------------------------------------------------------------------
+    TEST(EventSystemTests, EventDelegate_UnsubscribeSelfDuringBroadcast)
+    {
+        EventDelegate delegateObj;
+        ReentrantObj first;
+        ReentrantObj second;
+        first.delegate = &delegateObj;
+        first.toRemove = &first;
+        delegateObj.SubscribeMethod(&first, &ReentrantObj::OnEvent);
+        delegateObj.SubscribeMethod(&second, &ReentrantObj::OnEvent);
+
+        NamedProperties args;
+        EXPECT_EQ(delegateObj.Broadcast(args), 2);
+        EXPECT_EQ(first.callCount, 1);
+        EXPECT_EQ(second.callCount, 1); // still runs after the one before it removed itself
+
+        EXPECT_EQ(delegateObj.Broadcast(args), 1);
+        EXPECT_EQ(first.callCount, 1);
+        EXPECT_EQ(second.callCount, 2);
+    }
+
+
+
+    //-----------------------------------------------------------------------------------------------------------------------
+    TEST(EventSystemTests, EventDelegate_UnsubscribeLaterDuringBroadcast)
+    {
+        EventDelegate delegateObj;
+        ReentrantObj first;
+        ReentrantObj second;
+        first.delegate = &delegateObj;
+        first.toRemove = &second;
+        delegateObj.SubscribeMethod(&first, &ReentrantObj::OnEvent);
+        delegateObj.SubscribeMethod(&second, &ReentrantObj::OnEvent);
+
+        NamedProperties args;
+        EXPECT_EQ(delegateObj.Broadcast(args), 1);
+        EXPECT_EQ(second.callCount, 0); // removed before its turn, so skipped
+        EXPECT_FALSE(delegateObj.IsMethodBound(&second, &ReentrantObj::OnEvent));
+    }
+
+
+
+    //-----------------------------------------------------------------------------------------------------------------------
+    TEST(EventSystemTests, EventDelegate_SubscribeDuringBroadcast)
+    {
+        EventDelegate delegateObj;
+        ReentrantObj first;
+        TestObj added;
+        first.delegate = &delegateObj;
+        first.toAdd = &added;
+        delegateObj.SubscribeMethod(&first, &ReentrantObj::OnEvent);
+
+        NamedProperties args;
+        EXPECT_EQ(delegateObj.Broadcast(args), 1);
+        EXPECT_EQ(added.callCount, 0); // new subscribers start with the next broadcast
+
+        delegateObj.Broadcast(args);
+        EXPECT_EQ(added.callCount, 1);
+    }
+
 }

@@ -10,6 +10,7 @@
 #include "DevConsoleInput.h"
 #include "DevConsoleLog.h"
 #include <atomic>
+#include <bitset>
 #include <mutex>
 #include <string>
 #include <vector>
@@ -115,6 +116,7 @@ protected:
 	bool HandleChar(NamedProperties& args);
 	bool HandleKeyDown(NamedProperties& args);
 	bool HandleKeyUp(NamedProperties& args);
+	void MarkKeyDownConsumed(int key);
 	bool HandleMouseButtonDown(NamedProperties& args);
 	bool HandleMouseButtonUp(NamedProperties& args);
 	bool HandleMouseWheel(NamedProperties& args);
@@ -161,7 +163,13 @@ protected:
 	// to have another way to disable the input system ONLY for the game but not DevConsole, which is awkward. Yay for events...
 	// todo: fix this
 	KeyButtonState m_shiftState; 
-	KeyButtonState m_ctrlState; 
+	KeyButtonState m_ctrlState;
+
+	// Key-ups/button-ups are only consumed if the console consumed the matching down, so a key held when the console
+	// opens still gets its release in the game (otherwise it stays "held" until pressed again)
+	std::bitset<256> m_consumedKeyDowns;
+	std::bitset<256> m_gameHeldKeys; // presses the game received, so the game owns their release
+	std::bitset<8> m_consumedMouseButtonDowns;
 
 	std::atomic<bool> m_isShowing = false;
 	Camera* m_camera = nullptr;

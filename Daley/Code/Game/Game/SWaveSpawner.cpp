@@ -72,8 +72,8 @@ void SWaveSpawner::Run(SystemContext const& context) const
 		int numWavesStarted = waves.m_waveTimer.UpdateAndCount(context.m_deltaSeconds);
 		for (int waveIndex = 0; waveIndex < numWavesStarted; ++waveIndex)
 		{
-			int currentWaveIndex = waves.m_currentWaveIndex + waveIndex;
-			Wave& wave = waves.m_waves[currentWaveIndex];
+			// m_currentWaveIndex already advances once per started wave, so adding waveIndex on top skipped waves
+			Wave& wave = waves.m_waves[waves.m_currentWaveIndex];
 
 			StartWave(waves, wave);
 
@@ -81,8 +81,9 @@ void SWaveSpawner::Run(SystemContext const& context) const
 
 			if (waves.m_currentWaveIndex >= (int) waves.m_waves.size())
 			{
-				// no more waves
+				// no more waves; stop even if the timer counted more this frame, or we'd index past the end
 				waves.m_waveTimer.ForceComplete();
+				break;
 			}
 		}
 	}

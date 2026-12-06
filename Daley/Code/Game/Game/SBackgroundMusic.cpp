@@ -86,7 +86,12 @@ void SBackgroundMusic::PlayBGM()
 	SCAudioSystem& audio = g_ecs->GetSingleton<SCAudioSystem>();
 	AudioSystem& audioSystem = *audio.GetAudioSystem();
 
-	if (!audioSystem.IsSoundPlaying(audio.m_bgmSoundID))
+	// A paused track isn't "playing" but is still loaded: resume it rather than starting a second copy
+	if (audioSystem.IsValidSoundID(audio.m_bgmSoundID))
+	{
+		audioSystem.ResumeSound(audio.m_bgmSoundID);
+	}
+	else
 	{
 		audio.m_bgmSoundID = audioSystem.PlaySoundFromFile(BGM_FILEPATH, true, audio.m_bgmVolume);
 	}

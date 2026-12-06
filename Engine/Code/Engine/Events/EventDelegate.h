@@ -35,7 +35,18 @@ struct EventDelegate
 
 protected:
 
+    // Removes the subscriber at it. During a broadcast its deletion is deferred until the broadcast ends,
+    // because the broadcast may be running it (or about to)
+    void RemoveSubscriber(std::vector<EventSubscriber*>::iterator it);
+    bool IsPendingDelete(EventSubscriber const* sub) const;
+
+protected:
+
     std::vector<EventSubscriber*> m_subs;
+
+    // Broadcast is reentrancy-safe: it runs a snapshot of m_subs, so callbacks may subscribe or unsubscribe on this delegate
+    mutable int m_broadcastDepth = 0;
+    mutable std::vector<EventSubscriber*> m_pendingDeletes;
 };
 
 
@@ -55,13 +66,11 @@ void EventDelegate::UnsubscribeMethod(T_Object* object, T_Method method)
 {
     for (auto it = m_subs.begin(); it != m_subs.end(); it++)
     {
-        EventSubscriber*& sub = *it;
+        EventSubscriber* sub = *it;
         ASSERT_OR_DIE(sub != nullptr, "EventDelegate::UnsubscribeMethod() - EventSubscriber is null");
         if (sub->DoesObjectMatch(object) && sub->DoesFunctionMatch(&method))
         {
-            delete sub;
-            sub = nullptr;
-            it = m_subs.erase(it);
+            RemoveSubscriber(it);
             return; // Only allow single binding from the same source
         }
     }

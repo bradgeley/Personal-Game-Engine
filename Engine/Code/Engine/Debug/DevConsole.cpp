@@ -492,24 +492,9 @@ bool DevConsole::HandleKeyDown(NamedProperties& args)
 {
     static Name s_keyName = "Key";
     int key = args.Get(s_keyName, -1);
-    if (key == (uint8_t) KeyCode::Tilde)
-    {
-        ToggleOpen();
-        return true;
-    }
+    bool const isValidKey = key >= 0 && key < (int) m_consumedKeyDowns.size();
 
-    if (key == (uint8_t) KeyCode::Escape && m_isShowing)
-    {
-        // Only consume Escape when it closes the console. Otherwise the game (InputSystem is registered after us) never sees it.
-        Close();
-        return true;
-    }
-
-    if (!m_isShowing)
-    {
-        return false;
-    }
-    
+    // Track modifiers even while closed (without consuming them), so holding Ctrl before opening still works for Ctrl+V etc.
     if (key == (uint8_t) KeyCode::Shift)
     {
         m_shiftState.Press();
@@ -518,7 +503,35 @@ bool DevConsole::HandleKeyDown(NamedProperties& args)
     {
         m_ctrlState.Press();
     }
-    else if (key == 'V' && m_ctrlState.IsPressed())
+
+    if (key == (uint8_t) KeyCode::Tilde)
+    {
+        ToggleOpen();
+        MarkKeyDownConsumed(key);
+        return true;
+    }
+
+    if (key == (uint8_t) KeyCode::Escape && m_isShowing)
+    {
+        // Only consume Escape when it closes the console. Otherwise the game (InputSystem is registered after us) never sees it.
+        Close();
+        MarkKeyDownConsumed(key);
+        return true;
+    }
+
+    if (!m_isShowing)
+    {
+        // The game gets this press, so it must also get the release, even if the console opens in between
+        if (isValidKey)
+        {
+            m_gameHeldKeys.set(key);
+        }
+        return false;
+    }
+
+    MarkKeyDownConsumed(key);
+
+    if (key == 'V' && m_ctrlState.IsPressed())
     {
         m_inputLine.PasteFromClipboard();
     }
@@ -607,23 +620,69 @@ bool DevConsole::HandleKeyUp(NamedProperties& args)
     {
         m_ctrlState.Release();
     }
+
+    if (key < 0 || key >= (int) m_consumedKeyDowns.size())
+    {
+        return false;
+    }
+
+    if (m_gameHeldKeys.test(key))
+    {
+        // The game saw the press, so it gets the release (e.g. W held while opening the console)
+        m_gameHeldKeys.reset(key);
+        return false;
+    }
+
+    if (m_consumedKeyDowns.test(key))
+    {
+        // The console swallowed the press, so swallow the release too
+        m_consumedKeyDowns.reset(key);
+        return true;
+    }
+
+    return false;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void DevConsole::MarkKeyDownConsumed(int key)
+{
+    // Windows repeats key-downs while a key is held. A repeat of a key the game is holding (pressed before the
+    // console opened) is swallowed, but its release still belongs to the game, so don't record it as consumed.
+    if (key >= 0 && key < (int) m_consumedKeyDowns.size() && !m_gameHeldKeys.test(key))
+    {
+        m_consumedKeyDowns.set(key);
+    }
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+bool DevConsole::HandleMouseButtonDown(NamedProperties& args)
+{
+    static Name s_mouseButtonName = "MouseButton";
+    int button = args.Get(s_mouseButtonName, -1);
+    if (m_isShowing && button >= 0 && button < (int) m_consumedMouseButtonDowns.size())
+    {
+        m_consumedMouseButtonDowns.set(button);
+    }
     return m_isShowing;
 }
 
 
 
 //----------------------------------------------------------------------------------------------------------------------
-bool DevConsole::HandleMouseButtonDown(NamedProperties&)
+bool DevConsole::HandleMouseButtonUp(NamedProperties& args)
 {
-    return m_isShowing;
-}
-
-
-
-//----------------------------------------------------------------------------------------------------------------------
-bool DevConsole::HandleMouseButtonUp(NamedProperties&)
-{
-    return m_isShowing;
+    static Name s_mouseButtonName = "MouseButton";
+    int button = args.Get(s_mouseButtonName, -1);
+    if (button < 0 || button >= (int) m_consumedMouseButtonDowns.size() || !m_consumedMouseButtonDowns.test(button))
+    {
+        return false;
+    }
+    m_consumedMouseButtonDowns.reset(button);
+    return true;
 }
 
 
@@ -1042,5 +1101,7 @@ void DevConsole::LoadCommandHistory()
 //----------------------------------------------------------------------------------------------------------------------
 void DevConsole::SaveCommandHistory() const
 {
-    ASSERT_OR_DIE(m_commandHistory.SaveTo(m_config.m_commandHistoryFilePath), "Failed to save dev console command history");
+    // Not fatal: this runs on shutdown, and losing the history (e.g. read-only folder) isn't worth crashing the game on exit
+    bool saved = m_commandHistory.SaveTo(m_config.m_commandHistoryFilePath);
+    (void) saved;
 }
