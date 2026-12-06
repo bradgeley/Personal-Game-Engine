@@ -277,6 +277,7 @@ Vec2 Camera::WorldToScreenRelativeOrtho(Vec2 const& worldPos) const
 CameraConstants Camera::GetCameraConstants() const
 {
     CameraConstants result;
+    result.m_gameToRender = m_gameToRenderTransform;
     result.m_worldToCamera = CalculateViewMatrix();
     result.m_cameraToClip = CalculateOrthoProjectionMatrix();
     return result;

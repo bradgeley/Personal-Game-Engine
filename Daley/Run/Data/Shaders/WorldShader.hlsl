@@ -107,8 +107,8 @@ VSOutput VertexMain(VSInput vin)
 {
 	VSOutput output;
     output.position = float4(vin.position, 1.f);
-    output.position = mul(gameToRender, output.position);
     output.position = mul(worldToCamera, output.position);
+    output.position = mul(gameToRender, output.position); // after the view matrix: converts camera-space game axes to render axes
     output.position = mul(cameraToClip, output.position);
 	
     output.tint = vin.tint;

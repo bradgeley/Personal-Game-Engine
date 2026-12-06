@@ -30,9 +30,9 @@ v2p_t VertexMain(vs_input_t input)
     v2p_t v2p;
     
     float4 position = float4(input.position, 1.0);
-    position = mul(gameToRender, position);
     position = mul(localToWorld, position);
     position = mul(worldToCamera, position);
+    position = mul(gameToRender, position); // after the view matrix: converts camera-space game axes to render axes
     position = mul(cameraToClip, position);
     
     v2p.position = position;

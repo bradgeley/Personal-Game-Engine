@@ -7,7 +7,7 @@
 //----------------------------------------------------------------------------------------------------------------------
 bool CameraConstants::operator==(CameraConstants const& rhs) const
 {
-    return m_worldToCamera == rhs.m_worldToCamera && m_cameraToClip == rhs.m_cameraToClip;
+    return m_gameToRender == rhs.m_gameToRender && m_worldToCamera == rhs.m_worldToCamera && m_cameraToClip == rhs.m_cameraToClip;
 }
 
 

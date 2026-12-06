@@ -221,8 +221,8 @@ VSOutput VertexMain(VSInput vin, uint vertexID : SV_VertexID, uint instanceID : 
         }
     }
 	
-    output.position = mul(gameToRender, output.position);
     output.position = mul(worldToCamera, output.position);
+    output.position = mul(gameToRender, output.position); // after the view matrix: converts camera-space game axes to render axes
     output.position = mul(cameraToClip, output.position);
     
     return output;

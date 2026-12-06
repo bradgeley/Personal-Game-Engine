@@ -154,12 +154,14 @@ namespace TestRgba8
 
 
     //------------------------------------------------------------------------------------------------------------------
-    // m_gameToRender is deliberately not covered: it's never filled in or compared (see BugAudit.md, Renderer 12a).
-    //
-    TEST(ConstantBufferTests, CameraConstants_ViewAndProjectionCompared)
+    TEST(ConstantBufferTests, CameraConstants_EveryFieldCompared)
     {
         CameraConstants base;
         EXPECT_FALSE(base != CameraConstants());
+
+        CameraConstants changedGameToRender;
+        changedGameToRender.m_gameToRender.SetIJK(Vec3(0.f, 0.f, 1.f), Vec3(0.f, 1.f, 0.f), Vec3(1.f, 0.f, 0.f));
+        EXPECT_TRUE(base != changedGameToRender);
 
         CameraConstants changedView;
         changedView.m_worldToCamera = Mat44::CreateTranslation3D(Vec3(1.f, 0.f, 0.f));

@@ -18,7 +18,7 @@ Status: `[ ]` not started · `[~]` in progress · `[x]` cleared
 | 9 | Math | `Math/` | 27 | [x] | 2026-12-04 | 10 fixes; 6 new tests; full suite 336/336 |
 | 10 | Multithreading | `Multithreading/` | 12 | [x] | 2026-12-04 | 7 fixes; 6 new tests (all fail/hang on old code); 342/342 |
 | 11 | Performance | `Performance/` | 4 | [x] | 2026-12-04 | 6 fixes incl. closing the perf window freed it mid-event; builds; not runtime-tested |
-| 12 | Renderer | `Renderer/` | 51 | [x] | 2026-12-06 | Split in 3: 12a data/vertex utils/camera (4 fixes, 25 new tests); 12b buffers/resources incl. their `D3D11/` implementations (5 fixes, 10 new tests); 12c Renderer + `D3D11/D3D11Renderer` (6 fixes, no new tests: needs a device). 384/384. Game-space transform decision still open |
+| 12 | Renderer | `Renderer/` | 51 | [x] | 2026-12-06 | Split in 3: 12a data/vertex utils/camera (4 fixes, 25 new tests); 12b buffers/resources incl. their `D3D11/` implementations (5 fixes, 10 new tests); 12c Renderer + `D3D11/D3D11Renderer` (6 fixes, no new tests: needs a device). 384/384. Game-space transform fixed in a follow-up (2 more tests, 386/386) |
 | 13 | Time | `Time/` | 8 | [x] | 2026-12-06 | 6 fixes incl. 2 `UpdateAndCount` crashes; 7 new tests (6 fail/crash on old code); 349/349 |
 | 14 | Window | `Window/` | 6 | [x] | 2026-12-06 | 9 fixes incl. close button destroying the window early and stuck keys/buttons; builds; 349/349; not runtime-tested |
 
@@ -357,7 +357,7 @@ The four tests aimed at the fixes (`SetOrthoCenter`, texture slots, disc UVs, wi
 - **`AddVertsForWireMesh2D`** read past the end of the buffer when the vert count wasn't a multiple of 3.
 
 **Deferred / noted**
-- **Game-space transform is never sent to the shaders (needs a decision).** `Camera::DefineGameSpace` fills `m_gameToRenderTransform`, but `GetCameraConstants` never copies it into `CameraConstants::m_gameToRender`, and `CameraConstants::operator==` ignores that field. The shaders multiply by `gameToRender`, which is therefore always identity. Daley calls `DefineGameSpace` with forward = -Z, so wiring it in would flip Daley's z axis and could change what draws. Left as is.
+- **Game-space transform is never sent to the shaders. FIXED in the 12 follow-up below.** `Camera::DefineGameSpace` fills `m_gameToRenderTransform`, but `GetCameraConstants` never copies it into `CameraConstants::m_gameToRender`, and `CameraConstants::operator==` ignores that field. The shaders multiply by `gameToRender`, which is therefore always identity. Daley calls `DefineGameSpace` with forward = -Z, so wiring it in would flip Daley's z axis and could change what draws.
 - `Rgba8::Blend(start, num)` divides by `num` with no zero check; `Rgba8::Lerp` doesn't clamp `t`, so a `t` outside [0, 1] wraps the bytes.
 - `Rgba8::Gold` is (255, 127, 0), which is orange, and `Green` and `Lime` are identical; the "darkest to lightest" ordering doesn't hold in a few groups. Cosmetic.
 - `ScreenToWorldOrtho`/`WorldToScreenRelativeOrtho` ignore the camera's 2D rotation.
@@ -407,7 +407,7 @@ Verified: Daley solution (Debug x64) builds and runs (8-second smoke run, no ass
 - **Debug vertex-buffer draw** dereferenced `m_currentCamera` without a check; a draw outside a camera with `DebugDrawVertexBuffers` on would crash. Now skipped when there's no camera.
 
 **Deferred / noted**
-- **Game-space transform** (from 12a, still needs a decision): `CameraConstants::m_gameToRender` is never filled from `Camera::DefineGameSpace`; wiring it in could flip Daley's z axis.
+- **Game-space transform**: fixed, see the 12 follow-up below.
 - **Depth settings are ignored.** `RendererSettings` has `m_depthTest` (default `LessOrEqual`) and `m_writeDepth` (default `false`), but `DepthStencilStateUpdated` always uses `LESS_EQUAL` with depth writes on, and `Renderer` has no setter for either. Wiring them in as is would turn depth writes off.
 - The debug vertex-buffer draw calls `BindShader()`/`BindTexture()` and leaves them bound, so the caller's next draw uses the default shader and texture.
 - `EndFrame` sleeps 1 ms every frame.
@@ -415,3 +415,17 @@ Verified: Daley solution (Debug x64) builds and runs (8-second smoke run, no ass
 - `MakeSwapchainRenderTarget` doesn't check the `QueryInterface`/`GetParent` results; `ResizeSwapChainRenderTarget` ignores the `Init*` results.
 - `MSAAChanged` recreates the buffers at the same size, but nothing uses MSAA (see 12b).
 - `ToggleVSync`/`ToggleMSAA` return `false` while `DebugDrawVertexBuffers` returns `true`; harmless unless the event system treats the return value as "consumed".
+
+### 12 follow-up. Renderer: game-space transform — 2026-12-06
+
+Verified: Daley solution (Debug x64) builds and runs (8-second smoke run). Full unit test suite passes (386/386). Two tests changed or added, and both fail on the old code: `CameraTests.GameSpaceReachesCameraConstants` (x-forward game space maps forward/left/up to render +Z/-X/+Y through `GetCameraConstants`) and `ConstantBufferTests.CameraConstants_EveryFieldCompared` (now covers `m_gameToRender`). Also added `CameraTests.RenderAlignedGameSpaceIsIdentity`.
+
+**Fixed**
+- **`Camera::GetCameraConstants` dropped the game-space matrix**, so every shader multiplied by identity and `DefineGameSpace` did nothing. It now copies `m_gameToRenderTransform` into `m_gameToRender`, and `CameraConstants::operator==` compares it (otherwise a change to it alone wouldn't be re-uploaded).
+- **The shaders applied `gameToRender` first, in model-local space**, before `localToWorld`. It now comes after `worldToCamera` and before `cameraToClip`, so the model and view matrices work in game axes and only the result is converted to render axes. Updated all 9 shaders that use it (7 in Daley, 2 in Louganis).
+- **Daley passed forward = -Z**, which contradicts its own depth convention (higher render depth = deeper into the screen = +Z). This only worked because the matrix was never sent; wired in, it would have pushed everything with depth > 0 outside the [0, 1] ortho z range. Now +Z.
+
+Net effect today: Daley and GalaxyBrain both use the render axes as their game axes, and Louganis never calls `DefineGameSpace`, so all three get the identity matrix and render as before. It only changes anything for a game that defines different axes.
+
+**Deferred / noted**
+- Considered removing the model matrix (`ModelConstants::m_modelMatrix`, `SetModelMatrix`) since Daley doesn't use it, but it's still used by `DevConsole.cpp`, GalaxyBrain's per-entity render, and Louganis's storm and UI. Kept.

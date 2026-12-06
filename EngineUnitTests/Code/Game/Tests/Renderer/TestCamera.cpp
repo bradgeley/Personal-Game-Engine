@@ -65,6 +65,57 @@ namespace TestCamera
 
 
     //------------------------------------------------------------------------------------------------------------------
+    // Point transform the way the shaders do it: mul(matrix, float4(p, 1)), with I/J/K/T stored as columns
+    //
+    Vec3 TransformPoint(Mat44 const& m, Vec3 const& p)
+    {
+        float const* v = m.GetAsFloatArray();
+        return Vec3(v[Mat44::Ix] * p.x + v[Mat44::Jx] * p.y + v[Mat44::Kx] * p.z + v[Mat44::Tx],
+                    v[Mat44::Iy] * p.x + v[Mat44::Jy] * p.y + v[Mat44::Ky] * p.z + v[Mat44::Ty],
+                    v[Mat44::Iz] * p.x + v[Mat44::Jz] * p.y + v[Mat44::Kz] * p.z + v[Mat44::Tz]);
+    }
+
+
+
+    //------------------------------------------------------------------------------------------------------------------
+    // The game-space matrix used to be dropped by GetCameraConstants, so the shaders always got identity
+    //
+    TEST(CameraTests, GameSpaceReachesCameraConstants)
+    {
+        // x-forward, y-left, z-up game space
+        Camera camera;
+        camera.DefineGameSpace(Vec3(1.f, 0.f, 0.f), Vec3(0.f, 1.f, 0.f), Vec3(0.f, 0.f, 1.f));
+        Mat44 gameToRender = camera.GetCameraConstants().m_gameToRender;
+        EXPECT_FALSE(gameToRender == Mat44::Identity);
+
+        // Game forward/left/up become render +Z (into the screen), -X, and +Y
+        Vec3 forward = TransformPoint(gameToRender, Vec3(1.f, 0.f, 0.f));
+        Vec3 left = TransformPoint(gameToRender, Vec3(0.f, 1.f, 0.f));
+        Vec3 up = TransformPoint(gameToRender, Vec3(0.f, 0.f, 1.f));
+        EXPECT_FLOAT_EQ(forward.z, 1.f);
+        EXPECT_FLOAT_EQ(forward.x, 0.f);
+        EXPECT_FLOAT_EQ(left.x, -1.f);
+        EXPECT_FLOAT_EQ(left.z, 0.f);
+        EXPECT_FLOAT_EQ(up.y, 1.f);
+        EXPECT_FLOAT_EQ(up.z, 0.f);
+    }
+
+
+
+    //------------------------------------------------------------------------------------------------------------------
+    // Daley and GalaxyBrain both use the render axes as their game axes, so their matrix must stay identity
+    //
+    TEST(CameraTests, RenderAlignedGameSpaceIsIdentity)
+    {
+        Camera camera;
+        camera.DefineGameSpace(Vec3(0.f, 0.f, 1.f), Vec3(-1.f, 0.f, 0.f), Vec3(0.f, 1.f, 0.f));
+        EXPECT_TRUE(camera.GetCameraConstants().m_gameToRender == Mat44::Identity);
+        EXPECT_TRUE(Camera().GetCameraConstants().m_gameToRender == Mat44::Identity);
+    }
+
+
+
+    //------------------------------------------------------------------------------------------------------------------
     // "= { InvalidID }" only set slot 0; slots 1-15 were 0, a valid texture ID, so they looked bound to texture 0
     //
     TEST(RendererSettingsTests, AllTextureSlotsStartUnbound)

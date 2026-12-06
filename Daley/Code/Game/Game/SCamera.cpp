@@ -27,7 +27,8 @@ void SCamera::Startup()
 	SCWindow const& window = g_ecs->GetSingleton<SCWindow>();
 	float windowAspect = window.GetWindow()->GetAspect();
 
-	Vec3 gameForward	= Vec3(0.f, 0.f, -1.f);
+	// Forward is +Z, into the screen: higher render depth draws further back (see RenderConstants in CRender.h)
+	Vec3 gameForward	= Vec3(0.f, 0.f, 1.f);
 	Vec3 gameLeft		= Vec3(-1.f, 0.f, 0.f);
 	Vec3 gameUp			= Vec3(0.f, 1.f, 0.f);
 
