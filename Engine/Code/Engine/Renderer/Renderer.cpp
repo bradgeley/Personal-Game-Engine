@@ -247,7 +247,7 @@ void Renderer::DrawVertexBuffer(VertexBuffer& vbo)
 	}
 
 	#if defined(_DEBUG)
-		if (m_debugDrawVertexBuffers)
+		if (m_debugDrawVertexBuffers && m_currentCamera) // the wire thickness comes from the camera, so skip draws made outside one
 		{
 			float thickness = m_currentCamera->GetOrthoDimensions().GetLowestXY() / 1000.f;
 
@@ -656,10 +656,7 @@ void Renderer::BindTexture(TextureID texture /*= RendererUtils::InvalidID*/, int
 //----------------------------------------------------------------------------------------------------------------------
 void Renderer::BindShader(ShaderID shader /*= RendererUtils::InvalidID*/)
 {
-	if (shader == RendererUtils::InvalidID)
-	{
-		m_dirtySettings.m_boundShader = m_defaultShader;
-	}
+	// InvalidID is resolved to the default shader in UpdateShader, which can also recreate the default shader if it was released
 	m_dirtySettings.m_boundShader = shader;
 }
 

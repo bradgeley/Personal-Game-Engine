@@ -18,7 +18,7 @@ Status: `[ ]` not started · `[~]` in progress · `[x]` cleared
 | 9 | Math | `Math/` | 27 | [x] | 2026-12-04 | 10 fixes; 6 new tests; full suite 336/336 |
 | 10 | Multithreading | `Multithreading/` | 12 | [x] | 2026-12-04 | 7 fixes; 6 new tests (all fail/hang on old code); 342/342 |
 | 11 | Performance | `Performance/` | 4 | [x] | 2026-12-04 | 6 fixes incl. closing the perf window freed it mid-event; builds; not runtime-tested |
-| 12 | Renderer | `Renderer/` | 51 | [~] | 2026-12-06 | Split in 3: 12a data/vertex utils/camera done (4 fixes, 25 new tests); 12b buffers/resources incl. their `D3D11/` implementations done (5 fixes, 10 new tests, 384/384); 12c Renderer + `D3D11/D3D11Renderer` to do |
+| 12 | Renderer | `Renderer/` | 51 | [x] | 2026-12-06 | Split in 3: 12a data/vertex utils/camera (4 fixes, 25 new tests); 12b buffers/resources incl. their `D3D11/` implementations (5 fixes, 10 new tests); 12c Renderer + `D3D11/D3D11Renderer` (6 fixes, no new tests: needs a device). 384/384. Game-space transform decision still open |
 | 13 | Time | `Time/` | 8 | [x] | 2026-12-06 | 6 fixes incl. 2 `UpdateAndCount` crashes; 7 new tests (6 fail/crash on old code); 349/349 |
 | 14 | Window | `Window/` | 6 | [x] | 2026-12-06 | 9 fixes incl. close button destroying the window early and stuck keys/buttons; builds; 349/349; not runtime-tested |
 
@@ -391,3 +391,27 @@ The three tests aimed at the fixes (vertex const read, instance const read, miss
 - `D3D11GPUBuffer` recreates the GPU buffer at exactly the CPU size on every growth (no headroom), so a buffer that grows by one vert per frame is recreated every frame.
 - `s_inputLayoutAttributeFormatNames` is a `static std::string` array in a header, so every translation unit gets its own copy.
 - `ConstantBuffer.cpp` includes a D3D11 header it doesn't need; `CreateFromImage`'s `createMipMap` path ignores `isRenderTarget`.
+
+### 12c. Renderer: Renderer and D3D11Renderer — 2026-12-06
+
+Files: `Renderer.h/.cpp`, `D3D11/D3D11Renderer.h/.cpp`.
+
+Verified: Daley solution (Debug x64) builds and runs (8-second smoke run, no assert). Full unit test suite passes (384/384). No new tests: every fix here needs a D3D11 device, and `Renderer` has too many pure virtuals and startup dependencies (assets, device) for a fake to be worth it. The resize fix wasn't exercised by the smoke run.
+
+**Fixed**
+- **`ResizeSwapChainRenderTarget` released the back buffer while its view was still bound to the context.** `UnbindRenderTarget` only clears the ID, so the last `OMSetRenderTargets` kept a reference, and D3D11 requires every back-buffer reference released before `ResizeBuffers`. It now unbinds the render targets first; the next `BindRenderTarget` rebinds.
+- **`ResizeSwapChainRenderTarget` used `m_renderTargets[id]`**, which inserts a null entry for an unknown ID (and `MSAAChanged` then iterates it). Now uses `GetRenderTarget`.
+- **Render target asserts tested texture IDs as bools** (`BindRenderTarget`, `ResizeSwapChainRenderTarget`, `ClearDepth`), so a back buffer or depth buffer with the valid ID 0 would die. Now compared against `InvalidID`. (Not hit today, because the default texture takes ID 0.)
+- **`DepthStencilStateUpdated`** left the stencil fields of `D3D11_DEPTH_STENCIL_DESC` uninitialized; `CreateDepthStencilState` validates them even with stencil disabled. Now filled with the D3D11 defaults.
+- **`Renderer::BindShader`** had a dead branch that set the default shader and was then overwritten. Removed; `UpdateShader` already resolves `InvalidID` to the default (and can recreate it).
+- **Debug vertex-buffer draw** dereferenced `m_currentCamera` without a check; a draw outside a camera with `DebugDrawVertexBuffers` on would crash. Now skipped when there's no camera.
+
+**Deferred / noted**
+- **Game-space transform** (from 12a, still needs a decision): `CameraConstants::m_gameToRender` is never filled from `Camera::DefineGameSpace`; wiring it in could flip Daley's z axis.
+- **Depth settings are ignored.** `RendererSettings` has `m_depthTest` (default `LessOrEqual`) and `m_writeDepth` (default `false`), but `DepthStencilStateUpdated` always uses `LESS_EQUAL` with depth writes on, and `Renderer` has no setter for either. Wiring them in as is would turn depth writes off.
+- The debug vertex-buffer draw calls `BindShader()`/`BindTexture()` and leaves them bound, so the caller's next draw uses the default shader and texture.
+- `EndFrame` sleeps 1 ms every frame.
+- `Present`, `ClearScreen` and `ClearDepth` read `m_renderTargets` without the mutex; `ClearScreen`/`ClearDepth` use `.at()`, which throws instead of asserting when no target is bound.
+- `MakeSwapchainRenderTarget` doesn't check the `QueryInterface`/`GetParent` results; `ResizeSwapChainRenderTarget` ignores the `Init*` results.
+- `MSAAChanged` recreates the buffers at the same size, but nothing uses MSAA (see 12b).
+- `ToggleVSync`/`ToggleMSAA` return `false` while `DebugDrawVertexBuffers` returns `true`; harmless unless the event system treats the return value as "consumed".

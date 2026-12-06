@@ -166,7 +166,7 @@ void D3D11Renderer::ClearScreen(Rgba8 const& tint)
 void D3D11Renderer::ClearDepth(float depth)
 {
 	RenderTarget* renderTarget = m_renderTargets.at(m_currentRenderTarget);
-	ASSERT_OR_DIE(renderTarget && renderTarget->m_depthBuffer, "Tried to clear null depth buffer.");
+	ASSERT_OR_DIE(renderTarget && renderTarget->m_depthBuffer != RendererUtils::InvalidID, "Tried to clear null depth buffer.");
 
 	D3D11Texture* depthBuffer = dynamic_cast<D3D11Texture*>(GetTexture(renderTarget->m_depthBuffer));
 	ASSERT_OR_DIE(depthBuffer, "Depth buffer texture is null.");
@@ -456,7 +456,8 @@ void D3D11Renderer::BindRenderTarget(RenderTargetID renderTargetID, float letter
 	m_currentRenderTarget = renderTargetID;
 	RenderTarget* renderTarget = GetRenderTarget(renderTargetID);
 
-	ASSERT_OR_DIE(renderTarget && renderTarget->m_backbufferTexture && renderTarget->m_depthBuffer, "Null render target.");
+	// Texture ID 0 is valid, so compare against InvalidID rather than testing the IDs as bools
+	ASSERT_OR_DIE(renderTarget && renderTarget->m_backbufferTexture != RendererUtils::InvalidID && renderTarget->m_depthBuffer != RendererUtils::InvalidID, "Null render target.");
 
 	D3D11Texture* backbuffer = dynamic_cast<D3D11Texture*>(GetTexture(renderTarget->m_backbufferTexture));
 	D3D11Texture* depthBuffer = dynamic_cast<D3D11Texture*>(GetTexture(renderTarget->m_depthBuffer));
@@ -505,8 +506,9 @@ void D3D11Renderer::BindRenderTarget(RenderTargetID renderTargetID, float letter
 //----------------------------------------------------------------------------------------------------------------------
 void D3D11Renderer::ResizeSwapChainRenderTarget(RenderTargetID renderTargetID, IntVec2 const& newSize)
 {
-	RenderTarget* renderTarget = m_renderTargets[renderTargetID];
-	ASSERT_OR_DIE(renderTarget && renderTarget->m_backbufferTexture && renderTarget->m_depthBuffer, "Null render target.");
+	// GetRenderTarget rather than m_renderTargets[] so an unknown ID doesn't insert a null entry (which MSAAChanged would then iterate)
+	RenderTarget* renderTarget = GetRenderTarget(renderTargetID);
+	ASSERT_OR_DIE(renderTarget && renderTarget->m_backbufferTexture != RendererUtils::InvalidID && renderTarget->m_depthBuffer != RendererUtils::InvalidID, "Null render target.");
 
 	D3D11Texture* backBuffer = dynamic_cast<D3D11Texture*>(GetTexture(renderTarget->m_backbufferTexture));
 	D3D11Texture* depthBuffer = dynamic_cast<D3D11Texture*>(GetTexture(renderTarget->m_depthBuffer));
@@ -515,6 +517,10 @@ void D3D11Renderer::ResizeSwapChainRenderTarget(RenderTargetID renderTargetID, I
 	ASSERT_OR_DIE(backBuffer, "Render target has an invalid backbuffer");
 	ASSERT_OR_DIE(depthBuffer, "Render target has an invalid depth buffer");
 	ASSERT_OR_DIE(swapchain, "Render target must have a swapchain to call ResizeSwapChainRenderTarget.");
+
+	// ResizeBuffers requires that no view of the back buffer is still bound to the context. The last BindRenderTarget left
+	// them bound (UnbindRenderTarget only clears the ID), so unbind them before releasing. The next BindRenderTarget rebinds.
+	m_deviceContext->OMSetRenderTargets(0, nullptr, nullptr);
 
 	backBuffer->ReleaseResources();
 	depthBuffer->ReleaseResources();
@@ -619,11 +625,20 @@ void D3D11Renderer::DepthStencilStateUpdated()
 {
 	DX_SAFE_RELEASE(m_depthStencilState);
 
-	D3D11_DEPTH_STENCIL_DESC desc;
+	// Stencil fields are filled with the D3D11 defaults: left uninitialized, they were stack garbage that
+	// CreateDepthStencilState validates even with stencil disabled
+	D3D11_DEPTH_STENCIL_DESC desc = {};
 	desc.DepthEnable = TRUE;
 	desc.DepthWriteMask = D3D11_DEPTH_WRITE_MASK_ALL;
 	desc.DepthFunc = D3D11_COMPARISON_LESS_EQUAL;
 	desc.StencilEnable = FALSE;
+	desc.StencilReadMask = D3D11_DEFAULT_STENCIL_READ_MASK;
+	desc.StencilWriteMask = D3D11_DEFAULT_STENCIL_WRITE_MASK;
+	desc.FrontFace.StencilFailOp = D3D11_STENCIL_OP_KEEP;
+	desc.FrontFace.StencilDepthFailOp = D3D11_STENCIL_OP_KEEP;
+	desc.FrontFace.StencilPassOp = D3D11_STENCIL_OP_KEEP;
+	desc.FrontFace.StencilFunc = D3D11_COMPARISON_ALWAYS;
+	desc.BackFace = desc.FrontFace;
 
 	HRESULT hr = m_device->CreateDepthStencilState(&desc, &m_depthStencilState);
 	ASSERT_OR_DIE(SUCCEEDED(hr), "Failed to create depth stencil state.")
