@@ -68,7 +68,7 @@ namespace StaticGameSettings
 	static constexpr float s_baseChainChance				= 1.f;
 	static constexpr float s_baseChainDistance				= 10.f;
 	static constexpr float s_baseChainPayloadMulti			= 0.8f;
-	static constexpr int   s_maxChainTargets				= 10; // Absolute maximum
+	static constexpr int   s_maxChainTargets				= 5; // Absolute maximum
 	static constexpr int   s_flavorLimit				= 4; // max flavors that can be unlocked in 1 run
 	static constexpr int   s_baseSwirlLimit					= 1; // max flavors that can be put into 1 tower baseline
 	static constexpr int   s_absoluteSwirlLimit				= 3; // max flavors that can ever be put into 1 tower
