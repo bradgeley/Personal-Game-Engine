@@ -1,5 +1,5 @@
 # Smoke test: launch Daley, get into the tower defense state, let it run, then kill it.
-# Main menu: Enter = endless mode. Mod selection screen pauses the game: 1 = pick first modifier.
+# Main menu: Enter = endless mode. Mod selection screen pauses the game: M = close it without picking.
 param([int]$RunSeconds = 15, [string]$ScreenshotPath = "")
 
 Add-Type @"
@@ -25,11 +25,11 @@ $p = Start-Process -FilePath "$run\Daley_Debug_x64.exe" -WorkingDirectory $run -
 Start-Sleep -Seconds 1
 Send-HeldKey $p 0x0D   # Enter
 Start-Sleep -Seconds 1
-Send-HeldKey $p 0x31   # 1
+Send-HeldKey $p 0x4D   # M
 if ($p.WaitForExit($RunSeconds * 1000)) {
     "EXITED early, code $($p.ExitCode)"
 } else {
-    "Still running $RunSeconds s after picking a modifier"
+    "Still running $RunSeconds s after closing the mod selection screen"
     if ($ScreenshotPath) {
         Add-Type -AssemblyName System.Drawing, System.Windows.Forms
         $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds

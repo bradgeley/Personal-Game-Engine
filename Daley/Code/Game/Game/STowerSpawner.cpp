@@ -87,7 +87,10 @@ void STowerSpawner::Run(SystemContext const& context) const
 
 
 //----------------------------------------------------------------------------------------------------------------------
-TowerPlacementResult STowerSpawner::CanPlaceTower(TowerPlacementRequest const& request, SCWorld const& world) const
+// Takes the world non-const only to test the placement in place: the tiles it touches are put back before returning,
+// so the world is unchanged afterwards.
+//
+TowerPlacementResult STowerSpawner::CanPlaceTower(TowerPlacementRequest const& request, SCWorld& world) const
 {
 	if (request.m_canAfford == false)
 	{
@@ -106,26 +109,49 @@ TowerPlacementResult STowerSpawner::CanPlaceTower(TowerPlacementRequest const& r
 		}
 	}
 
-    SCWorld copy;
-	copy.m_cachedSpawnLocations = world.m_cachedSpawnLocations;
-	copy.m_tiles = world.m_tiles;
-    if (!request.m_isGenerated)
-    {
-        copy.m_numEnemiesInTile = world.m_numEnemiesInTile;
-    }
-
-    copy.m_solidnessOfPathTileChanged = false;
-
-    if (!OccupyTilesInWorld(request, copy))
+    if (!world.DoTilesInRegionMatchQuery(request.m_botLeftTileCoords, request.m_topRightTileCoords, request.m_tileTagQuery))
     {
         return TowerPlacementResult::Blocked;
     }
 
-    if (!copy.m_solidnessOfPathTileChanged)
+    if (!WillChangePath(request, world))
     {
         return TowerPlacementResult::Success;
     }
 
+    // The tower would make a path tile solid, so check the paths still work with it placed. This used to copy the
+    // whole world's tile grids (~0.5 MB) for every placement; instead, write the occupied tiles straight into the grid
+    // (not through SetTile, so no dirty flags or other side effects), test, then put the original tiles back.
+    std::vector<std::pair<int, Tile>> originalTiles;
+    world.ForEachPlayableTileInRegion(request.m_botLeftTileCoords, request.m_topRightTileCoords, [&](IntVec2 const& worldCoords)
+    {
+        int tileIndex = world.m_tiles.GetIndexForCoords(worldCoords);
+        Tile tile = world.m_tiles.Get(tileIndex);
+        originalTiles.emplace_back(tileIndex, tile);
+
+        tile.SetIsSolid(true);
+        tile.SetIsOccupied(true);
+        world.m_tiles.Set(tileIndex, tile);
+        return true; // keep iterating
+    });
+
+    TowerPlacementResult result = CheckPathsWithTowerPlaced(request, world);
+
+    for (auto const& [tileIndex, originalTile] : originalTiles)
+    {
+        world.m_tiles.Set(tileIndex, originalTile);
+    }
+
+    return result;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Called by CanPlaceTower with the tower's tiles already marked solid in the world
+//
+TowerPlacementResult STowerSpawner::CheckPathsWithTowerPlaced(TowerPlacementRequest const& request, SCWorld const& world) const
+{
     TagQuery tileTagQuery;
     tileTagQuery.m_hasAnyTags |= (uint8_t) TileTag::IsPath;
     tileTagQuery.m_hasAnyTags |= (uint8_t) TileTag::IsGoal;
@@ -134,14 +160,14 @@ TowerPlacementResult STowerSpawner::CanPlaceTower(TowerPlacementRequest const& r
     FlowField proxyWorldFlowField(tileTagQuery);
 
     SFlowField::SeedFlowField(proxyWorldFlowField, world);
-    SFlowField::SetCostField(proxyWorldFlowField, copy);
-    SFlowField::GenerateDistanceField(proxyWorldFlowField, copy, true);
+    SFlowField::SetCostField(proxyWorldFlowField, world);
+    SFlowField::GenerateDistanceField(proxyWorldFlowField, world, true);
     proxyWorldFlowField.m_hasGeneratedFlow = true;
 
     bool isFlowfieldValid = true;
-    copy.ForEachCachedEdgePathTile([&](IntVec2 const& tileCoords)
+    world.ForEachCachedEdgePathTile([&](IntVec2 const& tileCoords)
     {
-        Tile const& tile = copy.m_tiles.Get(tileCoords);
+        Tile const& tile = world.m_tiles.Get(tileCoords);
         if (tile.IsPath())
         {
             float distanceOnEdgePath = proxyWorldFlowField.GetDistanceAtTileCoords(tileCoords);
@@ -155,16 +181,16 @@ TowerPlacementResult STowerSpawner::CanPlaceTower(TowerPlacementRequest const& r
         return true; // keep iterating
     });
 
-	copy.ForEachPlayableTile([&](IntVec2 const& tileCoords)
+	world.ForEachPlayableTile([&](IntVec2 const& tileCoords)
 	{
 		// Check if there is an enemy in this tile, and if so, we cannot place a tower here
 		// Also, if this tower would block pathing to a tile with an enemy in it, we cannot place a tower here
-        if (!copy.IsTileOnPath(tileCoords))
+        if (!world.IsTileOnPath(tileCoords))
         {
             return true;
         }
 
-        int numEnemies = request.m_isGenerated ? 0 : copy.m_numEnemiesInTile.Get(tileCoords);
+        int numEnemies = request.m_isGenerated ? 0 : world.m_numEnemiesInTile.Get(tileCoords);
         if (numEnemies > 0)
         {
 		    float distanceToTileWithEnemy = proxyWorldFlowField.GetDistanceAtTileCoords(tileCoords);

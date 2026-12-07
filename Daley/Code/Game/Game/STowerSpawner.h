@@ -48,7 +48,8 @@ public:
     void Shutdown() const override;
     void Run(SystemContext const& context) const override;
 
-    TowerPlacementResult CanPlaceTower(TowerPlacementRequest const& request, SCWorld const& world) const;
+    TowerPlacementResult CanPlaceTower(TowerPlacementRequest const& request, SCWorld& world) const;
+    TowerPlacementResult CheckPathsWithTowerPlaced(TowerPlacementRequest const& request, SCWorld const& world) const;
 	TowerSwirlResult CanSwirl(TowerSwirlRequest const& request, SystemContext const& context) const;
     bool OccupyTilesInWorld(TowerPlacementRequest const& request, SCWorld& world) const;
 	bool WillChangePath(TowerPlacementRequest const& request, SCWorld const& world) const;
