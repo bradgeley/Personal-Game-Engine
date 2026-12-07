@@ -166,7 +166,6 @@ void RunModifier::ApplyToRunData(RunData&) const
 FlavorUnlockRunModifierDef::FlavorUnlockRunModifierDef(XmlElement const& modElement) : RunModifierDef(modElement)
 {
 	m_flavorName = XmlUtils::ParseXmlAttribute(modElement, "name", Name::Invalid);
-	m_forcedKey = XmlUtils::ParseXmlAttribute(modElement, "forcedKey", m_forcedKey);
 	m_baseCost = XmlUtils::ParseXmlAttribute(modElement, "baseCost", m_baseCost);
 }
 

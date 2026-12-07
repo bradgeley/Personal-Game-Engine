@@ -88,7 +88,7 @@ Total: 272 source files.
 - **Fixed (2026-12-06, follow-up):** `FlavorDef::LoadFromXML` dereferenced `RootElement()` without checking the file loaded; it now asserts with the path, like `EnemyAffixDef`.
 - **Fixed (2026-12-06, follow-up):** `AttributeDef::GetAttributeDef(uint8_t)` had no bounds check; it now returns null when out of range. An unknown `displayType` still silently keeps the default.
 - **Fixed (2026-12-06, follow-up):** `EnemyAffixDef::GetRandom` with a total weight of 0 asked for a random int in `[0, -1]`; it now returns null.
-- `FlavorUnlockRunModifierDef::m_forcedKey` is parsed but never used.
+- **Fixed (2026-12-07, follow-up):** removed `m_forcedKey` and its `forcedKey` XML parse. Was: `FlavorUnlockRunModifierDef::m_forcedKey` is parsed but never used, and no XML sets it. It replaced `defaultKey` in 141b16a, the same commit that moved tower hotkeys to `RunData::m_towerPlacementKeyBindings` (by unlock order, so the wall gets T), so it's superseded.
 - **Fixed (2026-12-07, follow-up):** `FlavorAbilityRunModifierDef` and `MetaRunModifierDef` descriptions ended "Max Level: %d" without a newline, unlike every other line. It was always the last line, so nothing ran on, but they now end with `\n` too.
 
 **Engine:** nothing new.
@@ -143,7 +143,7 @@ Total: 272 source files.
 - `CTags::RemoveTag` moved the last tag into the freed slot but left a stale copy past `m_tagCount`. `CTags::GetFlavorDefs` walked the whole `m_tags` array, stale slots included, writing into a 3-element array with no bounds check. `RemoveTag` now clears the old slot, `GetFlavorDefs` only reads the first `m_tagCount` tags and stops when the array is full, and `GetFlavorTint` clamps its flavor count to the size of its `flavorTints` array.
 
 **Deferred / noted:**
-- **Intermittent startup crash (1 of 5 smoke runs):** exception `0x0000087A`, raised in KERNELBASE about 2s after launch, right after Enter (entering tower defense). `0x87A` comes from the DXGI debug layer, not game code, and these fixes don't touch rendering. Not reproduced in 4 retries. Worth investigating with a debugger attached; WER saved a dump.
+- **Intermittent startup crash (1 of 5 smoke runs):** exception `0x0000087A`, raised in KERNELBASE about 2s after launch, right after Enter (entering tower defense). `0x87A` comes from the DXGI debug layer, not game code, and these fixes don't touch rendering. Not reproduced in 4 retries. Worth investigating with a debugger attached; WER saved a dump. **Update (2026-12-07):** not reproduced in 8 more smoke runs, and no Daley crash reports since 12/06 20:10. The WER archive has this one `0x87A` (12/06 19:19) plus six access violations in game code (12/06 19:33–20:10), all from builds that have since been replaced, so their offsets can't be symbolized. The engine doesn't set break-on-severity on the DXGI info queue. Still open; to catch it, run under the VS debugger with first-chance exceptions on, or keep the next dump with its matching exe and PDB.
 - **Decided, keep as is (2026-12-06):** endless mode sets `m_entityMultiplierIncreasePerWave = s_endlessEntityMultiplierIncreasePerWave` (1.1), and `GenerateWaves` adds it to the enemy-count multiplier each wave, so wave N has `1 + 1.1N` times the enemies, not the 10% per wave its comment says. The fast ramp is intended.
 - **Fixed (2026-12-06, follow-up):** Endless mode's first three waves picked enemies with `*g_rng` instead of the seeded RNG, so the same seed gave different waves; they now use an RNG seeded with the run seed. Boss waves are skipped if there are no boss defs, instead of indexing an empty list.
 - **Fixed after review (2026-12-06):** `SWaveSpawner::Run` added `s_baseMagicEnemyChance`/`s_baseRareEnemyChance` on top of the stream's chance, which in endless mode already starts at the base, so the base was counted twice. The stream chance is now the whole chance; `LevelWaveGenModifiers` defaults (Journey) went from 0.1/0.01 to 0.15/0.02 so Journey keeps its wave-0 chances (later waves scale up very slightly more).
@@ -153,7 +153,7 @@ Total: 272 source files.
 - **Fixed (2026-12-06, follow-up):** `AddFlavorToTower` (swirl path) used `CAnimation` without a null check.
 - **Fixed (2026-12-07, follow-up):** `SDeath` indexed `CAnimation`/`CCollision` storage for entities it didn't iterate on; it now looks them up and skips them if missing.
 - **Fixed after review (2026-12-06):** `SGoal` damaged the player for corpses in the goal. It now skips enemies whose health reached zero.
-- `CHealth::SetImmunityDuration` sets `m_immunityDurationLeft`, but nothing counts it down. Nothing calls it either; left until immunity is used.
+- **Fixed (2026-12-07, follow-up):** `CHealth::SetImmunityDuration` set `m_immunityDurationLeft`, but nothing counted it down, so an immune enemy would stay untargetable forever. `SHealth` now counts it down in game time. Nothing calls `SetImmunityDuration` yet, so there's no change in play today.
 
 **Engine:** nothing new. The `0x87A` crash may turn out to be a renderer issue.
 

@@ -35,6 +35,12 @@ void SHealth::Run(SystemContext const& context) const
 			continue;
 		}
 
+		// Immunity
+		if (health.m_immunityDurationLeft > 0.f)
+		{
+			health.m_immunityDurationLeft = MathUtils::Max(health.m_immunityDurationLeft - context.m_deltaSeconds, 0.f);
+		}
+
 		// Calculate vulnerability multi
 		health.m_physTakenMultiplier = 1.f + (MathUtils::PowF(health.m_currentVulnerability, StaticGameSettings::s_vulnerabilityExponent) / 100.f);
 
