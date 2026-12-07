@@ -100,9 +100,9 @@ struct LevelWaveGenModifiers
 	float m_speedMultiplierIncreasePerWave = 0.02f;			// Increase speed multiplier by this amount per wave
 
 	// Rarity Settings
-	float m_magicEnemyChance = 0.1f;						// Chance for each enemy in the wave to be magic rarity
+	float m_magicEnemyChance = 0.15f;						// Chance for each enemy in the wave to be magic rarity, base chance included (0.1 + s_baseMagicEnemyChance)
 	float m_magicEnemyChanceIncreasePerWave = 0.005f;		// Increase magic enemy chance by this amount per wave
-	float m_rareEnemyChance = 0.01f;						// Chance for each enemy in the wave to be rare rarity
+	float m_rareEnemyChance = 0.02f;						// Chance for each enemy in the wave to be rare rarity, base chance included (0.01 + s_baseRareEnemyChance)
 	float m_rareEnemyChanceIncreasePerWave = 0.002f;		// Increase rare enemy chance by this amount per wave
 	bool m_canBossesHaveRarity = false;
 };

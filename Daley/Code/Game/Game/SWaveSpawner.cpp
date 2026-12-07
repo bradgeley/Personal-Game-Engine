@@ -106,8 +106,8 @@ void SWaveSpawner::Run(SystemContext const& context) const
 		bool isBoss = tags.HasTag(CommonNames::Boss);
 		bool canHaveRarity = (waves.m_waveGenDef.m_waveGenModifiers.m_canBossesHaveRarity) ? true : !isBoss;
 
-		float magicEnemyChance = stream.m_entityStream.m_magicEnemyChance + StaticGameSettings::s_baseMagicEnemyChance;
-		float rareEnemyChance = stream.m_entityStream.m_rareEnemyChance + StaticGameSettings::s_baseRareEnemyChance;
+		float magicEnemyChance = stream.m_entityStream.m_magicEnemyChance; // Already includes the base chance (see LevelWaveGenModifiers)
+		float rareEnemyChance = stream.m_entityStream.m_rareEnemyChance;
 
 		for (int spawnIndex = 0; spawnIndex < (int) numSpawns; ++spawnIndex)
 		{

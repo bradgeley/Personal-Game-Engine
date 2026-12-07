@@ -35,6 +35,11 @@ public:
 	explicit CAnimation(void const* xmlElement);
 	~CAnimation();
 
+	// m_gridSpriteSheet holds a ref, so copies don't share it: the copy starts with no sprite sheet and SAnimation
+	// loads its own. Assigning over a component (ECS Destroy does slot = CAnimation()) releases the old ref first.
+	CAnimation(CAnimation const& other);
+	CAnimation& operator=(CAnimation const& other);
+
 	bool PlayAnimation(PlayAnimationRequest const& request, bool force = false);
 
 public:

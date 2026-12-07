@@ -1,5 +1,6 @@
 ﻿// Bradley Christensen - 2022-2026
 #include "SGoal.h"
+#include "CHealth.h"
 #include "CommonNames.h"
 #include "CTags.h"
 #include "CTransform.h"
@@ -14,7 +15,7 @@
 //----------------------------------------------------------------------------------------------------------------------
 void SGoal::Startup()
 {
-	AddReadDependencies<CTags, CTransform, SCDebug, SCWorld>();
+	AddReadDependencies<CHealth, CTags, CTransform, SCDebug, SCWorld>();
 	AddWriteDependencies<SCEntityFactory, SCRunData>();
 
 	m_runWhilePaused = false;
@@ -41,6 +42,13 @@ void SGoal::Run(SystemContext const& context) const
 		CTags const& tags = tagsStorage[it];
 
 		if (!tags.HasTag(CommonNames::Enemy))
+		{
+			continue;
+		}
+
+		// Corpses can slide into the goal after dying; they shouldn't hurt the player
+		CHealth const* health = context.GetComponentConst<CHealth>(it.GetEntityID());
+		if (health && health->GetHealthReachedZero())
 		{
 			continue;
 		}

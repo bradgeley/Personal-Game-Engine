@@ -6,6 +6,7 @@
 #include "Engine/Assets/AssetManager.h"
 #include "Engine/Assets/GridSpriteSheet.h"
 #include "Engine/Core/StringUtils.h"
+#include "Engine/ECS/AdminSystem.h"
 #include "Engine/ECS/SystemContext.h"
 #include <thread>
 
@@ -43,10 +44,31 @@ void SAnimation::PreRun(SystemContext const& context) const
 
         if (anim.m_gridSpriteSheet == AssetID::Invalid && anim.m_spriteSheetName != Name::Invalid)
         {
-            // Released in CAnimation destructor (must have whole ECS write access for components to destruct, so should be ok)
+            // Released when the CAnimation is destroyed or assigned over (must have whole ECS write access, so should be ok)
             anim.m_gridSpriteSheet = assetManager.AsyncLoad<GridSpriteSheet>(anim.m_spriteSheetName);
+
+            // Plus one ref per sheet for the whole state, so it doesn't unload whenever no entity is using it
+            if (scAssetManager.m_residentSpriteSheets.find(anim.m_spriteSheetName) == scAssetManager.m_residentSpriteSheets.end())
+            {
+                scAssetManager.m_residentSpriteSheets[anim.m_spriteSheetName] = assetManager.AsyncLoad<GridSpriteSheet>(anim.m_spriteSheetName);
+            }
         }
     }
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void SAnimation::Shutdown() const
+{
+    SCAssetManager& scAssetManager = g_ecs->GetSingleton<SCAssetManager>();
+    AssetManager& assetManager = *scAssetManager.GetAssetManager();
+
+    for (auto const& [name, assetID] : scAssetManager.m_residentSpriteSheets)
+    {
+        assetManager.Release(assetID);
+    }
+    scAssetManager.m_residentSpriteSheets.clear();
 }
 
 

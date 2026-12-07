@@ -326,6 +326,14 @@ bool STowerSpawner::ProcessTowerPlacementRequest(TowerPlacementRequest const& re
     TowerPlacementResult result = CanPlaceTower(request, world);
     if (result == TowerPlacementResult::Success)
     {
+        // Saved so the tiles can be put back if the tower fails to spawn
+        std::vector<std::pair<IntVec2, Tile>> originalTiles;
+        world.ForEachPlayableTileInRegion(request.m_botLeftTileCoords, request.m_topRightTileCoords, [&](IntVec2 const& worldCoords)
+        {
+            originalTiles.emplace_back(worldCoords, world.m_tiles.Get(worldCoords));
+            return true; // keep iterating
+        });
+
         if (!OccupyTilesInWorld(request, world))
         {
             return false;
@@ -338,6 +346,10 @@ bool STowerSpawner::ProcessTowerPlacementRequest(TowerPlacementRequest const& re
 
         if (!context.IsValid(tower))
         {
+            for (auto const& [worldCoords, tile] : originalTiles)
+            {
+                world.SetTile(worldCoords, tile);
+            }
             return false;
         }
 

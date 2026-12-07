@@ -124,6 +124,11 @@ bool AbilityAoETargetingComponent::FindTargets(SystemContext const& context, CAb
     {
         scCollision.ForEachEnemyInTile(tileIndex, [&](EntityID entityID)
         {
+            if (!context.IsValid(entityID))
+            {
+                return true;
+            }
+
             CHealth& healthComp = healthStorage[entityID];
 
             if (healthComp.GetHealthReachedZero())

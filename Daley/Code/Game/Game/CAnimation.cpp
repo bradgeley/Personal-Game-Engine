@@ -26,8 +26,44 @@ CAnimation::~CAnimation()
     if (g_assetManager && m_gridSpriteSheet != AssetID::Invalid)
     {
         g_assetManager->Release(m_gridSpriteSheet);
-        m_gridSpriteSheet = AssetID::Invalid; // Prevent multiple destructors from releasing the same sprite sheet multiple times. Todo: figure out why this can happen.
+        m_gridSpriteSheet = AssetID::Invalid;
     }
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+CAnimation::CAnimation(CAnimation const& other)
+{
+    *this = other;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+CAnimation& CAnimation::operator=(CAnimation const& other)
+{
+    if (this == &other)
+    {
+        return *this;
+    }
+
+    if (g_assetManager && m_gridSpriteSheet != AssetID::Invalid)
+    {
+        g_assetManager->Release(m_gridSpriteSheet);
+    }
+
+    m_renderStyle = other.m_renderStyle;
+    m_pendingAnimRequest = other.m_pendingAnimRequest;
+    m_spriteSheetName = other.m_spriteSheetName;
+    m_defaultAnimationName = other.m_defaultAnimationName;
+    m_gridSpriteSheet = AssetID::Invalid; // Not shared, see header
+    m_animInstance = other.m_animInstance;
+    m_statusEffectsSpriteSheet = other.m_statusEffectsSpriteSheet; // Unused, holds no ref
+    m_burnInstance = other.m_burnInstance;
+    m_hasteInstance = other.m_hasteInstance;
+    m_slowInstance = other.m_slowInstance;
+    return *this;
 }
 
 

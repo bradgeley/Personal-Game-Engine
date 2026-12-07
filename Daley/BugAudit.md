@@ -127,7 +127,7 @@ Total: 272 source files.
 - **Fixed after review (2026-12-06):** `CalculateDistance_FMM` used `2 * cost - (dx - dy)^2`; the eikonal update is `2 * cost^2 - (dx - dy)^2`, which it now uses. Same when the cost is 1. `TileDefs.xml` gives solid tiles 255 (never in the flow field) and `oceanWater` 50, so it only matters if a non-1 tile is ever path. Corrected 2026-12-06: this note first said no tile had a cost.
 - `SMovement`, `SPhysics`, `SAIController`, `SMovementAnimation` and `SCollisionHash` set `m_systemSplittingNumJobs = hardware_concurrency() - 1`, which is -1 if that returns 0 (treated as "don't split", so OK). `SAnimation` guards it properly.
 - `SAIController` wiggle noise uses real time (`Time::GetCurrentTimeSecondsF`), not game time, so wiggle speed ignores time dilation.
-- `CAnimation::~CAnimation` has a todo about double releases. A copied `CAnimation` (default copy) would release the sprite sheet twice; that's the likely cause.
+- **Fixed after review (2026-12-06):** `CAnimation` used the default copy, so a copy shared the sprite sheet ref and both released it, and ECS `Destroy` (`slot = CAnimation()`) overwrote the ID without releasing it, leaking a ref per dead entity. A copy now starts with no sprite sheet (`SAnimation` loads its own), and assignment releases the old ref first. Since sheets can now unload when no entity uses them (e.g. between projectiles), `SAnimation` also holds one ref per sheet for the whole state (`SCAssetManager::m_residentSpriteSheets`, released in `SAnimation::Shutdown`).
 - `ValidateEnemyBuckets` has a no-op `ASSERT_OR_DIE(true, ...)`.
 
 **Engine:** `Grid<T>::Get` and `GetIndexForCoords` have no bounds checking, not even an assert in debug; worth a debug-only assert (also noted in `Engine/BugAudit.md`).
@@ -146,13 +146,13 @@ Total: 272 source files.
 - **Intermittent startup crash (1 of 5 smoke runs):** exception `0x0000087A`, raised in KERNELBASE about 2s after launch, right after Enter (entering tower defense). `0x87A` comes from the DXGI debug layer, not game code, and these fixes don't touch rendering. Not reproduced in 4 retries. Worth investigating with a debugger attached; WER saved a dump.
 - **Decided, keep as is (2026-12-06):** endless mode sets `m_entityMultiplierIncreasePerWave = s_endlessEntityMultiplierIncreasePerWave` (1.1), and `GenerateWaves` adds it to the enemy-count multiplier each wave, so wave N has `1 + 1.1N` times the enemies, not the 10% per wave its comment says. The fast ramp is intended.
 - Endless mode's first three waves pick enemies with `*g_rng` instead of the seeded RNG, so the same seed gives different waves. `bossNames` empty would index out of range.
-- `SWaveSpawner::Run` adds `s_baseMagicEnemyChance`/`s_baseRareEnemyChance` on top of the stream's chance, which in endless mode already starts at the base, so the base is counted twice.
+- **Fixed after review (2026-12-06):** `SWaveSpawner::Run` added `s_baseMagicEnemyChance`/`s_baseRareEnemyChance` on top of the stream's chance, which in endless mode already starts at the base, so the base was counted twice. The stream chance is now the whole chance; `LevelWaveGenModifiers` defaults (Journey) went from 0.1/0.01 to 0.15/0.02 so Journey keeps its wave-0 chances (later waves scale up very slightly more).
 - `SWaveSpawner::StartWave` builds `Timer(overTime / numEntities)`; `m_overTimeSeconds` is clamped to `>= 0`, so a 0-second stream gives a 0-duration timer.
 - `SWaveSpawner::GenerateWaves` (console) reads a `"mode"` arg that isn't registered, and in Journey mode looks up and asserts a map gen def it never uses.
-- `ProcessTowerPlacementRequest` leaves tiles occupied if `SpawnEntity` fails after `OccupyTilesInWorld`.
+- **Fixed after review (2026-12-06):** `ProcessTowerPlacementRequest` left tiles solid and occupied if `SpawnEntity` failed after `OccupyTilesInWorld`. It now saves the tiles first and puts them back on failure.
 - `AddFlavorToTower` (swirl path) uses `CAnimation` without a null check.
 - `SDeath` reads `CAnimation`/`CCollision` array storage for entities it didn't iterate on; fine as long as everything with health, death and lifetime has both.
-- `SGoal` applies damage for corpses that die inside the goal.
+- **Fixed after review (2026-12-06):** `SGoal` damaged the player for corpses in the goal. It now skips enemies whose health reached zero.
 - `CHealth::SetImmunityDuration` sets `m_immunityDurationLeft`, but nothing counts it down. It's also never called right now.
 
 **Engine:** nothing new. The `0x87A` crash may turn out to be a renderer issue.
@@ -172,7 +172,7 @@ Total: 272 source files.
 - **Fixed after review (2026-12-06):** `SPuddle` damaged every enemy in any path tile the puddle's circle touched, without checking distance to the radius. It now skips invalid entities and only hits enemies whose collision disc overlaps the puddle (`DoDiscsOverlap2D`), like AoE hit and aura.
 - `LaserAbility::RollDamageAndEffects` gates splash on `Splash || Puddle` (named `canPuddle`); lasers have no puddles, so this may be intended, but it reads like a slip.
 - `AuraAbility::Update` uses the raw def radius (`m_radius`), while `Render` and the debug circle use `GetMaxRange(ability)`, which includes range/AoE multipliers. They only differ if an aura owner has those attributes.
-- `AbilityAoETargetingComponent::FindTargets` and `SPuddle` don't `IsValid`-check entities from the collision hash; the precision targeting, projectile splash and aura paths do.
+- **Fixed after review (2026-12-06):** `AbilityAoETargetingComponent::FindTargets` and `SPuddle` didn't `IsValid`-check entities from the collision hash; both do now, like the precision targeting, projectile splash and aura paths.
 - `AdjacentHitAbility::DeepCopy` builds a fresh copy from the def instead of `*copy = *this` like the others; harmless today since `CopyTransientDataTo` carries the cooldown.
 - `CAbility::RebuildAttributes` clears `m_attributes` but not `m_globalFlags`; harmless while run modifiers can't be removed.
 - `AbilityDef::GetAbilityDef(uint8_t)` has no bounds check.
