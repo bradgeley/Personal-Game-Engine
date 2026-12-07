@@ -81,7 +81,7 @@ void SDebugOverlay::Run(SystemContext const& context) const
 	auto& healthStorage = context.GetArrayStorageConst<CHealth>();
 	auto& timeStorage = context.GetArrayStorageConst<CTime>();
 	auto& movementStorage = context.GetArrayStorageConst<CMovement>();
-	auto& projectileStorage = context.GetMapStorageConst<CProjectile>();
+	auto& projectileStorage = context.GetPoolStorageConst<CProjectile>();
 	SCInputSystem const& scInput = context.GetSingletonConst<SCInputSystem>();
 	InputSystem const& input = *scInput.GetInputSystem();
 

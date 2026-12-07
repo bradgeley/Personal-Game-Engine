@@ -1,6 +1,10 @@
 // Bradley Christensen - 2022-2026
 #pragma once
+#include <cstdint>
+#include <memory>
 #include <unordered_map>
+#include <vector>
+#include "Config.h"
 #include "EntityID.h"
 #include "GroupIter.h"
 #include "Engine/DataStructures/BitArray.h"
@@ -248,6 +252,144 @@ public:
 public:
 	
 	std::unordered_map<int, CType> m_data;
+};
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Pool Storage - useful for components that only some entities have but that are added and removed often (projectiles)
+//
+// Components live in fixed-size chunks that are never moved or freed, and destroyed slots are reused, so:
+// - Add and Destroy stop allocating once the pool has grown to fit the most components alive at once
+// - A component's address stays valid until it is destroyed, like ArrayStorage (a growing vector would move them)
+// Memory is a slot index per entity (4 bytes x MAX_ENTITIES) plus one slot per component at peak, instead of one slot
+// for every possible entity like ArrayStorage. Nothing walks the slots in order (the ECS iterates entity indices), so
+// holes left by destroyed components don't matter.
+//
+// Same threading rules as MapStorage: only add or destroy from a system with write access to the component.
+//
+template<typename CType, uint32_t ChunkSize = 1024>
+class PoolStorage : public TypedBaseStorage<CType>
+{
+public:
+
+	static_assert(ChunkSize > 0 && (ChunkSize & (ChunkSize - 1)) == 0, "PoolStorage ChunkSize must be a power of two");
+	static constexpr uint32_t INVALID_SLOT = UINT32_MAX;
+
+	PoolStorage() : m_slotOfEntity(MAX_ENTITIES, INVALID_SLOT) {}
+	PoolStorage(const PoolStorage&) = delete;
+	PoolStorage& operator=(const PoolStorage&) = delete;
+	virtual ~PoolStorage() override = default;
+
+	virtual CType*			Get(int entityIndex)							override
+	{
+		uint32_t slot = m_slotOfEntity[entityIndex];
+		return slot == INVALID_SLOT ? nullptr : &GetSlot(slot);
+	}
+
+	virtual CType const*	Get(int entityIndex)							const override
+	{
+		uint32_t slot = m_slotOfEntity[entityIndex];
+		return slot == INVALID_SLOT ? nullptr : &GetSlot(slot);
+	}
+
+	virtual CType*			Get(EntityID entityID)							override { return Get((int) entityID.GetIndex()); }
+	virtual CType const*	Get(EntityID entityID)							const override { return Get((int) entityID.GetIndex()); }
+	virtual CType*			Get(GroupIter const& it)						override { return Get(it.m_currentIndex); }
+	virtual CType const*	Get(GroupIter const& it)						const override { return Get(it.m_currentIndex); }
+
+	virtual CType*			Add(int entityIndex)							override
+	{
+		return Add(entityIndex, CType());
+	}
+
+	// Overwrites the existing component if the entity already has one, matching ArrayStorage and MapStorage
+	virtual CType*			Add(int entityIndex, CType const& copy)			override
+	{
+		uint32_t& slot = m_slotOfEntity[entityIndex];
+		if (slot == INVALID_SLOT)
+		{
+			if (m_freeSlots.empty())
+			{
+				AddChunk();
+			}
+			slot = m_freeSlots.back();
+			m_freeSlots.pop_back();
+		}
+
+		CType& component = GetSlot(slot);
+		component = copy;
+		return &component;
+	}
+
+	// Resets the slot to a default value (the chunk keeps the object alive) and frees it for the next Add
+	virtual void			Destroy(int entityIndex)						override
+	{
+		uint32_t& slot = m_slotOfEntity[entityIndex];
+		if (slot == INVALID_SLOT)
+		{
+			return;
+		}
+
+		GetSlot(slot) = CType();
+		m_freeSlots.push_back(slot); // Never allocates: capacity was reserved for every slot in AddChunk
+		slot = INVALID_SLOT;
+	}
+
+	// Keeps the chunks, so refilling after a Clear (e.g. a restart) doesn't allocate either
+	virtual void			Clear()											override
+	{
+		for (uint32_t& slot : m_slotOfEntity)
+		{
+			if (slot != INVALID_SLOT)
+			{
+				GetSlot(slot) = CType();
+				slot = INVALID_SLOT;
+			}
+		}
+
+		m_freeSlots.clear();
+		PushFreeSlots(0, GetCapacity());
+	}
+
+	uint32_t GetCapacity() const		{ return (uint32_t) m_chunks.size() * ChunkSize; }
+	uint32_t GetNumComponents() const	{ return GetCapacity() - (uint32_t) m_freeSlots.size(); }
+
+	// Not virtual and no null check, for iteration loops. The entity must have the component.
+	inline CType& operator [](int id) { return GetSlot(m_slotOfEntity[id]); }
+	inline CType const& operator [](int id) const { return GetSlot(m_slotOfEntity[id]); }
+	inline CType& operator [](EntityID id) { return GetSlot(m_slotOfEntity[id.GetIndex()]); }
+	inline CType const& operator [](EntityID id) const { return GetSlot(m_slotOfEntity[id.GetIndex()]); }
+	inline CType& operator [](GroupIter const& it) { return GetSlot(m_slotOfEntity[it.m_currentIndex]); }
+	inline CType const& operator [](GroupIter const& it) const { return GetSlot(m_slotOfEntity[it.m_currentIndex]); }
+
+private:
+
+	inline CType& GetSlot(uint32_t slot) { return m_chunks[slot / ChunkSize][slot % ChunkSize]; }
+	inline CType const& GetSlot(uint32_t slot) const { return m_chunks[slot / ChunkSize][slot % ChunkSize]; }
+
+	void AddChunk()
+	{
+		uint32_t firstNewSlot = GetCapacity();
+		m_chunks.push_back(std::make_unique<CType[]>(ChunkSize));
+		m_freeSlots.reserve(GetCapacity());
+		PushFreeSlots(firstNewSlot, GetCapacity());
+	}
+
+	// Pushed highest first, so the lowest free slot is handed out first
+	void PushFreeSlots(uint32_t beginSlot, uint32_t endSlot)
+	{
+		for (uint32_t slot = endSlot; slot > beginSlot; --slot)
+		{
+			m_freeSlots.push_back(slot - 1);
+		}
+	}
+
+private:
+
+	std::vector<uint32_t>					m_slotOfEntity;	// Entity index -> slot, or INVALID_SLOT
+	std::vector<std::unique_ptr<CType[]>>	m_chunks;		// Never shrinks, and chunks never move
+	std::vector<uint32_t>					m_freeSlots;	// Stack of unused slots
 };
 
 

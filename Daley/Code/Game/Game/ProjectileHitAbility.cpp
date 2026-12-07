@@ -48,7 +48,7 @@ void ProjectileHitAbility::Update(SystemContext const& context, CAbility const& 
     }
 
 	// Write Dependencies
-	auto& projectileStorage = context.GetMapStorage<CProjectile>();
+	auto& projectileStorage = context.GetPoolStorage<CProjectile>();
 	auto& animStorage = context.GetArrayStorage<CAnimation>();
 	auto& tagStorage = context.GetArrayStorage<CTags>();
     RandomNumberGenerator& rng = *context.GetSingleton<SCRandomNumberGenerator>().GetRNG();

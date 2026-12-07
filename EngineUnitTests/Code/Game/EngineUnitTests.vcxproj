@@ -124,6 +124,7 @@
     <ClCompile Include="Tests\DataStructures\TestThreadSafePrioQueue.cpp" />
     <ClCompile Include="Tests\DataStructures\TestThreadSafeQueue.cpp" />
     <ClCompile Include="Tests\ECS\TestAdminSystem.cpp" />
+    <ClCompile Include="Tests\ECS\TestPoolStorage.cpp" />
     <ClCompile Include="Tests\Events\TestEvents.cpp" />
     <ClCompile Include="Tests\Math\TestAABB2.cpp" />
     <ClCompile Include="Tests\Math\TestGeometryUtils.cpp" />

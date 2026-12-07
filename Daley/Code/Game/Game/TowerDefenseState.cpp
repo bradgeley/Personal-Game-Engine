@@ -191,8 +191,10 @@ void TowerDefenseState::ConfigureECS()
 
     // Map Components
     g_ecs->RegisterComponentMap<CAbility>();
-    g_ecs->RegisterComponentMap<CProjectile>();
     g_ecs->RegisterComponentMap<CPlaceable>();
+
+    // Pool Components
+    g_ecs->RegisterComponentPool<CProjectile>(); // Thousands added and removed per second, so no per-add allocation
 
     // Singleton components
     g_ecs->RegisterComponentSingleton<SCCamera>();

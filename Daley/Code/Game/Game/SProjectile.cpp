@@ -53,7 +53,7 @@ void SProjectile::Run(SystemContext const& context) const
 	// Write Dependencies
 	auto& factory = context.GetSingleton<SCEntityFactory>();
 	auto& healthStorage = context.GetArrayStorage<CHealth>();
-	auto& projStorage = context.GetMapStorage<CProjectile>();
+	auto& projStorage = context.GetPoolStorage<CProjectile>();
 	auto& transStorage = context.GetArrayStorage<CTransform>();
 	auto& timeStorage = context.GetArrayStorage<CTime>();
 	auto& puddleStorage = context.GetArrayStorage<CPuddle>();

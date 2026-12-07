@@ -78,7 +78,10 @@ public:
 	
 	template <typename CType>
 	void RegisterComponentMap();
-	
+
+	template <typename CType>
+	void RegisterComponentPool();
+
 	template <typename CType>
 	void RegisterTag();
 
@@ -172,6 +175,9 @@ public:
 
 	template <typename CType>
 	MapStorage<CType>& GetMapStorage() const;
+
+	template <typename CType>
+	PoolStorage<CType>& GetPoolStorage() const;
 
 	template <typename CType>
 	TagStorage<CType>& GetTagStorage() const;
@@ -308,6 +314,20 @@ void AdminSystem::RegisterComponentMap()
 	if (m_componentStorage.find(typeIndex) == m_componentStorage.end())
 	{
 		m_componentStorage.emplace(typeIndex, new MapStorage<CType>());
+		RegisterComponentBit(typeIndex);
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+template <typename CType>
+void AdminSystem::RegisterComponentPool()
+{
+	static std::type_index typeIndex(typeid(CType));
+	if (m_componentStorage.find(typeIndex) == m_componentStorage.end())
+	{
+		m_componentStorage.emplace(typeIndex, new PoolStorage<CType>());
 		RegisterComponentBit(typeIndex);
 	}
 }
@@ -513,6 +533,17 @@ MapStorage<CType>& AdminSystem::GetMapStorage() const
 {
 	static std::type_index typeIndex(typeid(CType));
 	MapStorage<CType>* typedStorage = static_cast<MapStorage<CType>*>(m_componentStorage.at(typeIndex));
+	return *typedStorage;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+template <typename CType>
+PoolStorage<CType>& AdminSystem::GetPoolStorage() const
+{
+	static std::type_index typeIndex(typeid(CType));
+	PoolStorage<CType>* typedStorage = static_cast<PoolStorage<CType>*>(m_componentStorage.at(typeIndex));
 	return *typedStorage;
 }
 

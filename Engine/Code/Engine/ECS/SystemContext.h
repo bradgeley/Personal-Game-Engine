@@ -63,6 +63,12 @@ public:
     MapStorage<CType> const& GetMapStorageConst() const;
 
     template <typename CType>
+    PoolStorage<CType>& GetPoolStorage() const;
+
+    template <typename CType>
+    PoolStorage<CType> const& GetPoolStorageConst() const;
+
+    template <typename CType>
     TagStorage<CType>& GetTagStorage() const;
 
     template <typename CType>
@@ -275,6 +281,26 @@ MapStorage<CType> const& SystemContext::GetMapStorageConst() const
 {
     ASSERT_OR_DIE(IsComponentAccessValid(typeid(CType), false), "SystemContext::GetMapStorageConst - Does not have read access.");
     return g_ecs->GetMapStorage<CType>();
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+template <typename CType>
+PoolStorage<CType>& SystemContext::GetPoolStorage() const
+{
+    ASSERT_OR_DIE(IsComponentAccessValid(typeid(CType), true), "SystemContext::GetPoolStorage - Does not have write access.");
+    return g_ecs->GetPoolStorage<CType>();
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+template <typename CType>
+PoolStorage<CType> const& SystemContext::GetPoolStorageConst() const
+{
+    ASSERT_OR_DIE(IsComponentAccessValid(typeid(CType), false), "SystemContext::GetPoolStorageConst - Does not have read access.");
+    return g_ecs->GetPoolStorage<CType>();
 }
 
 

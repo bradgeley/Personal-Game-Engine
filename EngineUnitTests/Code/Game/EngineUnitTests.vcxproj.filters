@@ -41,6 +41,9 @@
     <ClCompile Include="Tests\ECS\TestAdminSystem.cpp">
       <Filter>Tests\ECS</Filter>
     </ClCompile>
+    <ClCompile Include="Tests\ECS\TestPoolStorage.cpp">
+      <Filter>Tests\ECS</Filter>
+    </ClCompile>
     <ClCompile Include="Tests\Events\TestEvents.cpp">
       <Filter>Tests\Events</Filter>
     </ClCompile>
