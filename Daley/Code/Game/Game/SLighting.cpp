@@ -78,6 +78,10 @@ void SLighting::Run(SystemContext const& context) const
     ConstantBuffer* lightingCbo = renderer.GetConstantBuffer(scRenderer.m_lightingConstantsBuffer);
     lightingCbo->Update(lightingConstants);
 
+    // Queue every visible tile already marked dirty. From here on a tile is in the queue exactly when its
+    // Lighting_Dirty flag is set, so checking the flag stops it being queued twice.
+    std::vector<int>& dirtyQueue = scLighting.m_dirtyLightingQueue;
+    dirtyQueue.clear();
 
     for (int y = StaticWorldSettings::s_visibleWorldBeginIndexY; y <= StaticWorldSettings::s_visibleWorldEndIndexY; ++y)
     {
@@ -86,17 +90,19 @@ void SLighting::Run(SystemContext const& context) const
 			Tile const& tile = scWorld.m_tiles.GetRef(IntVec2(x, y));
             if (tile.IsLightingDirty())
             {
-                scLighting.m_dirtyLightingTiles.insert(IntVec2(x, y));
+                dirtyQueue.push_back(scWorld.m_tiles.GetIndexForCoords(x, y));
 			}
         }
     }
 
-    for (auto it = scLighting.m_dirtyLightingTiles.begin(); it != scLighting.m_dirtyLightingTiles.end(); )
+    // First in, first out. The order doesn't change the result: each tile settles to max(its own light, brightest
+    // neighbor - 1), and there's only one lighting state where every tile satisfies that.
+    for (size_t queueIndex = 0; queueIndex < dirtyQueue.size(); ++queueIndex)
     {
-        IntVec2 tileCoords = *it;
-        it = scLighting.m_dirtyLightingTiles.erase(it);
+        int tileIndex = dirtyQueue[queueIndex];
+        IntVec2 tileCoords = scWorld.m_tiles.GetCoordsForIndex(tileIndex);
 
-        Tile& tile = scWorld.m_tiles.GetRef(tileCoords);
+        Tile& tile = scWorld.m_tiles.GetRef(tileIndex);
         tile.SetLightingDirty(false);
         TileDef const& tileDef = *TileDef::GetTileDef(tile.m_id);
 
@@ -155,12 +161,17 @@ void SLighting::Run(SystemContext const& context) const
                     continue;
                 }
                 Tile& neighborTile = scWorld.m_tiles.GetRef(neighborCoords);
-                neighborTile.SetLightingDirty(true);
-                scLighting.m_dirtyLightingTiles.insert(neighborCoords);
+                if (!neighborTile.IsLightingDirty()) // Already queued otherwise
+                {
+                    neighborTile.SetLightingDirty(true);
+                    dirtyQueue.push_back(scWorld.m_tiles.GetIndexForCoords(neighborCoords));
+                }
             }
         }
-        it = scLighting.m_dirtyLightingTiles.begin();
     }
+
+
+    dirtyQueue.clear();
 
     scWorld.GenerateLightmap(renderer);
 }
