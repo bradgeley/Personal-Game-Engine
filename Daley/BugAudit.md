@@ -44,7 +44,7 @@ Total: 272 source files.
 **Deferred / noted:**
 - `Framework/WASM/main.cpp`: `emscripten_set_main_loop(MainGameLoop)` calls `g_app->Run()`, which loops forever instead of running one frame. Needs a per-frame entry point; WASM build not exercised here.
 - `Game.cpp`: `m_threadCount = std::thread::hardware_concurrency()` can be 0 on some platforms.
-- `GameState::Enter/Exit` add and remove the TimeDilation command info per state, so with stacked states, exiting the top one removes it while the one below is still active.
+- **Fixed (2026-12-06, follow-up):** `GameState::Enter/Exit` added and removed the TimeDilation command info per state, so with stacked states, exiting the top one removed it while the one below was still active. Decided (2026-12-06): the command is only for tower defense, so `TowerDefenseState` now registers and handles it (`GameState` no longer does).
 - `Application::m_gameClock` is unused; `Game::Quit` duplicates the QuitEvent path.
 - `TowerDefenseState::Restart` destroys every `CDeath` entity, not only enemies (fine today since only enemies have one).
 - `SSaveLoad::SaveGame` writes the `uint32_t` seed with `%i`; round-trips through `StringToInt` but prints negative above `INT_MAX`. Save/load is a stub (no tiles or entities yet).
@@ -67,7 +67,7 @@ Total: 272 source files.
 - `SDebugCommands::Spawn` rolls rarity with `g_rng` instead of the `rng` it already fetched, and only uses the base rare/magic chances.
 - `SDebugCommands::SetDebugPlacementEntity` silently ignores an unknown name.
 - `SDebugRender` draws the debug grid before calling `BeginCamera`, so it relies on the previous system's camera.
-- `SDebugOverlay` indexes `m_missionGenData[m_missionIndex]` without a bounds check.
+- **Fixed (2026-12-06, follow-up):** `SDebugOverlay` indexed `m_missionGenData[m_missionIndex]` without a bounds check; it now shows `(none)` when out of range.
 - `SCAudioSystem::m_bgmVolume` defaults to 0 (music silent unless set); left as-is, may be intended.
 
 **Engine:** nothing new.
@@ -85,9 +85,9 @@ Total: 272 source files.
 - `RunData::GenerateModifierChoices` subtracts float weights from a roll in `[0, combinedWeight]`; rounding can leave the roll just above 0 after the last mod, giving fewer than 3 choices. Rare.
 - `RunData::InitAttributes` sets `ModifierChoices` twice (0, then `s_baseModifierChoices`).
 - `RunData::m_modifierChoices` has no initializer; safe today because `SRunModifier` always generates (which nulls them) before reading.
-- `FlavorDef::LoadFromXML` dereferences `RootElement()` without checking the file loaded (`EnemyAffixDef` asserts).
-- `AttributeDef::GetAttributeDef(uint8_t)` has no bounds check; an unknown `displayType` silently keeps the default.
-- `EnemyAffixDef::GetRandom` with a total weight of 0 asks for a random int in `[0, -1]`.
+- **Fixed (2026-12-06, follow-up):** `FlavorDef::LoadFromXML` dereferenced `RootElement()` without checking the file loaded; it now asserts with the path, like `EnemyAffixDef`.
+- **Fixed (2026-12-06, follow-up):** `AttributeDef::GetAttributeDef(uint8_t)` had no bounds check; it now returns null when out of range. An unknown `displayType` still silently keeps the default.
+- **Fixed (2026-12-06, follow-up):** `EnemyAffixDef::GetRandom` with a total weight of 0 asked for a random int in `[0, -1]`; it now returns null.
 - `FlavorUnlockRunModifierDef::m_forcedKey` is parsed but never used.
 - `FlavorAbilityRunModifierDef` and `MetaRunModifierDef` descriptions end "Max Level: %d" without a newline.
 
@@ -107,10 +107,10 @@ Total: 272 source files.
 
 **Deferred / noted:**
 - `TileDef::GetTileDefID` returns `(TileID)-1` (255) for an unknown name, but `GetDefaultTile` compares the `uint8_t` to `-1`, which is never equal. So an unknown name dies in the assert instead of returning a blank tile. Arguably the better outcome; left as is.
-- `SLighting` flood fill only ever raises a tile to `neighbor - 1`; when a light source is removed, neighbours that were lit by it can keep relighting each other. Also computes an unused `cameraBounds`.
+- **Corrected (2026-12-06):** this note said removed lights could stay lit. They can't: each dirty tile is recomputed from scratch as `max(innate, brightest neighbour - 1)` until nothing changes, and a region with no light source always loses its brightest tile, so it converges to the right values in the same frame. It can take many passes over a large area (count-to-infinity), which is a cost, not a bug. `SLighting` also computes an unused `cameraBounds`.
 - `SWorld::Run` uses `g_ecs->GetSingleton<SCWorld>()` instead of the context (it is a write dependency, so it's safe).
 - `StaticWorldSettings::s_playableWorldWidth/Height` are set to the visible width/height, not the playable size (unused?).
-- `TileDef`, `BiomeDef` and `MapGeneratorDef` `LoadFromXML` dereference `RootElement()` without checking the file loaded.
+- **Fixed (2026-12-06, follow-up):** `TileDef`, `BiomeDef` and `MapGeneratorDef` `LoadFromXML` dereferenced `RootElement()` without checking the file loaded; they now assert with the path.
 - `Tile::operator==` compares the dirty flags too, so `SetTile` with the same tile but different dirty bits counts as a change. Harmless.
 
 **Engine:** nothing new.
@@ -126,7 +126,7 @@ Total: 272 source files.
 - **Fixed after review (2026-12-06):** `CCollision::IsCollisionEnabled` returned `enabled || channel == NoCollision`, so a `NoCollision` entity counted as enabled even after `SetCollisionEnabled(false)`. Now `enabled && channel != NoCollision`. No entity def uses `NoCollision` today, so no visible change.
 - **Fixed after review (2026-12-06):** `CalculateDistance_FMM` used `2 * cost - (dx - dy)^2`; the eikonal update is `2 * cost^2 - (dx - dy)^2`, which it now uses. Same when the cost is 1. `TileDefs.xml` gives solid tiles 255 (never in the flow field) and `oceanWater` 50, so it only matters if a non-1 tile is ever path. Corrected 2026-12-06: this note first said no tile had a cost.
 - `SMovement`, `SPhysics`, `SAIController`, `SMovementAnimation` and `SCollisionHash` set `m_systemSplittingNumJobs = hardware_concurrency() - 1`, which is -1 if that returns 0 (treated as "don't split", so OK). `SAnimation` guards it properly.
-- `SAIController` wiggle noise uses real time (`Time::GetCurrentTimeSecondsF`), not game time, so wiggle speed ignores time dilation.
+- **Fixed (2026-12-06, follow-up):** `SAIController` wiggle noise used real time, so wiggle speed ignored game speed and kept going while paused. It now uses game time (`SCTime::m_currentTimeSeconds`).
 - **Fixed after review (2026-12-06):** `CAnimation` used the default copy, so a copy shared the sprite sheet ref and both released it, and ECS `Destroy` (`slot = CAnimation()`) overwrote the ID without releasing it, leaking a ref per dead entity. A copy now starts with no sprite sheet (`SAnimation` loads its own), and assignment releases the old ref first. Since sheets can now unload when no entity uses them (e.g. between projectiles), `SAnimation` also holds one ref per sheet for the whole state (`SCAssetManager::m_residentSpriteSheets`, released in `SAnimation::Shutdown`).
 - `ValidateEnemyBuckets` has a no-op `ASSERT_OR_DIE(true, ...)`.
 
@@ -145,12 +145,12 @@ Total: 272 source files.
 **Deferred / noted:**
 - **Intermittent startup crash (1 of 5 smoke runs):** exception `0x0000087A`, raised in KERNELBASE about 2s after launch, right after Enter (entering tower defense). `0x87A` comes from the DXGI debug layer, not game code, and these fixes don't touch rendering. Not reproduced in 4 retries. Worth investigating with a debugger attached; WER saved a dump.
 - **Decided, keep as is (2026-12-06):** endless mode sets `m_entityMultiplierIncreasePerWave = s_endlessEntityMultiplierIncreasePerWave` (1.1), and `GenerateWaves` adds it to the enemy-count multiplier each wave, so wave N has `1 + 1.1N` times the enemies, not the 10% per wave its comment says. The fast ramp is intended.
-- Endless mode's first three waves pick enemies with `*g_rng` instead of the seeded RNG, so the same seed gives different waves. `bossNames` empty would index out of range.
+- **Fixed (2026-12-06, follow-up):** Endless mode's first three waves picked enemies with `*g_rng` instead of the seeded RNG, so the same seed gave different waves; they now use an RNG seeded with the run seed. Boss waves are skipped if there are no boss defs, instead of indexing an empty list.
 - **Fixed after review (2026-12-06):** `SWaveSpawner::Run` added `s_baseMagicEnemyChance`/`s_baseRareEnemyChance` on top of the stream's chance, which in endless mode already starts at the base, so the base was counted twice. The stream chance is now the whole chance; `LevelWaveGenModifiers` defaults (Journey) went from 0.1/0.01 to 0.15/0.02 so Journey keeps its wave-0 chances (later waves scale up very slightly more).
 - `SWaveSpawner::StartWave` builds `Timer(overTime / numEntities)`; `m_overTimeSeconds` is clamped to `>= 0`, so a 0-second stream gives a 0-duration timer.
 - `SWaveSpawner::GenerateWaves` (console) reads a `"mode"` arg that isn't registered, and in Journey mode looks up and asserts a map gen def it never uses.
 - **Fixed after review (2026-12-06):** `ProcessTowerPlacementRequest` left tiles solid and occupied if `SpawnEntity` failed after `OccupyTilesInWorld`. It now saves the tiles first and puts them back on failure.
-- `AddFlavorToTower` (swirl path) uses `CAnimation` without a null check.
+- **Fixed (2026-12-06, follow-up):** `AddFlavorToTower` (swirl path) used `CAnimation` without a null check.
 - `SDeath` reads `CAnimation`/`CCollision` array storage for entities it didn't iterate on; fine as long as everything with health, death and lifetime has both.
 - **Fixed after review (2026-12-06):** `SGoal` damaged the player for corpses in the goal. It now skips enemies whose health reached zero.
 - `CHealth::SetImmunityDuration` sets `m_immunityDurationLeft`, but nothing counts it down. It's also never called right now.
@@ -175,7 +175,7 @@ Total: 272 source files.
 - **Fixed after review (2026-12-06):** `AbilityAoETargetingComponent::FindTargets` and `SPuddle` didn't `IsValid`-check entities from the collision hash; both do now, like the precision targeting, projectile splash and aura paths.
 - `AdjacentHitAbility::DeepCopy` builds a fresh copy from the def instead of `*copy = *this` like the others; harmless today since `CopyTransientDataTo` carries the cooldown.
 - `CAbility::RebuildAttributes` clears `m_attributes` but not `m_globalFlags`; harmless while run modifiers can't be removed.
-- `AbilityDef::GetAbilityDef(uint8_t)` has no bounds check.
+- **Fixed (2026-12-06, follow-up):** `AbilityDef::GetAbilityDef(uint8_t)` had no bounds check; it now returns null when out of range.
 - `AbilityRenderComponentDef` defaults every render depth (splash too) to `s_defaultPuddleRenderDepth`.
 
 **Engine:** nothing new.
@@ -193,12 +193,12 @@ Total: 272 source files.
 
 **Deferred / noted:**
 - **Fixed after review (2026-12-06):** `SVisualEffects` set `m_outlineTint = Purple` when vulnerability saturation was over 0.05 and never set it back, so the enemy stayed purple after vulnerability wore off, and its rare/magic outline was lost for good. `CRender` now keeps `m_baseOutlineTint` (set at spawn with the outline), and the outline goes back to it once vulnerability drops to 0.05 or below.
-- `SRenderModSelection::Run` calls `LoadSynchronous` for each card's sprite sheets every frame. Each call adds a ref that's never released, so the sheets never unload. It also makes and releases 2 vertex buffers per card per frame.
-- `FlavorConstants` holds 32 tints, and `SRenderSwirls::Startup` writes one per `FlavorDef` with no bound check (11 flavors today).
-- The swirl shader does `% numFlavors`: 0 flavors is a divide by zero, and more than 3 reads the padding byte (`flavorIndices.w`). `SRenderSwirls` doesn't clamp `GetNumFlavorTags()`.
+- **Fixed (2026-12-06, follow-up):** `SRenderModSelection::Run` called `LoadSynchronous` for each card's sprite sheets every frame, adding a ref each time that was never released. It now loads each sheet once into `SCRenderer::m_modSelectionSpriteSheets` and releases them on shutdown. Still open: it makes and releases 2 vertex buffers per card per frame.
+- **Fixed (2026-12-06, follow-up):** `FlavorConstants` holds 32 tints, and `SRenderSwirls::Startup` wrote one per `FlavorDef` with no bound check; it now asserts if there are more flavors than tints.
+- **Fixed (2026-12-06, follow-up):** The swirl shader does `% numFlavors`: 0 flavors was a divide by zero, and more than 3 read the padding byte. The shader now leaves the sprite untinted with 0 flavors or swirls, and `SRenderSwirls` clamps the flavor count to `s_absoluteSwirlLimit`.
 - `CRender` sets `m_renderRadius = 0.5 * scale`, so an entity with no `scale` gets radius 0.25 (default scale 0.5).
 - `SRenderHealthBars` can count an icon twice (e.g. a `Protected` tag plus the protected state); this only adds unused verts.
-- `SRenderUI::RenderSwirlPreview` uses the tower's `CPlaceable` without a null check.
+- **Fixed (2026-12-06, follow-up):** `SRenderUI::RenderSwirlPreview` used the tower's `CPlaceable` without a null check.
 - `SRenderPopupOverlay` builds its full-screen quad once at startup; neither it nor the UI camera handles a window resize.
 - `SInitView`: `hardware_concurrency() - 1` is -1 if the call returns 0; `cameraBounds` in `PreRun` is unused. `WorldShaderCPU.h` has an unused `constexpr int boolsize`.
 

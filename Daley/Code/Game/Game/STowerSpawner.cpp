@@ -607,8 +607,10 @@ bool AddFlavorToTower(EntityID tower, Name flavorName, bool isBaseFlavor, System
 
     if (!isBaseFlavor)
     {
-        CAnimation* animComp = context.GetComponent<CAnimation>(tower);
-        animComp->m_renderStyle = SpriteRenderStyle::Swirl;
+        if (CAnimation* animComp = context.GetComponent<CAnimation>(tower))
+        {
+            animComp->m_renderStyle = SpriteRenderStyle::Swirl;
+        }
     }
 
 	CAbility* abilityComp = context.GetComponent<CAbility>(tower);

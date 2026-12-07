@@ -59,6 +59,7 @@ void FlavorDef::LoadFromXML()
 	{
 		XmlDocument flavorDefinitionsDoc;
 		flavorDefinitionsDoc.LoadFile(s_flavorDefsFilePath);
+		ASSERT_OR_DIE(flavorDefinitionsDoc.RootElement() != nullptr, StringUtils::StringF("Failed to load FlavorDef XML file \"%s\"", s_flavorDefsFilePath));
 		XmlElement const* flavorDefElement = flavorDefinitionsDoc.RootElement()->FirstChildElement();
 
 		while (flavorDefElement)

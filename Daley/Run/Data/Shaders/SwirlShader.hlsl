@@ -285,7 +285,13 @@ float4 PixelMain(VSOutput input) : SV_Target0
     }
     
     // Swirl tint
-    
+
+    // No flavors (or swirls) means no regions to divide into, so leave the sprite untinted
+    if (input.numFlavors == 0 || input.numSwirls == 0)
+    {
+        return finalColor;
+    }
+
     // Constants
     uint numRegions = input.numFlavors * input.numSwirls;
     float internalAnglePerRegion = 360.f / float(numRegions);

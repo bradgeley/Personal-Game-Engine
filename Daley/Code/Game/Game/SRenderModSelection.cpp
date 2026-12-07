@@ -32,6 +32,30 @@ void SRenderModSelection::Startup()
 //----------------------------------------------------------------------------------------------------------------------
 void SRenderModSelection::Shutdown() const
 {
+	SCRenderer& scRenderer = g_ecs->GetSingleton<SCRenderer>();
+	SCAssetManager& scAssetManager = g_ecs->GetSingleton<SCAssetManager>();
+	AssetManager& assetManager = *scAssetManager.GetAssetManager();
+
+	for (auto const& [name, assetID] : scRenderer.m_modSelectionSpriteSheets)
+	{
+		assetManager.Release(assetID);
+	}
+	scRenderer.m_modSelectionSpriteSheets.clear();
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Loads a card sprite sheet once and keeps its ref until Shutdown, instead of adding a ref every frame
+static GridSpriteSheet const* GetCardSpriteSheet(SCRenderer& scRenderer, AssetManager& assetManager, Name spriteSheetName)
+{
+	auto it = scRenderer.m_modSelectionSpriteSheets.find(spriteSheetName);
+	if (it == scRenderer.m_modSelectionSpriteSheets.end())
+	{
+		AssetID assetID = assetManager.LoadSynchronous<GridSpriteSheet>(spriteSheetName);
+		it = scRenderer.m_modSelectionSpriteSheets.emplace(spriteSheetName, assetID).first;
+	}
+	return assetManager.Get<GridSpriteSheet>(it->second);
 }
 
 
@@ -133,8 +157,7 @@ void SRenderModSelection::Run(SystemContext const& context) const
 		renderer.DrawVertexBuffer(untexturedVerts);
 
 		// Main Sprite
-		AssetID spriteSheetID = assetManager.LoadSynchronous<GridSpriteSheet>(modifierDef->m_displayData.m_spriteSheet);
-		GridSpriteSheet const* spriteSheet = assetManager.Get<GridSpriteSheet>(spriteSheetID);
+		GridSpriteSheet const* spriteSheet = GetCardSpriteSheet(scRenderer, assetManager, modifierDef->m_displayData.m_spriteSheet);
 		ASSERT_OR_DIE(spriteSheet != nullptr, "SRenderModSelection::Run - Failed to load sprite sheet for run modifier: " + modifierDef->m_displayData.m_spriteSheet.ToString());
 
 		SpriteAnimationDef const* animDef = spriteSheet->GetAnimationDef(modifierDef->m_displayData.m_anim);
@@ -153,8 +176,7 @@ void SRenderModSelection::Run(SystemContext const& context) const
 		// Secondary Sprite (optional)
 		if (modifierDef->m_secondaryDisplayData.m_spriteSheet != Name::Invalid)
 		{
-			AssetID secondarySpriteSheetID = assetManager.LoadSynchronous<GridSpriteSheet>(modifierDef->m_secondaryDisplayData.m_spriteSheet);
-			GridSpriteSheet const* secondarySpriteSheet = assetManager.Get<GridSpriteSheet>(secondarySpriteSheetID);
+			GridSpriteSheet const* secondarySpriteSheet = GetCardSpriteSheet(scRenderer, assetManager, modifierDef->m_secondaryDisplayData.m_spriteSheet);
 			if (secondarySpriteSheet)
 			{
 				SpriteAnimationDef const* secondaryAnimDef = secondarySpriteSheet->GetAnimationDef(modifierDef->m_secondaryDisplayData.m_anim);

@@ -109,6 +109,7 @@ void MapGeneratorDef::LoadFromXML()
 	{
 		XmlDocument mapGeneratorDefinitionsDoc;
 		mapGeneratorDefinitionsDoc.LoadFile(s_mapGeneratorDefsFilePath);
+		ASSERT_OR_DIE(mapGeneratorDefinitionsDoc.RootElement() != nullptr, StringUtils::StringF("Failed to load MapGeneratorDef XML file \"%s\"", s_mapGeneratorDefsFilePath));
 		XmlElement const* mapGeneratorDefElement = mapGeneratorDefinitionsDoc.RootElement()->FirstChildElement();
 
 		while (mapGeneratorDefElement)

@@ -1,6 +1,7 @@
 // Bradley Christensen - 2022-2025
 #pragma once
 #include "Engine/Assets/AssetID.h"
+#include "Engine/Core/Name.h"
 #include "Engine/Renderer/RendererUtils.h"
 #include <unordered_map>
 
@@ -52,6 +53,7 @@ public:
 	VertexBufferID m_hudTextVBO						= RendererUtils::InvalidID;		// Owned by SRenderHUD
 
 	std::unordered_map<AssetID, InstanceBufferID> m_instancesPerSpriteSheet;		// Owned by SRenderEntities
+	std::unordered_map<Name, AssetID> m_modSelectionSpriteSheets;				// Owned by SRenderModSelection: one ref per card sprite sheet, released on Shutdown
 
 private:
 

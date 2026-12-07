@@ -1,6 +1,7 @@
 // Bradley Christensen - 2022-2026
 #include "TileDef.h"
 #include "Engine/Core/ErrorUtils.h"
+#include "Engine/Core/StringUtils.h"
 
 
 
@@ -38,6 +39,7 @@ void TileDef::LoadFromXML()
 	{
 		XmlDocument tileDefinitionsDoc;
 		tileDefinitionsDoc.LoadFile(s_tileDefsFilePath);
+		ASSERT_OR_DIE(tileDefinitionsDoc.RootElement() != nullptr, StringUtils::StringF("Failed to load TileDef XML file \"%s\"", s_tileDefsFilePath));
 		XmlElement const* tileDefElement = tileDefinitionsDoc.RootElement()->FirstChildElement();
 
 		while (tileDefElement)

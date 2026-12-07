@@ -5,6 +5,7 @@
 #include "CTransform.h"
 #include "SCWorld.h"
 #include "SCFlowField.h"
+#include "SCTime.h"
 #include "Engine/ECS/SystemContext.h"
 #include "Engine/Math/Noise.h"
 #include "Engine/Time/Time.h"
@@ -15,7 +16,7 @@
 //----------------------------------------------------------------------------------------------------------------------
 void SAIController::Startup()
 {
-    AddReadDependencies<CTransform, CAIController, SCFlowField>();
+    AddReadDependencies<CTransform, CAIController, SCFlowField, SCTime>();
     AddWriteDependencies<CMovement>();
 
 	m_runWhilePaused = false;
@@ -31,6 +32,8 @@ void SAIController::Run(SystemContext const& context) const
     auto& transStorage = context.GetArrayStorageConst<CTransform>();
 	auto& aiStorage = context.GetArrayStorageConst<CAIController>();
     SCFlowField const& scFlow = context.GetSingletonConst<SCFlowField>();
+    SCTime const& scTime = context.GetSingletonConst<SCTime>();
+    float gameTimeSeconds = static_cast<float>(scTime.m_currentTimeSeconds); // Game time, so the wiggle follows game speed and pausing
 
     // Write Dependencies
     auto& moveStorage = context.GetArrayStorage<CMovement>();
@@ -52,7 +55,7 @@ void SAIController::Run(SystemContext const& context) const
             constexpr float maxDegreesOffset = 25.f;
             constexpr float wigglinessScale = 15.f;
             constexpr unsigned int wigglinessOctaves = 3;
-            angleOffset = maxDegreesOffset * Noise::GetPerlinNoise1D(Time::GetCurrentTimeSecondsF(), wigglinessScale, wigglinessOctaves, 0.5f, 2.f, true, it.m_currentIndex);
+            angleOffset = maxDegreesOffset * Noise::GetPerlinNoise1D(gameTimeSeconds, wigglinessScale, wigglinessOctaves, 0.5f, 2.f, true, it.m_currentIndex);
 
             flowDirection.Rotate(angleOffset);
         }

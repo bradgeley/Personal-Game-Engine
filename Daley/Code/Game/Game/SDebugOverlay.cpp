@@ -139,7 +139,8 @@ void SDebugOverlay::Run(SystemContext const& context) const
 
 		// Current Mission
 		addHeader("Current Mission");
-		addDebugOverlayLine(StringUtils::StringF("Map: %s", runData.m_missionGenData[runData.m_missionIndex].m_mapName.ToCStr()));
+		bool isMissionIndexValid = runData.m_missionIndex >= 0 && runData.m_missionIndex < static_cast<int>(runData.m_missionGenData.size());
+		addDebugOverlayLine(StringUtils::StringF("Map: %s", isMissionIndexValid ? runData.m_missionGenData[runData.m_missionIndex].m_mapName.ToCStr() : "(none)"));
 		addDebugOverlayLine(StringUtils::StringF("Run Seed: %d", runData.m_seed));
 		addDebugOverlayLine(StringUtils::StringF("Mission Seed: %d", runData.m_seed + runData.m_missionIndex));
 		addDebugOverlayLine(StringUtils::StringF("Current Mission: %d/%d", runData.m_missionIndex + 1, (int) runData.m_missionGenData.size()));

@@ -191,6 +191,11 @@ EnemyAffixDef const* EnemyAffixDef::GetRandom(int seed, bool rare /*= false*/, N
 		totalWeight += affixDef->m_weight;
 	}
 
+	if (totalWeight <= 0)
+	{
+		return nullptr; // Nothing eligible (or all weights 0)
+	}
+
 	int randomInt = Noise::GetRandomIntInRange(0, totalWeight - 1, 0, seed);
 
 	int runningWeight = 0;

@@ -8,6 +8,7 @@
 #include "Engine/Assets/AssetManager.h"
 #include "Engine/Audio/AudioSystem.h"
 #include "Engine/Core/NamedProperties.h"
+#include "Engine/Debug/DevConsole.h"
 #include "Engine/Debug/DevConsoleUtils.h"
 #include "Engine/ECS/AdminSystem.h"
 #include "Engine/Events/EventSystem.h"
@@ -36,6 +37,10 @@ void TowerDefenseState::Enter(NamedProperties const& props)
 	DevConsoleUtils::AddDevConsoleCommand("Lose", &TowerDefenseState::Lose);
 	DevConsoleUtils::AddDevConsoleCommand("Restart", &TowerDefenseState::Restart);
 
+	// Only available in tower defense
+	DevConsoleUtils::AddCommandInfo("TimeDilation", "t", DevConsoleArgType::Float);
+	g_eventSystem->SubscribeMethod("TimeDilation", this, &TowerDefenseState::TimeDilation);
+
     StartGame(props);
 }
 
@@ -50,7 +55,30 @@ void TowerDefenseState::Exit(NamedProperties const& props)
 	DevConsoleUtils::RemoveDevConsoleCommand("Lose", &TowerDefenseState::Lose);
 	DevConsoleUtils::RemoveDevConsoleCommand("Restart", &TowerDefenseState::Restart);
 
+	g_devConsole->RemoveDevConsoleCommandInfo("TimeDilation");
+	g_eventSystem->UnsubscribeMethod("TimeDilation", this, &TowerDefenseState::TimeDilation);
+
     ShutdownGame();
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+bool TowerDefenseState::TimeDilation(NamedProperties& args)
+{
+    float currentTimeDilation = m_clock->GetLocalTimeDilationF();
+    float timeDilation = 1.f;
+    timeDilation = args.Get("t", timeDilation);
+    if (currentTimeDilation != timeDilation)
+    {
+        m_clock->SetLocalTimeDilation(timeDilation);
+        g_devConsole->LogSuccess("time dilation successfully changed");
+    }
+    else
+    {
+        g_devConsole->LogWarning("time dilation unchanged");
+    }
+    return false;
 }
 
 

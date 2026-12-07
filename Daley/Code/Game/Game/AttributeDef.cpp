@@ -50,7 +50,7 @@ void AttributeDef::Shutdown()
 AttributeDef const* AttributeDef::GetAttributeDef(uint8_t id)
 {
     size_t index = static_cast<size_t>(id);
-    return s_attributeDefs[index];
+    return (index < s_attributeDefs.size()) ? s_attributeDefs[index] : nullptr;
 }
 
 

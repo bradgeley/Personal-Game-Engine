@@ -26,7 +26,6 @@ public:
 	void Pop();
 	void RequestStateChange(Name toState, bool wipe);
 
-	bool TimeDilation(NamedProperties& args);
 	bool TogglePausedEvent(NamedProperties& args);
 
 public:

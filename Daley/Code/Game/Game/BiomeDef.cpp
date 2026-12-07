@@ -80,6 +80,7 @@ void BiomeDef::LoadFromXML()
 	{
 		XmlDocument biomeDefinitionsDoc;
 		biomeDefinitionsDoc.LoadFile(s_biomeDefsFilePath);
+		ASSERT_OR_DIE(biomeDefinitionsDoc.RootElement() != nullptr, StringUtils::StringF("Failed to load BiomeDef XML file \"%s\"", s_biomeDefsFilePath));
 		XmlElement const* biomeDefElement = biomeDefinitionsDoc.RootElement()->FirstChildElement();
 
 		while (biomeDefElement)

@@ -175,6 +175,10 @@ void SRenderUI::RenderSwirlPreview(SystemContext const& context, TowerSwirlReque
 	VertexBuffer& untexturedVerts = *renderer.GetVertexBuffer(scRenderer.m_immediateVBO);
 
 	CPlaceable const* placeable = context.GetComponentConst<CPlaceable>(scInput.m_towerUnderCursor);
+	if (!placeable)
+	{
+		return;
+	}
 
 	// Todo: render red if the swirl will fail
 

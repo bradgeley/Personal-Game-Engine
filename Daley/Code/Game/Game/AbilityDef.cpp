@@ -140,7 +140,7 @@ void AbilityDef::Shutdown()
 AbilityDef const* AbilityDef::GetAbilityDef(uint8_t id)
 {
     size_t index = static_cast<size_t>(id);
-    return s_abilityDefs[index];
+    return (index < s_abilityDefs.size()) ? s_abilityDefs[index] : nullptr;
 }
 
 

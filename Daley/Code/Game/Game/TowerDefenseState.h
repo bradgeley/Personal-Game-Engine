@@ -31,6 +31,8 @@ protected:
 	static bool Lose(NamedProperties& props);
 	static bool Restart(NamedProperties& props);
 
+	bool TimeDilation(NamedProperties& args);
+
 private:
 
 	bool m_isGameOver = false;

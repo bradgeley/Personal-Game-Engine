@@ -435,6 +435,7 @@ void SWaveSpawner::GenerateWaves(SCWaves& waves, LevelWaveGenDef const& def, Run
 void SWaveSpawner::GenerateEndlessWaves(SCWaves& waves, RunData const& runData, int seed)
 {
 	LevelWaveGenDef waveGenDef;
+	RandomNumberGenerator rng(static_cast<size_t>(seed)); // Seeded so the same run seed gives the same endless waves
 
 	std::vector<Name> bossNames;
 	EntityDef::GetAllEntityDefsWithTags({ "boss" }, bossNames);
@@ -452,28 +453,28 @@ void SWaveSpawner::GenerateEndlessWaves(SCWaves& waves, RunData const& runData, 
 	// First waves fixed to avoid bad RNG
 
 	FixedWaveStreamDef firstWave;
-	firstWave.m_entityName = GetRandomEnemyWithTags({ "small" }, *g_rng);
+	firstWave.m_entityName = GetRandomEnemyWithTags({ "small" }, rng);
 	firstWave.m_numEntities = 60;
 	firstWave.m_overTimeSeconds = 60.f;
 	firstWave.m_waveIndex = 0;
 	waveGenDef.m_fixedWaves.push_back(firstWave);
 
 	FixedWaveStreamDef secondWave;
-	secondWave.m_entityName = GetRandomEnemyWithTags({ "medium" }, *g_rng);
+	secondWave.m_entityName = GetRandomEnemyWithTags({ "medium" }, rng);
 	secondWave.m_numEntities = 30;
 	secondWave.m_overTimeSeconds = 60.f;
 	secondWave.m_waveIndex = 1;
 	waveGenDef.m_fixedWaves.push_back(secondWave);
 
 	FixedWaveStreamDef thirdWave;
-	thirdWave.m_entityName = GetRandomEnemyWithTags({ "large" }, *g_rng);
+	thirdWave.m_entityName = GetRandomEnemyWithTags({ "large" }, rng);
 	thirdWave.m_numEntities = 15;
 	thirdWave.m_overTimeSeconds = 60.f;
 	thirdWave.m_waveIndex = 2;
 	waveGenDef.m_fixedWaves.push_back(thirdWave);
 
 	// Bosses
-	for (int i = bossWaveInterval - 1; i < maxEndlessWaves; i += bossWaveInterval)
+	for (int i = bossWaveInterval - 1; i < maxEndlessWaves && !bossNames.empty(); i += bossWaveInterval)
 	{
 		FixedWaveStreamDef bossWave;
 		bossWave.m_entityName = bossNames[Noise::GetRandomIntInRange(0, (int) bossNames.size() - 1, i, seed)];

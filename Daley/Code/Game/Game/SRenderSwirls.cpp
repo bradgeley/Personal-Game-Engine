@@ -15,6 +15,7 @@
 #include "Engine/Assets/GridSpriteSheet.h"
 #include "Engine/Assets/ShaderAsset.h"
 #include "Engine/Core/ErrorUtils.h"
+#include "Engine/Core/StringUtils.h"
 #include "Engine/ECS/AdminSystem.h"
 #include "Engine/ECS/SystemContext.h"
 #include "Engine/Math/MathUtils.h"
@@ -45,6 +46,7 @@ void SRenderSwirls::Startup()
     flavorConstants.m_flavorTints.fill(magentaRgb);
 
 	auto const& flavorDefs = FlavorDef::GetAllFlavorDefs(); // Ensure flavor defs are loaded before we try to use them
+	ASSERT_OR_DIE(flavorDefs.size() <= flavorConstants.m_flavorTints.size(), StringUtils::StringF("SRenderSwirls::Startup - %d flavors, but FlavorConstants only holds %d tints (raise it here and in SwirlShader.hlsl)", static_cast<int>(flavorDefs.size()), static_cast<int>(flavorConstants.m_flavorTints.size())).c_str());
 	for (int i = 0; i < flavorDefs.size(); ++i)
 	{
 		FlavorDef const& flavorDef = flavorDefs[i];
@@ -160,7 +162,7 @@ void SRenderSwirls::Run(SystemContext const& context) const
 		instance.m_outdoorLight = 255; // todo:
         instance.m_spriteIndex = anim.m_animInstance.GetCurrentSpriteIndex();
 
-        instance.m_numFlavors = static_cast<uint8_t>(tags.GetNumFlavorTags());
+        instance.m_numFlavors = static_cast<uint8_t>(MathUtils::Min(tags.GetNumFlavorTags(), StaticGameSettings::s_absoluteSwirlLimit)); // Shader only reads s_absoluteSwirlLimit flavor indices
         if (instance.m_numFlavors == 2)
         {
             instance.m_numSwirls = 3;
