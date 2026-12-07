@@ -22,7 +22,6 @@
 //----------------------------------------------------------------------------------------------------------------------
 AuraAbility::AuraAbility(AuraAbilityDef const& def) : Ability(def)
 {
-	m_radius = def.m_targetingDef.m_maxRange;
 	m_targetingComp = def.m_targetingDef;
 	m_renderComp = def.m_renderDef;
 }
@@ -30,7 +29,7 @@ AuraAbility::AuraAbility(AuraAbilityDef const& def) : Ability(def)
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void AuraAbility::Update(SystemContext const& context, CAbility const&, Vec2 const& location, float timeDilation)
+void AuraAbility::Update(SystemContext const& context, CAbility const& ability, Vec2 const& location, float timeDilation)
 {
 	AuraAbilityDef const* def = static_cast<AuraAbilityDef const*>(m_abilityDef);
     ASSERT_OR_DIE(def, "AuraAbility::Update - m_abilityDef is null.");
@@ -53,11 +52,13 @@ void AuraAbility::Update(SystemContext const& context, CAbility const&, Vec2 con
 
 	float deltaSeconds = context.m_deltaSeconds * timeDilation;
 
+    float radius = m_targetingComp.GetMaxRange(ability); // Includes range/AoE multipliers, same as the rendered circle
+
     bool affectsTowers = def->m_auraType == AuraType::Slow;
 
     if (affectsTowers)
     {
-		world.ForEachPlayableTileOverlappingCircle(location, m_radius, [&](IntVec2 const& coords)
+		world.ForEachPlayableTileOverlappingCircle(location, radius, [&](IntVec2 const& coords)
         {
 			EntityID entityID = world.GetTileOccupant(coords);
 			if (entityID != EntityID::Invalid)
@@ -73,7 +74,7 @@ void AuraAbility::Update(SystemContext const& context, CAbility const&, Vec2 con
     }
     else // Affects enemies
     {
-        world.ForEachPathTileOverlappingCircle(location, m_radius, [&](IntVec2 const& coords)
+        world.ForEachPathTileOverlappingCircle(location, radius, [&](IntVec2 const& coords)
         {
 			int tileIndex = world.m_tiles.GetIndexForCoords(coords);
 			collision.ForEachEnemyInTile(tileIndex, [&](EntityID entityID)
@@ -84,7 +85,7 @@ void AuraAbility::Update(SystemContext const& context, CAbility const&, Vec2 con
                 }
                 CTransform const& transform = transformStorage[entityID];
                 CCollision const& collision = collisionStorage[entityID];
-				if (!GeometryUtils::DoDiscsOverlap2D(location, m_radius, transform.m_pos, collision.m_radius))
+				if (!GeometryUtils::DoDiscsOverlap2D(location, radius, transform.m_pos, collision.m_radius))
 				{
                     return true;
 				}

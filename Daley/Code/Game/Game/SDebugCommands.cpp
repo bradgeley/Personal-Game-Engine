@@ -20,7 +20,7 @@ void SDebugCommands::Startup()
 	DevConsoleUtils::AddDevConsoleCommand("SlowAllEnemies", &SDebugCommands::SlowAllEnemies, "duration", DevConsoleArgType::Float);
 	DevConsoleUtils::AddDevConsoleCommand("KillAll", &SDebugCommands::KillAll);
 	DevConsoleUtils::AddDevConsoleCommand("DestroyAllEntities", &SDebugCommands::DestroyAllEntities);
-	DevConsoleUtils::AddDevConsoleCommand("God", &SDebugCommands::God, "duration", DevConsoleArgType::Float);
+	DevConsoleUtils::AddDevConsoleCommand("God", &SDebugCommands::God); // Toggles god mode
 	DevConsoleUtils::AddDevConsoleCommand("UnlockAllMods", &SDebugCommands::UnlockAllMods);
 	DevConsoleUtils::AddDevConsoleCommand("Unlock", &SDebugCommands::Unlock, "name", DevConsoleArgType::Name);
 	DevConsoleUtils::AddDevConsoleCommand("DumpNameTable", &SDebugCommands::DumpNameTable);
@@ -74,7 +74,7 @@ bool SDebugCommands::Spawn(NamedProperties& args)
 
 		if (!isBoss)
 		{
-			float rarityRoll = g_rng->GetRandomFloatZeroToOne();
+			float rarityRoll = rng.GetRandomFloatZeroToOne();
 
 			if (rarityRoll < StaticGameSettings::s_baseRareEnemyChance)
 			{
@@ -121,11 +121,14 @@ bool SDebugCommands::SetDebugPlacementEntity(NamedProperties& args)
 {
 	std::string name = args.Get("name", "");
 	EntityDef const* def = EntityDef::GetEntityDef(name);
-	if (def)
+	if (!def)
 	{
-		SCDebug& scDebug = g_ecs->GetSingleton<SCDebug>();
-		scDebug.m_debugPlacementEntityName = name;
+		DevConsoleUtils::LogError("No EntityDef found with name \"%s\"", name.c_str());
+		return false;
 	}
+
+	SCDebug& scDebug = g_ecs->GetSingleton<SCDebug>();
+	scDebug.m_debugPlacementEntityName = name;
 	return false;
 }
 

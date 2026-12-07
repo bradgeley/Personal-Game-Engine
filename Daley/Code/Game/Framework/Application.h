@@ -27,7 +27,8 @@ class Application
 public:
 
     virtual void Startup();
-    virtual void Run();
+    virtual void Run();         // Runs frames until quitting
+    virtual void RunFrame();    // Runs one frame (WASM calls this from the browser's main loop instead of Run)
     virtual void Shutdown();
 
     virtual void Quit();

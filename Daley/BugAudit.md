@@ -42,8 +42,8 @@ Total: 272 source files.
 - `SSaveLoad::LoadGame` indexed `lines[0]` and `lines[1]` without checking the file was read, so "load" with a missing or empty file crashed. It now logs an error and returns.
 
 **Deferred / noted:**
-- `Framework/WASM/main.cpp`: `emscripten_set_main_loop(MainGameLoop)` calls `g_app->Run()`, which loops forever instead of running one frame. Needs a per-frame entry point; WASM build not exercised here.
-- `Game.cpp`: `m_threadCount = std::thread::hardware_concurrency()` can be 0 on some platforms.
+- **Fixed (2026-12-07, follow-up):** `Framework/WASM/main.cpp`: `emscripten_set_main_loop(MainGameLoop)` called `g_app->Run()`, which loops until quit, so the browser hung on the first frame, and the shutdown after `emscripten_set_main_loop` never ran (it doesn't return). `Application` now has `RunFrame()` (one frame; `Run` loops it), `MainGameLoop` calls it once per browser frame and shuts the app down once it's quitting. Not built for WASM here.
+- **Fixed (2026-12-07, follow-up):** `Game.cpp`: `m_threadCount = std::thread::hardware_concurrency()` could be 0; it now falls back to 4. The systems that use `hardware_concurrency() - 1` get -1, which means "don't split", so they were left as is.
 - **Fixed (2026-12-06, follow-up):** `GameState::Enter/Exit` added and removed the TimeDilation command info per state, so with stacked states, exiting the top one removed it while the one below was still active. Decided (2026-12-06): the command is only for tower defense, so `TowerDefenseState` now registers and handles it (`GameState` no longer does).
 - `Application::m_gameClock` is unused; `Game::Quit` duplicates the QuitEvent path.
 - `TowerDefenseState::Restart` destroys every `CDeath` entity, not only enemies (fine today since only enemies have one).
@@ -63,9 +63,9 @@ Total: 272 source files.
 - `SDebugInput`: the Ctrl+K block was commented "Debug Enemy Spawning" but destroys every entity with health; comment fixed.
 
 **Deferred / noted:**
-- `SDebugCommands::God` is registered with a "duration" arg it ignores (it just toggles).
-- `SDebugCommands::Spawn` rolls rarity with `g_rng` instead of the `rng` it already fetched, and only uses the base rare/magic chances.
-- `SDebugCommands::SetDebugPlacementEntity` silently ignores an unknown name.
+- **Fixed (2026-12-07, follow-up):** `SDebugCommands::God` was registered with a "duration" arg it ignored; it's now registered with no args (it toggles).
+- **Fixed (2026-12-07, follow-up):** `SDebugCommands::Spawn` rolled rarity with `g_rng` instead of the seeded `rng` it already fetched. It still only uses the base rare/magic chances, which is fine for a debug spawn.
+- **Fixed (2026-12-07, follow-up):** `SDebugCommands::SetDebugPlacementEntity` silently ignored an unknown name; it now logs an error like `Spawn`.
 - `SDebugRender` draws the debug grid before calling `BeginCamera`, so it relies on the previous system's camera.
 - **Fixed (2026-12-06, follow-up):** `SDebugOverlay` indexed `m_missionGenData[m_missionIndex]` without a bounds check; it now shows `(none)` when out of range.
 - `SCAudioSystem::m_bgmVolume` defaults to 0 (music silent unless set); left as-is, may be intended.
@@ -82,7 +82,7 @@ Total: 272 source files.
 - `RunData::ApplyPlayerIncome` loops `while (remaining <= 0)` adding `IncomeInterval`, so an interval of 0 or below (e.g. from a modifier) hung the game. `RecalculateModifiedAttributes` now calls a new `PostModifierApplied`, which clamps the interval to the new `StaticGameSettings::s_minIncomeInterval` (15s) after applying modifiers, and `ApplyPlayerIncome` `ASSERT_OR_DIE`s that it is positive.
 
 **Deferred / noted:**
-- `RunData::GenerateModifierChoices` subtracts float weights from a roll in `[0, combinedWeight]`; rounding can leave the roll just above 0 after the last mod, giving fewer than 3 choices. Rare.
+- **Fixed (2026-12-07, follow-up):** `RunData::GenerateModifierChoices` subtracted float weights from a roll in `[0, combinedWeight]`; rounding could leave the roll just above 0 after the last mod, leaving a choice empty. The last eligible mod now always takes the roll.
 - `RunData::InitAttributes` sets `ModifierChoices` twice (0, then `s_baseModifierChoices`).
 - `RunData::m_modifierChoices` has no initializer; safe today because `SRunModifier` always generates (which nulls them) before reading.
 - **Fixed (2026-12-06, follow-up):** `FlavorDef::LoadFromXML` dereferenced `RootElement()` without checking the file loaded; it now asserts with the path, like `EnemyAffixDef`.
@@ -148,7 +148,7 @@ Total: 272 source files.
 - **Fixed (2026-12-06, follow-up):** Endless mode's first three waves picked enemies with `*g_rng` instead of the seeded RNG, so the same seed gave different waves; they now use an RNG seeded with the run seed. Boss waves are skipped if there are no boss defs, instead of indexing an empty list.
 - **Fixed after review (2026-12-06):** `SWaveSpawner::Run` added `s_baseMagicEnemyChance`/`s_baseRareEnemyChance` on top of the stream's chance, which in endless mode already starts at the base, so the base was counted twice. The stream chance is now the whole chance; `LevelWaveGenModifiers` defaults (Journey) went from 0.1/0.01 to 0.15/0.02 so Journey keeps its wave-0 chances (later waves scale up very slightly more).
 - `SWaveSpawner::StartWave` builds `Timer(overTime / numEntities)`; `m_overTimeSeconds` is clamped to `>= 0`, so a 0-second stream gives a 0-duration timer.
-- `SWaveSpawner::GenerateWaves` (console) reads a `"mode"` arg that isn't registered, and in Journey mode looks up and asserts a map gen def it never uses.
+- `SWaveSpawner::GenerateWaves` (event): `TowerDefenseState` fires it with a `mode`, but the console registration doesn't list `mode`, so from the console it's always Journey. In Journey mode it also looks up and asserts a map gen def it never uses. Debug-only; left as is.
 - **Fixed after review (2026-12-06):** `ProcessTowerPlacementRequest` left tiles solid and occupied if `SpawnEntity` failed after `OccupyTilesInWorld`. It now saves the tiles first and puts them back on failure.
 - **Fixed (2026-12-06, follow-up):** `AddFlavorToTower` (swirl path) used `CAnimation` without a null check.
 - `SDeath` reads `CAnimation`/`CCollision` array storage for entities it didn't iterate on; fine as long as everything with health, death and lifetime has both.
@@ -170,8 +170,8 @@ Total: 272 source files.
 **Deferred / noted:**
 - **Fixed after review (2026-12-06):** `AbilityCritComponent::GetCritMultiplier` returned `1 + s_baseCritMultiplier (2) + bonuses`, so a base crit was 3x. Decided: base crit is 2x. `s_baseCritMultiplier` is now 1 (a bonus on top of 1x), and the debug string shows the full multiplier (`1 + base + critMulti`).
 - **Fixed after review (2026-12-06):** `SPuddle` damaged every enemy in any path tile the puddle's circle touched, without checking distance to the radius. It now skips invalid entities and only hits enemies whose collision disc overlaps the puddle (`DoDiscsOverlap2D`), like AoE hit and aura.
-- `LaserAbility::RollDamageAndEffects` gates splash on `Splash || Puddle` (named `canPuddle`); lasers have no puddles, so this may be intended, but it reads like a slip.
-- `AuraAbility::Update` uses the raw def radius (`m_radius`), while `Render` and the debug circle use `GetMaxRange(ability)`, which includes range/AoE multipliers. They only differ if an aura owner has those attributes.
+- **Decided, keep as is (2026-12-07):** `LaserAbility::RollDamageAndEffects` gates splash on `Splash || Puddle`. Lasers have no puddles, so the Puddle flag also turns on their splash; this is intended. The variable is now `canSplashOrPuddle`, with a comment.
+- **Fixed after review (2026-12-07):** `AuraAbility::Update` used the raw def radius (`m_radius`), while `Render` and the debug circle use `GetMaxRange(ability)`, which includes range/AoE multipliers. The effect now uses `GetMaxRange(ability)` too, so it matches the circle; the unused `m_radius` is gone.
 - **Fixed after review (2026-12-06):** `AbilityAoETargetingComponent::FindTargets` and `SPuddle` didn't `IsValid`-check entities from the collision hash; both do now, like the precision targeting, projectile splash and aura paths.
 - `AdjacentHitAbility::DeepCopy` builds a fresh copy from the def instead of `*copy = *this` like the others; harmless today since `CopyTransientDataTo` carries the cooldown.
 - `CAbility::RebuildAttributes` clears `m_attributes` but not `m_globalFlags`; harmless while run modifiers can't be removed.
@@ -196,7 +196,7 @@ Total: 272 source files.
 - **Fixed (2026-12-06, follow-up):** `SRenderModSelection::Run` called `LoadSynchronous` for each card's sprite sheets every frame, adding a ref each time that was never released. It now loads each sheet once into `SCRenderer::m_modSelectionSpriteSheets` and releases them on shutdown. Still open: it makes and releases 2 vertex buffers per card per frame.
 - **Fixed (2026-12-06, follow-up):** `FlavorConstants` holds 32 tints, and `SRenderSwirls::Startup` wrote one per `FlavorDef` with no bound check; it now asserts if there are more flavors than tints.
 - **Fixed (2026-12-06, follow-up):** The swirl shader does `% numFlavors`: 0 flavors was a divide by zero, and more than 3 read the padding byte. The shader now leaves the sprite untinted with 0 flavors or swirls, and `SRenderSwirls` clamps the flavor count to `s_absoluteSwirlLimit`.
-- `CRender` sets `m_renderRadius = 0.5 * scale`, so an entity with no `scale` gets radius 0.25 (default scale 0.5).
+- **Checked (2026-12-07):** `CRender` sets `m_renderRadius = 0.5 * scale`, so an entity with no `scale` would get radius 0.25. Every `<Render>` in `EntityDefs.xml` sets `scale`, so this never happens today.
 - `SRenderHealthBars` can count an icon twice (e.g. a `Protected` tag plus the protected state); this only adds unused verts.
 - **Fixed (2026-12-06, follow-up):** `SRenderUI::RenderSwirlPreview` used the tower's `CPlaceable` without a null check.
 - `SRenderPopupOverlay` builds its full-screen quad once at startup; neither it nor the UI camera handles a window resize.

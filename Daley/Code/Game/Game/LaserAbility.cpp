@@ -242,14 +242,15 @@ RolledOnHitComponent LaserAbility::RollDamageAndEffects(CAbility const& ability,
     AbilityFlags combinedFlags = m_abilityDef->m_innateFlags + ability.m_globalFlags;
     bool canHit = combinedFlags.HasFlag(AbilityFlag::Hit);
     bool canSplash = combinedFlags.HasFlag(AbilityFlag::Splash);
-	bool canPuddle = canSplash || combinedFlags.HasFlag(AbilityFlag::Puddle);
+	// Lasers have no puddles, so the Puddle flag also turns on their splash (intended, 2026-12-07)
+	bool canSplashOrPuddle = canSplash || combinedFlags.HasFlag(AbilityFlag::Puddle);
 
     if (canHit && m_onHitComp.m_scaling.IsRelevant())
     {
         rolledHitResult.m_payload = m_onHitComp.m_scaling.CalculateDotPayload(ability, deltaSeconds);
     }
 
-    if (canPuddle && m_onHitComp.m_splashOnHit.IsRelevant())
+    if (canSplashOrPuddle && m_onHitComp.m_splashOnHit.IsRelevant())
     {
         rolledHitResult.m_splashOnHit = m_onHitComp.m_splashOnHit.CalculateDotPayload(ability, deltaSeconds);
     }

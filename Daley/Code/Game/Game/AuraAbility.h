@@ -32,7 +32,6 @@ public:
 
 public:
 
-	float m_radius = 0.f;
 	AbilityAoETargetingComponent	m_targetingComp;
 	AbilityRenderComponent			m_renderComp;
 };

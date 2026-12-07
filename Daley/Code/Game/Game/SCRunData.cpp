@@ -214,12 +214,17 @@ void RunData::GenerateModifierChoices()
 	{
 		float randomValue = Noise::GetNoiseZeroToOne1D(choiceIndex, m_seed + m_numModifierChoicesCompleted);
 		randomValue = MathUtils::RangeMapClamped(randomValue, 0.f, 1.f, 0.f, combinedWeight);
-		for (int filteredModIndex = 0; filteredModIndex < static_cast<int>(filteredModifiers.size()); ++filteredModIndex)
+		int numFilteredModifiers = static_cast<int>(filteredModifiers.size());
+		for (int filteredModIndex = 0; filteredModIndex < numFilteredModifiers; ++filteredModIndex)
 		{
 			RunModifierDef const* runModifierDef = filteredModifiers[filteredModIndex];
 
 			randomValue -= runModifierDef->m_weight;
-			if (randomValue <= 0.f)
+
+			// Float rounding (combinedWeight is a running sum, minus picked weights) can leave randomValue a hair above 0
+			// after the last modifier, so the last one always takes the roll
+			bool isLastModifier = (filteredModIndex == numFilteredModifiers - 1);
+			if (randomValue <= 0.f || isLastModifier)
 			{
 				m_modifierChoices[choiceIndex] = runModifierDef;
 				m_numActiveModifierChoices++;

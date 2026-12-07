@@ -37,11 +37,19 @@ void Application::Run()
 {
     while (!IsQuitting())
     {
-        g_engine->BeginFrame();
-        g_engine->Update();
-        g_engine->Render();
-        g_engine->EndFrame();
+        RunFrame();
     }
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void Application::RunFrame()
+{
+    g_engine->BeginFrame();
+    g_engine->Update();
+    g_engine->Render();
+    g_engine->EndFrame();
 }
 
 

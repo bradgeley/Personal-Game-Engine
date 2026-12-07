@@ -95,7 +95,8 @@ void Game::Render() const
 void Game::ConfigureEngine(Engine* engine)
 {
     JobSystemConfig jobSysConfig;
-    jobSysConfig.m_threadCount = std::thread::hardware_concurrency();
+    unsigned int numHardwareThreads = std::thread::hardware_concurrency();
+    jobSysConfig.m_threadCount = (numHardwareThreads > 0) ? numHardwareThreads : 4; // hardware_concurrency returns 0 when it can't tell
     g_jobSystem = new JobSystem(jobSysConfig);
     engine->RegisterSubsystem(g_jobSystem);
 

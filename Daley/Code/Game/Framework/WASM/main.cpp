@@ -15,26 +15,38 @@ void MainGameLoop();
 //----------------------------------------------------------------------------------------------------------------------
 // main
 //
-// Simply creates the Application and runs it until it decides to quit
+// Creates the Application and hands the browser a per-frame callback. With simulate_infinite_loop = true,
+// emscripten_set_main_loop never returns, so shutdown happens inside MainGameLoop once the app is quitting.
 //
 int main()
 {
 	g_app = new WebApplication();
 	g_app->Startup();
 	emscripten_set_main_loop(MainGameLoop, 0, true);
-	g_app->Shutdown();
-	delete g_app;
-	g_app = nullptr;
 	return 0;
 }
 
 
-void MainGameLoop() 
+
+//----------------------------------------------------------------------------------------------------------------------
+// Called once per browser frame
+//
+void MainGameLoop()
 {
-	if (g_app != nullptr)
+	if (g_app == nullptr)
 	{
-		g_app->Run();
-	}	
+		return;
+	}
+
+	if (g_app->IsQuitting())
+	{
+		g_app->Shutdown(); // WebApplication::Shutdown cancels the main loop
+		delete g_app;
+		g_app = nullptr;
+		return;
+	}
+
+	g_app->RunFrame();
 }
 
 #endif // __EMSCRIPTEN__
