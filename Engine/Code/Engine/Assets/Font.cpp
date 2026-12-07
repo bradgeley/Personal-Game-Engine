@@ -29,6 +29,33 @@ Vec2 Font::AlignBottomLeft		= Vec2(-1.f, -1.f);
 
 
 //----------------------------------------------------------------------------------------------------------------------
+// Calls func(line, lineIndex) for each '\n'-separated line of text and returns the number of lines. Splits the same way
+// as StringUtils::SplitStringOnDelimiter (an empty text is one empty line here, which measures and draws as nothing),
+// but each line is a view into text instead of a new string, so drawing text every frame doesn't allocate.
+//
+template<typename Func>
+static int ForEachLine(std::string_view text, Func const& func)
+{
+	int lineIndex = 0;
+	size_t lineStart = 0;
+	while (true)
+	{
+		size_t lineEnd = text.find('\n', lineStart);
+		if (lineEnd == std::string_view::npos)
+		{
+			func(text.substr(lineStart), lineIndex);
+			return lineIndex + 1;
+		}
+
+		func(text.substr(lineStart, lineEnd - lineStart), lineIndex);
+		++lineIndex;
+		lineStart = lineEnd + 1;
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 Asset* Font::Load(Name assetName)
 {
 	Font* font = new Font();
@@ -256,7 +283,7 @@ void Font::SetRendererState(Renderer& renderer) const
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void Font::AddVertsForText2D(VertexBuffer& out_verts, Vec2 const& textMins, float cellHeight, std::string const& text, Rgba8 const& tint) const
+void Font::AddVertsForText2D(VertexBuffer& out_verts, Vec2 const& textMins, float cellHeight, std::string_view text, Rgba8 const& tint) const
 {
 	float penPosition = 0.f;
 	for (int glyphIndex = 0; glyphIndex < (int) text.size(); ++glyphIndex)
@@ -304,27 +331,25 @@ void Font::AddVertsForText2D(VertexBuffer& out_verts, Vec2 const& textMins, floa
 void Font::AddVertsForAlignedText2D(VertexBuffer& out_verts, Vec2 const& pivot, Vec2 const& alignment,
 	float cellHeight, std::string const& text, Rgba8 const& tint, float lineSpacing /*= 0.5f*/) const
 {
-	Strings lines = StringUtils::SplitStringOnDelimiter(text, '\n');
-	if (lines.empty())
+	if (text.empty())
 	{
 		return;
 	}
 
-	if (lines.back().empty())
+	std::string_view paragraph = text;
+	if (paragraph.back() == '\n')
 	{
 		// Trims the last trailing new line
-		lines.pop_back();
+		paragraph.remove_suffix(1);
 	}
 
-	float paragraphHeight = cellHeight * (float) lines.size() + (lineSpacing * cellHeight) * ((float) lines.size() - 1);
 	float paragraphWidth = 0.f;
-
-	for (int i = 0; i < (int) lines.size(); ++i)
+	int numLines = ForEachLine(paragraph, [&](std::string_view line, int)
 	{
-		std::string const& line = lines[i];
-		float lineWidth = GetLineWidth(cellHeight, line);
-		paragraphWidth = MathUtils::Max(paragraphWidth, lineWidth);
-	}
+		paragraphWidth = MathUtils::Max(paragraphWidth, GetLineWidth(cellHeight, line));
+	});
+
+	float paragraphHeight = cellHeight * (float) numLines + (lineSpacing * cellHeight) * ((float) numLines - 1);
 
 	Vec2 topLeft;
 	topLeft.x = pivot.x - (paragraphWidth * 0.5f);
@@ -334,15 +359,14 @@ void Font::AddVertsForAlignedText2D(VertexBuffer& out_verts, Vec2 const& pivot, 
 
 	float lineSpacingHeight = lineSpacing * cellHeight;
 
-	for (int i = 0; i < (int) lines.size(); ++i)
+	ForEachLine(paragraph, [&](std::string_view line, int i)
 	{
-		std::string const& line = lines[i];
 		float yOffset = -1.f * ((float)(i + 1) * cellHeight + ((float)(i * lineSpacingHeight)));
 		float xAlignment = MathUtils::RangeMapClamped(alignment.x, -1.f, 1.f, 0.f, 1.f);
 		float xOffset = (paragraphWidth - GetLineWidth(cellHeight, line)) * xAlignment;
 		Vec2 textMins = topLeft + Vec2(xOffset, yOffset);
 		AddVertsForText2D(out_verts, textMins, cellHeight, line, tint);
-	}
+	});
 }
 
 
@@ -357,7 +381,7 @@ void Font::AddVertsForAlignedText2D(VertexBuffer& out_verts, Vec2 const& pivot, 
 
 
 //----------------------------------------------------------------------------------------------------------------------
-float Font::GetLineWidth(float cellHeight, std::string const& line) const
+float Font::GetLineWidth(float cellHeight, std::string_view line) const
 {
 	float penPosition = 0.f;
 	for (int glyphIndex = 0; glyphIndex < (int) line.size(); ++glyphIndex)
@@ -390,16 +414,11 @@ float Font::GetLineWidth(float cellHeight, std::string const& line) const
 //----------------------------------------------------------------------------------------------------------------------
 float Font::GetTextWidth(float cellHeight, std::string const& text) const
 {
-	Strings lines = StringUtils::SplitStringOnDelimiter(text, '\n');
 	float maxWidth = 0.f;
-	for (auto& line : lines)
+	ForEachLine(text, [&](std::string_view line, int)
 	{
-		float width = GetLineWidth(cellHeight, line);
-		if (width > maxWidth)
-		{
-			maxWidth = width;
-		}
-	}
+		maxWidth = MathUtils::Max(maxWidth, GetLineWidth(cellHeight, line));
+	});
 	return maxWidth;
 }
 

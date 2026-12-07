@@ -6,6 +6,7 @@
 #include "Engine/Renderer/RendererUtils.h"
 #include "Engine/Renderer/Rgba8.h"
 #include <string>
+#include <string_view>
 #include <vector>
 
 
@@ -73,12 +74,12 @@ public:
 	void SetRendererState(Renderer& renderer) const;
     
     // Vert Helpers
-    void AddVertsForText2D(VertexBuffer& out_verts, Vec2 const& textMins, float cellHeight, std::string const& text, Rgba8 const& tint = Rgba8::Black) const;
+    void AddVertsForText2D(VertexBuffer& out_verts, Vec2 const& textMins, float cellHeight, std::string_view text, Rgba8 const& tint = Rgba8::Black) const;
 
 	// Line Spacing = percentage of cell height between lines
     void AddVertsForAlignedText2D(VertexBuffer& out_verts, Vec2 const& pivot, Vec2 const& alignment, float cellHeight, std::string const& text, Rgba8 const& tint = Rgba8::Black, float lineSpacing = 0.5f) const;
     //void AddVertsForTextInBox2D(VertexBuffer& out_verts, Vec2 const& textMins, Vec2 const& textMaxs, float cellHeight, std::string const& text, Rgba8 const& tint = Rgba8::Black, Vec2 const& alignment = AlignCentered) const;
-    float GetLineWidth(float cellHeight, std::string const& line) const;
+    float GetLineWidth(float cellHeight, std::string_view line) const;
     float GetTextWidth(float cellHeight, std::string const& text) const;
     float GetTextHeight(float cellHeight, float lineSpacing, std::string const& text) const;
     Vec2 GetTextDims(float cellHeight, float lineSpacing, std::string const& text) const;
