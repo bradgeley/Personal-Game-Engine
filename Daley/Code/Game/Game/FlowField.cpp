@@ -124,15 +124,17 @@ float FlowField::GetInterpDistanceAtWorldPos(Vec2 const& worldPos) const
 			float tx = MathUtils::Clamp01F(globalGridLocation.x - botLeftTileCenter.x);
 			float ty = MathUtils::Clamp01F(globalGridLocation.y - botLeftTileCenter.y);
 
-			float botLeftDistance = m_distanceField.Get(botLeftTileCoords);
-			float botRightDistance = m_distanceField.Get(botRightTileCoords);
-			float topLeftDistance = m_distanceField.Get(topLeftTileCoords);
-			float topRightDistance = m_distanceField.Get(topRightTileCoords);
+			// Check coords before reading: Grid::Get doesn't bounds check, and at the world edge these can be -1 or past the end
+			float const maxDist = StaticWorldSettings::s_maximumFlowDistance;
+			float botLeftDistance = m_distanceField.IsValidCoords(botLeftTileCoords) ? m_distanceField.Get(botLeftTileCoords) : maxDist;
+			float botRightDistance = m_distanceField.IsValidCoords(botRightTileCoords) ? m_distanceField.Get(botRightTileCoords) : maxDist;
+			float topLeftDistance = m_distanceField.IsValidCoords(topLeftTileCoords) ? m_distanceField.Get(topLeftTileCoords) : maxDist;
+			float topRightDistance = m_distanceField.IsValidCoords(topRightTileCoords) ? m_distanceField.Get(topRightTileCoords) : maxDist;
 
-			bool isBotLeftValid = botLeftDistance != StaticWorldSettings::s_maximumFlowDistance && m_distanceField.IsValidCoords(botLeftTileCoords);
-			bool isBotRightValid = botRightDistance != StaticWorldSettings::s_maximumFlowDistance && m_distanceField.IsValidCoords(botRightTileCoords);
-			bool isTopLeftValid = topLeftDistance != StaticWorldSettings::s_maximumFlowDistance && m_distanceField.IsValidCoords(topLeftTileCoords);
-			bool isTopRightValid = topRightDistance != StaticWorldSettings::s_maximumFlowDistance && m_distanceField.IsValidCoords(topRightTileCoords);
+			bool isBotLeftValid = botLeftDistance != maxDist;
+			bool isBotRightValid = botRightDistance != maxDist;
+			bool isTopLeftValid = topLeftDistance != maxDist;
+			bool isTopRightValid = topRightDistance != maxDist;
 
 			float totalWeight = 0.f;
 			float distanceSum = 0.f;

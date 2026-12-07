@@ -457,3 +457,7 @@ Verified: Daley solution (Debug x64) builds and runs (8-second smoke run). Full 
 
 **Deferred / noted**
 - **Louganis doesn't compile against the current engine** (unrelated to these fixes): its systems override `Run`/`Shutdown`/`PreRun`/`PostRun` signatures that no longer exist, and `CAnimation.h` uses an old `AssetID` API. Porting it is its own task.
+
+### Found during the Daley audit (pass 5) — 2026-12-06
+
+- `Grid<T>::Get` / `GetRef` / `GetIndexForCoords` do no bounds checking, even in debug. Daley's `FlowField::GetInterpDistanceAtWorldPos` read out of range because of it (fixed there). Consider a debug-only `ASSERT_OR_DIE(IsValidCoords(coords))`. Not fixed.

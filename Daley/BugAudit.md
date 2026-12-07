@@ -19,7 +19,7 @@ Status: `[ ]` not started · `[~]` in progress · `[x]` cleared
 | 2 | Abilities | `Ability*`, `AbilityBuff`, `AbilityComponent*`, `AbilityFlags`, `AdjacentHit*`, `AoEHit*`, `Aura*`, `Laser*`, `PassiveAoE*`, `ProjectileHit*`, `HitPayload`, `CAbility`, `SAbility`, `CProjectile`, `SProjectile`, `CPuddle`, `SPuddle` | 50 | [ ] | | |
 | 3 | Attributes, run modifiers & economy | `AttributeDef`, `AttributeDisplayInfo`, `AttributeSet`, `RunModifierDef`, `RunModifierPool`, `SRunModifier`, `SCRunData`, `SCurrency`, `SExperience`, `EnemyAffixDef`, `FlavorDef` | 21 | [x] | 2026-12-06 | |
 | 4 | Entities, combat & waves | `EntityDef`, `EntityDebugContext`, `SEntityFactory`, `SCEntityFactory`, `SpawnInfo`, `CHealth`, `SHealth`, `CDeath`, `SDeath`, `CLifetime`, `SLifetime`, `CTags`, `CEntityName`, `CTime`, `SEntityTime`, `CPlaceable`, `STowerSpawner`, `TowerPlacementRequest`, `SGoal`, `SCWaves`, `SWaveSpawner` | 41 | [ ] | | `SWaveSpawner` wave skipping already fixed (engine audit, 2026-12-06) |
-| 5 | Movement, collision, pathing & animation | `CMovement`, `SMovement`, `SPhysics`, `CCollision`, `SCCollision`, `SCollisionHash`, `CollisionChannel`, `OverlapInfo`, `CTransform`, `SCopyTransform`, `FlowField`, `FlowGenerationCoords`, `SCFlowField`, `SFlowField`, `CAIController`, `SAIController`, `CAnimation`, `SAnimation`, `SMovementAnimation` | 36 | [ ] | | |
+| 5 | Movement, collision, pathing & animation | `CMovement`, `SMovement`, `SPhysics`, `CCollision`, `SCCollision`, `SCollisionHash`, `CollisionChannel`, `OverlapInfo`, `CTransform`, `SCopyTransform`, `FlowField`, `FlowGenerationCoords`, `SCFlowField`, `SFlowField`, `CAIController`, `SAIController`, `CAnimation`, `SAnimation`, `SMovementAnimation` | 36 | [x] | 2026-12-06 | |
 | 6 | World, map generation, time & lighting | `SCWorld`, `SWorld`, `Tile`, `TileDef`, `BiomeDef`, `MapGenerator*`, `NoiseParams`, `TileSelectorComponent*`, `WorldRaycast`, `WorldSettings`, `SWorldTime`, `SCTime`, `SCLighting`, `SLighting` | 33 | [x] | 2026-12-06 | |
 | 7 | Rendering & visual effects | `CRender`, `SRender*`, `*ShaderCPU`, `SInitView`, `SCRenderer`, `SCamera`, `SCCamera`, `SVisualEffects`, `FloatingTextInstance`, `SCFloatingText`, `SFloatingText`, plus `Run/Data/Shaders/*.hlsl` | 42 + 7 shaders | [ ] | | |
 | 8 | Input, debug, audio & engine wrappers | `SInput`, `SCInputSystem`, `SDebugCommands`, `SDebugInput`, `SDebugOverlay`, `SDebugRender`, `SCDebug`, `SBackgroundMusic`, `SCAudioSystem`, `SCAssetManager`, `SCEventSystem`, `SCWindow`, `SCRandomNumberGenerator` | 19 | [x] | 2026-12-06 | `SBackgroundMusic::PlayBGM` already fixed (engine audit) |
@@ -114,3 +114,20 @@ Total: 272 source files.
 - `Tile::operator==` compares the dirty flags too, so `SetTile` with the same tile but different dirty bits counts as a change. Harmless.
 
 **Engine:** nothing new.
+
+### 5. Movement, collision, pathing & animation — 2026-12-06
+
+**Verified:** Daley Debug x64 builds and smoke-runs into the tower defense state (`SmokeTest.ps1`, 15s, no crash). No tests added: none of this compiles without the game. Headers and the small component files were skimmed, not read line by line.
+
+**Fixed:**
+- `FlowField::GetInterpDistanceAtWorldPos` read all four neighbouring cells with `Grid::Get` (no bounds check) before checking `IsValidCoords`. At the world edge, where enemies spawn, coords like (-1, 0) read before the start of the array. It now checks each coord before reading. Results are unchanged, because invalid cells were already excluded after the read.
+
+**Deferred / noted:**
+- `CCollision::IsCollisionEnabled` returns `enabled || channel == NoCollision`, so a `NoCollision` entity counts as enabled even after `SetCollisionEnabled(false)`. Probably meant `enabled && channel != NoCollision`. Harmless today, because only the Enemy channel is bucketed. Changing it would stop `NoCollision` entities being spatially hashed, so it needs a decision.
+- `CalculateDistance_FMM` uses `2 * cost - (dx - dy)^2`; the eikonal update is `2 * cost^2 - (dx - dy)^2`. Same while every tile cost is 1, which is the case now since `TileDefs.xml` sets no costs.
+- `SMovement`, `SPhysics`, `SAIController`, `SMovementAnimation` and `SCollisionHash` set `m_systemSplittingNumJobs = hardware_concurrency() - 1`, which is -1 if that returns 0 (treated as "don't split", so OK). `SAnimation` guards it properly.
+- `SAIController` wiggle noise uses real time (`Time::GetCurrentTimeSecondsF`), not game time, so wiggle speed ignores time dilation.
+- `CAnimation::~CAnimation` has a todo about double releases. A copied `CAnimation` (default copy) would release the sprite sheet twice; that's the likely cause.
+- `ValidateEnemyBuckets` has a no-op `ASSERT_OR_DIE(true, ...)`.
+
+**Engine:** `Grid<T>::Get` and `GetIndexForCoords` have no bounds checking, not even an assert in debug; worth a debug-only assert (also noted in `Engine/BugAudit.md`).
