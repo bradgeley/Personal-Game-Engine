@@ -17,7 +17,7 @@ Status: `[ ]` not started · `[~]` in progress · `[x]` cleared
 |---|------|-------|-------|--------|--------------|-------|
 | 1 | Framework & game flow | `Framework/` (incl. `Windows/`, `WASM/`), `Game`, `GameState`, `GameFlow`, `MainMenuState`, `TowerDefenseState`, `GameOverState`, `RunState`, `GameCommon`, `CommonNames`, `AllComponents`, `AllSingletonComponents`, `AllSystems`, `SSaveLoad`, `SCGameState` | 30 | [x] | 2026-12-06 | |
 | 2 | Abilities | `Ability*`, `AbilityBuff`, `AbilityComponent*`, `AbilityFlags`, `AdjacentHit*`, `AoEHit*`, `Aura*`, `Laser*`, `PassiveAoE*`, `ProjectileHit*`, `HitPayload`, `CAbility`, `SAbility`, `CProjectile`, `SProjectile`, `CPuddle`, `SPuddle` | 50 | [ ] | | |
-| 3 | Attributes, run modifiers & economy | `AttributeDef`, `AttributeDisplayInfo`, `AttributeSet`, `RunModifierDef`, `RunModifierPool`, `SRunModifier`, `SCRunData`, `SCurrency`, `SExperience`, `EnemyAffixDef`, `FlavorDef` | 21 | [ ] | | |
+| 3 | Attributes, run modifiers & economy | `AttributeDef`, `AttributeDisplayInfo`, `AttributeSet`, `RunModifierDef`, `RunModifierPool`, `SRunModifier`, `SCRunData`, `SCurrency`, `SExperience`, `EnemyAffixDef`, `FlavorDef` | 21 | [x] | 2026-12-06 | |
 | 4 | Entities, combat & waves | `EntityDef`, `EntityDebugContext`, `SEntityFactory`, `SCEntityFactory`, `SpawnInfo`, `CHealth`, `SHealth`, `CDeath`, `SDeath`, `CLifetime`, `SLifetime`, `CTags`, `CEntityName`, `CTime`, `SEntityTime`, `CPlaceable`, `STowerSpawner`, `TowerPlacementRequest`, `SGoal`, `SCWaves`, `SWaveSpawner` | 41 | [ ] | | `SWaveSpawner` wave skipping already fixed (engine audit, 2026-12-06) |
 | 5 | Movement, collision, pathing & animation | `CMovement`, `SMovement`, `SPhysics`, `CCollision`, `SCCollision`, `SCollisionHash`, `CollisionChannel`, `OverlapInfo`, `CTransform`, `SCopyTransform`, `FlowField`, `FlowGenerationCoords`, `SCFlowField`, `SFlowField`, `CAIController`, `SAIController`, `CAnimation`, `SAnimation`, `SMovementAnimation` | 36 | [ ] | | |
 | 6 | World, map generation, time & lighting | `SCWorld`, `SWorld`, `Tile`, `TileDef`, `BiomeDef`, `MapGenerator*`, `NoiseParams`, `TileSelectorComponent*`, `WorldRaycast`, `WorldSettings`, `SWorldTime`, `SCTime`, `SCLighting`, `SLighting` | 33 | [ ] | | |
@@ -69,5 +69,26 @@ Total: 272 source files.
 - `SDebugRender` draws the debug grid before calling `BeginCamera`, so it relies on the previous system's camera.
 - `SDebugOverlay` indexes `m_missionGenData[m_missionIndex]` without a bounds check.
 - `SCAudioSystem::m_bgmVolume` defaults to 0 (music silent unless set); left as-is, may be intended.
+
+**Engine:** nothing new.
+
+### 3. Attributes, run modifiers & economy — 2026-12-06
+
+**Verified:** Daley Debug x64 builds and smoke-runs into the tower defense state (`SmokeTest.ps1`, 10s, no crash). No tests added: `AttributeSet` and the exp/level math depend on game names and defs, so they don't compile in EngineUnitTests as-is.
+
+**Fixed:**
+- `EnemyAffixDef::ApplyToEntity` assert message passed an `EntityID` struct to `%u`; now passes `GetIndex()`.
+- `SExperience::Run` comment said it adds gold (copied from `SCurrency`); it grants exp.
+- `RunData::ApplyPlayerIncome` loops `while (remaining <= 0)` adding `IncomeInterval`, so an interval of 0 or below (e.g. from a modifier) hung the game. `RecalculateModifiedAttributes` now calls a new `PostModifierApplied`, which clamps the interval to the new `StaticGameSettings::s_minIncomeInterval` (15s) after applying modifiers, and `ApplyPlayerIncome` `ASSERT_OR_DIE`s that it is positive.
+
+**Deferred / noted:**
+- `RunData::GenerateModifierChoices` subtracts float weights from a roll in `[0, combinedWeight]`; rounding can leave the roll just above 0 after the last mod, giving fewer than 3 choices. Rare.
+- `RunData::InitAttributes` sets `ModifierChoices` twice (0, then `s_baseModifierChoices`).
+- `RunData::m_modifierChoices` has no initializer; safe today because `SRunModifier` always generates (which nulls them) before reading.
+- `FlavorDef::LoadFromXML` dereferences `RootElement()` without checking the file loaded (`EnemyAffixDef` asserts).
+- `AttributeDef::GetAttributeDef(uint8_t)` has no bounds check; an unknown `displayType` silently keeps the default.
+- `EnemyAffixDef::GetRandom` with a total weight of 0 asks for a random int in `[0, -1]`.
+- `FlavorUnlockRunModifierDef::m_forcedKey` is parsed but never used.
+- `FlavorAbilityRunModifierDef` and `MetaRunModifierDef` descriptions end "Max Level: %d" without a newline.
 
 **Engine:** nothing new.

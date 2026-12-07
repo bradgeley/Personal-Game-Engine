@@ -106,7 +106,7 @@ bool EnemyAffixDef::ApplyToEntity(EntityID id, SystemContext const& context) con
 		{
 			abilityComponent = context.AddComponentUnsafe<CAbility>(id);
 		}
-		ASSERT_OR_DIE(abilityComponent, StringUtils::StringF("EnemyAffixDef::ApplyToEntity - Entity %u does not have a CAbility component and could not be added.", id));
+		ASSERT_OR_DIE(abilityComponent, StringUtils::StringF("EnemyAffixDef::ApplyToEntity - Entity %u does not have a CAbility component and could not be added.", id.GetIndex()));
 
 		AbilityDef const* abilityDef = AbilityDef::GetAbilityDef(m_grantedAbilityName);
 		ASSERT_OR_DIE(abilityDef, StringUtils::StringF("EnemyAffixDef::ApplyToEntity - affix \"%s\" grants ability \"%s\" but that ability does not exist.", m_name.ToCStr(), m_grantedAbilityName.ToCStr()));

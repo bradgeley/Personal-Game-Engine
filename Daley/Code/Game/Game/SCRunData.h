@@ -73,6 +73,7 @@ public:
 	int GetCurrentLevel() const;
 
 	void RecalculateModifiedAttributes();
+	void PostModifiersApplied();
 	void SetAllAttributesToBase();
 	void GenerateModifierChoices();
 	void ResetModifiableAttributes();

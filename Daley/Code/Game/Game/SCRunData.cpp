@@ -5,6 +5,7 @@
 #include "GameCommon.h"
 #include "TowerPlacementRequest.h"
 #include "Engine/Core/ErrorUtils.h"
+#include "Engine/Core/StringUtils.h"
 #include "Engine/Math/MathUtils.h"
 #include "Engine/Math/Noise.h"
 
@@ -134,7 +135,23 @@ void RunData::RecalculateModifiedAttributes()
 	{
 		mod->ApplyToRunData(*this);
 	}
+	PostModifiersApplied();
 	m_needsModifierRecalculation = false;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Fixes up attributes after modifiers are applied
+//
+void RunData::PostModifiersApplied()
+{
+	// Modifiers can lower the income interval, don't let it go below the minimum
+	float incomeInterval = m_attributes.GetValue(AttributeNames::IncomeInterval, StaticGameSettings::s_baseIncomeInterval);
+	if (incomeInterval < StaticGameSettings::s_minIncomeInterval)
+	{
+		m_attributes.SetValue(AttributeNames::IncomeInterval, StaticGameSettings::s_minIncomeInterval);
+	}
 }
 
 
@@ -415,6 +432,7 @@ void RunData::ApplyPlayerIncome()
 		m_attributes.SetValue(AttributeNames::Gold, gold);
 
 		float incomeInterval = m_attributes.GetValue(AttributeNames::IncomeInterval, StaticGameSettings::s_baseIncomeInterval);
+		ASSERT_OR_DIE(incomeInterval > 0.f, StringUtils::StringF("RunData::ApplyPlayerIncome - IncomeInterval must be positive (is %.3f), or this loop never ends", incomeInterval));
 		m_incomeIntervalSecondsRemaining += incomeInterval;
 	}
 }

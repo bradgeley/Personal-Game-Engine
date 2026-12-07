@@ -90,6 +90,7 @@ namespace StaticGameSettings
 	static constexpr float s_baseSavingsInterestRate		= 0.01f;
 	static constexpr float s_baseDebtInterestRate			= 0.5f;
 	static constexpr float s_baseIncomeInterval				= 30.f;
+	static constexpr float s_minIncomeInterval				= 15.f;
 	static constexpr float s_baseSwirlCost					= 50.f;
 	static constexpr int   s_baseSellLimit					= 5;
 	static constexpr float s_baseSellRefundRatio			= 0.5f;

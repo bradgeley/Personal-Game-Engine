@@ -66,7 +66,7 @@ void SExperience::Run(SystemContext const& context) const
 	auto& scRunData = context.GetSingleton<SCRunData>();
 	RunData& runData = *scRunData.m_data;
 
-	// Go through all entities who died this frame and add their gold to player gold
+	// Go through all entities who died this frame and grant their exp to the player
 	for (GroupIter it = context.Iterate<CDeath>(); it.IsValid(); ++it)
 	{
 		CDeath const& death = deathComponents[it];
