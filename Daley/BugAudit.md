@@ -18,7 +18,7 @@ Status: `[ ]` not started · `[~]` in progress · `[x]` cleared
 | 1 | Framework & game flow | `Framework/` (incl. `Windows/`, `WASM/`), `Game`, `GameState`, `GameFlow`, `MainMenuState`, `TowerDefenseState`, `GameOverState`, `RunState`, `GameCommon`, `CommonNames`, `AllComponents`, `AllSingletonComponents`, `AllSystems`, `SSaveLoad`, `SCGameState` | 30 | [x] | 2026-12-06 | |
 | 2 | Abilities | `Ability*`, `AbilityBuff`, `AbilityComponent*`, `AbilityFlags`, `AdjacentHit*`, `AoEHit*`, `Aura*`, `Laser*`, `PassiveAoE*`, `ProjectileHit*`, `HitPayload`, `CAbility`, `SAbility`, `CProjectile`, `SProjectile`, `CPuddle`, `SPuddle` | 50 | [ ] | | |
 | 3 | Attributes, run modifiers & economy | `AttributeDef`, `AttributeDisplayInfo`, `AttributeSet`, `RunModifierDef`, `RunModifierPool`, `SRunModifier`, `SCRunData`, `SCurrency`, `SExperience`, `EnemyAffixDef`, `FlavorDef` | 21 | [x] | 2026-12-06 | |
-| 4 | Entities, combat & waves | `EntityDef`, `EntityDebugContext`, `SEntityFactory`, `SCEntityFactory`, `SpawnInfo`, `CHealth`, `SHealth`, `CDeath`, `SDeath`, `CLifetime`, `SLifetime`, `CTags`, `CEntityName`, `CTime`, `SEntityTime`, `CPlaceable`, `STowerSpawner`, `TowerPlacementRequest`, `SGoal`, `SCWaves`, `SWaveSpawner` | 41 | [ ] | | `SWaveSpawner` wave skipping already fixed (engine audit, 2026-12-06) |
+| 4 | Entities, combat & waves | `EntityDef`, `EntityDebugContext`, `SEntityFactory`, `SCEntityFactory`, `SpawnInfo`, `CHealth`, `SHealth`, `CDeath`, `SDeath`, `CLifetime`, `SLifetime`, `CTags`, `CEntityName`, `CTime`, `SEntityTime`, `CPlaceable`, `STowerSpawner`, `TowerPlacementRequest`, `SGoal`, `SCWaves`, `SWaveSpawner` | 41 | [x] | 2026-12-06 | `SWaveSpawner` wave skipping already fixed (engine audit, 2026-12-06) |
 | 5 | Movement, collision, pathing & animation | `CMovement`, `SMovement`, `SPhysics`, `CCollision`, `SCCollision`, `SCollisionHash`, `CollisionChannel`, `OverlapInfo`, `CTransform`, `SCopyTransform`, `FlowField`, `FlowGenerationCoords`, `SCFlowField`, `SFlowField`, `CAIController`, `SAIController`, `CAnimation`, `SAnimation`, `SMovementAnimation` | 36 | [x] | 2026-12-06 | |
 | 6 | World, map generation, time & lighting | `SCWorld`, `SWorld`, `Tile`, `TileDef`, `BiomeDef`, `MapGenerator*`, `NoiseParams`, `TileSelectorComponent*`, `WorldRaycast`, `WorldSettings`, `SWorldTime`, `SCTime`, `SCLighting`, `SLighting` | 33 | [x] | 2026-12-06 | |
 | 7 | Rendering & visual effects | `CRender`, `SRender*`, `*ShaderCPU`, `SInitView`, `SCRenderer`, `SCamera`, `SCCamera`, `SVisualEffects`, `FloatingTextInstance`, `SCFloatingText`, `SFloatingText`, plus `Run/Data/Shaders/*.hlsl` | 42 + 7 shaders | [ ] | | |
@@ -131,3 +131,28 @@ Total: 272 source files.
 - `ValidateEnemyBuckets` has a no-op `ASSERT_OR_DIE(true, ...)`.
 
 **Engine:** `Grid<T>::Get` and `GetIndexForCoords` have no bounds checking, not even an assert in debug; worth a debug-only assert (also noted in `Engine/BugAudit.md`).
+
+### 4. Entities, combat & waves — 2026-12-06
+
+**Verified:** Daley Debug x64 builds; `SmokeTest.ps1` into the tower defense state passed 4 of 5 runs (12–15s each). The other run crashed about 2s after launch; see the first Deferred item. The smoke run doesn't sell towers or restart, so the removal fix is verified by reading only. No tests added: none of this compiles without the game. `EntityDef.cpp`, `CLifetime`, `CEntityName`, `CPlaceable`, `SpawnInfo` and the headers were skimmed.
+
+**Fixed:**
+- `STowerSpawner::ProcessTowerRemovalRequest` applied the sell limit and counted `SellsUsed` for every removal. `TowerDefenseState::Restart` queues a non-sell removal for every tower, so after 5 removals the rest stayed on the map, and the restarted mission began with `SellsUsed` at the limit, so the player couldn't sell. The limit and the counter now apply only when `m_isSell`.
+- `ProcessTowerRemovalRequest` read the tower's `CTransform`/`CPlaceable` before checking the entity was valid; the check now comes first.
+- `AddFlavorToTower` called `Initialize` on the new ability before asserting it wasn't null, and passed the `EntityID` struct to `%u` in 5 asserts (now `GetIndex()`).
+- `CTags::RemoveTag` moved the last tag into the freed slot but left a stale copy past `m_tagCount`. `CTags::GetFlavorDefs` walked the whole `m_tags` array, stale slots included, writing into a 3-element array with no bounds check. `RemoveTag` now clears the old slot, `GetFlavorDefs` only reads the first `m_tagCount` tags and stops when the array is full, and `GetFlavorTint` clamps its flavor count to the size of its `flavorTints` array.
+
+**Deferred / noted:**
+- **Intermittent startup crash (1 of 5 smoke runs):** exception `0x0000087A`, raised in KERNELBASE about 2s after launch, right after Enter (entering tower defense). `0x87A` comes from the DXGI debug layer, not game code, and these fixes don't touch rendering. Not reproduced in 4 retries. Worth investigating with a debugger attached; WER saved a dump.
+- **Needs a decision:** endless mode sets `m_entityMultiplierIncreasePerWave = s_endlessEntityMultiplierIncreasePerWave` (1.1), and `GenerateWaves` adds it to the enemy-count multiplier each wave, so wave N has `1 + 1.1N` times the enemies, not the 10% per wave its comment says. That's a balance question.
+- Endless mode's first three waves pick enemies with `*g_rng` instead of the seeded RNG, so the same seed gives different waves. `bossNames` empty would index out of range.
+- `SWaveSpawner::Run` adds `s_baseMagicEnemyChance`/`s_baseRareEnemyChance` on top of the stream's chance, which in endless mode already starts at the base, so the base is counted twice.
+- `SWaveSpawner::StartWave` builds `Timer(overTime / numEntities)`; `m_overTimeSeconds` is clamped to `>= 0`, so a 0-second stream gives a 0-duration timer.
+- `SWaveSpawner::GenerateWaves` (console) reads a `"mode"` arg that isn't registered, and in Journey mode looks up and asserts a map gen def it never uses.
+- `ProcessTowerPlacementRequest` leaves tiles occupied if `SpawnEntity` fails after `OccupyTilesInWorld`.
+- `AddFlavorToTower` (swirl path) uses `CAnimation` without a null check.
+- `SDeath` reads `CAnimation`/`CCollision` array storage for entities it didn't iterate on; fine as long as everything with health, death and lifetime has both.
+- `SGoal` applies damage for corpses that die inside the goal.
+- `CHealth::SetImmunityDuration` sets `m_immunityDurationLeft`, but nothing counts it down. It's also never called right now.
+
+**Engine:** nothing new. The `0x87A` crash may turn out to be a renderer issue.

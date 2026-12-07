@@ -1,5 +1,6 @@
 // Bradley Christensen - 2022-2026
 #include "CTags.h"
+#include "Engine/Math/MathUtils.h"
 #include "FlavorDef.h"
 #include "Engine/Core/StringUtils.h"
 #include "Engine/Core/XmlUtils.h"
@@ -56,14 +57,9 @@ bool CTags::RemoveTag(Name const& tag)
 	{
 		if (m_tags[i] == tag)
 		{
-			if (i == m_tagCount - 1)
-			{
-				m_tags[i] = Name::Invalid;
-			}
-			else
-			{
-				m_tags[i] = m_tags[m_tagCount - 1]; // Move the last tag into this slot, to maintain a contiguous array of tags
-			}
+			// Move the last tag into this slot, to maintain a contiguous array of tags, and clear the old last slot
+			m_tags[i] = m_tags[m_tagCount - 1];
+			m_tags[m_tagCount - 1] = Name::Invalid;
 
 			m_tagCount--;
 			return true;
@@ -134,9 +130,9 @@ std::array<FlavorDef const*, StaticGameSettings::s_absoluteSwirlLimit> CTags::Ge
 	result.fill(nullptr);
 
 	int resultIndex = 0;
-	for (Name const& tag : m_tags)
+	for (int i = 0; i < m_tagCount && resultIndex < static_cast<int>(result.size()); ++i)
 	{
-		FlavorDef const* flavorDef = FlavorDef::GetFlavorDef(tag);
+		FlavorDef const* flavorDef = FlavorDef::GetFlavorDef(m_tags[i]);
 		if (flavorDef != nullptr)
 		{
 			result[resultIndex] = flavorDef;
@@ -158,7 +154,7 @@ Rgba8 CTags::GetFlavorTint() const
 		return Rgba8::White;
 	}
 
-	int numFlavors = GetNumFlavorTags();
+	int numFlavors = MathUtils::Min(GetNumFlavorTags(), StaticGameSettings::s_absoluteSwirlLimit); // flavorTints below holds s_absoluteSwirlLimit
 	if (numFlavors == 0)
 	{
 		return Rgba8::White;

@@ -472,13 +472,13 @@ bool STowerSpawner::ProcessTowerRemovalRequest(TowerRemovalRequest const& reques
     SCRunData& scRunData = context.GetSingleton<SCRunData>();
     RunData& runData = *scRunData.m_data;
 
-    CTransform const& transform = transformStorage[request.m_towerEntityID];
-    CPlaceable const& placeable = placeableStorage[request.m_towerEntityID];
-
     if (!context.IsValid(request.m_towerEntityID))
     {
         return false;
     }
+
+    CTransform const& transform = transformStorage[request.m_towerEntityID];
+    CPlaceable const& placeable = placeableStorage[request.m_towerEntityID];
 
     if (CTags const* tags = context.GetComponent<CTags>(request.m_towerEntityID))
     {
@@ -495,9 +495,10 @@ bool STowerSpawner::ProcessTowerRemovalRequest(TowerRemovalRequest const& reques
         }
     }
 
+	// The sell limit only applies to player sells, not other removals (e.g. Restart clearing every tower)
 	int sellsUsed = runData.GetIntAttribute(AttributeNames::SellsUsed, 0);
 	int sellLimit = runData.GetIntAttribute(AttributeNames::SellLimit, 0);
-    if (sellsUsed >= sellLimit)
+    if (request.m_isSell && sellsUsed >= sellLimit)
     {
         FloatingTextInstance floatingTextInstance;
         floatingTextInstance.m_lifetimeSeconds = 2.f;
@@ -509,7 +510,10 @@ bool STowerSpawner::ProcessTowerRemovalRequest(TowerRemovalRequest const& reques
         return false;
     }
 
-	runData.m_attributes.AddValue(AttributeNames::SellsUsed, 1.f);
+	if (request.m_isSell)
+	{
+		runData.m_attributes.AddValue(AttributeNames::SellsUsed, 1.f);
+	}
 
     AABB2 towerBounds = AABB2(transform.m_pos, static_cast<float>(placeable.m_dims.x) * 0.5f, static_cast<float>(placeable.m_dims.y) * 0.5f);
     towerBounds.Squeeze(0.1f);
@@ -577,7 +581,7 @@ bool AddFlavorToTower(EntityID tower, Name flavorName, bool isBaseFlavor, System
 	FlavorDef const* flavorDef = FlavorDef::GetFlavorDef(flavorName);
 	ASSERT_OR_DIE(flavorDef, StringUtils::StringF("AddFlavorToTower: FlavorDef not found for flavor: %s", flavorName.ToCStr()).c_str());
 
-	ASSERT_OR_DIE(context.IsValid(tower), StringUtils::StringF("AddFlavorToTower: Invalid tower entity: %u", tower).c_str());
+	ASSERT_OR_DIE(context.IsValid(tower), StringUtils::StringF("AddFlavorToTower: Invalid tower entity: %u", tower.GetIndex()).c_str());
 
 	CTags* tags = context.GetComponent<CTags>(tower);
     if (!tags)
@@ -585,7 +589,7 @@ bool AddFlavorToTower(EntityID tower, Name flavorName, bool isBaseFlavor, System
         return false; // not a tower?
     }
 
-	//ASSERT_OR_DIE(tags, StringUtils::StringF("AddFlavorToTower: CTags component not found for tower entity: %u", tower).c_str());
+	//ASSERT_OR_DIE(tags, StringUtils::StringF("AddFlavorToTower: CTags component not found for tower entity: %u", tower.GetIndex()).c_str());
 
 	tags->AddTag(flavorName);
 
@@ -596,7 +600,7 @@ bool AddFlavorToTower(EntityID tower, Name flavorName, bool isBaseFlavor, System
     }
 
 	CAbility* abilityComp = context.GetComponent<CAbility>(tower);
-	ASSERT_OR_DIE(abilityComp, StringUtils::StringF("AddFlavorToTower: CAbility component not found for tower entity: %u", tower).c_str());
+	ASSERT_OR_DIE(abilityComp, StringUtils::StringF("AddFlavorToTower: CAbility component not found for tower entity: %u", tower.GetIndex()).c_str());
 
     abilityComp->m_needsAttributeRebuild = true;
 
@@ -620,8 +624,8 @@ bool AddFlavorToTower(EntityID tower, Name flavorName, bool isBaseFlavor, System
             ASSERT_OR_DIE(abilityDef, StringUtils::StringF("AddFlavorToTower: AbilityDef not found for ability: %s", ability.ToCStr()).c_str());
 
             Ability* abilityInstance = abilityDef->MakeAbilityInstance();
-            abilityInstance->Initialize(context, tower);
             ASSERT_OR_DIE(abilityInstance, StringUtils::StringF("AddFlavorToTower: Failed to create Ability instance for ability: %s", ability.ToCStr()).c_str());
+            abilityInstance->Initialize(context, tower);
 
             abilityComp->m_abilities.push_back(abilityInstance);
         }
@@ -629,13 +633,13 @@ bool AddFlavorToTower(EntityID tower, Name flavorName, bool isBaseFlavor, System
         // Handle cosmetics
 
         CAnimation* animComp = context.GetComponent<CAnimation>(tower);
-        ASSERT_OR_DIE(animComp, StringUtils::StringF("AddFlavorToTower: CAnimation component not found for tower entity: %u", tower).c_str());
+        ASSERT_OR_DIE(animComp, StringUtils::StringF("AddFlavorToTower: CAnimation component not found for tower entity: %u", tower.GetIndex()).c_str());
 
         animComp->m_spriteSheetName = flavorDef->m_spriteSheetName;
         animComp->m_defaultAnimationName = flavorDef->m_animName;
 
         CRender* renderComp = context.GetComponent<CRender>(tower);
-        ASSERT_OR_DIE(renderComp, StringUtils::StringF("AddFlavorToTower: CRender component not found for tower entity: %u", tower).c_str());
+        ASSERT_OR_DIE(renderComp, StringUtils::StringF("AddFlavorToTower: CRender component not found for tower entity: %u", tower.GetIndex()).c_str());
 
         renderComp->m_baseTint = flavorDef->m_tint;
         renderComp->m_tint = flavorDef->m_tint;
