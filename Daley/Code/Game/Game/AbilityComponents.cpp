@@ -585,7 +585,9 @@ AbilityChainComponent::AbilityChainComponent(AbilityChainComponentDef const& def
 //----------------------------------------------------------------------------------------------------------------------
 int AbilityChainComponent::GetMaxChains(CAbility const& ability) const
 {
-	return m_maxChains + ability.m_attributes.GetValue(AttributeNames::ChainCount, 0);
+	// Clamped: CProjectile only has room for s_maxChainTargets chains, and ChainCount attributes stack on top of the def
+	int maxChains = m_maxChains + static_cast<int>(ability.m_attributes.GetValue(AttributeNames::ChainCount, 0));
+	return MathUtils::Clamp(maxChains, 0, StaticGameSettings::s_maxChainTargets);
 }
 
 
@@ -621,7 +623,7 @@ void AbilityChainComponent::AppendDebugString(EntityDebugContext& debugContext) 
 	{
 		return;
 	}
-    debugContext.m_debugString += StringUtils::StringF("Chain Chance: %.2f\n", m_chainChance * 100.f);
+    debugContext.m_debugString += StringUtils::StringF("Chain Chance: %.1f%%\n", m_chainChance * 100.f);
     debugContext.m_debugString += StringUtils::StringF("Max Chains: %d\n", m_maxChains);
 }
 
@@ -870,7 +872,7 @@ void AbilityPuddleComponent::AppendDebugString(EntityDebugContext& debugContext)
 	float radius = GetRadius(*debugContext.m_abilityComp);
 	float duration = GetDuration(*debugContext.m_abilityComp);
 
-    debugContext.m_debugString += StringUtils::StringF("---AOE Effect---\n", radius);
+    debugContext.m_debugString += StringUtils::StringF("---AOE Effect---\n");
     if (radius > 0.f)
     {
         debugContext.m_debugString += StringUtils::StringF("Radius: %.1f\n", radius);

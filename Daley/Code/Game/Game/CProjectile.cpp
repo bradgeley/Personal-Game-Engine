@@ -45,9 +45,9 @@ HitPayload CProjectile::GetSplashPayload() const
 //----------------------------------------------------------------------------------------------------------------------
 void CProjectile::AppendDebugString(EntityDebugContext& debugContext) const
 {
-	for (int i = 0; i < StaticGameSettings::s_maxChainTargets; ++i)
+	for (int i = 0; i < static_cast<int>(m_targets.size()); ++i)
 	{
-		debugContext.m_debugString += StringUtils::StringF("Target %d: %d\n", i, m_targets[i]);
+		debugContext.m_debugString += StringUtils::StringF("Target %d: %u\n", i, m_targets[i].GetIndex());
 	}
 	debugContext.m_debugString += StringUtils::StringF("Proj Speed: %.1f\n", m_projSpeed);
 

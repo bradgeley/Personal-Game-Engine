@@ -6,7 +6,7 @@
 
 
 struct PassiveAoEAbilityDef;
-struct CAbility;;
+struct CAbility;
 struct CPlaceable;
 struct EntityDebugContext;
 struct SystemContext;

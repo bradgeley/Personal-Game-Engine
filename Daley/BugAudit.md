@@ -16,7 +16,7 @@ Status: `[ ]` not started · `[~]` in progress · `[x]` cleared
 | # | Area | Files | Count | Status | Date cleared | Notes |
 |---|------|-------|-------|--------|--------------|-------|
 | 1 | Framework & game flow | `Framework/` (incl. `Windows/`, `WASM/`), `Game`, `GameState`, `GameFlow`, `MainMenuState`, `TowerDefenseState`, `GameOverState`, `RunState`, `GameCommon`, `CommonNames`, `AllComponents`, `AllSingletonComponents`, `AllSystems`, `SSaveLoad`, `SCGameState` | 30 | [x] | 2026-12-06 | |
-| 2 | Abilities | `Ability*`, `AbilityBuff`, `AbilityComponent*`, `AbilityFlags`, `AdjacentHit*`, `AoEHit*`, `Aura*`, `Laser*`, `PassiveAoE*`, `ProjectileHit*`, `HitPayload`, `CAbility`, `SAbility`, `CProjectile`, `SProjectile`, `CPuddle`, `SPuddle` | 50 | [ ] | | |
+| 2 | Abilities | `Ability*`, `AbilityBuff`, `AbilityComponent*`, `AbilityFlags`, `AdjacentHit*`, `AoEHit*`, `Aura*`, `Laser*`, `PassiveAoE*`, `ProjectileHit*`, `HitPayload`, `CAbility`, `SAbility`, `CProjectile`, `SProjectile`, `CPuddle`, `SPuddle` | 50 | [x] | 2026-12-06 | |
 | 3 | Attributes, run modifiers & economy | `AttributeDef`, `AttributeDisplayInfo`, `AttributeSet`, `RunModifierDef`, `RunModifierPool`, `SRunModifier`, `SCRunData`, `SCurrency`, `SExperience`, `EnemyAffixDef`, `FlavorDef` | 21 | [x] | 2026-12-06 | |
 | 4 | Entities, combat & waves | `EntityDef`, `EntityDebugContext`, `SEntityFactory`, `SCEntityFactory`, `SpawnInfo`, `CHealth`, `SHealth`, `CDeath`, `SDeath`, `CLifetime`, `SLifetime`, `CTags`, `CEntityName`, `CTime`, `SEntityTime`, `CPlaceable`, `STowerSpawner`, `TowerPlacementRequest`, `SGoal`, `SCWaves`, `SWaveSpawner` | 41 | [x] | 2026-12-06 | `SWaveSpawner` wave skipping already fixed (engine audit, 2026-12-06) |
 | 5 | Movement, collision, pathing & animation | `CMovement`, `SMovement`, `SPhysics`, `CCollision`, `SCCollision`, `SCollisionHash`, `CollisionChannel`, `OverlapInfo`, `CTransform`, `SCopyTransform`, `FlowField`, `FlowGenerationCoords`, `SCFlowField`, `SFlowField`, `CAIController`, `SAIController`, `CAnimation`, `SAnimation`, `SMovementAnimation` | 36 | [x] | 2026-12-06 | |
@@ -156,3 +156,26 @@ Total: 272 source files.
 - `CHealth::SetImmunityDuration` sets `m_immunityDurationLeft`, but nothing counts it down. It's also never called right now.
 
 **Engine:** nothing new. The `0x87A` crash may turn out to be a renderer issue.
+
+### 2. Abilities — 2026-12-06
+
+**Verified:** Daley Debug x64 builds; `SmokeTest.ps1` into the tower defense state ran 20s with no crash and no errors in `Run/Logs/DevConsoleLog.txt`. The smoke run doesn't build towers, so the projectile and chain fixes are verified by reading only. No tests added: none of this compiles without the game. `AbilityBuff`, the `*AbilityDef` XML loaders and the headers were skimmed.
+
+**Fixed:**
+- `SProjectile` applied the main-target payload to `healthStorage[target]`/`timeStorage[target]` even when the target had died mid-flight (the projectile keeps flying to its last position). The stale `EntityID` indexes a dead slot, or a new entity that reused it, which then took the hit. The main payload now only applies if the target is still valid; splash and puddles at the impact point are unchanged.
+- `AbilityChainComponent::GetMaxChains` adds the `ChainCount` attribute (+1 each from the Ube and Coffee flavors, plus run modifiers) on top of the def, with no upper bound. `ProjectileHitAbility` copies `1 + maxChains` targets into `CProjectile::m_targets`, which holds `1 + s_maxChainTargets` (11), so past 10 chains it wrote out of bounds. Now clamped to `[0, s_maxChainTargets]`.
+- `CProjectile::AppendDebugString` passed the `EntityID` struct to `%d` (now `GetIndex()` with `%u`) and skipped the last target slot.
+- Typos: `AoEHitAbility::Update` assert said `ProjectileHitAbility`; the chain chance debug line printed a percentage without `%`; the puddle debug header passed an unused `radius` arg; `PassiveAoEAbility.h` had `struct CAbility;;`.
+
+**Deferred / noted:**
+- **Needs a decision:** `AbilityCritComponent::GetCritMultiplier` returns `1 + s_baseCritMultiplier (2) + critMulti + CritMulti attribute`, so a base crit is 3x. The header comment says the multi is "additive with the base 2x crit multiplier", and the debug string shows `x2.00`. Either the `1 +` or the comment/debug text is wrong.
+- **Needs a decision:** `SPuddle` damages every enemy in any path tile the puddle's circle touches, without checking distance to the radius (AoE hit, aura and laser splash all check `DoDiscsOverlap`/distance). Fixing it shrinks puddle coverage, so it's a balance change. It also doesn't skip invalid or dead entities.
+- `LaserAbility::RollDamageAndEffects` gates splash on `Splash || Puddle` (named `canPuddle`); lasers have no puddles, so this may be intended, but it reads like a slip.
+- `AuraAbility::Update` uses the raw def radius (`m_radius`), while `Render` and the debug circle use `GetMaxRange(ability)`, which includes range/AoE multipliers. They only differ if an aura owner has those attributes.
+- `AbilityAoETargetingComponent::FindTargets` and `SPuddle` don't `IsValid`-check entities from the collision hash; the precision targeting, projectile splash and aura paths do.
+- `AdjacentHitAbility::DeepCopy` builds a fresh copy from the def instead of `*copy = *this` like the others; harmless today since `CopyTransientDataTo` carries the cooldown.
+- `CAbility::RebuildAttributes` clears `m_attributes` but not `m_globalFlags`; harmless while run modifiers can't be removed.
+- `AbilityDef::GetAbilityDef(uint8_t)` has no bounds check.
+- `AbilityRenderComponentDef` defaults every render depth (splash too) to `s_defaultPuddleRenderDepth`.
+
+**Engine:** nothing new.

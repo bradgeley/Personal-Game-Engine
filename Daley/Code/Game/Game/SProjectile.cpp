@@ -106,8 +106,9 @@ void SProjectile::Run(SystemContext const& context) const
 
 			if (proj.m_onHitComp.IsRelevant())
 			{
+				// The target may have died mid flight (the projectile then flies to its last position), so only hit it if it's still alive
 				HitPayload mainTargetPayload = proj.GetMainTargetPayload();
-				if (mainTargetPayload.HasValue())
+				if (mainTargetPayload.HasValue() && target != EntityID::Invalid && context.IsValid(target))
 				{
 					if (mainTargetPayload.IsRelevantToHealth())
 					{

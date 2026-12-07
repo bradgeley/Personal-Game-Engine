@@ -31,7 +31,7 @@ AoEHitAbility::AoEHitAbility(AoEHitAbilityDef const& def) : Ability(def)
 //----------------------------------------------------------------------------------------------------------------------
 void AoEHitAbility::Update(SystemContext const& context, CAbility const& ability, Vec2 const& location, float timeDilation /*= 1.f*/)
 {
-    ASSERT_OR_DIE(m_abilityDef, "ProjectileHitAbility::Update - m_abilityDef is null.");
+    ASSERT_OR_DIE(m_abilityDef, "AoEHitAbility::Update - m_abilityDef is null.");
 
 	float deltaSeconds = context.m_deltaSeconds * timeDilation;
     m_cooldownComp.m_accumulatedTime += deltaSeconds;
