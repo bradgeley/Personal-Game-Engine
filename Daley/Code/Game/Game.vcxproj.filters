@@ -142,6 +142,12 @@
     <ClCompile Include="Game\SProjectile.cpp">
       <Filter>ECS\Systems\Gameplay</Filter>
     </ClCompile>
+    <ClCompile Include="Game\SAreaDamage.cpp">
+      <Filter>ECS\Systems\Gameplay</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\SCAreaDamage.cpp">
+      <Filter>ECS\Singletons</Filter>
+    </ClCompile>
     <ClCompile Include="Game\CEntityName.cpp">
       <Filter>ECS\Components</Filter>
     </ClCompile>
@@ -551,6 +557,12 @@
     </ClInclude>
     <ClInclude Include="Game\SCLighting.h">
       <Filter>ECS\Singletons</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\SCAreaDamage.h">
+      <Filter>ECS\Singletons</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\SAreaDamage.h">
+      <Filter>ECS\Systems\Gameplay</Filter>
     </ClInclude>
     <ClInclude Include="Game\CProjectile.h">
       <Filter>ECS\Components</Filter>

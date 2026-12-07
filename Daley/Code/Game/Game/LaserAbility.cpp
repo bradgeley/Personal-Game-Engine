@@ -3,6 +3,7 @@
 #include "CTime.h"
 #include "EntityDef.h"
 #include "LaserAbilityDef.h"
+#include "SCAreaDamage.h"
 #include "SEntityFactory.h"
 #include "Engine/Core/ErrorUtils.h"
 #include "Engine/ECS/SystemContext.h"
@@ -36,12 +37,11 @@ void LaserAbility::Update(SystemContext const& context, CAbility const& ability,
     }
 
 	SCWorld& world = context.GetSingleton<SCWorld>();
-    auto const& scCollision = context.GetSingletonConst<SCCollision>();
+	auto& areaDamage = context.GetSingleton<SCAreaDamage>();
 
 	auto& healthStorage = context.GetArrayStorage<CHealth>();
 	auto& timeStorage = context.GetArrayStorage<CTime>();
 	auto& transformStorage = context.GetArrayStorage<CTransform>();
-	auto& collisionStorage = context.GetArrayStorage<CCollision>();
      
     // Cache tiles in range as optimization, so we never search non path tiles that are out of range
     m_targetingComp.UpdateCachedTiles(context, ability, location);
@@ -92,46 +92,9 @@ void LaserAbility::Update(SystemContext const& context, CAbility const& ability,
 
             if (payload.m_splashOnHit.IsRelevant())
             {
+                // SAreaDamage applies it later this frame
                 CTransform const& splashOrigin = transformStorage[target];
-				float splashRadius = payload.m_splashOnHit.m_radius;
-
-                world.ForEachPathTileOverlappingCircle(splashOrigin.m_pos, splashRadius, [&](IntVec2 const& worldCoords)
-                {
-                    int tileIndex = world.m_tiles.GetIndexForCoords(worldCoords);
-
-					scCollision.ForEachEnemyInTile(tileIndex, [&](EntityID splashEntityID)
-                    {
-                        CHealth& healthComp = healthStorage[splashEntityID];
-
-                        if (healthComp.GetHealthReachedZero())
-                        {
-                            return true;
-                        }
-
-                        CTransform const& transform = transformStorage[splashEntityID];
-                        CCollision const& collision = collisionStorage[splashEntityID];
-                        float range = collision.m_radius + splashRadius; // Add target's radius to the range
-                        float rangeSquared = range * range;
-                        float distSquared = MathUtils::GetDistanceSquared2D(transform.m_pos, splashOrigin.m_pos);
-                        if (distSquared > rangeSquared)
-                        {
-                            return true;
-                        }
-
-						if (payload.m_splashOnHit.m_payload.IsRelevantToHealth())
-						{
-							healthComp.TakePayload(payload.m_splashOnHit.m_payload);
-						}
-						if (payload.m_splashOnHit.m_payload.IsRelevantToTime())
-						{
-							CTime& timeComp = timeStorage[splashEntityID];
-							timeComp.TakePayload(payload.m_splashOnHit.m_payload);
-						}
-                        return true;
-                    });
-
-                    return true;
-				});
+                areaDamage.AddCircle(world, splashOrigin.m_pos, payload.m_splashOnHit.m_radius, payload.m_splashOnHit.m_payload);
             }
 		}
 	}

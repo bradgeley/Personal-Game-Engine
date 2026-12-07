@@ -3,11 +3,10 @@
 #include "CProjectile.h"
 #include "CPuddle.h"
 #include "CTransform.h"
-#include "CCollision.h"
 #include "CHealth.h"
 #include "CTime.h"
 #include "EntityDef.h"
-#include "SCCollision.h"
+#include "SCAreaDamage.h"
 #include "SCEntityFactory.h"
 #include "SCWorld.h"
 #include "SEntityFactory.h"
@@ -48,7 +47,6 @@ void SProjectile::Run(SystemContext const& context) const
 {
 	// Read Dependencies
 	SCWorld const& world = context.GetSingletonConst<SCWorld>();
-	SCCollision const& scCollision = context.GetSingletonConst<SCCollision>();
 
 	// Write Dependencies
 	auto& factory = context.GetSingleton<SCEntityFactory>();
@@ -57,6 +55,7 @@ void SProjectile::Run(SystemContext const& context) const
 	auto& transStorage = context.GetArrayStorage<CTransform>();
 	auto& timeStorage = context.GetArrayStorage<CTime>();
 	auto& puddleStorage = context.GetArrayStorage<CPuddle>();
+	auto& areaDamage = context.GetSingleton<SCAreaDamage>();
 	// Spawn Entity (All)
 
 	BitMask puddleBit = context.GetComponentBitMask<CPuddle>();
@@ -124,48 +123,8 @@ void SProjectile::Run(SystemContext const& context) const
 
 				if (proj.m_onHitComp.m_splashOnHit.IsRelevant())
 				{
-					// Projectile is doing aoe damage around target
-					float const& splashRadius = proj.m_onHitComp.m_splashOnHit.m_radius;
-					float const& splashRadiusSquared = splashRadius * splashRadius;
-
-					HitPayload splashPayload = proj.GetSplashPayload();
-					if (splashPayload.HasValue())
-					{
-						world.ForEachPathTileOverlappingCircle(transform.m_pos, splashRadius, [&](IntVec2 const& worldCoords)
-						{
-							int tileIndex = world.m_tiles.GetIndexForCoords(worldCoords);
-
-							scCollision.ForEachEnemyInTile(tileIndex, [&](EntityID entityID)
-							{
-                                if (!context.IsValid(entityID))
-                                {
-                                    return true;
-                                }
-
-								Vec2 entityPos = transStorage[entityID].m_pos;
-								if (entityPos.GetDistanceSquaredTo(proj.m_targetPos.value()) > splashRadiusSquared)
-								{
-									// outside of splash radius
-									return true;
-								}
-
-								if (splashPayload.IsRelevantToHealth())
-								{
-									CHealth& targetHealth = healthStorage[entityID];
-									targetHealth.TakePayload(splashPayload);
-								}
-
-								if (splashPayload.IsRelevantToTime())
-								{
-									CTime& targetTime = timeStorage[entityID];
-									targetTime.TakePayload(splashPayload);
-								}
-								return true;
-							});
-
-							return true;
-						});
-					}
+					// Projectile is doing aoe damage around target. SAreaDamage applies it later this frame.
+					areaDamage.AddCircle(world, transform.m_pos, proj.m_onHitComp.m_splashOnHit.m_radius, proj.GetSplashPayload());
 				}
 
 				if (proj.m_onHitComp.m_puddleOnHit.IsRelevant())

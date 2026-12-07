@@ -380,6 +380,8 @@
     <ClCompile Include="Game\SMovementAnimation.cpp" />
     <ClCompile Include="Game\SpawnInfo.cpp" />
     <ClCompile Include="Game\SProjectile.cpp" />
+    <ClCompile Include="Game\SAreaDamage.cpp" />
+    <ClCompile Include="Game\SCAreaDamage.cpp" />
     <ClCompile Include="Game\SRenderAbilities.cpp" />
     <ClCompile Include="Game\SRenderPuddles.cpp" />
     <ClCompile Include="Game\SRenderDiscs.cpp" />
@@ -502,6 +504,8 @@
     <ClInclude Include="Game\SCGameState.h" />
     <ClInclude Include="Game\SCInputSystem.h" />
     <ClInclude Include="Game\SCLighting.h" />
+    <ClInclude Include="Game\SCAreaDamage.h" />
+    <ClInclude Include="Game\SAreaDamage.h" />
     <ClInclude Include="Game\SPuddle.h" />
     <ClInclude Include="Game\SCRandomNumberGenerator.h" />
     <ClInclude Include="Game\SCRenderer.h" />

@@ -4,6 +4,8 @@
 #include "CTime.h"
 #include "DiscShaderCPU.h"
 #include "EntityDef.h"
+#include "SCAreaDamage.h"
+#include "SCWorld.h"
 #include "SEntityFactory.h"
 #include "Engine/Core/ErrorUtils.h"
 #include "Engine/ECS/SystemContext.h"
@@ -50,8 +52,8 @@ void AoEHitAbility::Update(SystemContext const& context, CAbility const& ability
     }
 
 	// Write Dependencies
-    auto& healthStorage = context.GetArrayStorage<CHealth>();
-	auto& timeStorage = context.GetArrayStorage<CTime>();
+	SCWorld const& world = context.GetSingletonConst<SCWorld>();
+	auto& areaDamage = context.GetSingleton<SCAreaDamage>();
 	auto& puddleStorage = context.GetArrayStorage<CPuddle>();
     RandomNumberGenerator& rng = *context.GetSingleton<SCRandomNumberGenerator>().GetRNG();
 	// CAbility (bc this is an ability in a CAbility that can update itself)
@@ -69,7 +71,8 @@ void AoEHitAbility::Update(SystemContext const& context, CAbility const& ability
 
 	float maxRange = m_targetingComp.GetMaxRange(ability);
 
-	if (!m_targetingComp.FindTargets(context, ability))
+	// Only checks that something is in range: the damage goes to every enemy in the tiles in range (see SCAreaDamage)
+	if (!m_targetingComp.FindTargets(context, ability, 1))
     {
         // No targets in range, clamp cooldown
         m_cooldownComp.m_accumulatedTime = MathUtils::Clamp(m_cooldownComp.m_accumulatedTime, 0.f, timeBetweenAttacks);
@@ -93,21 +96,8 @@ void AoEHitAbility::Update(SystemContext const& context, CAbility const& ability
 
         if (rolledHit.m_splashOnHit.IsRelevant())
         {
-			HitPayload const& aoePayload = rolledHit.m_splashOnHit.m_payload;
-            for (EntityID entityID : m_targetingComp.m_targets)
-            {
-                if (aoePayload.IsRelevantToHealth())
-                {
-                    CHealth& healthComp = healthStorage[entityID];
-                    healthComp.TakePayload(aoePayload);
-                }
-
-                if (aoePayload.IsRelevantToTime())
-                {
-                    CTime& timeComp = timeStorage[entityID];
-                    timeComp.TakePayload(aoePayload);
-                }
-            }
+            // SAreaDamage applies it later this frame
+            areaDamage.AddTiles(world, m_targetingComp.m_cachedTilesInRange, rolledHit.m_splashOnHit.m_payload);
         }
 
         if (rolledHit.m_puddleOnHit.IsRelevant())

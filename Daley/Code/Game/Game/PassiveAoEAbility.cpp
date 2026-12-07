@@ -1,11 +1,11 @@
 // Bradley Christensen - 2022-2026
 #include "PassiveAoEAbility.h"
 #include "CAbility.h"
-#include "CHealth.h"
 #include "CTags.h"
-#include "CTime.h"
 #include "CTransform.h"
+#include "SCAreaDamage.h"
 #include "SCRenderer.h"
+#include "SCWorld.h"
 #include "DiscShaderCPU.h"
 #include "PassiveAoEAbilityDef.h"
 #include "Engine/ECS/SystemContext.h"
@@ -30,9 +30,11 @@ void PassiveAoEAbility::Update(SystemContext const& context, CAbility const& abi
 {
     ASSERT_OR_DIE(m_abilityDef, "PassiveAoEAbility::Update - m_abilityDef is null.");
 
+	// Read Dependencies
+	SCWorld const& world = context.GetSingletonConst<SCWorld>();
+
     // Write Dependencies
-	auto& healthStorage = context.GetArrayStorage<CHealth>();
-	auto& timeStorage = context.GetArrayStorage<CTime>();
+	auto& areaDamage = context.GetSingleton<SCAreaDamage>();
 
 	float deltaSeconds = context.m_deltaSeconds * timeDilation;
 	RolledPuddleComponent payload = m_puddleComp.CalculateDotPayload(ability, deltaSeconds);
@@ -42,25 +44,14 @@ void PassiveAoEAbility::Update(SystemContext const& context, CAbility const& abi
     }
 
     m_targetingComp.UpdateCachedTiles(context, ability, location);
-	if (!m_targetingComp.FindTargets(context, ability))
+	// Only checks that something is in range: the damage goes to every enemy in the tiles in range (see SCAreaDamage)
+	if (!m_targetingComp.FindTargets(context, ability, 1))
 	{
 		return;
 	}
 
-    for (EntityID entityID : m_targetingComp.m_targets)
-    {
-        if (payload.m_payload.IsRelevantToHealth())
-        {
-            CHealth& healthComp = healthStorage[entityID];
-            healthComp.TakePayload(payload.m_payload);
-        }
-
-        if (payload.m_payload.IsRelevantToTime())
-        {
-            CTime& timeComp = timeStorage[entityID];
-			timeComp.TakePayload(payload.m_payload);
-        }
-    }
+	// SAreaDamage applies it later this frame
+	areaDamage.AddTiles(world, m_targetingComp.m_cachedTilesInRange, payload.m_payload);
 }
 
 

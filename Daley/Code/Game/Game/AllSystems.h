@@ -42,6 +42,7 @@
 #include "SMovementAnimation.h"
 #include "SPhysics.h"
 #include "SProjectile.h"
+#include "SAreaDamage.h"
 #include "SRenderAbilities.h"
 #include "SRenderDiscs.h"
 #include "SRenderEntities.h"

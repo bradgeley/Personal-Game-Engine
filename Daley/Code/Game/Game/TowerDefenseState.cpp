@@ -5,6 +5,7 @@
 #include "CommonNames.h"
 #include "GameCommon.h"
 #include "SCRunData.h"
+#include "SCAreaDamage.h"
 #include "Engine/Assets/AssetManager.h"
 #include "Engine/Audio/AudioSystem.h"
 #include "Engine/Core/NamedProperties.h"
@@ -206,6 +207,7 @@ void TowerDefenseState::ConfigureECS()
     g_ecs->RegisterComponentSingleton<SCGameState>();
     g_ecs->RegisterComponentSingleton<SCRunData>();
     g_ecs->RegisterComponentSingleton<SCLighting>();
+    g_ecs->RegisterComponentSingleton<SCAreaDamage>();
     g_ecs->RegisterComponentSingleton<SCTime>();
     g_ecs->RegisterComponentSingleton<SCWorld>();
     g_ecs->RegisterComponentSingleton<SCWaves>();
@@ -265,6 +267,7 @@ void TowerDefenseState::ConfigureECS()
 
     // Post-Physics
     g_ecs->RegisterSystem<SProjectile>((int) FramePhase::PostPhysics);
+    g_ecs->RegisterSystem<SAreaDamage>((int) FramePhase::PostPhysics);
     g_ecs->RegisterSystem<SHealth>((int) FramePhase::PostPhysics);
     g_ecs->RegisterSystem<SGoal>((int) FramePhase::PostPhysics);
     g_ecs->RegisterSystem<SCurrency>((int) FramePhase::PostPhysics);
