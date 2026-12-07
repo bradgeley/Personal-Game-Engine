@@ -73,7 +73,9 @@ void AdjacentHitAbility::Update(SystemContext const& context, CAbility const& ab
 //----------------------------------------------------------------------------------------------------------------------
 Ability* AdjacentHitAbility::DeepCopy() const
 {
-	return new AdjacentHitAbility(*reinterpret_cast<AdjacentHitAbilityDef const*>(m_abilityDef));
+	AdjacentHitAbility* copy = new AdjacentHitAbility(*reinterpret_cast<AdjacentHitAbilityDef const*>(m_abilityDef));
+	*copy = *this; // Same as the other abilities, so runtime state (e.g. m_owner, cooldown) comes along
+	return copy;
 }
 
 

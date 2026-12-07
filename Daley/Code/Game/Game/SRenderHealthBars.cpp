@@ -186,8 +186,6 @@ void SRenderHealthBars::Run(SystemContext const& context) const
 		HealthBarInstance instance;
 		instance.m_iconMask = 0;
 
-		int numIcons = 0;
-
 		CTags const& tags = tagsStorage[it];
 		for (int iconIndex = 0; iconIndex < s_healthBarIconCount; ++iconIndex)
 		{
@@ -195,7 +193,6 @@ void SRenderHealthBars::Run(SystemContext const& context) const
 			if (tags.HasTag(iconTag))
 			{
 				instance.m_iconMask |= (1 << iconIndex);
-				numIcons++;
 			}
 		}
 
@@ -204,27 +201,29 @@ void SRenderHealthBars::Run(SystemContext const& context) const
 		if (health.GetIsProtected())
 		{
 			instance.m_iconMask |= static_cast<uint32_t>(HealthBarIconBit::Protected);
-			numIcons++;
 		}
 		if (time.IsHasted())
 		{
 			instance.m_iconMask |= static_cast<uint32_t>(HealthBarIconBit::Hasted);
-			numIcons++;
 		}
 		if (time.IsSlowed())
 		{
 			instance.m_iconMask |= static_cast<uint32_t>(HealthBarIconBit::Slowed);
-			numIcons++;
 		}
 		if (health.GetIsSuppressingBurn())
 		{
 			instance.m_iconMask |= static_cast<uint32_t>(HealthBarIconBit::SuppressingBurn);
-			numIcons++;
 		}
 		if (health.GetIsSuppressingPoison())
 		{
 			instance.m_iconMask |= static_cast<uint32_t>(HealthBarIconBit::SuppressingPoison);
-			numIcons++;
+		}
+
+		// Count set bits, not matches: a tag and a live state can set the same icon (e.g. Protected)
+		int numIcons = 0;
+		for (uint32_t mask = instance.m_iconMask; mask != 0; mask &= mask - 1)
+		{
+			++numIcons;
 		}
 
 		bool shouldShowHealthBar = (numIcons != 0 || health.m_currentHealth < health.m_maxHealth || health.GetBurnSaturation() > 0.f || health.GetPoisonSaturation() > 0.f);

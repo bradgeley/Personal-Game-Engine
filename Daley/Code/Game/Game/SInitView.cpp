@@ -33,8 +33,6 @@ void SInitView::PreRun(SystemContext const& context) const
 	Renderer& renderer = *context.GetSingleton<SCRenderer>().GetRenderer();
 	Window* window = context.GetSingleton<SCWindow>().GetWindow();
 
-	AABB2 cameraBounds = camera.m_worldCamera.GetTranslatedOrthoBounds2D();
-
 	//renderer.BeginWindowLetterboxed(window, StaticWorldSettings::s_visibleWorldAspect);
 	renderer.BeginWindow(window);
 	renderer.BeginCamera(&camera.m_worldCamera);

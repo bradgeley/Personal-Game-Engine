@@ -49,7 +49,7 @@ bool SSaveLoad::SaveGame(NamedProperties& args)
 
 	std::string saveString;
 	SCWorld const& world = g_ecs->GetSingleton<SCWorld>();
-	saveString += StringUtils::StringF("%i\n", runData.m_seed);
+	saveString += StringUtils::StringF("%u\n", runData.m_seed);
 	saveString += StringUtils::StringF("%s\n", world.m_mapDefName.ToCStr());
 
 	// Todo:
@@ -76,7 +76,7 @@ bool SSaveLoad::LoadGame(NamedProperties& args)
 		return false;
 	}
 
-	int seed = StringUtils::StringToInt(lines[0]);
+	int seed = static_cast<int>(StringUtils::StringToUInt(lines[0])); // Saved as unsigned (%u); GenerateMap takes an int
 	Name mapDefName = Name(lines[1]);
 
 	NamedProperties mapGenParams;

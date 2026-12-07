@@ -110,13 +110,14 @@ Tile TileDef::GetDefaultTile(Name name)
 {
 	Tile result;
 	TileID defID = GetTileDefID(name);
-	if (defID != -1)
-	{
-		TileDef const* def = GetTileDef(defID);
-		ASSERT_OR_DIE(def != nullptr, "TileDef::GetDefaultTile - failed to get tile def.");
-		result.m_id = defID;
-		result.m_tags = def->m_tags;
-	}
+
+	// TileID is a uint8_t, so this must compare against the cast value (comparing to -1 directly is never true)
+	ASSERT_OR_DIE(defID != static_cast<TileID>(-1), StringUtils::StringF("TileDef::GetDefaultTile - unknown tile name \"%s\"", name.ToCStr()));
+
+	TileDef const* def = GetTileDef(defID);
+	ASSERT_OR_DIE(def != nullptr, "TileDef::GetDefaultTile - failed to get tile def.");
+	result.m_id = defID;
+	result.m_tags = def->m_tags;
 	return result;
 }
 

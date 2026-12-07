@@ -53,6 +53,8 @@ public:
 	VertexBufferID m_hudTextVBO						= RendererUtils::InvalidID;		// Owned by SRenderHUD
 
 	std::unordered_map<AssetID, InstanceBufferID> m_instancesPerSpriteSheet;		// Owned by SRenderEntities
+	VertexBufferID m_modSelectionSpriteVBO				= RendererUtils::InvalidID;		// Owned by SRenderModSelection
+	VertexBufferID m_modSelectionSecondarySpriteVBO		= RendererUtils::InvalidID;		// Owned by SRenderModSelection
 	std::unordered_map<Name, AssetID> m_modSelectionSpriteSheets;				// Owned by SRenderModSelection: one ref per card sprite sheet, released on Shutdown
 
 private:

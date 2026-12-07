@@ -368,10 +368,14 @@ bool TowerDefenseState::Restart(NamedProperties&)
         }
     }
 
-    // Destroy all enemies
-    for (auto it = g_ecs->IterateAll<CDeath>(); it.IsValid(); ++it)
+    // Destroy all enemies (alive or corpses)
+    for (auto it = g_ecs->IterateAll<CTags>(); it.IsValid(); ++it)
     {
-        factory.m_entitiesToDestroy.push_back(it.GetEntityID());
+		CTags const& tags = *g_ecs->GetComponent<CTags>(it);
+		if (tags.HasTag(CommonNames::Enemy))
+		{
+			factory.m_entitiesToDestroy.push_back(it.GetEntityID());
+		}
     }
 
 	SCEventSystem& scEventSystem = g_ecs->GetSingleton<SCEventSystem>();

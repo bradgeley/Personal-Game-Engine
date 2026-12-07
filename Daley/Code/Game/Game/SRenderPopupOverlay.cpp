@@ -23,19 +23,12 @@ void SRenderPopupOverlay::Startup()
 	AddReadDependencies<SCCamera, SCGameState, SCRunData, SCWaves>();
 	AddWriteDependencies<SCRenderer>();
 
-	SCCamera const& scCamera = g_ecs->GetSingleton<SCCamera>();
-
 	SCRenderer& scRenderer = g_ecs->GetSingleton<SCRenderer>();
 	Renderer& renderer = *scRenderer.GetRenderer();
 
+	// The background quad is rebuilt in Run from the current UI camera bounds, so it follows window resizes
 	scRenderer.m_popupOverlayBackgroundVBO = renderer.MakeVertexBuffer<Vertex_PCU>();
 	scRenderer.m_popupOverlayTextVBO = renderer.MakeVertexBuffer<Vertex_PCU>();
-
-	VertexBuffer& untexturedVerts = *renderer.GetVertexBuffer(scRenderer.m_popupOverlayBackgroundVBO);
-
-	AABB2 cameraBounds = scCamera.m_uiCamera.GetOrthoBounds2D();
-
-	VertexUtils::AddVertsForAABB2(untexturedVerts, cameraBounds, Rgba8(0, 0, 0, 27));
 }
 
 
@@ -99,6 +92,10 @@ void SRenderPopupOverlay::Run(SystemContext const& context) const
 
 	if (overlayType != PopupOverlayType::None)
 	{
+		VertexBuffer& backgroundVerts = *renderer.GetVertexBuffer(scRenderer.m_popupOverlayBackgroundVBO);
+		backgroundVerts.ClearVerts();
+		VertexUtils::AddVertsForAABB2(backgroundVerts, scCamera.m_uiCamera.GetOrthoBounds2D(), Rgba8(0, 0, 0, 27));
+
 		renderer.BeginCamera(&scCamera.m_uiCamera);
 		renderer.BindTexture();
 		renderer.BindShader();

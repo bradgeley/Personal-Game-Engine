@@ -18,7 +18,6 @@
 //----------------------------------------------------------------------------------------------------------------------
 void SLighting::Startup()
 {
-    AddReadDependencies<SCCamera>();
 	AddWriteDependencies<SCWorld, SCLighting, SCRenderer>();
 
     SCRenderer& scRenderer = g_ecs->GetSingleton<SCRenderer>();
@@ -54,9 +53,6 @@ void SLighting::Shutdown() const
 //----------------------------------------------------------------------------------------------------------------------
 void SLighting::Run(SystemContext const& context) const
 {
-	// Read Dependencies
-    SCCamera const& scCamera = context.GetSingletonConst<SCCamera>();
-
     // Write Dependencies
     SCRenderer& scRenderer = context.GetSingleton<SCRenderer>();
 	Renderer& renderer = *scRenderer.GetRenderer();
@@ -82,7 +78,6 @@ void SLighting::Run(SystemContext const& context) const
     ConstantBuffer* lightingCbo = renderer.GetConstantBuffer(scRenderer.m_lightingConstantsBuffer);
     lightingCbo->Update(lightingConstants);
 
-	AABB2 cameraBounds = scCamera.m_worldCamera.GetTranslatedOrthoBounds2D();
 
     for (int y = StaticWorldSettings::s_visibleWorldBeginIndexY; y <= StaticWorldSettings::s_visibleWorldEndIndexY; ++y)
     {

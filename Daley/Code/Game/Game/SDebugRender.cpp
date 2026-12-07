@@ -103,6 +103,7 @@ void SDebugRender::Run(SystemContext const& context) const
 
     if (scDebug.m_debugRenderGrid)
     {
+        renderer.BeginCamera(&scCamera.m_worldCamera); // Don't rely on the previous system's camera
         renderer.BindTexture();
         renderer.BindShader();
         renderer.DrawVertexBuffer(world.m_debugVBO);

@@ -50,6 +50,11 @@ void SCamera::Run(SystemContext const& context) const
 {
 	UpdateCameraZoom(context);
 	UpdateCameraPan(context);
+
+	// Keep the UI camera matching the render resolution, in case the window was resized (e.g. SetWindowMode)
+	SCCamera& camera = context.GetSingleton<SCCamera>();
+	SCWindow const& window = context.GetSingletonConst<SCWindow>();
+	SetUICameraBounds(camera, window.GetWindow()->GetRenderResolution(), false);
 }
 
 

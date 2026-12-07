@@ -24,7 +24,12 @@ void SRenderModSelection::Startup()
 	AddReadDependencies<SCCamera, SCRunData>();
 	AddWriteDependencies<SCAssetManager, SCRenderer>();
 
-	// Draws with the HUD vertex buffers, which SRenderHUD makes and releases
+	// Draws the card backgrounds and text with the HUD vertex buffers, which SRenderHUD makes and releases.
+	// The card sprites get their own buffers, made once here instead of every card every frame.
+	SCRenderer& scRenderer = g_ecs->GetSingleton<SCRenderer>();
+	Renderer& renderer = *scRenderer.GetRenderer();
+	scRenderer.m_modSelectionSpriteVBO = renderer.MakeVertexBuffer<Vertex_PCU>();
+	scRenderer.m_modSelectionSecondarySpriteVBO = renderer.MakeVertexBuffer<Vertex_PCU>();
 }
 
 
@@ -33,6 +38,10 @@ void SRenderModSelection::Startup()
 void SRenderModSelection::Shutdown() const
 {
 	SCRenderer& scRenderer = g_ecs->GetSingleton<SCRenderer>();
+	Renderer& renderer = *scRenderer.GetRenderer();
+	renderer.ReleaseVertexBuffer(scRenderer.m_modSelectionSpriteVBO);
+	renderer.ReleaseVertexBuffer(scRenderer.m_modSelectionSecondarySpriteVBO);
+
 	SCAssetManager& scAssetManager = g_ecs->GetSingleton<SCAssetManager>();
 	AssetManager& assetManager = *scAssetManager.GetAssetManager();
 
@@ -141,10 +150,12 @@ void SRenderModSelection::Run(SystemContext const& context) const
 			modifierDef->GetDescription(cardText);
 		}
 
-		VertexBufferID spriteVBO = renderer.MakeVertexBuffer<Vertex_PCU>();
+		VertexBufferID spriteVBO = scRenderer.m_modSelectionSpriteVBO;
 		VertexBuffer& spriteVboRef = *renderer.GetVertexBuffer(spriteVBO);
-		VertexBufferID secondarySpriteVBO = renderer.MakeVertexBuffer<Vertex_PCU>();
+		spriteVboRef.ClearVerts();
+		VertexBufferID secondarySpriteVBO = scRenderer.m_modSelectionSecondarySpriteVBO;
 		VertexBuffer& secondarySpriteVboRef = *renderer.GetVertexBuffer(secondarySpriteVBO);
+		secondarySpriteVboRef.ClearVerts();
 
 		Vec2 cardTextDims = font->GetTextDims(30.f, 5.f, cardText.c_str());
 		Vec2 cardPos = Vec2(cameraBounds.GetCenter().x - (numCards * (cardDims.x + cardSpacing)) / 2.f + (cardIndex * (cardDims.x + cardSpacing)), cameraBounds.GetCenter().y);
@@ -210,8 +221,6 @@ void SRenderModSelection::Run(SystemContext const& context) const
 		textVerts.ClearVerts();
 		untexturedVerts.ClearVerts();
 		spriteVboRef.ClearVerts();
-
-		renderer.ReleaseVertexBuffer(spriteVBO);
-		renderer.ReleaseVertexBuffer(secondarySpriteVBO);
+		secondarySpriteVboRef.ClearVerts();
 	}
 }

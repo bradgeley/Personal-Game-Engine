@@ -22,7 +22,6 @@ void RunData::InitAttributes()
 	m_baseAttributes.SetValue(AttributeNames::Gold, StaticGameSettings::s_baseGold);	// State
 	m_baseAttributes.SetValue(AttributeNames::GoldMulti, 0.0);							// Modifiable
 
-	m_baseAttributes.SetValue(AttributeNames::ModifierChoices, 0.0);					// Persistent
 
 
 	m_baseAttributes.SetValue(AttributeNames::Health, 0.0);								// State

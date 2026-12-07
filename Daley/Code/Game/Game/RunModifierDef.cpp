@@ -342,7 +342,7 @@ void FlavorAbilityRunModifierDef::GetDescription(std::string& outStr) const
 
 	if (m_maxLevel > 1)
 	{
-		outStr += StringUtils::StringF("Max Level: %d", m_maxLevel);
+		outStr += StringUtils::StringF("Max Level: %d\n", m_maxLevel);
 	}
 }
 
@@ -507,7 +507,7 @@ void MetaRunModifierDef::GetDescription(std::string& outStr) const
 
 	if (m_maxLevel > 1)
 	{
-		outStr += StringUtils::StringF("Max Level: %d", m_maxLevel);
+		outStr += StringUtils::StringF("Max Level: %d\n", m_maxLevel);
 	}
 }
 

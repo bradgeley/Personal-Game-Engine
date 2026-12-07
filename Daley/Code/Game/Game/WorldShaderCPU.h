@@ -59,4 +59,3 @@ struct alignas(16) LightingConstants // : register(b7)
 	//------------------------------------------------------
 };
 
-constexpr int boolsize = sizeof(bool);

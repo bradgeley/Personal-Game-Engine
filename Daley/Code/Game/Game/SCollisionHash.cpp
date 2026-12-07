@@ -220,12 +220,8 @@ void ValidateEnemyBuckets(SystemContext const& context)
         {
             CCollision const& collision = collStorage[sortedEnemies[index]];
 
-            // First entity at this index must belong to this tile
-            // unless this is an empty bucket pointing at the next tile
-            if (collision.m_spatialPartitionTileIndex == tile)
-            {
-                ASSERT_OR_DIE(true, "First entity at this index does not belong to this tile");
-            }
+            // The first entity at this index belongs to this tile, or to a later one if this tile's bucket is empty
+            ASSERT_OR_DIE(collision.m_spatialPartitionTileIndex >= tile, "First entity at this index belongs to an earlier tile");
         }
     }
 

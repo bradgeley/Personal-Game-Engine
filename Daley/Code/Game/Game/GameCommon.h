@@ -59,7 +59,7 @@ namespace StaticGameSettings
     static constexpr float s_burnDecayedValueAfterOneSecond	= 0.75f;
 	static constexpr double s_slowStatusTimeDilation		= 0.5;
 	static constexpr double s_hasteStatusTimeDilation		= 1.5;
-	static constexpr double s_vulnerabilityExponent			= 0.5f;
+	static constexpr double s_vulnerabilityExponent			= 0.5;
 	static constexpr float s_burnSuppressionRatio			= 0.5f;	
 	static constexpr float s_poisonSuppressionRatio			= 0.5f;	
 

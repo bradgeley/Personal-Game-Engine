@@ -119,7 +119,7 @@ public:
 	// Resettable Data (resets at the start of each mission)
 	float		m_incomeIntervalSecondsRemaining	= StaticGameSettings::s_baseIncomeInterval;
 	int			m_numActiveModifierChoices			= 0;
-	std::array<RunModifierDef const*, MAX_MODIFIER_CHOICES> m_modifierChoices;
+	std::array<RunModifierDef const*, MAX_MODIFIER_CHOICES> m_modifierChoices = {};
 
 	// Persistent State (carries over from mission to mission)
 	float m_currentTimeDilation = 1.f;
