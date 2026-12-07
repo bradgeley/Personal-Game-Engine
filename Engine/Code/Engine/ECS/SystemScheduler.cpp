@@ -262,9 +262,18 @@ void RunSystem(SystemContext& context)
 void SplitSystem(SystemContext const& context, int numJobs)
 {
 	// Split system into multiple run jobs (this can be significantly slower than single threaded if the entity count is low
-	std::vector<JobID> jobReceipts;
-	jobReceipts.clear();
-	jobReceipts.resize(numJobs);
+	//
+	// The jobs and receipts are reused per thread instead of allocated for every split (this runs for every split system,
+	// every frame). That's safe because the job system doesn't own these jobs (SetDeleteAfterCompletion(false)), and
+	// CompleteJobs below only helps with these jobs, so they've all run and left the job system before this returns.
+	// A split job only calls the system's Run, so SplitSystem never re-enters on the same thread.
+	thread_local std::vector<SplitSystemJob> s_splitJobs;
+	thread_local std::vector<JobID> s_jobReceipts;
+
+	s_splitJobs.clear();
+	s_splitJobs.reserve(numJobs); // Reserve up front: the job system holds pointers to these, so they can't move once posted
+	s_jobReceipts.clear();
+	s_jobReceipts.reserve(numJobs);
 
 	SystemContext splitContext = context;
 	splitContext.m_didSystemSplit = true;
@@ -279,12 +288,13 @@ void SplitSystem(SystemContext const& context, int numJobs)
 		// Copy the context, but split the entities amongst them
 		SystemScheduler::SplitEntities(splitContext, systemSplittingJobID, numJobs);
 		
-		Job* job = new SplitSystemJob(splitContext);
-		jobReceipts[systemSplittingJobID] = g_jobSystem->PostJob(job);
+		SplitSystemJob& job = s_splitJobs.emplace_back(splitContext);
+		job.SetDeleteAfterCompletion(false);
+		s_jobReceipts.push_back(g_jobSystem->PostJob(&job));
 	}
 
 	// Block until all the split jobs are complete
-	g_jobSystem->CompleteJobs(jobReceipts);
+	g_jobSystem->CompleteJobs(s_jobReceipts);
 
 
 	splitContext.m_isPreOrPostRun = true;

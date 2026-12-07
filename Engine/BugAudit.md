@@ -461,3 +461,7 @@ Verified: Daley solution (Debug x64) builds and runs (8-second smoke run). Full 
 ### Found during the Daley audit (pass 5) — 2026-12-06
 
 - **Fixed (2026-12-07):** `Grid` and `FastGrid` now assert valid coords in Debug (`GRID_ASSERT_VALID_COORDS`) in their coord overloads of `Get`, `GetRef` and `Set`; not in `GetIndexForCoords`, because `SCWorld::SetTile` turns maybe-invalid coords into an index and checks that. Was: `Grid<T>::Get` / `GetRef` / `GetIndexForCoords` do no bounds checking, even in debug. Daley's `FlowField::GetInterpDistanceAtWorldPos` read out of range because of it (fixed there). Consider a debug-only `ASSERT_OR_DIE(IsValidCoords(coords))`. Not fixed.
+
+### Found while profiling Daley — 2026-12-07
+
+- **Fixed (2026-12-07):** `SplitSystem` (`ECS/SystemScheduler.cpp`) heap-allocated a `SplitSystemJob` per worker for every split system call, every frame, plus a `std::vector<JobID>` of receipts (~11k allocations a second in a Daley profile). It now reuses a per-thread job list and receipt list; the jobs are marked `SetDeleteAfterCompletion(false)` so the job system never deletes them.
