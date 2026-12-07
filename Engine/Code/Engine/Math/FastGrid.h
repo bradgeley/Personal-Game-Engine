@@ -8,6 +8,20 @@
 
 
 //----------------------------------------------------------------------------------------------------------------------
+// Debug-only check that coords are inside the grid. Out-of-range coords can still give an in-range index
+// (e.g. x = width wraps to the next row), which the vector's own debug check can't catch.
+//
+#ifndef GRID_ASSERT_VALID_COORDS
+#if defined(_DEBUG)
+#define GRID_ASSERT_VALID_COORDS(coords) ASSERT_OR_DIE(IsValidCoords(coords), "Grid coords out of bounds")
+#else
+#define GRID_ASSERT_VALID_COORDS(coords)
+#endif
+#endif
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 // FastGrid
 //
 // A 2D grid, row-major, using power of 2 optimization
@@ -144,6 +158,7 @@ void FastGrid<T, Pow2>::Set(int index, T const& value)
 template <typename T, uint8_t Pow2>
 void FastGrid<T, Pow2>::Set(IntVec2 const& coords, T const& value)
 {
+    GRID_ASSERT_VALID_COORDS(coords);
     int index = GetIndexForCoords(coords);
     m_data[index] = value;
 }
@@ -154,6 +169,7 @@ void FastGrid<T, Pow2>::Set(IntVec2 const& coords, T const& value)
 template <typename T, uint8_t Pow2>
 void FastGrid<T, Pow2>::Set(int x, int y, T const& value)
 {
+    GRID_ASSERT_VALID_COORDS(IntVec2(x, y));
     int index = GetIndexForCoords(x, y);
     m_data[index] = value;
 }
@@ -223,6 +239,7 @@ T FastGrid<T, Pow2>::Get(int index) const
 template <typename T, uint8_t Pow2>
 T FastGrid<T, Pow2>::Get(int x, int y) const
 {
+    GRID_ASSERT_VALID_COORDS(IntVec2(x, y));
     int index = GetIndexForCoords(x, y);
     return m_data[index];
 }
@@ -233,6 +250,7 @@ T FastGrid<T, Pow2>::Get(int x, int y) const
 template <typename T, uint8_t Pow2>
 T FastGrid<T, Pow2>::Get(IntVec2 const& coords) const
 {
+    GRID_ASSERT_VALID_COORDS(coords);
     int index = GetIndexForCoords(coords);
     return m_data[index];
 }
@@ -252,6 +270,7 @@ T& FastGrid<T, Pow2>::GetRef(int index)
 template <typename T, uint8_t Pow2>
 T& FastGrid<T, Pow2>::GetRef(int x, int y)
 {
+    GRID_ASSERT_VALID_COORDS(IntVec2(x, y));
     int index = GetIndexForCoords(x, y);
     return m_data[index];
 }
@@ -262,6 +281,7 @@ T& FastGrid<T, Pow2>::GetRef(int x, int y)
 template <typename T, uint8_t Pow2>
 T& FastGrid<T, Pow2>::GetRef(IntVec2 const& coords)
 {
+    GRID_ASSERT_VALID_COORDS(coords);
     int index = GetIndexForCoords(coords);
     return m_data[index];
 }
@@ -281,6 +301,7 @@ T const& FastGrid<T, Pow2>::GetRef(int index) const
 template <typename T, uint8_t Pow2>
 T const& FastGrid<T, Pow2>::GetRef(int x, int y) const
 {
+    GRID_ASSERT_VALID_COORDS(IntVec2(x, y));
     int index = GetIndexForCoords(x, y);
     return m_data[index];
 }
@@ -291,6 +312,7 @@ T const& FastGrid<T, Pow2>::GetRef(int x, int y) const
 template <typename T, uint8_t Pow2>
 T const& FastGrid<T, Pow2>::GetRef(IntVec2 const& coords) const
 {
+    GRID_ASSERT_VALID_COORDS(coords);
     int index = GetIndexForCoords(coords);
     return m_data[index];
 }

@@ -2,6 +2,21 @@
 #pragma once
 #include <vector>
 #include "IntVec2.h"
+#include "Engine/Core/ErrorUtils.h"
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Debug-only check that coords are inside the grid. Out-of-range coords can still give an in-range index
+// (e.g. x = width wraps to the next row), which the vector's own debug check can't catch.
+//
+#ifndef GRID_ASSERT_VALID_COORDS
+#if defined(_DEBUG)
+#define GRID_ASSERT_VALID_COORDS(coords) ASSERT_OR_DIE(IsValidCoords(coords), "Grid coords out of bounds")
+#else
+#define GRID_ASSERT_VALID_COORDS(coords)
+#endif
+#endif
 
 
 
@@ -138,6 +153,7 @@ void Grid<T>::Set(int index, T const& value)
 template <typename T>
 void Grid<T>::Set(IntVec2 const& coords, T const& value)
 {
+    GRID_ASSERT_VALID_COORDS(coords);
     int index = GetIndexForCoords(coords);
     m_data[index] = value;
 }
@@ -148,6 +164,7 @@ void Grid<T>::Set(IntVec2 const& coords, T const& value)
 template <typename T>
 void Grid<T>::Set(int x, int y, T const& value)
 {
+    GRID_ASSERT_VALID_COORDS(IntVec2(x, y));
     int index = GetIndexForCoords(x, y);
     m_data[index] = value;
 }
@@ -217,6 +234,7 @@ T Grid<T>::Get(int index) const
 template <typename T>
 T Grid<T>::Get(int x, int y) const
 {
+    GRID_ASSERT_VALID_COORDS(IntVec2(x, y));
     int index = GetIndexForCoords(x, y);
 	return m_data[index];
 }
@@ -227,6 +245,7 @@ T Grid<T>::Get(int x, int y) const
 template <typename T>
 T Grid<T>::Get(IntVec2 const& coords) const
 {
+    GRID_ASSERT_VALID_COORDS(coords);
     int index = GetIndexForCoords(coords);
     return m_data[index];
 }
