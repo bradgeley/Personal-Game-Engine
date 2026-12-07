@@ -1,5 +1,6 @@
 ﻿// Bradley Christensen - 2022-2026
 #include "Engine/Core/ErrorUtils.h"
+#include "Engine/Core/CrashLog.h"
 #include "Engine/Core/StringUtils.h"
 #include <mutex>
 
@@ -39,6 +40,9 @@ UINT GetWindowsMessageBoxIconFlagForSeverityLevel(MsgSeverityLevel severity)
 {
 	static std::mutex errorMutex;
 	std::unique_lock scopeLock(errorMutex);
+
+	// Into the log file first, so the reason survives even if the dialog below is never closed
+	CrashLog::WriteFatalError(reasonForError.c_str(), conditionText, filePath, functionName, lineNum);
 	
 
 	#if defined(PLATFORM_WINDOWS)

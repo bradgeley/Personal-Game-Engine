@@ -1,6 +1,7 @@
 ﻿// Bradley Christensen - 2022-2026
 #include "Engine.h"
 #include "EngineSubsystem.h"
+#include "Engine/Core/CrashLog.h"
 #include "Engine/Core/NameTable.h"
 #include "Engine/Math/RandomNumberGenerator.h"
 #include "Engine/Performance/PerformanceDebugWindow.h"
@@ -57,6 +58,9 @@ void Engine::Startup()
     {
         return;
     }
+
+    // Before any subsystem starts, so crashes creating the window/device/swap chain get logged too
+    CrashLog::Install();
 
     for (EngineSubsystem*& subsystem : m_subsystems)
     {
@@ -184,6 +188,8 @@ void Engine::Shutdown()
         }
     }
     m_subsystems.clear();
+
+    CrashLog::Uninstall();
 }
 
 

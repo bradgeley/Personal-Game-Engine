@@ -35,6 +35,7 @@ extern class DevConsole* g_devConsole;
 struct DevConsoleConfig
 {
 	std::string m_commandHistoryFilePath = "Temp/Debug/DevConsoleCommandHistory.txt";
+	std::string m_logFilePath = "Logs/DevConsoleLog.txt"; // Overwritten each run, flushed per line. Empty to disable
 	std::string m_openSoundFilePath;
 	
 	// All visual toggles for dev console
@@ -126,6 +127,7 @@ protected:
 private:
 
 	void DrainPendingLines();
+	static void WritePendingLinesOnCrash(void* devConsole); // CrashLog callback, so lines queued this frame still make it into the file
 	void UpdateBackgroundImage(float deltaSeconds);
 	void DrawBackground() const;
 	void DrawTab() const;

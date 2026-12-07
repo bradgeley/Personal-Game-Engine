@@ -22,6 +22,9 @@
     <ClCompile Include="Core\EngineSubsystem.cpp">
       <Filter>Core</Filter>
     </ClCompile>
+    <ClCompile Include="Core\CrashLog.cpp">
+      <Filter>Core</Filter>
+    </ClCompile>
     <ClCompile Include="Core\ErrorUtils.cpp">
       <Filter>Core</Filter>
     </ClCompile>
@@ -330,6 +333,9 @@
       <Filter>Core</Filter>
     </ClInclude>
     <ClInclude Include="Core\EngineSubsystem.h">
+      <Filter>Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Core\CrashLog.h">
       <Filter>Core</Filter>
     </ClInclude>
     <ClInclude Include="Core\ErrorUtils.h">

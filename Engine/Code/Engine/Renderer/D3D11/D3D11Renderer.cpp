@@ -13,12 +13,71 @@
 #include "D3D11VertexBuffer.h"
 #include "D3D11InstanceBuffer.h"
 #include "D3D11Swapchain.h"
+#include "Engine/Core/CrashLog.h"
 #include "Engine/Core/ErrorUtils.h"
 #include "Engine/Core/StringUtils.h"
+#include "Engine/Debug/DevConsoleUtils.h"
 #include "Engine/Renderer/RenderTarget.h"
 
 #if defined(_DEBUG)
 #include <dxgidebug.h>
+#include <vector>
+#endif
+
+
+
+#if defined(_DEBUG)
+//----------------------------------------------------------------------------------------------------------------------
+static char const* GetDebugLayerSeverityName(DXGI_INFO_QUEUE_MESSAGE_SEVERITY severity)
+{
+	switch (severity)
+	{
+		case DXGI_INFO_QUEUE_MESSAGE_SEVERITY_CORRUPTION:	return "CORRUPTION";
+		case DXGI_INFO_QUEUE_MESSAGE_SEVERITY_ERROR:		return "ERROR";
+		case DXGI_INFO_QUEUE_MESSAGE_SEVERITY_WARNING:		return "WARNING";
+		case DXGI_INFO_QUEUE_MESSAGE_SEVERITY_INFO:			return "INFO";
+		default:											return "MESSAGE";
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Calls func(severity, text) for every stored warning/error/corruption message, then clears the queue
+template<typename Func>
+static void ConsumeDebugLayerMessages(IDXGIInfoQueue* infoQueue, Func func)
+{
+	if (!infoQueue)
+	{
+		return;
+	}
+
+	UINT64 numMessages = infoQueue->GetNumStoredMessages(DXGI_DEBUG_ALL);
+	for (UINT64 messageIndex = 0; messageIndex < numMessages; ++messageIndex)
+	{
+		SIZE_T messageSize = 0;
+		if (FAILED(infoQueue->GetMessage(DXGI_DEBUG_ALL, messageIndex, nullptr, &messageSize)) || messageSize == 0)
+		{
+			continue;
+		}
+
+		std::vector<char> buffer(messageSize);
+		DXGI_INFO_QUEUE_MESSAGE* message = reinterpret_cast<DXGI_INFO_QUEUE_MESSAGE*>(buffer.data());
+		if (FAILED(infoQueue->GetMessage(DXGI_DEBUG_ALL, messageIndex, message, &messageSize)))
+		{
+			continue;
+		}
+
+		// Info and plain messages are mostly object creation/destruction noise
+		if (message->Severity == DXGI_INFO_QUEUE_MESSAGE_SEVERITY_INFO || message->Severity == DXGI_INFO_QUEUE_MESSAGE_SEVERITY_MESSAGE)
+		{
+			continue;
+		}
+
+		func(message->Severity, StringUtils::StringF("D3D %s #%i: %.*s", GetDebugLayerSeverityName(message->Severity), (int) message->ID, (int) message->DescriptionByteLength, message->pDescription));
+	}
+	infoQueue->ClearStoredMessages(DXGI_DEBUG_ALL);
+}
 #endif
 #pragma comment(lib, "dxguid.lib")
 
@@ -161,6 +220,44 @@ void D3D11Renderer::Present() const
 
 	RenderTarget* renderTarget = it->second;
 	renderTarget->Present();
+
+	LogDebugLayerMessages();
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void D3D11Renderer::LogDebugLayerMessages() const
+{
+	#if defined(_DEBUG)
+		ConsumeDebugLayerMessages(m_infoQueue, [](DXGI_INFO_QUEUE_MESSAGE_SEVERITY severity, std::string const& text)
+		{
+			if (severity == DXGI_INFO_QUEUE_MESSAGE_SEVERITY_WARNING)
+			{
+				DevConsoleUtils::LogWarning(text.c_str());
+			}
+			else
+			{
+				DevConsoleUtils::LogError(text.c_str());
+			}
+		});
+	#endif
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void D3D11Renderer::WriteDebugLayerMessagesOnCrash(void* renderer)
+{
+	#if defined(_DEBUG)
+		D3D11Renderer* d3dRenderer = static_cast<D3D11Renderer*>(renderer);
+		ConsumeDebugLayerMessages(d3dRenderer->m_infoQueue, [](DXGI_INFO_QUEUE_MESSAGE_SEVERITY, std::string const& text)
+		{
+			CrashLog::WriteLine(text.c_str());
+		});
+	#else
+		(void) renderer;
+	#endif
 }
 
 
@@ -752,6 +849,14 @@ void D3D11Renderer::CreateDebugLayer()
 		HRESULT result = getModuleFunc(__uuidof(IDXGIDebug), (void**) &m_debug);
 		ASSERT_OR_DIE(SUCCEEDED(result), "getModuleFunc Failed");
 
+		// Optional: without it debug layer messages only go to the debugger output window
+		result = getModuleFunc(__uuidof(IDXGIInfoQueue), (void**) &m_infoQueue);
+		if (FAILED(result))
+		{
+			m_infoQueue = nullptr;
+		}
+		CrashLog::AddCallback(&D3D11Renderer::WriteDebugLayerMessagesOnCrash, this);
+
 		m_debugModule = modHandle;
 	#endif
 }
@@ -923,6 +1028,10 @@ void D3D11Renderer::DestroyDebugLayer()
 	ReportLiveObjects();
 
 	#if defined(_DEBUG)
+		LogDebugLayerMessages();
+		CrashLog::RemoveCallback(&D3D11Renderer::WriteDebugLayerMessagesOnCrash, this);
+		DX_SAFE_RELEASE(m_infoQueue);
+
 		if (m_debugModule)
 		{
 			DX_SAFE_RELEASE(m_debug);

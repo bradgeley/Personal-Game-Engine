@@ -11,10 +11,11 @@ struct DevConsoleLine
 public:
 
     DevConsoleLine() = default;
-    DevConsoleLine(std::string const& line, Rgba8 const& tint);
+    DevConsoleLine(std::string const& line, Rgba8 const& tint); // Stamps the current local time
 
 public:
 
     std::string m_line;
     Rgba8 m_tint;
+    char m_timestamp[16] = {}; // "HH:MM:SS.mmm", empty for lines that weren't logged (e.g. the input line)
 };

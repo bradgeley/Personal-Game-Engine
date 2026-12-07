@@ -89,6 +89,10 @@ private:
     // Debug
     void ReportLiveObjects();
 
+    // Moves D3D11/DXGI debug layer messages into the dev console (and so the log file). Debug builds only.
+    void LogDebugLayerMessages() const;
+    static void WriteDebugLayerMessagesOnCrash(void* renderer); // CrashLog callback, writes straight to the log file
+
 protected:
 
 
@@ -103,6 +107,7 @@ protected:
 #if defined(_DEBUG)
     void* m_debugModule = nullptr;
     IDXGIDebug* m_debug = nullptr;
+    IDXGIInfoQueue* m_infoQueue = nullptr;
 #endif
 };
 

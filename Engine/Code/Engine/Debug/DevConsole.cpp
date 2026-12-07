@@ -5,6 +5,7 @@
 #include "Engine/Assets/Font.h"
 #include "Engine/Assets/Image.h"
 #include "Engine/Assets/TextureAsset.h"
+#include "Engine/Core/CrashLog.h"
 #include "Engine/Core/ErrorUtils.h"
 #include "Engine/Core/NamedProperties.h"
 #include "Engine/Core/StringUtils.h"
@@ -21,6 +22,8 @@
 #include "Engine/Window/Window.h"
 #include "Game/Framework/EngineBuildPreferences.h"
 #include <algorithm>
+#include <chrono>
+#include <thread>
 
 #if defined(AUDIO_SYSTEM_ENABLED)
 #include "Engine/Audio/AudioSystem.h"
@@ -38,6 +41,9 @@ DevConsole* g_devConsole = nullptr;
 //----------------------------------------------------------------------------------------------------------------------
 DevConsole::DevConsole(DevConsoleConfig const& config) : EngineSubsystem("DevConsole"), m_config(config)
 {
+	// From construction, not Startup: lines logged before the log file opens still get written if we crash before then
+	CrashLog::SetFallbackFilePath(m_config.m_logFilePath.c_str());
+	CrashLog::AddCallback(&DevConsole::WritePendingLinesOnCrash, this);
 }
 
 
@@ -45,6 +51,7 @@ DevConsole::DevConsole(DevConsoleConfig const& config) : EngineSubsystem("DevCon
 //----------------------------------------------------------------------------------------------------------------------
 DevConsole::~DevConsole()
 {
+	CrashLog::RemoveCallback(&DevConsole::WritePendingLinesOnCrash, this);
 	g_devConsole = nullptr;
 }
 
@@ -92,6 +99,12 @@ void DevConsole::Startup()
     m_vbo = g_renderer->MakeVertexBuffer<Vertex_PCU>();
 
     m_log.Startup();
+    if (!m_config.m_logFilePath.empty() && !m_log.OpenLogFile(m_config.m_logFilePath))
+    {
+        LogWarningF("Could not open dev console log file: %s", m_config.m_logFilePath.c_str());
+    }
+    // Unhandled exceptions and fatal errors get written to the end of the log file
+    CrashLog::SetFile(m_log.GetLogFile());
     m_commandHistory.Startup();
     m_inputLine.Startup();
 }
@@ -182,6 +195,9 @@ void DevConsole::Shutdown()
     m_camera = nullptr;
 
     g_renderer->ReleaseVertexBuffer(m_vbo);
+
+    // Detach before the log closes its file. Crashes after this reopen it through the fallback path, appending.
+    CrashLog::SetFile(nullptr);
     m_log.Shutdown();
     m_commandHistory.Shutdown();
     m_inputLine.Shutdown();
@@ -862,6 +878,32 @@ void DevConsole::DrainPendingLines()
     for (DevConsoleLine const& line : lines)
     {
         m_log.AddLine(line);
+    }
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void DevConsole::WritePendingLinesOnCrash(void* devConsole)
+{
+    DevConsole* console = static_cast<DevConsole*>(devConsole);
+
+    // Never block: the crashing thread may already hold the lock, and waiting on it would hang the crash. But another
+    // thread usually only holds it for microseconds, so retry for a bit before giving up on the queued lines.
+    std::unique_lock lock(console->m_pendingLinesMutex, std::defer_lock);
+    auto const giveUpTime = std::chrono::steady_clock::now() + std::chrono::milliseconds(250);
+    while (!lock.try_lock())
+    {
+        if (std::chrono::steady_clock::now() >= giveUpTime)
+        {
+            CrashLog::WriteLine("<pending dev console lines skipped, queue stayed locked>");
+            return;
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    for (DevConsoleLine const& line : console->m_pendingLines)
+    {
+        CrashLog::WriteLineF("[%s] %s", line.m_timestamp, line.m_line.c_str());
     }
 }
 

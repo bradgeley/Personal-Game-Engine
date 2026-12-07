@@ -11,6 +11,7 @@
 
 #if defined(_DEBUG)
 struct IDXGIDebug;
+struct IDXGIInfoQueue;
 #endif
 
 struct IDXGISwapChain;

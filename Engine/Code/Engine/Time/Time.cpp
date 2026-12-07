@@ -2,6 +2,8 @@
 #include "Engine/Time/Time.h"
 #include "Engine/Core/StringUtils.h"
 #include <chrono>
+#include <cstdio>
+#include <ctime>
 
 
 
@@ -62,4 +64,33 @@ std::string Time::GetDisplayString(double seconds)
 	}
 
 	return StringUtils::StringF("%.2f sec", seconds);
+}
+
+
+
+//-----------------------------------------------------------------------------------------------
+std::string Time::GetLocalTimeString()
+{
+	char buffer[16];
+	GetLocalTimeString(buffer, sizeof(buffer));
+	return buffer;
+}
+
+
+
+//-----------------------------------------------------------------------------------------------
+void Time::GetLocalTimeString(char* outBuffer, size_t bufferSize)
+{
+	auto const now = std::chrono::system_clock::now();
+	std::time_t const nowSeconds = std::chrono::system_clock::to_time_t(now);
+	int const millis = (int) (std::chrono::duration_cast<std::chrono::milliseconds>(now.time_since_epoch()).count() % 1000);
+
+	std::tm localTime = {};
+	#if defined(_WIN32)
+		localtime_s(&localTime, &nowSeconds);
+	#else
+		localtime_r(&nowSeconds, &localTime);
+	#endif
+
+	snprintf(outBuffer, bufferSize, "%02d:%02d:%02d.%03d", localTime.tm_hour, localTime.tm_min, localTime.tm_sec, millis);
 }

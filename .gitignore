@@ -89,3 +89,5 @@ Daley/enc_temp_folder/
 Daley/Run/Save/
 
 *.exe
+
+**/Run/Logs/
