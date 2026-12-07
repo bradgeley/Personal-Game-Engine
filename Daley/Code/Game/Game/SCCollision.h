@@ -21,8 +21,10 @@ class SCCollision
 {
 public:
 
-	// Return true to keep iterating
-	void ForEachEnemyInTile(int tileIndex, std::function<bool(EntityID)> const& callback) const;
+	// Return true to keep iterating. Takes the callable directly instead of a std::function, which would heap-allocate
+	// for most lambdas, and this runs per tile, per tower, per frame.
+	template<typename Func>
+	void ForEachEnemyInTile(int tileIndex, Func const& callback) const;
 
 public:
 
@@ -37,4 +39,38 @@ public:
 	std::vector<int> m_activeEnemyBuckets; // List of buckets with live enemies in them at this moment
 	std::vector<std::vector<EntityID>> m_enemySortBuckets; // index: tileIndex, value: list of enemies in that tile
 };
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+template<typename Func>
+void SCCollision::ForEachEnemyInTile(int tileIndex, Func const& callback) const
+{
+	if (m_sortedEnemies.empty())
+	{
+		return;
+	}
+
+	if (m_enemyBucketIndices.empty())
+	{
+		return;
+	}
+
+	int startingIndex = m_enemyBucketIndices[tileIndex];
+	if (startingIndex == -1)
+	{
+		return;
+	}
+
+	int endingIndex = (tileIndex + 1 < (int) m_enemyBucketIndices.size()) ? m_enemyBucketIndices[tileIndex + 1] : (int) m_sortedEnemies.size();
+
+	for (int i = startingIndex; i < endingIndex; ++i)
+	{
+		EntityID entityID = m_sortedEnemies[i];
+		if (!callback(entityID))
+		{
+			break;
+		}
+	}
+}
 

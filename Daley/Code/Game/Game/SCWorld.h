@@ -8,6 +8,8 @@
 #include "Engine/Math/AABB2.h"
 #include "Engine/Math/IntVec2.h"
 #include "Engine/Math/FastGrid.h"
+#include "Engine/Math/GeometryUtils.h"
+#include "Engine/Math/MathUtils.h"
 #include "Engine/Renderer/RendererUtils.h"
 #include <vector>
 
@@ -79,13 +81,15 @@ public:
 
     void ForEachPlayableTile(const std::function<bool(IntVec2 const&)>& func) const;
 	void ForEachPlayableNeighboringTile(IntVec2 const& tileCoords, std::function<bool(IntVec2 const&)> const& func) const;
-    void ForEachPlayableTileOverlappingCapsule(Vec2 const& start, Vec2 const& end, float radius, std::function<bool(IntVec2 const&)> const& func) const;
-    void ForEachPlayableTileOverlappingCircle(Vec2 const& pos, float radius, std::function<bool(IntVec2 const&)> const& func) const;
-    void ForEachPlayableTileOverlappingCircle(Vec2 const& pos, float radius, TagQuery tileTagQuery, std::function<bool(IntVec2 const&)> const& func) const;
-    void ForEachPathTileOverlappingCircle(Vec2 const& pos, float radius, std::function<bool(IntVec2 const&)> const& func) const;
-    void ForEachPathTileInRange(Vec2 const& pos, float minRadius, float maxRadius, std::function<bool(IntVec2 const&)> const& func) const;
-    void ForEachPlayableTileOverlappingAABB(AABB2 const& aabb, std::function<bool(IntVec2 const&)> const& func) const;
-	void ForEachPlayableTileInRegion(IntVec2 const& bottomLeftTileCoords, IntVec2 const& topRightTileCoords, std::function<bool(IntVec2 const&)> const& func) const;
+    // These run per tower/projectile per frame, so they take the callable directly (templates, defined below)
+    // instead of a std::function, which heap-allocates for any lambda with more than a few captures.
+    template<typename Func> void ForEachPlayableTileOverlappingCapsule(Vec2 const& start, Vec2 const& end, float radius, Func const& func) const;
+    template<typename Func> void ForEachPlayableTileOverlappingCircle(Vec2 const& pos, float radius, Func const& func) const;
+    template<typename Func> void ForEachPlayableTileOverlappingCircle(Vec2 const& pos, float radius, TagQuery tileTagQuery, Func const& func) const;
+    template<typename Func> void ForEachPathTileOverlappingCircle(Vec2 const& pos, float radius, Func const& func) const;
+    template<typename Func> void ForEachPathTileInRange(Vec2 const& pos, float minRadius, float maxRadius, Func const& func) const;
+    template<typename Func> void ForEachPlayableTileOverlappingAABB(AABB2 const& aabb, Func const& func) const;
+	template<typename Func> void ForEachPlayableTileInRegion(IntVec2 const& bottomLeftTileCoords, IntVec2 const& topRightTileCoords, Func const& func) const;
     void ForEachPlayableEdgeTile(std::function<bool(IntVec2 const&)> const& func) const;
     void ForEachCachedEdgePathTile(std::function<bool(IntVec2 const&)> const& func) const;
 
@@ -145,4 +149,179 @@ protected:
     // Generation info
 	Name m_mapDefName = "Invalid MapDef";
 };
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+template<typename Func>
+void SCWorld::ForEachPlayableTileOverlappingCapsule(Vec2 const& start, Vec2 const& end, float radius, Func const& func) const
+{
+	AABB2 boundingBox = GeometryUtils::GetCapsuleBounds(start, end, radius);
+
+	ForEachPlayableTileOverlappingAABB(boundingBox, [&](IntVec2 const& worldCoords)
+	{
+		AABB2 tileBounds = GetTileBounds(worldCoords);
+		if (GeometryUtils::DoesCapsuleOverlapAABB(start, end, radius, tileBounds))
+		{
+			if (!func(worldCoords))
+			{
+				return false;
+			}
+		}
+		return true;
+	});
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+template<typename Func>
+void SCWorld::ForEachPlayableTileOverlappingCircle(Vec2 const& pos, float radius, Func const& func) const
+{
+	AABB2 boundingBox = GeometryUtils::GetDiscBounds(pos, radius);
+
+	ForEachPlayableTileOverlappingAABB(boundingBox, [&](IntVec2 const& worldCoords)
+	{
+		AABB2 tileBounds = GetTileBounds(worldCoords);
+		if (GeometryUtils::DoesDiscOverlapAABB(pos, radius, tileBounds))
+		{
+			if (!func(worldCoords))
+			{
+				return false;
+			}
+		}
+		return true;
+	});
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+template<typename Func>
+void SCWorld::ForEachPlayableTileOverlappingCircle(Vec2 const& pos, float radius, TagQuery tileTagQuery, Func const& func) const
+{
+	AABB2 boundingBox = GeometryUtils::GetDiscBounds(pos, radius);
+
+	ForEachPlayableTileOverlappingAABB(boundingBox, [&](IntVec2 const& worldCoords)
+	{
+		if (!DoesTileMatchTagQuery(worldCoords, tileTagQuery))
+		{
+			return true;
+		}
+		AABB2 tileBounds = GetTileBounds(worldCoords);
+		if (GeometryUtils::DoesDiscOverlapAABB(pos, radius, tileBounds))
+		{
+			if (!func(worldCoords))
+			{
+				return false;
+			}
+		}
+		return true;
+	});
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+template<typename Func>
+void SCWorld::ForEachPathTileOverlappingCircle(Vec2 const& pos, float radius, Func const& func) const
+{
+	AABB2 boundingBox = GeometryUtils::GetDiscBounds(pos, radius);
+
+	ForEachPlayableTileOverlappingAABB(boundingBox, [&](IntVec2 const& worldCoords)
+	{
+		if (!IsTileOnPath(worldCoords))
+		{
+			return true;
+		}
+		AABB2 tileBounds = GetTileBounds(worldCoords);
+		if (GeometryUtils::DoesDiscOverlapAABB(pos, radius, tileBounds))
+		{
+			if (!func(worldCoords))
+			{
+				return false;
+			}
+		}
+		return true;
+	});
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+template<typename Func>
+void SCWorld::ForEachPathTileInRange(Vec2 const& pos, float minRadius, float maxRadius, Func const& func) const
+{
+	AABB2 boundingBox = GeometryUtils::GetDiscBounds(pos, maxRadius);
+
+	ForEachPlayableTileOverlappingAABB(boundingBox, [&](IntVec2 const& worldCoords)
+	{
+		if (!IsTileOnPath(worldCoords))
+		{
+			return true;
+		}
+		AABB2 tileBounds = GetTileBounds(worldCoords);
+		if (GeometryUtils::DoesRingOverlapAABB(pos, minRadius, maxRadius, tileBounds))
+		{
+			if (!func(worldCoords))
+			{
+				return false;
+			}
+		}
+		return true;
+	});
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+template<typename Func>
+void SCWorld::ForEachPlayableTileOverlappingAABB(AABB2 const& aabb, Func const& func) const
+{
+	// Start in bot left, and iterate in a grid pattern
+	IntVec2 startGlobalTileCoords = GetTileCoordsAtPlayableWorldPosClamped(aabb.mins);
+	IntVec2 endGlobalTileCoords = GetTileCoordsAtPlayableWorldPosClamped(aabb.maxs);
+
+	int startX = MathUtils::Min(startGlobalTileCoords.x, endGlobalTileCoords.x);
+	int endX = MathUtils::Max(startGlobalTileCoords.x, endGlobalTileCoords.x);
+
+	int startY = MathUtils::Min(startGlobalTileCoords.y, endGlobalTileCoords.y);
+	int endY = MathUtils::Max(startGlobalTileCoords.y, endGlobalTileCoords.y);
+
+	for (int x = startX; x <= endX; ++x)
+	{
+		for (int y = startY; y <= endY; ++y)
+		{
+			IntVec2 tileCoords = IntVec2(x, y);
+			if (!func(tileCoords))
+			{
+				return;
+			}
+		}
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+template<typename Func>
+void SCWorld::ForEachPlayableTileInRegion(IntVec2 const& bottomLeftTileCoords, IntVec2 const& topRightTileCoords, Func const& func) const
+{
+	int minX = MathUtils::Max(0, bottomLeftTileCoords.x);
+	int maxX = MathUtils::Min(StaticWorldSettings::s_playableWorldEndIndexX, topRightTileCoords.x);
+	int minY = MathUtils::Max(0, bottomLeftTileCoords.y);
+	int maxY = MathUtils::Min(StaticWorldSettings::s_playableWorldEndIndexY, topRightTileCoords.y);
+
+	for (int x = minX; x <= maxX; ++x)
+	{
+		for (int y = minY; y <= maxY; ++y)
+		{
+			IntVec2 tileCoords = IntVec2(x, y);
+			if (!func(tileCoords))
+			{
+				return;
+			}
+		}
+	}
+}
 
