@@ -170,7 +170,7 @@ void SDebugOverlay::Run(SystemContext const& context) const
 		addHeader("Non-Resettable Data");
 		ExperienceLevelData const levelData = runData.GetCurrentLevelData();
 		addDebugOverlayLine(StringUtils::StringF("Mission Index: %d", runData.m_missionIndex));
-		addDebugOverlayLine(StringUtils::StringF("Level: %d%s (%.1f%%, %llu/%llu)", levelData.m_level, levelData.m_isMaxLevel ? " (Max)" : "", levelData.m_percentIntoLevel * 100.f, levelData.m_experienceIntoLevel, levelData.m_experienceNeededForNextLevel));
+		addDebugOverlayLine(StringUtils::StringF("Level: %d%s (%.1f%%, %.0f/%.0f)", levelData.m_level, levelData.m_isMaxLevel ? " (Max)" : "", levelData.m_percentIntoLevel * 100.f, levelData.m_experienceIntoLevel, levelData.m_experienceNeededForNextLevel));
 		addDebugOverlayLine(StringUtils::StringF("Modifier Choices Completed: %d", runData.m_numModifierChoicesCompleted));
 		addDebugOverlayLine(StringUtils::StringF("Active Run Modifiers: %d", (int) runData.m_activeRunModifiers.size()));
 		for (size_t i = 0; i < runData.m_placeableTowers.size(); ++i)
@@ -379,7 +379,7 @@ void SDebugOverlay::Run(SystemContext const& context) const
 
 			// Title (def + entity ID)
 			std::string title = debug.m_defName.ToString();
-			title += StringUtils::StringF(" (ID: %d)", it.GetEntityID());
+			title += StringUtils::StringF(" (ID: %u, gen %u)", it.GetEntityID().GetIndex(), it.GetEntityID().GetGeneration());
 			font->AddVertsForAlignedText2D(fontVerts, informationCardBounds.GetTopLeft() + Vec2(infoCardEdgeWidth, -infoCardEdgeWidth), Vec2(1.f, -1.f), titleLineHeight, title, Rgba8::White);
 
 			// Debug Information

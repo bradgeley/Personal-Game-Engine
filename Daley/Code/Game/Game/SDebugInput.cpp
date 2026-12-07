@@ -57,7 +57,7 @@ void SDebugInput::Run(SystemContext const& context) const
 		}
 	}
 
-	// Debug Enemy Spawning
+	// Debug Kill All (destroys every entity with health while held)
 	if (input.IsKeyDown(KeyCode::Ctrl) && input.IsKeyDown('K'))
 	{
 		for (auto it = context.Iterate<CHealth>(); it.IsValid(); ++it)

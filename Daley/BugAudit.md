@@ -22,7 +22,7 @@ Status: `[ ]` not started · `[~]` in progress · `[x]` cleared
 | 5 | Movement, collision, pathing & animation | `CMovement`, `SMovement`, `SPhysics`, `CCollision`, `SCCollision`, `SCollisionHash`, `CollisionChannel`, `OverlapInfo`, `CTransform`, `SCopyTransform`, `FlowField`, `FlowGenerationCoords`, `SCFlowField`, `SFlowField`, `CAIController`, `SAIController`, `CAnimation`, `SAnimation`, `SMovementAnimation` | 36 | [ ] | | |
 | 6 | World, map generation, time & lighting | `SCWorld`, `SWorld`, `Tile`, `TileDef`, `BiomeDef`, `MapGenerator*`, `NoiseParams`, `TileSelectorComponent*`, `WorldRaycast`, `WorldSettings`, `SWorldTime`, `SCTime`, `SCLighting`, `SLighting` | 33 | [ ] | | |
 | 7 | Rendering & visual effects | `CRender`, `SRender*`, `*ShaderCPU`, `SInitView`, `SCRenderer`, `SCamera`, `SCCamera`, `SVisualEffects`, `FloatingTextInstance`, `SCFloatingText`, `SFloatingText`, plus `Run/Data/Shaders/*.hlsl` | 42 + 7 shaders | [ ] | | |
-| 8 | Input, debug, audio & engine wrappers | `SInput`, `SCInputSystem`, `SDebugCommands`, `SDebugInput`, `SDebugOverlay`, `SDebugRender`, `SCDebug`, `SBackgroundMusic`, `SCAudioSystem`, `SCAssetManager`, `SCEventSystem`, `SCWindow`, `SCRandomNumberGenerator` | 19 | [ ] | | `SBackgroundMusic::PlayBGM` already fixed (engine audit) |
+| 8 | Input, debug, audio & engine wrappers | `SInput`, `SCInputSystem`, `SDebugCommands`, `SDebugInput`, `SDebugOverlay`, `SDebugRender`, `SCDebug`, `SBackgroundMusic`, `SCAudioSystem`, `SCAssetManager`, `SCEventSystem`, `SCWindow`, `SCRandomNumberGenerator` | 19 | [x] | 2026-12-06 | `SBackgroundMusic::PlayBGM` already fixed (engine audit) |
 
 Total: 272 source files.
 
@@ -49,5 +49,25 @@ Total: 272 source files.
 - `TowerDefenseState::Restart` destroys every `CDeath` entity, not only enemies (fine today since only enemies have one).
 - `SSaveLoad::SaveGame` writes the `uint32_t` seed with `%i`; round-trips through `StringToInt` but prints negative above `INT_MAX`. Save/load is a stub (no tiles or entities yet).
 - `StaticGameSettings::s_vulnerabilityExponent` is `double` initialised with `0.5f`; harmless.
+
+**Engine:** nothing new.
+
+### 8. Input, debug, audio & engine wrappers — 2026-12-06
+
+**Verified:** Daley Debug x64 builds and smoke-runs into the tower defense state (`SmokeTest.ps1`, 10s, no crash). No tests added: none of this compiles without the game.
+
+**Fixed:**
+- `SCAudioSystem::m_bgmSoundID` had no initializer, and `SBackgroundMusic::PlayBGM` checks it on startup. With 0 or garbage it could "resume" some other sound instead of starting the music. It now starts as `UINT32_MAX` (`AudioSystem::s_invalidSoundID`).
+- `SDebugOverlay` level line printed the `double` experience values with `%llu` (garbage numbers); now `%.0f`.
+- `SDebugOverlay` info card title passed an `EntityID` struct to `%d`; now prints index and generation.
+- `SDebugInput`: the Ctrl+K block was commented "Debug Enemy Spawning" but destroys every entity with health; comment fixed.
+
+**Deferred / noted:**
+- `SDebugCommands::God` is registered with a "duration" arg it ignores (it just toggles).
+- `SDebugCommands::Spawn` rolls rarity with `g_rng` instead of the `rng` it already fetched, and only uses the base rare/magic chances.
+- `SDebugCommands::SetDebugPlacementEntity` silently ignores an unknown name.
+- `SDebugRender` draws the debug grid before calling `BeginCamera`, so it relies on the previous system's camera.
+- `SDebugOverlay` indexes `m_missionGenData[m_missionIndex]` without a bounds check.
+- `SCAudioSystem::m_bgmVolume` defaults to 0 (music silent unless set); left as-is, may be intended.
 
 **Engine:** nothing new.
