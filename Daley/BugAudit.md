@@ -21,7 +21,7 @@ Status: `[ ]` not started · `[~]` in progress · `[x]` cleared
 | 4 | Entities, combat & waves | `EntityDef`, `EntityDebugContext`, `SEntityFactory`, `SCEntityFactory`, `SpawnInfo`, `CHealth`, `SHealth`, `CDeath`, `SDeath`, `CLifetime`, `SLifetime`, `CTags`, `CEntityName`, `CTime`, `SEntityTime`, `CPlaceable`, `STowerSpawner`, `TowerPlacementRequest`, `SGoal`, `SCWaves`, `SWaveSpawner` | 41 | [x] | 2026-12-06 | `SWaveSpawner` wave skipping already fixed (engine audit, 2026-12-06) |
 | 5 | Movement, collision, pathing & animation | `CMovement`, `SMovement`, `SPhysics`, `CCollision`, `SCCollision`, `SCollisionHash`, `CollisionChannel`, `OverlapInfo`, `CTransform`, `SCopyTransform`, `FlowField`, `FlowGenerationCoords`, `SCFlowField`, `SFlowField`, `CAIController`, `SAIController`, `CAnimation`, `SAnimation`, `SMovementAnimation` | 36 | [x] | 2026-12-06 | |
 | 6 | World, map generation, time & lighting | `SCWorld`, `SWorld`, `Tile`, `TileDef`, `BiomeDef`, `MapGenerator*`, `NoiseParams`, `TileSelectorComponent*`, `WorldRaycast`, `WorldSettings`, `SWorldTime`, `SCTime`, `SCLighting`, `SLighting` | 33 | [x] | 2026-12-06 | |
-| 7 | Rendering & visual effects | `CRender`, `SRender*`, `*ShaderCPU`, `SInitView`, `SCRenderer`, `SCamera`, `SCCamera`, `SVisualEffects`, `FloatingTextInstance`, `SCFloatingText`, `SFloatingText`, plus `Run/Data/Shaders/*.hlsl` | 42 + 7 shaders | [ ] | | |
+| 7 | Rendering & visual effects | `CRender`, `SRender*`, `*ShaderCPU`, `SInitView`, `SCRenderer`, `SCamera`, `SCCamera`, `SVisualEffects`, `FloatingTextInstance`, `SCFloatingText`, `SFloatingText`, plus `Run/Data/Shaders/*.hlsl` | 42 + 7 shaders | [x] | 2026-12-06 | |
 | 8 | Input, debug, audio & engine wrappers | `SInput`, `SCInputSystem`, `SDebugCommands`, `SDebugInput`, `SDebugOverlay`, `SDebugRender`, `SCDebug`, `SBackgroundMusic`, `SCAudioSystem`, `SCAssetManager`, `SCEventSystem`, `SCWindow`, `SCRandomNumberGenerator` | 19 | [x] | 2026-12-06 | `SBackgroundMusic::PlayBGM` already fixed (engine audit) |
 
 Total: 272 source files.
@@ -177,5 +177,29 @@ Total: 272 source files.
 - `CAbility::RebuildAttributes` clears `m_attributes` but not `m_globalFlags`; harmless while run modifiers can't be removed.
 - `AbilityDef::GetAbilityDef(uint8_t)` has no bounds check.
 - `AbilityRenderComponentDef` defaults every render depth (splash too) to `s_defaultPuddleRenderDepth`.
+
+**Engine:** nothing new.
+
+### 7. Rendering & visual effects — 2026-12-06
+
+**Verified:** Daley Debug x64 builds; `SmokeTest.ps1` into the tower defense state ran 12s with no crash, and `Run/Logs/DevConsoleLog.txt` shows all 7 shaders loaded with no errors or D3D messages. The shutdown fixes are verified by reading only. No tests added: none of this compiles without the game. The HLSL bodies were read for the swirl, sprite and health bar shaders; the others' cbuffers and input layouts were checked against their `*ShaderCPU` structs.
+
+**Fixed:**
+- `SRenderModSelection::Startup` made its own `m_hudUntexturedVBO`/`m_hudTextVBO`, overwriting the IDs `SRenderHUD` had just made, so the HUD's first pair leaked and both systems released the same pair on shutdown. It now just uses the HUD's buffers (`SCRenderer` already says SRenderHUD owns them).
+- `SRenderEntities::Shutdown` released every sprite sheet in `m_instancesPerSpriteSheet`, but it never loads them: `CAnimation` holds those refs, and `SVisualEffects` holds and releases the status-effects sheet, which was released twice. It now only releases its instance buffers.
+- `SRenderHUD` passed `m_waves.size()` (`size_t`) to `%i`; now cast to `int`.
+- `SwirlInstance` left `m_numSwirls`, `m_swirlRotation` and unused `m_flavorIndices` uninitialized for 1-flavor towers, so garbage went to the GPU (harmless today, because `% numFlavors` is always 0). They now default to 1, 0 and zeros.
+- Typos: `SwirlShader.xml` was named `SpriteShader` (only used in log and error messages); asserts in `SRenderSwirls` and `SVisualEffects` said `SRenderEntities::Run`; a `SRenderUI` assert named the wrong function; "Orange" comments for a yellow tint; `TOOD` ×4 in `SRenderHUD`; `FlavorConstants` comment said 384 bytes (it's 512); `HealthBarShader.hlsl` called `float4` cbuffer fields 8 bytes (they're 16).
+
+**Deferred / noted:**
+- **Fixed after review (2026-12-06):** `SVisualEffects` set `m_outlineTint = Purple` when vulnerability saturation was over 0.05 and never set it back, so the enemy stayed purple after vulnerability wore off, and its rare/magic outline was lost for good. `CRender` now keeps `m_baseOutlineTint` (set at spawn with the outline), and the outline goes back to it once vulnerability drops to 0.05 or below.
+- `SRenderModSelection::Run` calls `LoadSynchronous` for each card's sprite sheets every frame. Each call adds a ref that's never released, so the sheets never unload. It also makes and releases 2 vertex buffers per card per frame.
+- `FlavorConstants` holds 32 tints, and `SRenderSwirls::Startup` writes one per `FlavorDef` with no bound check (11 flavors today).
+- The swirl shader does `% numFlavors`: 0 flavors is a divide by zero, and more than 3 reads the padding byte (`flavorIndices.w`). `SRenderSwirls` doesn't clamp `GetNumFlavorTags()`.
+- `CRender` sets `m_renderRadius = 0.5 * scale`, so an entity with no `scale` gets radius 0.25 (default scale 0.5).
+- `SRenderHealthBars` can count an icon twice (e.g. a `Protected` tag plus the protected state); this only adds unused verts.
+- `SRenderUI::RenderSwirlPreview` uses the tower's `CPlaceable` without a null check.
+- `SRenderPopupOverlay` builds its full-screen quad once at startup; neither it nor the UI camera handles a window resize.
+- `SInitView`: `hardware_concurrency() - 1` is -1 if the call returns 0; `cameraBounds` in `PreRun` is unused. `WorldShaderCPU.h` has an unused `constexpr int boolsize`.
 
 **Engine:** nothing new.

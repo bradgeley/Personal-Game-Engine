@@ -73,11 +73,11 @@ cbuffer SpriteSheetConstants : register(b5)
 cbuffer HealthBarRenderConstants : register(b6)
 {
 	//------------------------------------------------------
-	float4	backgroundTint	    : BACKGROUNDTINT;	// 8 bytes
-    float4  healthTint          : HEALTHTINT;       // 8 bytes
+	float4	backgroundTint	    : BACKGROUNDTINT;	// 16 bytes
+    float4  healthTint          : HEALTHTINT;       // 16 bytes
 	//------------------------------------------------------
-    float4  fireTint            : FIRETINT;         // 8 bytes
-    float4  poisonTint          : POISONTINT;       // 8 bytes
+    float4  fireTint            : FIRETINT;         // 16 bytes
+    float4  poisonTint          : POISONTINT;       // 16 bytes
 	//------------------------------------------------------
 };
 

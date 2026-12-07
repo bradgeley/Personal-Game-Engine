@@ -29,9 +29,9 @@ struct SwirlInstance
 	uint8_t		m_indoorLight;		// INDOORLIGHT			(1 byte)
 	uint8_t		m_outdoorLight;		// OUTDOORLIGHT			(1 byte)
 	uint8_t		m_numFlavors;		// NUMFLAVORS			(1 byte)
-	uint8_t		m_numSwirls;		// NUMSWIRLS			(1 byte) // number of times that each flavor shows up in the swirl
-	float		m_swirlRotation;	// SWIRLROTATION		(4 bytes) // Total rotation of the swirl
-	uint8_t		m_flavorIndices[StaticGameSettings::s_absoluteSwirlLimit];	// FLAVORINDICES		(3-4? bytes)
+	uint8_t		m_numSwirls = 1;	// NUMSWIRLS			(1 byte) // number of times that each flavor shows up in the swirl
+	float		m_swirlRotation = 0.f;	// SWIRLROTATION		(4 bytes) // Total rotation of the swirl
+	uint8_t		m_flavorIndices[StaticGameSettings::s_absoluteSwirlLimit] = {};	// FLAVORINDICES		(3-4? bytes)
 	//------------------------------------------------------
 };
 
@@ -43,6 +43,6 @@ struct FlavorConstants
 	static int GetSlot() { return 8; }
 
 	//------------------------------------------------------
-	std::array<Vec4, 32> m_flavorTints; // FLAVORTINTS (384 bytes)
+	std::array<Vec4, 32> m_flavorTints; // FLAVORTINTS (512 bytes)
 	//------------------------------------------------------
 };

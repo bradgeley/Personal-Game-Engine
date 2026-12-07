@@ -24,11 +24,7 @@ void SRenderModSelection::Startup()
 	AddReadDependencies<SCCamera, SCRunData>();
 	AddWriteDependencies<SCAssetManager, SCRenderer>();
 
-	SCRenderer& scRenderer = g_ecs->GetSingleton<SCRenderer>();
-	Renderer& renderer = *scRenderer.GetRenderer();
-
-	scRenderer.m_hudUntexturedVBO = renderer.MakeVertexBuffer<Vertex_PCU>();
-	scRenderer.m_hudTextVBO = renderer.MakeVertexBuffer<Vertex_PCU>();
+	// Draws with the HUD vertex buffers, which SRenderHUD makes and releases
 }
 
 
@@ -36,17 +32,6 @@ void SRenderModSelection::Startup()
 //----------------------------------------------------------------------------------------------------------------------
 void SRenderModSelection::Shutdown() const
 {
-	SCRenderer& scRenderer = g_ecs->GetSingleton<SCRenderer>();
-	Renderer& renderer = *scRenderer.GetRenderer();
-
-	if (scRenderer.m_hudUntexturedVBO != RendererUtils::InvalidID)
-	{
-		renderer.ReleaseVertexBuffer(scRenderer.m_hudUntexturedVBO);
-	}
-	if (scRenderer.m_hudTextVBO != RendererUtils::InvalidID)
-	{
-		renderer.ReleaseVertexBuffer(scRenderer.m_hudTextVBO);
-	}
 }
 
 

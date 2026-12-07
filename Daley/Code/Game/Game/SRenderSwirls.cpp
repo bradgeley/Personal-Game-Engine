@@ -198,7 +198,7 @@ void SRenderSwirls::Run(SystemContext const& context) const
 
     ConstantBuffer* spriteCbo = renderer.GetConstantBuffer(scRenderer.m_spriteSheetConstantsBuffer);
 
-    ASSERT_OR_DIE(spriteCbo != nullptr, "SRenderEntities::Run - Invalid constant buffer.");
+    ASSERT_OR_DIE(spriteCbo != nullptr, "SRenderSwirls::Run - Invalid constant buffer.");
 
     SpriteSheetConstants spriteSheetConstants;
     spriteSheetConstants.m_layout = iceCreamSpriteSheet->GetLayout();

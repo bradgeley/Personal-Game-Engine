@@ -126,7 +126,7 @@ void SRenderUI::RenderTowerPlacementPreview(SystemContext const& context, TowerP
 	{
 		tagsCopy.AddTag(placementInfo.m_flavorName);
 		FlavorDef const* flavorDef = FlavorDef::GetFlavorDef(placementInfo.m_flavorName);
-		ASSERT_OR_DIE(flavorDef, StringUtils::StringF("SRenderUI::Run: FlavorDef not found for flavor: %s", placementInfo.m_flavorName.ToCStr()).c_str());
+		ASSERT_OR_DIE(flavorDef, StringUtils::StringF("SRenderUI::RenderTowerPlacementPreview: FlavorDef not found for flavor: %s", placementInfo.m_flavorName.ToCStr()).c_str());
 		for (Name ability : flavorDef->m_abilities)
 		{
 			if (ability == Name::Invalid)
@@ -154,7 +154,7 @@ void SRenderUI::RenderTowerPlacementPreview(SystemContext const& context, TowerP
 	{
 		bool isTileValid = scWorld.DoesTileMatchTagQuery(tileCoords, placeable.m_tileTagQuery);
 		Rgba8 tileTint = isTileValid ? Rgba8(0, 255, 0, 127) : Rgba8(255, 0, 0, 127);
-		tileTint = placementInfo.m_canAfford ? tileTint : Rgba8(255, 255, 0, 127); // Orange if can't afford
+		tileTint = placementInfo.m_canAfford ? tileTint : Rgba8(255, 255, 0, 127); // Yellow if can't afford
 		VertexUtils::AddVertsForAABB2(untexturedVerts, scWorld.GetTileBounds(tileCoords), tileTint);
 		return true;
 	});
@@ -181,7 +181,7 @@ void SRenderUI::RenderSwirlPreview(SystemContext const& context, TowerSwirlReque
 	scWorld.ForEachPlayableTileInRegion(placeable->m_botLeftTile, placeable->m_botLeftTile + placeable->m_dims + IntVec2(-1, -1), [&](IntVec2 const& tileCoords)
 	{
 		Rgba8 tileTint = Rgba8(0, 255, 0, 127);
-		tileTint = placementInfo.m_canAfford ? tileTint : Rgba8(255, 255, 0, 127); // Orange if can't afford
+		tileTint = placementInfo.m_canAfford ? tileTint : Rgba8(255, 255, 0, 127); // Yellow if can't afford
 		VertexUtils::AddVertsForAABB2(untexturedVerts, scWorld.GetTileBounds(tileCoords), tileTint);
 		return true;
 	});

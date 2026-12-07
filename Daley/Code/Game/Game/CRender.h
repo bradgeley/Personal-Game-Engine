@@ -62,4 +62,5 @@ public:
     Rgba8 m_tint                    = Rgba8::White;
     Rgba8 m_outlineTint             = Rgba8::TransparentWhite;
     Rgba8 m_baseTint                = Rgba8::White;
+    Rgba8 m_baseOutlineTint         = Rgba8::TransparentWhite; // m_outlineTint goes back to this when status effects (e.g. vulnerability) wear off
 };

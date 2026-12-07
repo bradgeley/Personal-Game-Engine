@@ -132,6 +132,7 @@ EntityID SEntityFactory::SpawnEntity(SystemContext const& context, SpawnInfo con
         {
             render->m_renderRadius *= spawnInfo.m_spawnScale;
             render->m_outlineTint = spawnInfo.m_outlineTint;
+            render->m_baseOutlineTint = spawnInfo.m_outlineTint;
             if (hasBaseTintOverride)
             {
                 render->m_baseTint = *spawnInfo.m_baseTint;

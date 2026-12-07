@@ -68,7 +68,7 @@ void SVisualEffects::Run(SystemContext const& context) const
 
     InstanceBufferID iboID = scRenderer.m_instancesPerSpriteSheet[scRenderer.m_statusEffectsSpriteSheet];
     InstanceBuffer* ibo = renderer.GetInstanceBuffer(iboID);
-    ASSERT_OR_DIE(ibo != nullptr, "SRenderEntities::Run - Invalid instance buffer.");
+    ASSERT_OR_DIE(ibo != nullptr, "SVisualEffects::Run - Invalid instance buffer.");
 
     for (auto it = context.Iterate<CHealth, CRender, CAnimation>(); it.IsValid(); ++it)
     {
@@ -81,10 +81,7 @@ void SVisualEffects::Run(SystemContext const& context) const
         CHealth const& health = healthStorage[it];
 
 		float vulnerabilitySaturation = health.GetVulnerabilitySaturation();
-        if (vulnerabilitySaturation > 0.05f)
-        {
-            render.m_outlineTint = Rgba8::Purple;
-        }
+        render.m_outlineTint = (vulnerabilitySaturation > 0.05f) ? Rgba8::Purple : render.m_baseOutlineTint;
 
         // Tint the entity green based on poison
         float poisonSaturation = health.GetPoisonSaturation();

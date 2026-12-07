@@ -83,10 +83,10 @@ void SRenderHUD::Run(SystemContext const& context) const
 	//------------------------------------------------------
 	// Bottom left corner HUD
 	//
-	constexpr float hudTextSize = 30.f; // TOOD: make configurable
-	constexpr float expBarTextSize = 25.f; // TOOD: make configurable
-	constexpr float hudPadding = 20.f; // TOOD: make configurable
-	constexpr float hudLineSpacing = 0.25f; // TOOD: make configurable
+	constexpr float hudTextSize = 30.f; // TODO: make configurable
+	constexpr float expBarTextSize = 25.f; // TODO: make configurable
+	constexpr float hudPadding = 20.f; // TODO: make configurable
+	constexpr float hudLineSpacing = 0.25f; // TODO: make configurable
 
 	{
 		float gold = runData.GetFloatAttribute(AttributeNames::Gold, 0.f);
@@ -96,7 +96,7 @@ void SRenderHUD::Run(SystemContext const& context) const
 
 		std::string hudText = StringUtils::StringF("Gold: %.2f\nHealth: %.2f/%.2f (+%.2f/s)\nIncome Timer (%.2f)\nWave %i/%i (%.2f)",
 												   gold, health, maxHealth, healthRegen,
-												   runData.m_incomeIntervalSecondsRemaining, waves.m_currentWaveIndex, waves.m_waves.size(),
+												   runData.m_incomeIntervalSecondsRemaining, waves.m_currentWaveIndex, static_cast<int>(waves.m_waves.size()),
 												   waves.m_waveTimer.GetRemainingSeconds());
 
 		Vec2 hudTextDims = font->GetTextDims(hudTextSize, hudLineSpacing, hudText);
@@ -205,4 +205,4 @@ void SRenderHUD::Run(SystemContext const& context) const
 
 	font->SetRendererState(renderer);
 	renderer.DrawVertexBuffer(scRenderer.m_hudTextVBO);
-}
+}

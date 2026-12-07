@@ -49,9 +49,9 @@ void SRenderEntities::Shutdown() const
     SCRenderer& scRenderer = g_ecs->GetSingleton<SCRenderer>();
     Renderer& renderer = *scRenderer.GetRenderer();
 
+    // Sprite sheets are owned by CAnimation (and SVisualEffects), so only the instance buffers are released here
     for (auto it : scRenderer.m_instancesPerSpriteSheet)
     {
-        assetManager.Release(it.first);
         renderer.ReleaseInstanceBuffer(it.second);
     }
 

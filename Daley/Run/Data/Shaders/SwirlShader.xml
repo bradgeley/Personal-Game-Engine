@@ -1,7 +1,7 @@
 
 
 
-<Shader name="SpriteShader" source="Data/Shaders/SwirlShader.hlsl" pixel="PixelMain" vertex="VertexMain">
+<Shader name="SwirlShader" source="Data/Shaders/SwirlShader.hlsl" pixel="PixelMain" vertex="VertexMain">
   <InputLayout>
     <!--Instance Data-->
     <InputLayoutAttribute semantic="INSTANCEPOSITION" semanticIndex="0" format="float3" inputSlot="0" isPerInstance="true"></InputLayoutAttribute>
