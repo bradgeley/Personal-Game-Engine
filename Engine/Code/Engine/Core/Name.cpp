@@ -3,6 +3,7 @@
 #include "NameTable.h"
 #include <shared_mutex>
 
+
 #if defined(DEBUG_NAMES)
 std::atomic<int> Name::s_readLockCount = 0;
 std::atomic<int> Name::s_writeLockCount = 0;
@@ -21,7 +22,7 @@ Name::Name() : m_nameIndex(GetInvalidNameIndex())
 
 
 //----------------------------------------------------------------------------------------------------------------------
-Name::Name(std::string const& string)
+Name::Name(std::string_view string)
 {
 	NameTable& nameTable = NameTable::Get();
 
@@ -55,17 +56,24 @@ Name::Name(std::string const& string)
         return;
     }
 
+    // The lookup key must view the stored copy, not the caller's string, which may not outlive this call
     m_nameIndex = static_cast<uint32_t>(nameTable.m_nameTable.size());
-    nameTable.m_lookupTable[string] = m_nameIndex;
-    nameTable.m_nameTable.push_back(string);
+    std::string const& storedString = nameTable.m_nameTable.emplace_back(string);
+    nameTable.m_lookupTable.emplace(storedString, m_nameIndex);
 }
 
 
 
 //----------------------------------------------------------------------------------------------------------------------
-Name::Name(const char* string) : Name(std::string(string))
+Name::Name(std::string const& string) : Name(std::string_view(string))
 {
+}
 
+
+
+//----------------------------------------------------------------------------------------------------------------------
+Name::Name(const char* string) : Name(std::string_view(string))
+{
 }
 
 
@@ -131,16 +139,25 @@ bool Name::operator==(Name const& other) const
 
 
 //----------------------------------------------------------------------------------------------------------------------
-bool Name::operator==(std::string const& other) const
+bool Name::operator==(std::string_view other) const
 {
 	return StringUtils::CaseInsensitiveStringEquals()(ToString(), other);
 }
 
 
+
+//----------------------------------------------------------------------------------------------------------------------
+bool Name::operator==(std::string const& other) const
+{
+	return *this == std::string_view(other);
+}
+
+
+
 //----------------------------------------------------------------------------------------------------------------------
 bool Name::operator==(const char* other) const
 {
-    return StringUtils::CaseInsensitiveStringEquals()(ToString(), std::string(other));
+	return *this == std::string_view(other);
 }
 
 

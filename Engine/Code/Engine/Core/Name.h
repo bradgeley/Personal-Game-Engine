@@ -2,6 +2,7 @@
 #pragma once
 #include "Game/Framework/EngineBuildPreferences.h"
 #include <string>
+#include <string_view>
 #include <cstdint>
 
 #if defined(DEBUG_NAMES)
@@ -20,8 +21,9 @@ struct Name
 public:
 
 	Name();
-	Name(std::string const& string);
-	Name(const char* string);
+	Name(std::string_view string);
+	Name(std::string const& string);	// These two forward to the string_view version. They exist so that implicit
+	Name(const char* string);			// conversions like Name name = "Literal" still work (only one conversion is allowed).
 	Name(Name const& other);
 
 	bool IsValid() const;
@@ -30,8 +32,9 @@ public:
 	const char* ToCStr() const;
 
 	bool operator==(Name const& other) const;
-	bool operator==(std::string const& other) const;
-	bool operator==(const char* other) const;
+	bool operator==(std::string_view other) const;
+	bool operator==(std::string const& other) const;	// Without these, name == "Literal" would be ambiguous between
+	bool operator==(const char* other) const;			// the string_view and Name overloads.
 	bool operator!=(Name const& other) const;
 
 protected:

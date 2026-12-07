@@ -17,8 +17,8 @@ NameTable* g_nameTable = nullptr;
 //----------------------------------------------------------------------------------------------------------------------
 NameTable::NameTable()
 {
-	m_nameTable.emplace_back(Name::GetInvalidNameString());
-	m_lookupTable.emplace(Name::GetInvalidNameString(), Name::GetInvalidNameIndex());
+	std::string const& invalidName = m_nameTable.emplace_back(Name::GetInvalidNameString());
+	m_lookupTable.emplace(invalidName, Name::GetInvalidNameIndex()); // Key views the stored copy
 }
 
 
