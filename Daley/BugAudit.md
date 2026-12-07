@@ -123,8 +123,8 @@ Total: 272 source files.
 - `FlowField::GetInterpDistanceAtWorldPos` read all four neighbouring cells with `Grid::Get` (no bounds check) before checking `IsValidCoords`. At the world edge, where enemies spawn, coords like (-1, 0) read before the start of the array. It now checks each coord before reading. Results are unchanged, because invalid cells were already excluded after the read.
 
 **Deferred / noted:**
-- `CCollision::IsCollisionEnabled` returns `enabled || channel == NoCollision`, so a `NoCollision` entity counts as enabled even after `SetCollisionEnabled(false)`. Probably meant `enabled && channel != NoCollision`. Harmless today, because only the Enemy channel is bucketed. Changing it would stop `NoCollision` entities being spatially hashed, so it needs a decision.
-- `CalculateDistance_FMM` uses `2 * cost - (dx - dy)^2`; the eikonal update is `2 * cost^2 - (dx - dy)^2`. Same while every tile cost is 1, which is the case now since `TileDefs.xml` sets no costs.
+- **Fixed after review (2026-12-06):** `CCollision::IsCollisionEnabled` returned `enabled || channel == NoCollision`, so a `NoCollision` entity counted as enabled even after `SetCollisionEnabled(false)`. Now `enabled && channel != NoCollision`. No entity def uses `NoCollision` today, so no visible change.
+- **Fixed after review (2026-12-06):** `CalculateDistance_FMM` used `2 * cost - (dx - dy)^2`; the eikonal update is `2 * cost^2 - (dx - dy)^2`, which it now uses. Same when the cost is 1. `TileDefs.xml` gives solid tiles 255 (never in the flow field) and `oceanWater` 50, so it only matters if a non-1 tile is ever path. Corrected 2026-12-06: this note first said no tile had a cost.
 - `SMovement`, `SPhysics`, `SAIController`, `SMovementAnimation` and `SCollisionHash` set `m_systemSplittingNumJobs = hardware_concurrency() - 1`, which is -1 if that returns 0 (treated as "don't split", so OK). `SAnimation` guards it properly.
 - `SAIController` wiggle noise uses real time (`Time::GetCurrentTimeSecondsF`), not game time, so wiggle speed ignores time dilation.
 - `CAnimation::~CAnimation` has a todo about double releases. A copied `CAnimation` (default copy) would release the sprite sheet twice; that's the likely cause.
@@ -144,7 +144,7 @@ Total: 272 source files.
 
 **Deferred / noted:**
 - **Intermittent startup crash (1 of 5 smoke runs):** exception `0x0000087A`, raised in KERNELBASE about 2s after launch, right after Enter (entering tower defense). `0x87A` comes from the DXGI debug layer, not game code, and these fixes don't touch rendering. Not reproduced in 4 retries. Worth investigating with a debugger attached; WER saved a dump.
-- **Needs a decision:** endless mode sets `m_entityMultiplierIncreasePerWave = s_endlessEntityMultiplierIncreasePerWave` (1.1), and `GenerateWaves` adds it to the enemy-count multiplier each wave, so wave N has `1 + 1.1N` times the enemies, not the 10% per wave its comment says. That's a balance question.
+- **Decided, keep as is (2026-12-06):** endless mode sets `m_entityMultiplierIncreasePerWave = s_endlessEntityMultiplierIncreasePerWave` (1.1), and `GenerateWaves` adds it to the enemy-count multiplier each wave, so wave N has `1 + 1.1N` times the enemies, not the 10% per wave its comment says. The fast ramp is intended.
 - Endless mode's first three waves pick enemies with `*g_rng` instead of the seeded RNG, so the same seed gives different waves. `bossNames` empty would index out of range.
 - `SWaveSpawner::Run` adds `s_baseMagicEnemyChance`/`s_baseRareEnemyChance` on top of the stream's chance, which in endless mode already starts at the base, so the base is counted twice.
 - `SWaveSpawner::StartWave` builds `Timer(overTime / numEntities)`; `m_overTimeSeconds` is clamped to `>= 0`, so a 0-second stream gives a 0-duration timer.
@@ -168,8 +168,8 @@ Total: 272 source files.
 - Typos: `AoEHitAbility::Update` assert said `ProjectileHitAbility`; the chain chance debug line printed a percentage without `%`; the puddle debug header passed an unused `radius` arg; `PassiveAoEAbility.h` had `struct CAbility;;`.
 
 **Deferred / noted:**
-- **Needs a decision:** `AbilityCritComponent::GetCritMultiplier` returns `1 + s_baseCritMultiplier (2) + critMulti + CritMulti attribute`, so a base crit is 3x. The header comment says the multi is "additive with the base 2x crit multiplier", and the debug string shows `x2.00`. Either the `1 +` or the comment/debug text is wrong.
-- **Needs a decision:** `SPuddle` damages every enemy in any path tile the puddle's circle touches, without checking distance to the radius (AoE hit, aura and laser splash all check `DoDiscsOverlap`/distance). Fixing it shrinks puddle coverage, so it's a balance change. It also doesn't skip invalid or dead entities.
+- **Fixed after review (2026-12-06):** `AbilityCritComponent::GetCritMultiplier` returned `1 + s_baseCritMultiplier (2) + bonuses`, so a base crit was 3x. Decided: base crit is 2x. `s_baseCritMultiplier` is now 1 (a bonus on top of 1x), and the debug string shows the full multiplier (`1 + base + critMulti`).
+- **Fixed after review (2026-12-06):** `SPuddle` damaged every enemy in any path tile the puddle's circle touched, without checking distance to the radius. It now skips invalid entities and only hits enemies whose collision disc overlaps the puddle (`DoDiscsOverlap2D`), like AoE hit and aura.
 - `LaserAbility::RollDamageAndEffects` gates splash on `Splash || Puddle` (named `canPuddle`); lasers have no puddles, so this may be intended, but it reads like a slip.
 - `AuraAbility::Update` uses the raw def radius (`m_radius`), while `Render` and the debug circle use `GetMaxRange(ability)`, which includes range/AoE multipliers. They only differ if an aura owner has those attributes.
 - `AbilityAoETargetingComponent::FindTargets` and `SPuddle` don't `IsValid`-check entities from the collision hash; the precision targeting, projectile splash and aura paths do.

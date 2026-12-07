@@ -175,14 +175,14 @@ float CalculateDistance_FMM(IntVec2 const& tileCoords, FlowField& flowField, SCW
         }
     }
 
-    // Delta = 2 * neighborCost - (dx-dy)^2;
+    // Delta = 2 * cost^2 - (dx-dy)^2;  (eikonal update; cost is the slowness W(j))
     // if Delta >= 0
     //     D(j) = (dx + dy + sqrt(Delta)) / 2;
     // else
     //     D(j) = min(dx + W(j), dy + W(j));
     // end
 
-    float delta = 2 * cost - MathUtils::PowF(dx - dy, 2);
+    float delta = 2.f * (float) (cost * cost) - MathUtils::PowF(dx - dy, 2);
 
     float result;
     if (delta >= 0)

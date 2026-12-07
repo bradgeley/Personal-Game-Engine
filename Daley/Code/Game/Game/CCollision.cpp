@@ -31,7 +31,7 @@ bool CCollision::GetIsSingleHash() const
 //----------------------------------------------------------------------------------------------------------------------
 bool CCollision::IsCollisionEnabled() const
 {
-	return ((m_collisionFlags & (uint8_t) CollisionFlags::Enabled) != 0) || (m_collisionChannel == CollisionChannel::NoCollision);
+	return ((m_collisionFlags & (uint8_t) CollisionFlags::Enabled) != 0) && (m_collisionChannel != CollisionChannel::NoCollision);
 }
 
 

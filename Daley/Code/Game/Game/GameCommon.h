@@ -64,7 +64,7 @@ namespace StaticGameSettings
 	static constexpr float s_poisonSuppressionRatio			= 0.5f;	
 
 	// Tower Settings
-	static constexpr float s_baseCritMultiplier				= 2.f;
+	static constexpr float s_baseCritMultiplier				= 1.f; // Bonus on top of 1x, so a base crit is 2x
 	static constexpr float s_baseChainChance				= 1.f;
 	static constexpr float s_baseChainDistance				= 10.f;
 	static constexpr float s_baseChainPayloadMulti			= 0.8f;

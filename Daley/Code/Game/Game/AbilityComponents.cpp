@@ -386,7 +386,7 @@ void AbilityCritComponent::AppendDebugString(EntityDebugContext& debugContext) c
         return;
 	}
     debugContext.m_debugString += StringUtils::StringF("Crit Chance: %.1f%%\n", m_critChance * 100.f);
-    debugContext.m_debugString += StringUtils::StringF("Crit Multi: x%.2f\n", (StaticGameSettings::s_baseCritMultiplier + m_critMulti));
+    debugContext.m_debugString += StringUtils::StringF("Crit Multi: x%.2f\n", (1.f + StaticGameSettings::s_baseCritMultiplier + m_critMulti));
 }
 
 

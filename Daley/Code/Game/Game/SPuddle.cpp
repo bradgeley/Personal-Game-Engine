@@ -9,6 +9,7 @@
 #include "SCWorld.h"
 #include "SCCollision.h"
 #include "Engine/ECS/SystemContext.h"
+#include "Engine/Math/GeometryUtils.h"
 
 
 
@@ -59,6 +60,19 @@ void SPuddle::Run(SystemContext const& context) const
 			int tileIndex = world.m_tiles.GetIndexForCoords(worldCoords);
 			scCollision.ForEachEnemyInTile(tileIndex, [&](EntityID entityID)
 			{
+				if (!context.IsValid(entityID))
+				{
+					return true;
+				}
+
+				// The tile overlaps the puddle, but the enemy itself might not
+				CTransform const& enemyTransform = transformStorage[entityID];
+				CCollision const& enemyCollision = collisionStorage[entityID];
+				if (!GeometryUtils::DoDiscsOverlap2D(transform.m_pos, collision.m_radius, enemyTransform.m_pos, enemyCollision.m_radius))
+				{
+					return true;
+				}
+
 				if (isRelevantToHealth)
 				{
 					CHealth& health = healthStorage[entityID];
