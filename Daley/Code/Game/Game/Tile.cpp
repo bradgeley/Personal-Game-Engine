@@ -137,8 +137,10 @@ void Tile::SetBlocksTowers(bool blocksTowers)
 //----------------------------------------------------------------------------------------------------------------------
 bool Tile::operator==(Tile const& other) const
 {
+    // The dirty flags are bookkeeping, not part of what the tile is, so they don't count as a difference
+    constexpr TileTags dirtyMask = static_cast<TileTags>(TileTag::Lighting_Dirty) | static_cast<TileTags>(TileTag::Verts_Dirty);
     return m_id == other.m_id
-        && m_tags == other.m_tags
+        && (m_tags & ~dirtyMask) == (other.m_tags & ~dirtyMask)
         && m_lightingValues == other.m_lightingValues
 		&& m_staticLighting == other.m_staticLighting;
 }

@@ -32,6 +32,6 @@ public:
 public:
 
     static void StartWave(SCWaves& waves, Wave& wave);
-	static void GenerateWaves(SCWaves& waves, LevelWaveGenDef const& def, RunData const& runData, int seed, int numWaves);
-    static void GenerateEndlessWaves(SCWaves& waves, RunData const& runData, int seed);
+	static void GenerateWaves(SCWaves& waves, LevelWaveGenDef const& def, RunData const& runData, uint32_t seed, int numWaves);
+    static void GenerateEndlessWaves(SCWaves& waves, RunData const& runData, uint32_t seed);
 };

@@ -11,6 +11,7 @@
 
 
 //----------------------------------------------------------------------------------------------------------------------
+void UpdateCameraAspect(SystemContext const& context);
 void UpdateCameraZoom(SystemContext const& context);
 void UpdateCameraPan(SystemContext const& context);
 void SetUICameraBounds(SCCamera& camera, IntVec2 const& renderResolution, bool letterboxed);
@@ -48,13 +49,54 @@ void SCamera::Startup()
 //----------------------------------------------------------------------------------------------------------------------
 void SCamera::Run(SystemContext const& context) const
 {
+	UpdateCameraAspect(context);
 	UpdateCameraZoom(context);
 	UpdateCameraPan(context);
 
 	// Keep the UI camera matching the render resolution, in case the window was resized (e.g. SetWindowMode)
 	SCCamera& camera = context.GetSingleton<SCCamera>();
 	SCWindow const& window = context.GetSingletonConst<SCWindow>();
-	SetUICameraBounds(camera, window.GetWindow()->GetRenderResolution(), false);
+	IntVec2 renderResolution = window.GetWindow()->GetRenderResolution();
+	if (renderResolution.x > 0 && renderResolution.y > 0) // 0 while minimized
+	{
+		SetUICameraBounds(camera, renderResolution, false);
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Keeps the world camera's aspect matching the window after a resize. Keeps the height (the zoom level),
+// unless the new width would show more than the world, then shrinks both.
+void UpdateCameraAspect(SystemContext const& context)
+{
+	SCCamera& camera = context.GetSingleton<SCCamera>();
+	SCWindow const& window = context.GetSingletonConst<SCWindow>();
+
+	IntVec2 renderResolution = window.GetWindow()->GetRenderResolution();
+	if (renderResolution.x <= 0 || renderResolution.y <= 0) // 0 while minimized
+	{
+		return;
+	}
+
+	float windowAspect = static_cast<float>(renderResolution.x) / static_cast<float>(renderResolution.y);
+	Vec2 cameraDims = camera.m_worldCamera.GetOrthoDimensions2D();
+	if (cameraDims.y <= 0.f || MathUtils::IsNearlyEqual(cameraDims.x / cameraDims.y, windowAspect, 0.001f))
+	{
+		return;
+	}
+
+	float newCameraHeight = cameraDims.y;
+	float newCameraWidth = newCameraHeight * windowAspect;
+
+	float maxCameraWidth = camera.m_clampVisionToVisibleWorld ? (float) StaticWorldSettings::s_numVisibleWorldTilesX : (float) StaticWorldSettings::s_numPlayableWorldTilesX;
+	if (newCameraWidth > maxCameraWidth)
+	{
+		newCameraHeight *= maxCameraWidth / newCameraWidth;
+		newCameraWidth = maxCameraWidth;
+	}
+
+	camera.m_worldCamera.SetOrthoDims2D(Vec2(newCameraWidth, newCameraHeight));
 }
 
 

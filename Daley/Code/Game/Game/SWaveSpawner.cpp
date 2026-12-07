@@ -33,7 +33,7 @@ void SWaveSpawner::Startup()
 
 	DevConsoleUtils::AddDevConsoleCommand("StartWaves", SWaveSpawner::StartWaves);
 	DevConsoleUtils::AddDevConsoleCommand("StopWaves", SWaveSpawner::StopWaves);
-	DevConsoleUtils::AddDevConsoleCommand("GenerateWaves", SWaveSpawner::GenerateWaves, "seed", DevConsoleArgType::Int, "numWaves", DevConsoleArgType::Int, "biomeName", DevConsoleArgType::Name);
+	DevConsoleUtils::AddDevConsoleCommand("GenerateWaves", SWaveSpawner::GenerateWaves, "seed", DevConsoleArgType::UInt, "numWaves", DevConsoleArgType::Int, "biomeName", DevConsoleArgType::Name);
 	DevConsoleUtils::AddDevConsoleCommand("StressTest", SWaveSpawner::StressTest, "fillMapTower", DevConsoleArgType::Name);
 }
 
@@ -213,11 +213,11 @@ bool SWaveSpawner::GenerateWaves(NamedProperties& args)
 	uint32_t seed = args.Get<uint32_t>("seed", 0);
 	int numWaves = args.Get<int>("numWaves", 0);
 	Name biomeName = args.Get<Name>("biomeName", Name("forest"));
-	GameMode mode = args.Get<GameMode>("mode", GameMode::Journey);
 
 	SCWaves& waves = g_ecs->GetSingleton<SCWaves>();
 	SCRunData const& scRunData = g_ecs->GetSingleton<SCRunData>();
 	RunData const& runData = *scRunData.m_data;
+	GameMode mode = args.Get<GameMode>("mode", runData.m_mode); // The console can't pass a mode, so it uses the current run's
 
 	if (mode == GameMode::Journey)
 	{
@@ -321,7 +321,7 @@ static Name GetRandomEnemyWithTags(std::vector<Name> const& tags, RandomNumberGe
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SWaveSpawner::GenerateWaves(SCWaves& waves, LevelWaveGenDef const& def, RunData const& runData, int seed, int numWaves)
+void SWaveSpawner::GenerateWaves(SCWaves& waves, LevelWaveGenDef const& def, RunData const& runData, uint32_t seed, int numWaves)
 {
 	ScopedTimer t("GenerateWaves");
 
@@ -432,7 +432,7 @@ void SWaveSpawner::GenerateWaves(SCWaves& waves, LevelWaveGenDef const& def, Run
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SWaveSpawner::GenerateEndlessWaves(SCWaves& waves, RunData const& runData, int seed)
+void SWaveSpawner::GenerateEndlessWaves(SCWaves& waves, RunData const& runData, uint32_t seed)
 {
 	LevelWaveGenDef waveGenDef;
 	RandomNumberGenerator rng(static_cast<size_t>(seed)); // Seeded so the same run seed gives the same endless waves
