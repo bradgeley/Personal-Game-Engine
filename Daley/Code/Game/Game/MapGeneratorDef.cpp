@@ -81,9 +81,21 @@ MapGeneratorDef& MapGeneratorDef::operator=(MapGeneratorDef&& other) noexcept
 {
 	if (this != &other)
 	{
+		// Free what we own first, then take other's (tile selectors were previously left behind)
+		for (size_t i = 0; i < m_mapGeneratorComponentDefs.size(); ++i)
+		{
+			delete m_mapGeneratorComponentDefs[i];
+		}
+		for (size_t i = 0; i < m_tileSelectorComponentDefs.size(); ++i)
+		{
+			delete m_tileSelectorComponentDefs[i];
+		}
+
 		m_name = other.m_name;
 		m_mapGeneratorComponentDefs = std::move(other.m_mapGeneratorComponentDefs);
+		m_tileSelectorComponentDefs = std::move(other.m_tileSelectorComponentDefs);
 		other.m_mapGeneratorComponentDefs.clear();
+		other.m_tileSelectorComponentDefs.clear();
 	}
 	return *this;
 }

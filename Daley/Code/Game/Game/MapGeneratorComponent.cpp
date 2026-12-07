@@ -236,7 +236,7 @@ bool PerlinWormPathGeneratorComponent::Generate(MapGenerator& generator, SCWorld
 			iterationCount++;
 			if (iterationCount > maxIterations)
 			{
-				DevConsoleUtils::LogError("SWorld::InitializeMap - Reached max iterations while generating paths.");
+				DevConsoleUtils::LogError("PerlinWormPathGeneratorComponent::Generate - Reached max iterations while generating paths.");
 				break;
 			}
 

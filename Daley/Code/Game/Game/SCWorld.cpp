@@ -115,12 +115,16 @@ void SCWorld::GenerateVBO(Renderer& renderer, AssetManager& assetManager)
 		return true; // keep iterating
 	});
 
-	m_debugVBO = renderer.MakeVertexBuffer<Vertex_PCU>();
-	VertexBuffer& debugVBO = *renderer.GetVertexBuffer(m_debugVBO);
-	VertexUtils::AddVertsForWireGrid(debugVBO, worldBounds, IntVec2(StaticWorldSettings::s_numTilesInRow, StaticWorldSettings::s_numTilesInRow), StaticWorldSettings::s_tileGridDebugDrawThickness, Rgba8::Black);
-	VertexUtils::AddVertsForWireBox2D(debugVBO, worldBounds, 0.03f, Rgba8::Red);
-	VertexUtils::AddVertsForArrow2D(debugVBO, Vec2(0.f, 0.f), Vec2(1.f, 0.f), StaticWorldSettings::s_worldOriginDebugDrawThickness, Rgba8::Red);
-	VertexUtils::AddVertsForArrow2D(debugVBO, Vec2(0.f, 0.f), Vec2(0.f, 1.f), StaticWorldSettings::s_worldOriginDebugDrawThickness, Rgba8::Blue);
+	// The debug grid never changes, so only build it once (this function reruns every time a tile changes)
+	if (m_debugVBO == RendererUtils::InvalidID)
+	{
+		m_debugVBO = renderer.MakeVertexBuffer<Vertex_PCU>();
+		VertexBuffer& debugVBO = *renderer.GetVertexBuffer(m_debugVBO);
+		VertexUtils::AddVertsForWireGrid(debugVBO, worldBounds, IntVec2(StaticWorldSettings::s_numTilesInRow, StaticWorldSettings::s_numTilesInRow), StaticWorldSettings::s_tileGridDebugDrawThickness, Rgba8::Black);
+		VertexUtils::AddVertsForWireBox2D(debugVBO, worldBounds, 0.03f, Rgba8::Red);
+		VertexUtils::AddVertsForArrow2D(debugVBO, Vec2(0.f, 0.f), Vec2(1.f, 0.f), StaticWorldSettings::s_worldOriginDebugDrawThickness, Rgba8::Red);
+		VertexUtils::AddVertsForArrow2D(debugVBO, Vec2(0.f, 0.f), Vec2(0.f, 1.f), StaticWorldSettings::s_worldOriginDebugDrawThickness, Rgba8::Blue);
+	}
 
 	m_isVBODirty = false;
 	assetManager.Release(terrainID);
@@ -184,9 +188,10 @@ void SCWorld::Shutdown()
 	m_tiles.Clear();	
 	renderer->ReleaseTexture(m_lightmap);
 	renderer->ReleaseVertexBuffer(m_vbo);
-	#if defined(_DEBUG)
-	renderer->ReleaseVertexBuffer(m_debugVBO);
-	#endif
+	renderer->ReleaseVertexBuffer(m_debugVBO); // Made in every config by GenerateVBO
+	m_lightmap = RendererUtils::InvalidID;
+	m_vbo = RendererUtils::InvalidID;
+	m_debugVBO = RendererUtils::InvalidID;
 }
 
 
@@ -911,7 +916,7 @@ IntVec2 SCWorld::GetTileIntersectionCoordsAtWorldPos(Vec2 const& worldPos)
 {
 	Vec2 relativeLocation = worldPos - Vec2(StaticWorldSettings::s_worldOffsetX, StaticWorldSettings::s_worldOffsetY);
 	Vec2 globalTileCoords = relativeLocation * StaticWorldSettings::s_oneOverTileWidth;
-	globalTileCoords += Vec2(StaticWorldSettings::s_tileHalfWidth, StaticWorldSettings::s_tileHalfWidth);
+	globalTileCoords += Vec2(0.5f, 0.5f); // Half a tile, in tile units (s_tileHalfWidth is in world units)
 	return IntVec2(globalTileCoords.GetFloor());
 }
 

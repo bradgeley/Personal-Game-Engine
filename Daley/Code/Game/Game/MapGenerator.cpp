@@ -92,12 +92,12 @@ bool MapGenerator::GenerateMap(SCWorld& world)
 {
 	ScopedTimer timer("Generate Map");
 
+	ASSERT_OR_DIE(m_def != nullptr, "MapGenerator::GenerateMap() - m_def is null. Did you call Initialize()?");
+	ASSERT_OR_DIE(m_biomeDef != nullptr, "MapGenerator::GenerateMap() - m_biomeDef is null. Did you call Initialize()?");
+
 	world.m_mapDefName = m_def->m_name;
 
 	world.m_generatedTowers.clear();
-
-	ASSERT_OR_DIE(m_def != nullptr, "MapGenerator::GenerateMap() - m_def is null. Did you call Initialize()?");
-	ASSERT_OR_DIE(m_biomeDef, StringUtils::StringF("Failed to find biome def for biome: %s", m_biomeDef->m_name.ToCStr()));
 
 	Tile backgroundTile = TileDef::GetDefaultTile(m_biomeDef->m_baseTile);
 	world.m_tiles.Initialize(IntVec2(StaticWorldSettings::s_numTilesInRow, StaticWorldSettings::s_numTilesInRow), backgroundTile);

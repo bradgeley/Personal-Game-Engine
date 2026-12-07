@@ -62,7 +62,7 @@ void TileDef::Shutdown()
 TileDef const* TileDef::GetTileDef(TileID tileID)
 {
 	size_t index = static_cast<size_t>(tileID);
-	if (index >= 0 && index <= s_tileDefs.size() - 1)
+	if (index < s_tileDefs.size()) // size() - 1 underflowed when empty
 	{
 		return &s_tileDefs[index];
 	}

@@ -20,7 +20,7 @@ Status: `[ ]` not started · `[~]` in progress · `[x]` cleared
 | 3 | Attributes, run modifiers & economy | `AttributeDef`, `AttributeDisplayInfo`, `AttributeSet`, `RunModifierDef`, `RunModifierPool`, `SRunModifier`, `SCRunData`, `SCurrency`, `SExperience`, `EnemyAffixDef`, `FlavorDef` | 21 | [x] | 2026-12-06 | |
 | 4 | Entities, combat & waves | `EntityDef`, `EntityDebugContext`, `SEntityFactory`, `SCEntityFactory`, `SpawnInfo`, `CHealth`, `SHealth`, `CDeath`, `SDeath`, `CLifetime`, `SLifetime`, `CTags`, `CEntityName`, `CTime`, `SEntityTime`, `CPlaceable`, `STowerSpawner`, `TowerPlacementRequest`, `SGoal`, `SCWaves`, `SWaveSpawner` | 41 | [ ] | | `SWaveSpawner` wave skipping already fixed (engine audit, 2026-12-06) |
 | 5 | Movement, collision, pathing & animation | `CMovement`, `SMovement`, `SPhysics`, `CCollision`, `SCCollision`, `SCollisionHash`, `CollisionChannel`, `OverlapInfo`, `CTransform`, `SCopyTransform`, `FlowField`, `FlowGenerationCoords`, `SCFlowField`, `SFlowField`, `CAIController`, `SAIController`, `CAnimation`, `SAnimation`, `SMovementAnimation` | 36 | [ ] | | |
-| 6 | World, map generation, time & lighting | `SCWorld`, `SWorld`, `Tile`, `TileDef`, `BiomeDef`, `MapGenerator*`, `NoiseParams`, `TileSelectorComponent*`, `WorldRaycast`, `WorldSettings`, `SWorldTime`, `SCTime`, `SCLighting`, `SLighting` | 33 | [ ] | | |
+| 6 | World, map generation, time & lighting | `SCWorld`, `SWorld`, `Tile`, `TileDef`, `BiomeDef`, `MapGenerator*`, `NoiseParams`, `TileSelectorComponent*`, `WorldRaycast`, `WorldSettings`, `SWorldTime`, `SCTime`, `SCLighting`, `SLighting` | 33 | [x] | 2026-12-06 | |
 | 7 | Rendering & visual effects | `CRender`, `SRender*`, `*ShaderCPU`, `SInitView`, `SCRenderer`, `SCamera`, `SCCamera`, `SVisualEffects`, `FloatingTextInstance`, `SCFloatingText`, `SFloatingText`, plus `Run/Data/Shaders/*.hlsl` | 42 + 7 shaders | [ ] | | |
 | 8 | Input, debug, audio & engine wrappers | `SInput`, `SCInputSystem`, `SDebugCommands`, `SDebugInput`, `SDebugOverlay`, `SDebugRender`, `SCDebug`, `SBackgroundMusic`, `SCAudioSystem`, `SCAssetManager`, `SCEventSystem`, `SCWindow`, `SCRandomNumberGenerator` | 19 | [x] | 2026-12-06 | `SBackgroundMusic::PlayBGM` already fixed (engine audit) |
 
@@ -90,5 +90,27 @@ Total: 272 source files.
 - `EnemyAffixDef::GetRandom` with a total weight of 0 asks for a random int in `[0, -1]`.
 - `FlavorUnlockRunModifierDef::m_forcedKey` is parsed but never used.
 - `FlavorAbilityRunModifierDef` and `MetaRunModifierDef` descriptions end "Max Level: %d" without a newline.
+
+**Engine:** nothing new.
+
+### 6. World, map generation, time & lighting — 2026-12-06
+
+**Verified:** Daley Debug x64 builds and smoke-runs into the tower defense state (`SmokeTest.ps1`, 10s, no crash). The smoke run doesn't place towers, so the debug VBO leak fix is verified by reading only. No tests added: none of this compiles without the game. `MapGeneratorComponentDef.cpp`, `TileSelectorComponentDef.cpp`, `NoiseParams.cpp` and the headers were skimmed, not read line by line.
+
+**Fixed:**
+- `SCWorld::GenerateVBO` made a new debug-grid vertex buffer every time it ran, which is after every `SetTile` (each tower placed or sold), and never freed the old one. It now builds the grid once. `SCWorld::Shutdown` only released it in `_DEBUG` even though it's made in every config; it now always releases it, and resets the lightmap, VBO and debug VBO IDs to invalid.
+- `SCWorld::GetTileIntersectionCoordsAtWorldPos` added `s_tileHalfWidth` (world units) to a value in tile units. Same result while tiles are 1 unit wide; now adds 0.5.
+- `MapGenerator::GenerateMap` used `m_def` before asserting it was non-null, and the biome assert's message dereferenced the null `m_biomeDef` it was checking. Asserts now come first with plain messages.
+- `MapGeneratorDef` move-assignment didn't move `m_tileSelectorComponentDefs` and leaked the defs it already owned. It now frees its own and moves both lists.
+- `TileDef::GetTileDef(TileID)` checked `index <= size() - 1`, which underflows when no defs are loaded; now `index < size()`.
+- `PerlinWormPathGeneratorComponent` max-iterations error was labelled `SWorld::InitializeMap`.
+
+**Deferred / noted:**
+- `TileDef::GetTileDefID` returns `(TileID)-1` (255) for an unknown name, but `GetDefaultTile` compares the `uint8_t` to `-1`, which is never equal. So an unknown name dies in the assert instead of returning a blank tile. Arguably the better outcome; left as is.
+- `SLighting` flood fill only ever raises a tile to `neighbor - 1`; when a light source is removed, neighbours that were lit by it can keep relighting each other. Also computes an unused `cameraBounds`.
+- `SWorld::Run` uses `g_ecs->GetSingleton<SCWorld>()` instead of the context (it is a write dependency, so it's safe).
+- `StaticWorldSettings::s_playableWorldWidth/Height` are set to the visible width/height, not the playable size (unused?).
+- `TileDef`, `BiomeDef` and `MapGeneratorDef` `LoadFromXML` dereference `RootElement()` without checking the file loaded.
+- `Tile::operator==` compares the dirty flags too, so `SetTile` with the same tile but different dirty bits counts as a change. Harmless.
 
 **Engine:** nothing new.
