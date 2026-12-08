@@ -37,8 +37,10 @@ public:
 	std::vector<EntityID> m_sortedEnemies; 
 
 	// Index: Tile bucket index. E.g. index 0 == tile index 0 in the world
-	// Value: Index into m_sortedEnemies for the first entity in that bucket. -1 if empty.
+	// Value: Index into m_sortedEnemies for the first entity in that bucket.
 	// If the value at index 5 is 10, then the first entity in bucket 5 is m_sortedEnemies[10].
+	// A bucket runs up to the next bucket's start (or the end of m_sortedEnemies for the last tile), so an empty bucket
+	// has the same value as the next one.
 	std::vector<int> m_enemyBucketIndices;
 
 	std::vector<int> m_activeEnemyBuckets; // List of buckets with live enemies in them at this moment
@@ -92,15 +94,19 @@ void SCCollision::ForEachTileInListWithEnemies(std::vector<int> const& tileIndic
 
 	// Raw pointers: this runs over every tile in range of every searching tower, so checked std access adds up in Debug
 	int const* tiles = tileIndices.data();
-	int const* firstEnemyIndexPerTile = m_enemyBucketIndices.data(); // -1 means no enemies in that tile
+	int const* firstEnemyIndexPerTile = m_enemyBucketIndices.data();
+	int numTilesInWorld = static_cast<int>(m_enemyBucketIndices.size());
+	int numEnemies = static_cast<int>(m_sortedEnemies.size());
 	int numTiles = static_cast<int>(tileIndices.size());
 
 	for (int i = 0; i < numTiles; ++i)
 	{
 		int tileIndex = tiles[i];
-		if (firstEnemyIndexPerTile[tileIndex] == -1)
+		int firstEnemyIndex = firstEnemyIndexPerTile[tileIndex];
+		int endEnemyIndex = (tileIndex + 1 < numTilesInWorld) ? firstEnemyIndexPerTile[tileIndex + 1] : numEnemies;
+		if (firstEnemyIndex == endEnemyIndex)
 		{
-			continue;
+			continue; // No enemies in this tile
 		}
 		if (!func(tileIndex))
 		{
