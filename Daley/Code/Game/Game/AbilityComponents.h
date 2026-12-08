@@ -84,7 +84,8 @@ public:
 	float m_cachedMaxRange = 0.f;
 	uint8_t m_needsCacheUpdate = 1;
 	Vec2 m_cachedLocation = Vec2::ZeroVector;
-	std::vector<int> m_cachedTilesInRange;
+	uint32_t m_cachedPathSolidnessVersion = 0; // SCWorld::m_pathSolidnessVersion when the tiles were cached
+	std::vector<int> m_cachedTilesInRange;  // Walkable (non-solid) path tiles in range
 };
 
 

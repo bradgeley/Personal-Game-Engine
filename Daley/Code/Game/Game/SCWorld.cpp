@@ -472,7 +472,12 @@ bool SCWorld::SetTile(int tileIndex, Tile const& tile)
 		return true;
 	}
 
-	m_solidnessOfPathTileChanged |= (tile.IsPath() != existingTile.IsPath()) || (tile.IsPath() && tile.IsSolid() != existingTile.IsSolid());
+	bool solidnessOfPathTileChanged = (tile.IsPath() != existingTile.IsPath()) || (tile.IsPath() && tile.IsSolid() != existingTile.IsSolid());
+	if (solidnessOfPathTileChanged)
+	{
+		m_solidnessOfPathTileChanged = true;
+		++m_pathSolidnessVersion;
+	}
 	m_isLightingDirty = true;
 	m_isVBODirty = true;
 		

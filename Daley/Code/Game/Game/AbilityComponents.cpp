@@ -49,17 +49,29 @@ void AbilityTargetingComponent::UpdateCachedTiles(SystemContext const& context, 
 		m_cachedMaxRange = maxRange;
 	}
 
+    // Placing or removing a tower on the path changes which path tiles are walkable, and the distances to the goal
+    SCWorld const& world = context.GetSingletonConst<SCWorld>();
+    if (world.m_pathSolidnessVersion != m_cachedPathSolidnessVersion)
+    {
+        m_needsCacheUpdate = 1;
+    }
+
     if (m_needsCacheUpdate)
     {
-        SCWorld const& world = context.GetSingletonConst<SCWorld>();
-
 		m_cachedLocation = location;
+		m_cachedPathSolidnessVersion = world.m_pathSolidnessVersion;
 		m_needsCacheUpdate = 0;
 
         m_cachedTilesInRange.clear();
 
         world.ForEachPathTileInRange(location, 0.f, maxRange, [&](IntVec2 const& worldCoords)
         {
+			// Skip path tiles under towers: no enemy can be in them, so searching them for targets is wasted work
+			Tile const& tile = world.m_tiles.Get(worldCoords);
+			if (tile.IsSolid())
+			{
+				return true;
+			}
 			int tileIndex = world.m_tiles.GetIndexForCoords(worldCoords);
             m_cachedTilesInRange.push_back(tileIndex);
             return true;

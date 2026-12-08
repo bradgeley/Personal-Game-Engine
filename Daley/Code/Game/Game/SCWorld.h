@@ -133,6 +133,7 @@ public:
     bool m_isLightingDirty                      = true;
     bool m_isVBODirty                           = true;
     bool m_solidnessOfPathTileChanged           = false;
+    uint32_t m_pathSolidnessVersion             = 0;     // Goes up every time a path tile's solidness changes, so caches of walkable path tiles (e.g. tower targeting) know to rebuild
     VertexBufferID m_vbo                        = RendererUtils::InvalidID;
     TextureID m_lightmap                        = RendererUtils::InvalidID; // R8G8
     VertexBufferID m_debugVBO                   = RendererUtils::InvalidID;
