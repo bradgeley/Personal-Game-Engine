@@ -13,6 +13,7 @@
 #include "Engine/Core/StringUtils.h"
 #include "Engine/ECS/SystemContext.h"
 #include "Engine/Math/MathUtils.h"
+#include "Engine/Math/Noise.h"
 #include <algorithm>
 
 
@@ -349,6 +350,20 @@ float AbilityCooldownComponent::GetCooldown(CAbility const& ability) const
 	float attackSpeedModifier = ability.m_attributes.GetValue(AttributeNames::AttackSpeedMulti, 0.f);
 	float attackSpeed = 1.f + attackSpeedModifier;
     return m_cooldownSeconds * (1.f / attackSpeed);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void AbilityCooldownComponent::SleepAfterFailedSearch(float timeBetweenAttacks, EntityID owner)
+{
+    // Random per tower and per sleep, from a hash instead of the game's RNG, which would be a singleton fetch on this hot path
+    float random01 = Noise::GetNoiseZeroToOne2D(static_cast<int>(owner.GetIndex()), static_cast<int>(m_numFailedSearches), 0);
+    ++m_numFailedSearches;
+
+    float delay = MathUtils::Interpolate(StaticGameSettings::s_minTowerRetargetDelay, StaticGameSettings::s_maxTowerRetargetDelay, random01);
+    float retryTime = MathUtils::Max(timeBetweenAttacks - delay, 0.f);
+    m_accumulatedTime = MathUtils::Clamp(m_accumulatedTime, 0.f, retryTime);
 }
 
 

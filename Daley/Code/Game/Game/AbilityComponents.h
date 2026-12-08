@@ -51,12 +51,17 @@ public:
 
 	float GetCooldown(CAbility const& ability) const;
 
+	// Call when the cooldown is up but no target was found: waits a short random delay before the next search, instead
+	// of searching every frame
+	void SleepAfterFailedSearch(float timeBetweenAttacks, EntityID owner);
+
 	void AppendDebugString(EntityDebugContext& debugContext) const;
 
 public:
 
 	float m_cooldownSeconds = 0.f;
 	float m_accumulatedTime = 0.f;
+	uint32_t m_numFailedSearches = 0; // Varies the random retarget delay from one sleep to the next
 };
 
 

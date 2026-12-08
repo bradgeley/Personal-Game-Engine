@@ -76,8 +76,7 @@ void AoEHitAbility::Update(SystemContext const& context, CAbility const& ability
 	// Only checks that something is in range: the damage goes to every enemy in the tiles in range (see SCAreaDamage)
 	if (!m_targetingComp.FindTargets(context, ability, 1))
     {
-        // No targets in range, clamp cooldown
-        m_cooldownComp.m_accumulatedTime = MathUtils::Clamp(m_cooldownComp.m_accumulatedTime, 0.f, timeBetweenAttacks);
+        m_cooldownComp.SleepAfterFailedSearch(timeBetweenAttacks, m_owner);
         return;
     }
 

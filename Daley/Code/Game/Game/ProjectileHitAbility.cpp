@@ -59,8 +59,7 @@ void ProjectileHitAbility::Update(SystemContext const& context, CAbility const& 
 
     if (!m_targetingComp.FindTargets(context, maxTargets, maxChains, chainDistance))
     {
-        // No targets in range, clamp cooldown
-        m_cooldownComp.m_accumulatedTime = MathUtils::Clamp(m_cooldownComp.m_accumulatedTime, 0.f, timeBetweenAttacks);
+        m_cooldownComp.SleepAfterFailedSearch(timeBetweenAttacks, m_owner);
         return;
     }
 
