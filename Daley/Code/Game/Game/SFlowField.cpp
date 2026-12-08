@@ -27,11 +27,7 @@ void SFlowField::Startup()
 
     SCFlowField& scFlowField = g_ecs->GetSingleton<SCFlowField>();
 
-    TagQuery tileTagQuery;
-	tileTagQuery.m_hasAnyTags |= (uint8_t) TileTag::IsPath;
-	tileTagQuery.m_hasAnyTags |= (uint8_t) TileTag::IsGoal;
-	tileTagQuery.m_doesNotHaveAnyTags |= (uint8_t) TileTag::Solid;
-	scFlowField.m_toGoalFlowField = FlowField(tileTagQuery);
+	scFlowField.m_toGoalFlowField = FlowField(SCWorld::GetWalkableTileTagQuery());
 }
 
 
@@ -71,16 +67,9 @@ void SFlowField::Run(SystemContext const& context) const
 //----------------------------------------------------------------------------------------------------------------------
 void SFlowField::SeedFlowField(FlowField& flowField, SCWorld const& world)
 {
-    for (int y = 0; y <= StaticWorldSettings::s_playableWorldEndIndexY; ++y)
+    for (IntVec2 const& goalCoords : world.m_cachedGoalTiles)
     {
-        for (int x = 0; x <= StaticWorldSettings::s_playableWorldEndIndexX; ++x)
-        {
-            IntVec2 currentCoords = IntVec2(x, y);
-            if (world.m_tiles.Get(currentCoords).IsGoal()) // todo: allow any tile tag query to be the seed tiles
-            {
-                flowField.SeedUnsafe(currentCoords);
-            }
-        }
+        flowField.SeedUnsafe(goalCoords);
     }
 }
 

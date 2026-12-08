@@ -148,63 +148,175 @@ TowerPlacementResult STowerSpawner::CanPlaceTower(TowerPlacementRequest const& r
 
 
 //----------------------------------------------------------------------------------------------------------------------
-// Called by CanPlaceTower with the tower's tiles already marked solid in the world
+static IntVec2 const s_pathCheckNeighborOffsets[4] = { IntVec2(1, 0), IntVec2(-1, 0), IntVec2(0, 1), IntVec2(0, -1) };
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Fast, local check. Any route that used to cross the tower's tiles came in through one walkable tile next to the tower
+// and left through another. So if all the walkable tiles next to the tower are still connected to each other (without
+// going through it), every route can go around it and nothing has been cut off. Searches only a small box around the
+// tower. Returns false when it can't show that (the tower may split the path), and the caller does the full check.
+//
+// Assumes everything was connected before this placement, which holds because every earlier placement passed this check.
+//
+static bool AreTowerNeighborsStillConnected(TowerPlacementRequest const& request, SCWorld const& world)
+{
+    constexpr int s_searchMargin = 4; // Tiles around the tower to search for a way around it
+    TagQuery const walkableQuery = SCWorld::GetWalkableTileTagQuery();
+
+    // Walkable tiles directly next to the tower (not diagonal: movement is 4-way)
+    thread_local std::vector<IntVec2> s_neighbors;
+    s_neighbors.clear();
+    auto addIfWalkable = [&](IntVec2 const& coords)
+    {
+        if (SCWorld::IsTileInPlayableWorld(coords) && walkableQuery.Resolve(world.m_tiles.Get(coords).m_tags))
+        {
+            s_neighbors.push_back(coords);
+        }
+    };
+    IntVec2 const& botLeft = request.m_botLeftTileCoords;
+    IntVec2 const& topRight = request.m_topRightTileCoords;
+    for (int x = botLeft.x; x <= topRight.x; ++x)
+    {
+        addIfWalkable(IntVec2(x, botLeft.y - 1));
+        addIfWalkable(IntVec2(x, topRight.y + 1));
+    }
+    for (int y = botLeft.y; y <= topRight.y; ++y)
+    {
+        addIfWalkable(IntVec2(botLeft.x - 1, y));
+        addIfWalkable(IntVec2(topRight.x + 1, y));
+    }
+
+    if (s_neighbors.size() <= 1)
+    {
+        return true; // A dead end or isolated spot: nothing else routed through it
+    }
+
+    // Flood fill from the first neighbor, staying inside the box, and see if it reaches all the others
+    IntVec2 boxMins = botLeft - IntVec2(s_searchMargin, s_searchMargin);
+    IntVec2 boxMaxs = topRight + IntVec2(s_searchMargin, s_searchMargin);
+    int boxWidth = boxMaxs.x - boxMins.x + 1;
+    int boxHeight = boxMaxs.y - boxMins.y + 1;
+    auto boxIndex = [&](IntVec2 const& coords) { return (coords.y - boxMins.y) * boxWidth + (coords.x - boxMins.x); };
+
+    thread_local std::vector<uint8_t> s_visited;
+    thread_local std::vector<IntVec2> s_open;
+    s_visited.assign(boxWidth * boxHeight, 0);
+    s_open.clear();
+
+    s_visited[boxIndex(s_neighbors[0])] = 1;
+    s_open.push_back(s_neighbors[0]);
+    while (!s_open.empty())
+    {
+        IntVec2 coords = s_open.back();
+        s_open.pop_back();
+        for (IntVec2 const& offset : s_pathCheckNeighborOffsets)
+        {
+            IntVec2 next = coords + offset;
+            if (next.x < boxMins.x || next.y < boxMins.y || next.x > boxMaxs.x || next.y > boxMaxs.y)
+            {
+                continue;
+            }
+            uint8_t& visited = s_visited[boxIndex(next)];
+            if (visited || !SCWorld::IsTileInPlayableWorld(next) || !walkableQuery.Resolve(world.m_tiles.Get(next).m_tags))
+            {
+                continue;
+            }
+            visited = 1;
+            s_open.push_back(next);
+        }
+    }
+
+    for (IntVec2 const& neighbor : s_neighbors)
+    {
+        if (!s_visited[boxIndex(neighbor)])
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Full check, for when the local one can't show the tower is safe: flood fill from the goal over every walkable tile,
+// then make sure every edge path tile (where enemies spawn) and every tile with an enemy in it was reached.
+//
+static bool IsEverythingStillReachable(TowerPlacementRequest const& request, SCWorld const& world)
+{
+    thread_local std::vector<uint8_t> s_reached;
+    world.FloodFillWalkableTilesFromGoal(s_reached);
+
+    bool allReachable = true;
+    world.ForEachCachedEdgePathTile([&](IntVec2 const& tileCoords)
+    {
+        if (world.m_tiles.Get(tileCoords).IsPath() && !s_reached[world.m_tiles.GetIndexForCoords(tileCoords)])
+        {
+            allReachable = false;
+            return false; // stop iterating
+        }
+        return true;
+    });
+    if (!allReachable || request.m_isGenerated)
+    {
+        return allReachable;
+    }
+
+    world.ForEachPlayableTile([&](IntVec2 const& tileCoords)
+    {
+        if (world.IsTileOnPath(tileCoords) && world.m_numEnemiesInTile.Get(tileCoords) > 0 && !s_reached[world.m_tiles.GetIndexForCoords(tileCoords)])
+        {
+            allReachable = false;
+            return false; // stop iterating
+        }
+        return true;
+    });
+    return allReachable;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Called by CanPlaceTower with the tower's tiles already marked solid in the world. Fails if the tower would cut off an
+// edge path tile (where enemies spawn) or an enemy from the goal.
 //
 TowerPlacementResult STowerSpawner::CheckPathsWithTowerPlaced(TowerPlacementRequest const& request, SCWorld const& world) const
 {
-    TagQuery tileTagQuery;
-    tileTagQuery.m_hasAnyTags |= (uint8_t) TileTag::IsPath;
-    tileTagQuery.m_hasAnyTags |= (uint8_t) TileTag::IsGoal;
-    tileTagQuery.m_doesNotHaveAnyTags |= (uint8_t) TileTag::Solid;
-
-    FlowField proxyWorldFlowField(tileTagQuery);
-
-    SFlowField::SeedFlowField(proxyWorldFlowField, world);
-    SFlowField::SetCostField(proxyWorldFlowField, world);
-    SFlowField::GenerateDistanceField(proxyWorldFlowField, world, true);
-    proxyWorldFlowField.m_hasGeneratedFlow = true;
-
-    bool isFlowfieldValid = true;
+    // The tower's own tiles are now solid, so anything on them is cut off: an enemy standing there, or an edge path tile
+    bool blocksOwnTiles = false;
+    world.ForEachPlayableTileInRegion(request.m_botLeftTileCoords, request.m_topRightTileCoords, [&](IntVec2 const& tileCoords)
+    {
+        if (!request.m_isGenerated && world.m_numEnemiesInTile.Get(tileCoords) > 0)
+        {
+            blocksOwnTiles = true;
+            return false; // stop iterating
+        }
+        return true;
+    });
     world.ForEachCachedEdgePathTile([&](IntVec2 const& tileCoords)
     {
-        Tile const& tile = world.m_tiles.Get(tileCoords);
-        if (tile.IsPath())
+        bool isInTower = tileCoords.x >= request.m_botLeftTileCoords.x && tileCoords.x <= request.m_topRightTileCoords.x
+                      && tileCoords.y >= request.m_botLeftTileCoords.y && tileCoords.y <= request.m_topRightTileCoords.y;
+        if (isInTower && world.m_tiles.Get(tileCoords).IsPath())
         {
-            float distanceOnEdgePath = proxyWorldFlowField.GetDistanceAtTileCoords(tileCoords);
-            if (distanceOnEdgePath == StaticWorldSettings::s_maximumFlowDistance)
-            {
-				// If a path edge tile is blocked, then the flowfield is invalid and the tower placement is invalid
-                isFlowfieldValid = false;
-                return false; // stop iterating
-            }
+            blocksOwnTiles = true;
+            return false; // stop iterating
         }
-        return true; // keep iterating
-    });
-
-	world.ForEachPlayableTile([&](IntVec2 const& tileCoords)
-	{
-		// Check if there is an enemy in this tile, and if so, we cannot place a tower here
-		// Also, if this tower would block pathing to a tile with an enemy in it, we cannot place a tower here
-        if (!world.IsTileOnPath(tileCoords))
-        {
-            return true;
-        }
-
-        int numEnemies = request.m_isGenerated ? 0 : world.m_numEnemiesInTile.Get(tileCoords);
-        if (numEnemies > 0)
-        {
-		    float distanceToTileWithEnemy = proxyWorldFlowField.GetDistanceAtTileCoords(tileCoords);
-			if (distanceToTileWithEnemy == StaticWorldSettings::s_maximumFlowDistance)
-			{
-				isFlowfieldValid = false;
-				return false; // stop iterating
-			}
-        }
-
         return true;
-	});
+    });
+    if (blocksOwnTiles)
+    {
+        return TowerPlacementResult::BlocksPath;
+    }
 
-    return isFlowfieldValid ? TowerPlacementResult::Success : TowerPlacementResult::BlocksPath;
+    if (AreTowerNeighborsStillConnected(request, world))
+    {
+        return TowerPlacementResult::Success;
+    }
+
+    return IsEverythingStillReachable(request, world) ? TowerPlacementResult::Success : TowerPlacementResult::BlocksPath;
 }
 
 

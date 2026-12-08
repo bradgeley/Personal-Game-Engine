@@ -167,6 +167,7 @@ void SCWorld::OnMapGenerationComplete()
 {
 	CacheValidSpawnLocations();
 	CacheVisiblePathTiles();
+	CacheGoalTiles();
 
 	m_tileOccupancy.SetAll(EntityID::Invalid);
 }
@@ -182,6 +183,7 @@ void SCWorld::Shutdown()
 	m_tileOccupancy.Clear();
 	m_cachedSpawnLocations.clear();
 	m_cachedVisiblePathTiles.clear();
+	m_cachedGoalTiles.clear();
 	m_generatedTowers.clear();
 	m_numEnemiesInTile.Clear();
 
@@ -372,6 +374,25 @@ void SCWorld::CacheVisiblePathTiles()
 			m_cachedVisiblePathTiles.push_back(tileIndex);
 		}
 
+		return true; // keep iterating
+	});
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Goal tiles are only set during map generation, so this only needs to run once per map
+//
+void SCWorld::CacheGoalTiles()
+{
+	m_cachedGoalTiles.clear();
+
+	ForEachPlayableTile([&](IntVec2 const& tileCoords)
+	{
+		if (m_tiles.Get(tileCoords).IsGoal())
+		{
+			m_cachedGoalTiles.push_back(tileCoords);
+		}
 		return true; // keep iterating
 	});
 }
@@ -589,6 +610,69 @@ void SCWorld::ForEachCachedEdgePathTile(const std::function<bool(IntVec2 const&)
 		if (!func(tileCoords))
 		{
 			return;
+		}
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+TagQuery SCWorld::GetWalkableTileTagQuery()
+{
+	TagQuery walkableQuery;
+	walkableQuery.m_hasAnyTags |= (uint8_t) TileTag::IsPath;
+	walkableQuery.m_hasAnyTags |= (uint8_t) TileTag::IsGoal;
+	walkableQuery.m_doesNotHaveAnyTags |= (uint8_t) TileTag::Solid;
+	return walkableQuery;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+bool SCWorld::IsTileInPlayableWorld(IntVec2 const& tileCoords)
+{
+	return tileCoords.x >= 0 && tileCoords.y >= 0 && tileCoords.x <= StaticWorldSettings::s_playableWorldEndIndexX && tileCoords.y <= StaticWorldSettings::s_playableWorldEndIndexY;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Only reachability matters here, so it's a plain flood fill rather than a flow field with costs and distances.
+//
+void SCWorld::FloodFillWalkableTilesFromGoal(std::vector<uint8_t>& out_reached) const
+{
+	static IntVec2 const neighborOffsets[4] = { IntVec2(1, 0), IntVec2(-1, 0), IntVec2(0, 1), IntVec2(0, -1) };
+	TagQuery const walkableQuery = GetWalkableTileTagQuery();
+
+	thread_local std::vector<IntVec2> s_open;
+	s_open.clear();
+	out_reached.assign(m_tiles.Count(), 0);
+
+	// Seed from the goal tiles, like SFlowField::SeedFlowField
+	for (IntVec2 const& goalCoords : m_cachedGoalTiles)
+	{
+		out_reached[m_tiles.GetIndexForCoords(goalCoords)] = 1;
+		s_open.push_back(goalCoords);
+	}
+
+	while (!s_open.empty())
+	{
+		IntVec2 coords = s_open.back();
+		s_open.pop_back();
+		for (IntVec2 const& offset : neighborOffsets)
+		{
+			IntVec2 next = coords + offset;
+			if (!IsTileInPlayableWorld(next))
+			{
+				continue;
+			}
+			int nextIndex = m_tiles.GetIndexForCoords(next);
+			if (out_reached[nextIndex] || !walkableQuery.Resolve(m_tiles.Get(nextIndex).m_tags))
+			{
+				continue;
+			}
+			out_reached[nextIndex] = 1;
+			s_open.push_back(next);
 		}
 	}
 }
