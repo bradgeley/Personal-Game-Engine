@@ -13,6 +13,48 @@
 
 
 //----------------------------------------------------------------------------------------------------------------------
+// Sprite sheets one Run job has already looked up this frame. There are only a handful of sheets, so a short linear
+// search over a fixed array replaces a hash lookup per entity. Each job keeps its own on the stack, so no locking.
+//
+struct SpriteSheetLookupCache
+{
+    static constexpr int s_maxSheets = 16;
+
+    GridSpriteSheet const* Get(AssetID sheetID, AssetManager const& assetManager);
+
+    AssetID m_sheetIDs[s_maxSheets];
+    GridSpriteSheet const* m_sheets[s_maxSheets] = {};
+    int m_numSheets = 0;
+};
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+GridSpriteSheet const* SpriteSheetLookupCache::Get(AssetID sheetID, AssetManager const& assetManager)
+{
+    for (int i = 0; i < m_numSheets; ++i)
+    {
+        if (m_sheetIDs[i] == sheetID)
+        {
+            return m_sheets[i];
+        }
+    }
+
+    // First entity using this sheet in this job. A sheet that isn't loaded yet is cached as null too, since it can't
+    // finish loading partway through this job
+    GridSpriteSheet const* spriteSheet = assetManager.Get<GridSpriteSheet>(sheetID);
+    if (m_numSheets < s_maxSheets)
+    {
+        m_sheetIDs[m_numSheets] = sheetID;
+        m_sheets[m_numSheets] = spriteSheet;
+        ++m_numSheets;
+    }
+    return spriteSheet;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 void SAnimation::Startup()
 {
 	AddReadDependencies<CRender>();
@@ -84,6 +126,8 @@ void SAnimation::Run(SystemContext const& context) const
     // Write Dependencies
 	auto& animStorage = context.GetArrayStorage<CAnimation>();
 
+    SpriteSheetLookupCache spriteSheetCache;
+
     for (auto it = context.Iterate<CRender, CAnimation>(); it.IsValid(); ++it)
     {
         CRender const& render = renderStorage[it];
@@ -105,7 +149,7 @@ void SAnimation::Run(SystemContext const& context) const
             anim.PlayAnimation(defaultRequest);
 		}
 
-        GridSpriteSheet const* spriteSheet = assetManager.Get<GridSpriteSheet>(anim.m_gridSpriteSheet);
+        GridSpriteSheet const* spriteSheet = spriteSheetCache.Get(anim.m_gridSpriteSheet, assetManager);
         if (!spriteSheet)
         {
             anim.m_animInstance = SpriteAnimation(); // invalidate stale data

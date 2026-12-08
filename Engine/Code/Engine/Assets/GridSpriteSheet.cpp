@@ -235,8 +235,9 @@ SpriteAnimationDef const* GridSpriteSheet::GetAnimationDef(Name name) const
 //----------------------------------------------------------------------------------------------------------------------
 SpriteAnimationGroup const* GridSpriteSheet::GetAnimationGroup(Name name) const
 {
-	for (auto& animGroup : m_animationGroups)
+	for (int i = 0; i < static_cast<int>(m_animationGroups.size()); ++i)
 	{
+		SpriteAnimationGroup const& animGroup = m_animationGroups[i];
 		if (animGroup.GetName() == name)
 		{
 			return &animGroup;
