@@ -54,6 +54,8 @@ namespace StaticGameSettings
 	static constexpr float s_defaultPuddleRenderDepth		= 0.95f;
 	static Rgba8		   s_magicEnemyOutlineTint			= Rgba8(0, 0, 255, 255);
 	static Rgba8		   s_rareEnemyOutlineTint			= Rgba8(255, 255, 0, 255);
+	static constexpr float s_minHealthBarIconSize			= 0.25f; // Tiles. Icons are a third of the health bar's width, which scales with the enemy's size,
+	static constexpr float s_maxHealthBarIconSize			= 0.6f;  // clamped to this range so huge enemies don't get huge icons (scale 1 = 0.25, scale 2 = 0.5)
 
     // Static
     static constexpr float s_burnDecayedValueAfterOneSecond	= 0.75f;

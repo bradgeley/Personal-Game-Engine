@@ -33,4 +33,8 @@ struct HealthBarRenderConstants
 	float	m_fireTint[4];			// FIRETINT			(16 bytes)
 	float	m_poisonTint[4];		// POISONTINT		(16 bytes)
 	//------------------------------------------------------
+	float	m_minIconSize;			// MINICONSIZE		(4 bytes)
+	float	m_maxIconSize;			// MAXICONSIZE		(4 bytes)
+	float	m_padding[2];			// PADDING			(8 bytes)
+	//------------------------------------------------------
 };

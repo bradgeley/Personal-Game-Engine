@@ -79,6 +79,10 @@ cbuffer HealthBarRenderConstants : register(b6)
     float4  fireTint            : FIRETINT;         // 16 bytes
     float4  poisonTint          : POISONTINT;       // 16 bytes
 	//------------------------------------------------------
+    float   minIconSize         : MINICONSIZE;      // 4 bytes
+    float   maxIconSize         : MAXICONSIZE;      // 4 bytes
+    float2  padding             : PADDING;          // 8 bytes
+	//------------------------------------------------------
 };
 
 
@@ -127,6 +131,12 @@ float4 ComputeUVs(uint spriteIndex)
 
 
 //----------------------------------------------------------------------------------------------------------------------
+// Top bit of iconMask: draw the icons but not the bar. Must match s_healthBarHideBarFlag in SRenderHealthBars.cpp.
+static const uint HIDE_BAR_FLAG = 0x80000000;
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 VSOutput VertexMain(VSInput vin, uint vertexID : SV_VertexID, uint instanceID : SV_InstanceID)
 {
     int localVertexID = vertexID % 6;
@@ -138,12 +148,23 @@ VSOutput VertexMain(VSInput vin, uint vertexID : SV_VertexID, uint instanceID : 
     output.fireFraction = vin.fireFraction;
     output.poisonFraction = vin.poisonFraction;
     
+    bool hideBar = (vin.iconMask & HIDE_BAR_FLAG) != 0;
+    uint iconMask = vin.iconMask & ~HIDE_BAR_FLAG;
+
     if (vertexID >= 0 && vertexID < 6)
     {
         // Health bar verts
-        
+
         output.isIconVert = false;
-        
+
+        if (hideBar)
+        {
+            // Degenerate, so nothing is drawn (same as unused icon slots below)
+            output.position = float4(0, 0, 0, 0);
+            output.uvs = float2(0, 0);
+            return output;
+        }
+
         float2 vertOffset = QuadVerts[localVertexID] - float2(0.5, 0.5);
         float2 scaledVertOffset = vertOffset * vin.dimensions;
         float4 vertPos = healthBarCenter + float4(scaledVertOffset, 0, 0);
@@ -163,7 +184,8 @@ VSOutput VertexMain(VSInput vin, uint vertexID : SV_VertexID, uint instanceID : 
         
         // Calculate Vertex position
         float2 iconsOrigin = healthBarCenter.xy + float2(-vin.dimensions.x * 0.5f, vin.dimensions.y * 0.5f);
-        float2 iconDimentions = float2(vin.dimensions.x / 3.f, vin.dimensions.x / 3.f);
+        float iconSize = clamp(vin.dimensions.x / 3.f, minIconSize, maxIconSize); // Scales with the bar, within limits
+        float2 iconDimentions = float2(iconSize, iconSize);
         float2 iconOffset = float2(float(iconSlotIndex) * iconDimentions.x, 0);
         
         float2 iconOrigin = iconsOrigin + iconOffset;
@@ -174,7 +196,7 @@ VSOutput VertexMain(VSInput vin, uint vertexID : SV_VertexID, uint instanceID : 
         int iconsCount = 0;
         for (int i = 0; i < 32; i++)
         {
-            if ((vin.iconMask & (1 << i)) != 0)
+            if ((iconMask & (1 << i)) != 0)
             {
                 iconsCount++;
                 if (iconsCount > iconSlotIndex)

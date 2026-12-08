@@ -53,6 +53,11 @@ enum class HealthBarIconBit : uint32_t
 	HealVulnerability = 1 << 19,
 };
 
+// Not an icon: the top bit of the icon mask tells the shader to draw only the icons, not the bar (eg. at full health).
+// Must match HIDE_BAR_FLAG in HealthBarShader.hlsl.
+constexpr uint32_t s_healthBarHideBarFlag = 1u << 31;
+static_assert(s_healthBarIconCount < 31, "Health bar icon bits would overlap the hide bar flag");
+
 static std::array<Name, s_healthBarIconCount> GetHealthBarIconNames()
 {
 	static std::array<Name, s_healthBarIconCount> names = 
@@ -108,6 +113,10 @@ void SRenderHealthBars::Startup()
 	Rgba8::Crimson.GetAsFloats(constants.m_healthTint);
 	Rgba8::Green.GetAsFloats(constants.m_poisonTint);
 	Rgba8::Orange.GetAsFloats(constants.m_fireTint);
+	constants.m_minIconSize = StaticGameSettings::s_minHealthBarIconSize;
+	constants.m_maxIconSize = StaticGameSettings::s_maxHealthBarIconSize;
+	constants.m_padding[0] = 0.f;
+	constants.m_padding[1] = 0.f;
 
 	ConstantBuffer& healthBarCBO = *renderer.GetConstantBuffer(scRenderer.m_healthBarConstantsBuffer);
 	healthBarCBO.Update(constants);
@@ -247,6 +256,10 @@ void SRenderHealthBars::Run(SystemContext const& context) const
 		instance.m_fireFraction = health.GetBurnSaturation();
 		instance.m_poisonFraction = health.GetPoisonSaturationEstimate(movementSpeed, distanceToGoal);
 		instance.m_healthFraction = health.GetHealthFraction();
+		if (health.m_currentHealth >= health.m_maxHealth)
+		{
+			instance.m_iconMask |= s_healthBarHideBarFlag; // Set after counting icons, so it isn't counted as one
+		}
 		healthBarIBO.AddInstance(instance);
 	}
 
