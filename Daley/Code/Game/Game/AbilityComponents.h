@@ -7,6 +7,8 @@
 #include "Engine/Core/Name.h"
 #include "Engine/ECS/EntityID.h"
 #include "Engine/Math/Grid.h"
+#include "Engine/Math/IntVec2.h"
+#include "Engine/Math/MathUtils.h"
 #include "Engine/Math/Vec2.h"
 #include "Engine/Renderer/Rgba8.h"
 #include <optional>
@@ -123,6 +125,59 @@ public:
 
 
 //----------------------------------------------------------------------------------------------------------------------
+// The targets of one volley: x is which projectile/beam in the volley, y is 0 for its first target, then its chain
+// targets in order. Every target in the volley is in one place, so chains from different projectiles in the same volley
+// never pick the same enemy. Fixed size with inline storage, since towers search every frame they're off cooldown.
+//
+struct VolleyTargets
+{
+public:
+
+	static constexpr int s_maxX = StaticGameSettings::s_maxVolleyTargets;
+	static constexpr int s_maxY = 1 + StaticGameSettings::s_maxChainTargets;
+
+	// Sets the used size (clamped to the max) and clears those targets to invalid
+	inline void Initialize(IntVec2 const& dimensions)
+	{
+		m_dimensions.x = MathUtils::Clamp(dimensions.x, 0, s_maxX);
+		m_dimensions.y = MathUtils::Clamp(dimensions.y, 0, s_maxY);
+		for (int x = 0; x < m_dimensions.x; ++x)
+		{
+			for (int y = 0; y < m_dimensions.y; ++y)
+			{
+				m_targets[x][y] = EntityID::Invalid;
+			}
+		}
+	}
+
+	inline IntVec2 GetDimensions() const			{ return m_dimensions; }
+	inline EntityID Get(IntVec2 const& coords) const	{ return m_targets[coords.x][coords.y]; }
+	inline void Set(IntVec2 const& coords, EntityID entityID) { m_targets[coords.x][coords.y] = entityID; }
+
+	inline bool Contains(EntityID entityID) const
+	{
+		for (int x = 0; x < m_dimensions.x; ++x)
+		{
+			for (int y = 0; y < m_dimensions.y; ++y)
+			{
+				if (m_targets[x][y] == entityID)
+				{
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+public:
+
+	IntVec2 m_dimensions = IntVec2::ZeroVector;
+	EntityID m_targets[s_maxX][s_maxY];
+};
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 struct AbilityPrecisionTargetingComponent : public AbilityTargetingComponent
 {
 public:
@@ -135,7 +190,7 @@ public:
 
 public:
 
-	Grid<EntityID> m_targetChains;
+	VolleyTargets m_targetChains;
 };
 
 

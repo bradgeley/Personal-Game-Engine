@@ -210,8 +210,9 @@ bool AbilityPrecisionTargetingComponent::FindTargets(SystemContext const& contex
     auto& healthStorage = context.GetArrayStorageConst<CHealth>();
 	auto& transStorage = context.GetArrayStorageConst<CTransform>();
 
-    IntVec2 targetChainDims = IntVec2(maxTargets, 1 + maxChains);
-    m_targetChains.Initialize(targetChainDims, EntityID::Invalid);
+    m_targetChains.Initialize(IntVec2(maxTargets, 1 + maxChains));
+    maxTargets = m_targetChains.GetDimensions().x; // May have been clamped to the volley limits
+    maxChains = m_targetChains.GetDimensions().y - 1;
 
     int numTargets = 0;
 
@@ -650,7 +651,9 @@ AbilityMultishotComponent::AbilityMultishotComponent(AbilityMultishotComponentDe
 //----------------------------------------------------------------------------------------------------------------------
 int AbilityMultishotComponent::GetAdditionalTargets(CAbility const& ability) const
 {
-    return m_additionalTargets + static_cast<int>(ability.m_attributes.GetValue(AttributeNames::Multishot, 0));
+	// Clamped: a volley only has room for s_maxVolleyTargets targets (including the first), and Multishot attributes stack on top of the def
+    int additionalTargets = m_additionalTargets + static_cast<int>(ability.m_attributes.GetValue(AttributeNames::Multishot, 0));
+    return MathUtils::Clamp(additionalTargets, 0, StaticGameSettings::s_maxVolleyTargets - 1);
 }
 
 
