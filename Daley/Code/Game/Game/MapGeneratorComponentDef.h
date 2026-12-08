@@ -95,6 +95,7 @@ struct PerlinWormPathGeneratorComponentDef : public MapGeneratorComponentDef
 	Vec2	 m_startDir				= Vec2(1.f, 0.f);
 	Vec2	 m_thicknessRange		= Vec2(2.f, 5.f);
 	float	 m_thicknessNoiseScale	= 0.5f;
+	float	 m_thicknessGrowth		= 0.f; // Thickness added per tile travelled, so the worm widens as it goes
 	float	 m_splitChance			= 0.0075f;
 	float	 m_splitAngleDeg		= 35.f;
 	int		 m_maxSplits			= 4;

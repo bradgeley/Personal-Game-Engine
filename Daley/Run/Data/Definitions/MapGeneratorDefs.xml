@@ -9,6 +9,12 @@
     <PerlinWormPath runOrder="51" startPos="0.125,0.5" startDir="1,0" thicknessRange="2,5" thicknessNoiseScale="1" splitChance="0.0175" splitAngleDeg="35" maxSplits="2" seedOffset="1"></PerlinWormPath>
   </MapGeneratorDef>
 
+  <!-- Endless mode's map: simple, but the path widens as it gets further from the goal -->
+  <MapGeneratorDef name="endless">
+    <RectGoal runOrder="50" alignment="0.125,0.5" dims="2,2"></RectGoal>
+    <PerlinWormPath runOrder="51" startPos="0.125,0.5" startDir="1,0" thicknessRange="2,5" thicknessNoiseScale="1" thicknessGrowth="0.015" splitChance="0.0175" splitAngleDeg="35" maxSplits="2" seedOffset="1"></PerlinWormPath>
+  </MapGeneratorDef>
+
   <MapGeneratorDef name="double">
     <RectGoal runOrder="50" alignment="0.5,0.5" dims="2,5"></RectGoal>
     <PerlinWormPath runOrder="51" startPos="0.15,0.5" startDir="1,0" thicknessRange="2,5" thicknessNoiseScale="1" splitChance="0.0175" splitAngleDeg="35" maxSplits="2" seedOffset="1"></PerlinWormPath>

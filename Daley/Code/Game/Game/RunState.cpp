@@ -70,7 +70,7 @@ void SetupEndless(RunData& runData)
 	ASSERT_OR_DIE(mapGeneratorDef != nullptr, "SetupEndless() - No MapGeneratorDefs available for endless mode.");
 
 	runData.m_mode = GameMode::Endless;
-	runData.m_missionGenData[0] = { "forest", "simple" };
+	runData.m_missionGenData[0] = { "forest", "endless" };
 }
 
 

@@ -180,6 +180,7 @@ PerlinWormPathGeneratorComponent::PerlinWormPathGeneratorComponent(PerlinWormPat
 	m_startDir = def.m_startDir.GetNormalized();
 	m_thicknessRange = def.m_thicknessRange;
 	m_thicknessNoiseScale = def.m_thicknessNoiseScale;
+	m_thicknessGrowth = def.m_thicknessGrowth;
 	m_splitChance = def.m_splitChance;
 	m_splitAngleDeg = def.m_splitAngleDeg;
 	m_maxSplits = def.m_maxSplits;
@@ -199,6 +200,7 @@ bool PerlinWormPathGeneratorComponent::Generate(MapGenerator& generator, SCWorld
 		Vec2 m_pos;
 		Vec2 m_dir;
 		IntVec2 m_tileCoords;
+		float m_grownRadius = 0.f; // Radius gained so far from m_thicknessGrowth. Splits inherit it.
 	};
 
 	uint32_t seed = generator.GetSeed() + m_seedOffset;
@@ -289,6 +291,10 @@ bool PerlinWormPathGeneratorComponent::Generate(MapGenerator& generator, SCWorld
 			float capsuleRadiusNoise = Noise::GetPerlinNoise1D_01(noiseLocation, m_thicknessNoiseScale, 2, 0.5f, true, wormSeed);
 			capsuleRadius += capsuleVariance * capsuleRadiusNoise;
 			capsuleRadius *= 0.5f;
+
+			// Each capsule is a little bigger than the last
+			capsuleRadius += worm.m_grownRadius;
+			worm.m_grownRadius += 0.5f * m_thicknessGrowth * (nextWormLocation - worm.m_pos).GetLength(); // Thickness is a diameter
 			capsuleRadius = MathUtils::Max(capsuleRadius, 1.f); // minimum radius of 1
 
 			world.ForEachPlayableTileOverlappingCapsule(worm.m_pos, nextWormLocation, capsuleRadius, [&world, &pathTile](IntVec2 const& tileCoords)
