@@ -38,19 +38,25 @@ void SAbility::Run(SystemContext const& context) const
 	auto& timeStorage = context.GetArrayStorage<CTime>();
 	// Spawning, anything else that abilities use
 
-	for (auto it = context.Iterate<CHealth>(); it.IsValid(); ++it)
+	// Only auras set these, and they only update when time moves. While paused, keep last frame's state so the
+	// effects still show, instead of clearing them with nothing to set them again.
+	bool abilitiesUpdateThisFrame = context.m_deltaSeconds > 0.f;
+	if (abilitiesUpdateThisFrame)
 	{
-		CHealth& health = healthStorage[it];
-		health.SetIsProtectedThisFrame(false);
-		health.SetIsSuppressingBurnThisFrame(false);
-		health.SetIsSuppressingPoisonThisFrame(false);
-	}
+		for (auto it = context.Iterate<CHealth>(); it.IsValid(); ++it)
+		{
+			CHealth& health = healthStorage[it];
+			health.SetIsProtectedThisFrame(false);
+			health.SetIsSuppressingBurnThisFrame(false);
+			health.SetIsSuppressingPoisonThisFrame(false);
+		}
 
-	for (auto it = context.Iterate<CTime>(); it.IsValid(); ++it)
-	{
-		CTime& time = timeStorage[it];
-		time.SetIsHastedThisFrame(false);
-		time.SetIsSlowedThisFrame(false);
+		for (auto it = context.Iterate<CTime>(); it.IsValid(); ++it)
+		{
+			CTime& time = timeStorage[it];
+			time.SetIsHastedThisFrame(false);
+			time.SetIsSlowedThisFrame(false);
+		}
 	}
 
 	for (auto it = context.Iterate<CAbility, CTime, CTransform>(); it.IsValid(); ++it)
@@ -64,7 +70,7 @@ void SAbility::Run(SystemContext const& context) const
 			ability.RebuildAttributes(context, it.GetEntityID());
 		}
 
-		if (context.m_deltaSeconds <= 0.f)
+		if (!abilitiesUpdateThisFrame)
 		{
 			continue;
 		}
