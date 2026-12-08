@@ -13,7 +13,6 @@
 #include "Engine/Core/ErrorUtils.h"
 #include "Engine/ECS/AdminSystem.h"
 #include "Engine/ECS/SystemContext.h"
-#include "Engine/Math/MathUtils.h"
 #include "Engine/Renderer/ConstantBuffer.h"
 #include "Engine/Renderer/InstanceBuffer.h"
 #include "Engine/Renderer/Renderer.h"
@@ -126,6 +125,12 @@ void SRenderEntities::Run(SystemContext const& context) const
     ShaderID spriteShaderID = spriteShaderAsset->GetShaderID();
     AABB2 cameraBounds = scCamera.m_worldCamera.GetTranslatedOrthoBounds2D();
 
+    // Default depth comes from how high up the screen a sprite's base is: higher up = further back. It's a linear map that
+    // only depends on the camera, so work out its scale and offset once: depth = baseY * depthPerY + depthAtZeroY
+    float minExpectedSpriteBaseY = cameraBounds.mins.y - RenderConstants::s_maxExpectedSpriteHeight;
+    float depthPerY = (RenderConstants::s_maxSpriteRenderDepth - RenderConstants::s_minSpriteRenderDepth) / (cameraBounds.maxs.y - minExpectedSpriteBaseY);
+    float depthAtZeroY = RenderConstants::s_minSpriteRenderDepth - minExpectedSpriteBaseY * depthPerY;
+
     // Sprite sheets used this frame, each looked up once
     scRenderer.m_spriteSheetBatchesThisFrame.clear();
 
@@ -151,19 +156,18 @@ void SRenderEntities::Run(SystemContext const& context) const
             continue;
         }
         GridSpriteSheet const* spriteSheet = batch.m_spriteSheet;
-        InstanceBuffer* ibo = batch.m_ibo;
 
+        Vec2 renderPos = render.GetRenderPosition();
 		float renderDepth = render.m_depthOverride;
         if (renderDepth == RenderConstants::s_invalidSpriteRenderDepth)
         {
             // If not overriden, do depth based on y location on the screen, so things get farther back the higher up on the screen they are rendered.
-            float baseY = render.GetRenderPosition().y - (render.m_renderRadius);
-			float minExpectedSpriteBaseY = cameraBounds.mins.y - RenderConstants::s_maxExpectedSpriteHeight;
-            renderDepth = MathUtils::RangeMap(baseY, minExpectedSpriteBaseY, cameraBounds.maxs.y, RenderConstants::s_minSpriteRenderDepth, RenderConstants::s_maxSpriteRenderDepth);
+            float baseY = renderPos.y - render.m_renderRadius;
+            renderDepth = baseY * depthPerY + depthAtZeroY;
 		}
 
         SpriteInstance instance;
-        instance.m_position = Vec3(render.GetRenderPosition(), renderDepth);
+        instance.m_position = Vec3(renderPos, renderDepth);
         instance.m_orientation = render.GetRenderOrientation();
         instance.m_rgba = render.m_tint;
 		instance.m_outlineRgba = render.m_outlineTint;
@@ -172,26 +176,25 @@ void SRenderEntities::Run(SystemContext const& context) const
 		instance.m_outdoorLight = 255; // todo:
         instance.m_spriteIndex = anim.m_animInstance.GetCurrentSpriteIndex();
 
-        ibo->AddInstance(instance);
+        batch.m_ibo->AddInstance(instance);
     }
 
-    // 1 Draw call per sprite sheet
-    for (auto pair : scRenderer.m_instancesPerSpriteSheet)
+    // 1 Draw call per sprite sheet, then clear out the instances drawn
+    for (auto const& [assetID, iboID] : scRenderer.m_instancesPerSpriteSheet)
     {
-        AssetID assetID = pair.first;
-        InstanceBufferID iboID = pair.second;
-
-        GridSpriteSheet const* spriteSheet = assetManager.Get<GridSpriteSheet>(assetID);
-        if (!spriteSheet)
-        {
-            // May be reloading right now
-            continue;
-        }
         InstanceBuffer* ibo = renderer.GetInstanceBuffer(iboID);
         if (!ibo || ibo->GetNumInstances() == 0)
         {
             continue;
 		}
+
+        GridSpriteSheet const* spriteSheet = assetManager.Get<GridSpriteSheet>(assetID);
+        if (!spriteSheet)
+        {
+            // May be reloading right now, so skip drawing this frame, but still clear the instances
+            ibo->ClearInstances();
+            continue;
+        }
 
         ConstantBuffer* spriteCbo = renderer.GetConstantBuffer(scRenderer.m_spriteSheetConstantsBuffer);
 
@@ -207,17 +210,7 @@ void SRenderEntities::Run(SystemContext const& context) const
         renderer.BindConstantBuffer(scRenderer.m_spriteSheetConstantsBuffer, SpriteSheetConstants::GetSlot());
         spriteSheet->SetRendererState();
         renderer.BindShader(spriteShaderID);
-        renderer.DrawInstanced(6, *ibo);
-    }
-
-    // Clear out instances we rendererd
-    for (auto it : scRenderer.m_instancesPerSpriteSheet)
-    {
-        InstanceBufferID iboID = it.second;
-        InstanceBuffer* ibo = renderer.GetInstanceBuffer(iboID);
-        if (ibo)
-        {
-            ibo->ClearInstances();
-        }
+        renderer.DrawInstanced(6, *ibo); // Uploads the instances to the GPU, so the CPU copy can be cleared right away
+        ibo->ClearInstances();
     }
 }

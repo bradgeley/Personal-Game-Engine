@@ -40,12 +40,13 @@ public:
     CRender() = default;
     explicit CRender(void const* xmlElement);
 
-    Vec2 GetRenderPosition() const;
-    float GetRenderOrientation() const;
+    // Defined here so they can be inlined: they run for every rendered entity every frame
+    inline Vec2 GetRenderPosition() const       { return m_pos + (m_renderOffset * m_renderRadius); }
+    inline float GetRenderOrientation() const   { return GetRotateSprite() ? m_orientation : 0.f; }
 
-    bool GetRotateSprite() const;
-	bool GetIsInCameraView() const;
-	bool GetIsHidden() const;
+    inline bool GetRotateSprite() const         { return (m_renderFlags & static_cast<uint8_t>(RenderFlags::RotateSprite)) != 0; }
+	inline bool GetIsInCameraView() const       { return !GetIsHidden() && (m_renderFlags & static_cast<uint8_t>(RenderFlags::IsInCameraView)) != 0; }
+	inline bool GetIsHidden() const             { return (m_renderFlags & static_cast<uint8_t>(RenderFlags::IsHidden)) != 0; }
 
     void SetRotateSprite(bool rotate);
 	void SetIsInCameraView(bool isInView);

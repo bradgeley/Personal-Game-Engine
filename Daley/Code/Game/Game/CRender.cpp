@@ -21,57 +21,6 @@ CRender::CRender(void const* xmlElement)
 
 
 //----------------------------------------------------------------------------------------------------------------------
-Vec2 CRender::GetRenderPosition() const
-{
-	return m_pos + (m_renderOffset * m_renderRadius);
-}
-
-
-
-//----------------------------------------------------------------------------------------------------------------------
-float CRender::GetRenderOrientation() const
-{
-	if (GetRotateSprite())
-	{
-		return m_orientation;
-	}
-	else
-	{
-		return 0.f;
-	}
-}
-
-
-
-//----------------------------------------------------------------------------------------------------------------------
-bool CRender::GetRotateSprite() const
-{
-	return (m_renderFlags & static_cast<uint8_t>(RenderFlags::RotateSprite)) != 0;
-}
-
-
-
-//----------------------------------------------------------------------------------------------------------------------
-bool CRender::GetIsInCameraView() const
-{
-	if (GetIsHidden())
-	{
-		return false;
-	}
-	return (m_renderFlags & static_cast<uint8_t>(RenderFlags::IsInCameraView)) != 0;
-}
-
-
-
-//----------------------------------------------------------------------------------------------------------------------
-bool CRender::GetIsHidden() const
-{
-	return (m_renderFlags & static_cast<uint8_t>(RenderFlags::IsHidden)) != 0;
-}
-
-
-
-//----------------------------------------------------------------------------------------------------------------------
 void CRender::SetRotateSprite(bool rotate)
 {
 	if (rotate)
