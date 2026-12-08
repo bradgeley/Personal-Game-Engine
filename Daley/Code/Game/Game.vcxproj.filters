@@ -202,6 +202,9 @@
     <ClCompile Include="Game\HitPayload.cpp">
       <Filter>Game\Gameplay</Filter>
     </ClCompile>
+    <ClCompile Include="Game\DamageRules.cpp">
+      <Filter>Game\Gameplay</Filter>
+    </ClCompile>
     <ClCompile Include="Game\SRenderDiscs.cpp">
       <Filter>ECS\Systems\Rendering</Filter>
     </ClCompile>
@@ -592,6 +595,9 @@
       <Filter>ECS\Components</Filter>
     </ClInclude>
     <ClInclude Include="Game\HitPayload.h">
+      <Filter>Game\Gameplay</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\DamageRules.h">
       <Filter>Game\Gameplay</Filter>
     </ClInclude>
     <ClInclude Include="Game\SVisualEffects.h">

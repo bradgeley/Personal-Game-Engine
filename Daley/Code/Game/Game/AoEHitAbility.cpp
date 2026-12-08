@@ -5,6 +5,7 @@
 #include "DiscShaderCPU.h"
 #include "EntityDef.h"
 #include "SCAreaDamage.h"
+#include "SCRunData.h"
 #include "SCWorld.h"
 #include "SEntityFactory.h"
 #include "Engine/Core/ErrorUtils.h"
@@ -56,6 +57,7 @@ void AoEHitAbility::Update(SystemContext const& context, CAbility const& ability
 	auto& areaDamage = context.GetSingleton<SCAreaDamage>();
 	auto& puddleStorage = context.GetArrayStorage<CPuddle>();
     RandomNumberGenerator& rng = *context.GetSingleton<SCRandomNumberGenerator>().GetRNG();
+	DamageRuleFlags damageRules = context.GetSingletonConst<SCRunData>().GetDamageRules();
 	// CAbility (bc this is an ability in a CAbility that can update itself)
 	// Spawn Entities (All)
 
@@ -83,7 +85,7 @@ void AoEHitAbility::Update(SystemContext const& context, CAbility const& ability
     {
         m_cooldownComp.m_accumulatedTime -= timeBetweenAttacks;
 
-        RolledOnHitComponent rolledHit = RollDamageAndEffects(ability, rng);
+        RolledOnHitComponent rolledHit = RollDamageAndEffects(ability, rng, damageRules);
         if (!rolledHit.IsRelevant())
         {
             continue;
@@ -230,7 +232,7 @@ void AoEHitAbility::AppendDebugString(EntityDebugContext& debugContext) const
 
 
 //----------------------------------------------------------------------------------------------------------------------
-RolledOnHitComponent AoEHitAbility::RollDamageAndEffects(CAbility const& ability, RandomNumberGenerator& rng) const
+RolledOnHitComponent AoEHitAbility::RollDamageAndEffects(CAbility const& ability, RandomNumberGenerator& rng, DamageRuleFlags damageRules) const
 {
 	RolledOnHitComponent result;
 
@@ -249,7 +251,7 @@ RolledOnHitComponent AoEHitAbility::RollDamageAndEffects(CAbility const& ability
 
     if (canSplash && m_splashComp.IsRelevant())
     {
-        result.m_splashOnHit = m_splashComp.CalculateSplashPayload(ability, didCrit, critMultiplier);
+        result.m_splashOnHit = m_splashComp.CalculateSplashPayload(ability, didCrit, critMultiplier, damageRules);
     }
 
     if (canPuddle && m_puddleComp.IsRelevant())

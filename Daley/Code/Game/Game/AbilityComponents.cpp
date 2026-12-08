@@ -413,7 +413,7 @@ AbilityScalingComponent::AbilityScalingComponent(AbilityScalingComponentDef cons
 
 
 //----------------------------------------------------------------------------------------------------------------------
-HitPayload AbilityScalingComponent::CalculateHitPayload(CAbility const& ability, bool didCrit, float critMultiplier) const
+HitPayload AbilityScalingComponent::CalculateHitPayload(CAbility const& ability, bool didCrit, float critMultiplier, DamageRuleFlags damageRules) const
 {
     HitPayload result;
 	result.SetDidCrit(didCrit);
@@ -451,9 +451,18 @@ HitPayload AbilityScalingComponent::CalculateHitPayload(CAbility const& ability,
     if (didCrit)
     {
         result.m_physical *= critMultiplier;
-        result.m_burn *= critMultiplier;            // todo: gate behind a special run modifier
-        result.m_poison *= critMultiplier;          // todo: gate behind a special run modifier
-        result.m_vulnerability *= critMultiplier;   // todo: gate behind a special run modifier
+        if (damageRules & DamageRule::VulnCanCrit)
+        {
+            result.m_vulnerability *= critMultiplier;
+        }
+        if (damageRules & DamageRule::BurnCanCrit)
+        {
+            result.m_burn *= critMultiplier;
+        }
+        if (damageRules & DamageRule::PoisonCanCrit)
+        {
+            result.m_poison *= critMultiplier;
+        }
     }
 
     return result;
@@ -465,7 +474,7 @@ HitPayload AbilityScalingComponent::CalculateHitPayload(CAbility const& ability,
 HitPayload AbilityScalingComponent::CalculateDotPayload(CAbility const& ability, float deltaSeconds) const
 {
     // DoT cannot crit
-    HitPayload result = CalculateHitPayload(ability);
+    HitPayload result = CalculateHitPayload(ability, false, 1.f, DamageRule::None);
 	result *= deltaSeconds;
 	return result;
 }
@@ -738,11 +747,11 @@ float AbilitySplashComponent::GetRadius(CAbility const& ability) const
 
 
 //----------------------------------------------------------------------------------------------------------------------
-RolledSplashComponent AbilitySplashComponent::CalculateSplashPayload(CAbility const& ability, bool didCrit, float critMultiplier) const
+RolledSplashComponent AbilitySplashComponent::CalculateSplashPayload(CAbility const& ability, bool didCrit, float critMultiplier, DamageRuleFlags damageRules) const
 {
     RolledSplashComponent result;
 	result.m_radius = GetRadius(ability);
-	result.m_payload = m_scaling.CalculateHitPayload(ability, didCrit, critMultiplier);
+	result.m_payload = m_scaling.CalculateHitPayload(ability, didCrit, critMultiplier, damageRules);
     return result;
 }
 
@@ -845,7 +854,7 @@ RolledPuddleComponent AbilityPuddleComponent::CalculatePuddlePayload(CAbility co
     result.m_puddleDefName = m_puddleDefName;
     result.m_radius = GetRadius(ability);
     result.m_durationSeconds = GetDuration(ability);
-    result.m_payload = m_scaling.CalculateHitPayload(ability);
+    result.m_payload = m_scaling.CalculateHitPayload(ability, false, 1.f, DamageRule::None); // Puddles can't crit
     result.m_renderComp = m_renderComp;
     return result;
 }

@@ -54,7 +54,7 @@ void CHealth::TakeHealing(float healing)
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void CHealth::TakePayload(HitPayload const& payload)
+void CHealth::TakePayload(HitPayload const& payload, DamageRuleFlags damageRules)
 {
 	if (GetIsProtected() || GetIsImmune())
 	{
@@ -76,7 +76,15 @@ void CHealth::TakePayload(HitPayload const& payload)
 	{
 		physicalDealt *= (1.f - m_physicalResist) * m_physTakenMultiplier;
 		burnDealt *= (1.f - m_burnResist) * (GetIsSuppressingBurn() ? StaticGameSettings::s_burnSuppressionRatio : 1.f);
+		if (damageRules & DamageRule::VulnAffectsBurn)
+		{
+			burnDealt *= m_physTakenMultiplier;
+		}
 		poisonDealt *= (1.f - m_poisonResist) * (GetIsSuppressingPoison() ? StaticGameSettings::s_poisonSuppressionRatio : 1.f);
+		if (damageRules & DamageRule::VulnAffectsPoison)
+		{
+			poisonDealt *= m_physTakenMultiplier;
+		}
 	}
 
 	m_currentBurn += burnDealt;

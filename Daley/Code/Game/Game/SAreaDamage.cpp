@@ -4,6 +4,7 @@
 #include "CTime.h"
 #include "SCAreaDamage.h"
 #include "SCCollision.h"
+#include "SCRunData.h"
 #include "Engine/ECS/SystemContext.h"
 
 
@@ -11,7 +12,7 @@
 //----------------------------------------------------------------------------------------------------------------------
 void SAreaDamage::Startup()
 {
-	AddReadDependencies<SCCollision>();
+	AddReadDependencies<SCCollision, SCRunData>();
 	AddWriteDependencies<SCAreaDamage, CHealth, CTime>();
 
 	m_runWhilePaused = false;
@@ -24,6 +25,7 @@ void SAreaDamage::Run(SystemContext const& context) const
 {
 	// Read Dependencies
 	SCCollision const& scCollision = context.GetSingletonConst<SCCollision>();
+	DamageRuleFlags damageRules = context.GetSingletonConst<SCRunData>().GetDamageRules();
 
 	// Write Dependencies
 	auto& areaDamage = context.GetSingleton<SCAreaDamage>();
@@ -57,7 +59,7 @@ void SAreaDamage::Run(SystemContext const& context) const
 				HitPayload const& payload = tileDamage.m_payloads[slot];
 				if (payload.IsRelevantToHealth())
 				{
-					health.TakePayload(payload);
+					health.TakePayload(payload, damageRules);
 				}
 				if (payload.IsRelevantToTime())
 				{

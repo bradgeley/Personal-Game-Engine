@@ -1,5 +1,6 @@
 ﻿// Bradley Christensen - 2022-2026
 #pragma once
+#include "DamageRules.h"
 #include <cstdint>
 
 
@@ -38,7 +39,7 @@ public:
 
     void TakeDamage(float damage);
     void TakeHealing(float healing);
-    void TakePayload(HitPayload const& payload);
+    void TakePayload(HitPayload const& payload, DamageRuleFlags damageRules);
 
 	float GetHealthFraction() const;
 	float GetTotalBurnDamageRemaining() const;

@@ -4,6 +4,7 @@
 #include "EntityDef.h"
 #include "FlavorDef.h"
 #include "ProjectileHitAbilityDef.h"
+#include "SCRunData.h"
 #include "SEntityFactory.h"
 #include "Engine/Core/ErrorUtils.h"
 #include "Engine/Core/StringUtils.h"
@@ -52,6 +53,7 @@ void ProjectileHitAbility::Update(SystemContext const& context, CAbility const& 
 	auto& animStorage = context.GetArrayStorage<CAnimation>();
 	auto& tagStorage = context.GetArrayStorage<CTags>();
     RandomNumberGenerator& rng = *context.GetSingleton<SCRandomNumberGenerator>().GetRNG();
+	DamageRuleFlags damageRules = context.GetSingletonConst<SCRunData>().GetDamageRules();
 
     CTags const& ownerTags = tagStorage[m_owner];
 	Rgba8 flavorTint = ownerTags.GetFlavorTint();
@@ -111,7 +113,7 @@ void ProjectileHitAbility::Update(SystemContext const& context, CAbility const& 
             projComp.m_targetPos = std::nullopt;
             projComp.m_accumulatedTime += m_cooldownComp.m_accumulatedTime;
             projComp.m_projSpeed = m_projSpeed * timeDilation;
-            projComp.m_onHitComp = RollDamageAndEffects(ability, rng);
+            projComp.m_onHitComp = RollDamageAndEffects(ability, rng, damageRules);
 			projComp.m_onHitComp.m_puddleOnHit.m_renderComp.m_tint = flavorTint;
 			projComp.m_onHitComp.m_puddleOnHit.m_renderComp.m_tint.a = 50;
 
@@ -197,7 +199,7 @@ void ProjectileHitAbility::AppendDebugString(EntityDebugContext& debugContext) c
 
 
 //----------------------------------------------------------------------------------------------------------------------
-RolledOnHitComponent ProjectileHitAbility::RollDamageAndEffects(CAbility const& ability, RandomNumberGenerator& rng) const
+RolledOnHitComponent ProjectileHitAbility::RollDamageAndEffects(CAbility const& ability, RandomNumberGenerator& rng, DamageRuleFlags damageRules) const
 {
 	RolledOnHitComponent rolledHitResult;
 
@@ -214,12 +216,12 @@ RolledOnHitComponent ProjectileHitAbility::RollDamageAndEffects(CAbility const& 
 
 	if (combinedFlags.HasFlag(AbilityFlag::Hit) && m_onHitComp.m_scaling.IsRelevant())
 	{
-        rolledHitResult.m_payload = m_onHitComp.m_scaling.CalculateHitPayload(ability, didCrit, critMultiplier);
+        rolledHitResult.m_payload = m_onHitComp.m_scaling.CalculateHitPayload(ability, didCrit, critMultiplier, damageRules);
 	}  
 
     if (combinedFlags.HasFlag(AbilityFlag::Splash) && m_onHitComp.m_splashOnHit.IsRelevant())
     {
-        rolledHitResult.m_splashOnHit = m_onHitComp.m_splashOnHit.CalculateSplashPayload(ability, didCrit, critMultiplier);
+        rolledHitResult.m_splashOnHit = m_onHitComp.m_splashOnHit.CalculateSplashPayload(ability, didCrit, critMultiplier, damageRules);
     }
 
     if (combinedFlags.HasFlag(AbilityFlag::Puddle) && m_onHitComp.m_puddleOnHit.IsRelevant())

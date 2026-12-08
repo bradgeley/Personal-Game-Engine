@@ -4,6 +4,7 @@
 #include "EntityDef.h"
 #include "LaserAbilityDef.h"
 #include "SCAreaDamage.h"
+#include "SCRunData.h"
 #include "SEntityFactory.h"
 #include "Engine/Core/ErrorUtils.h"
 #include "Engine/ECS/SystemContext.h"
@@ -38,6 +39,7 @@ void LaserAbility::Update(SystemContext const& context, CAbility const& ability,
 
 	SCWorld& world = context.GetSingleton<SCWorld>();
 	auto& areaDamage = context.GetSingleton<SCAreaDamage>();
+	DamageRuleFlags damageRules = context.GetSingletonConst<SCRunData>().GetDamageRules();
 
 	auto& healthStorage = context.GetArrayStorage<CHealth>();
 	auto& timeStorage = context.GetArrayStorage<CTime>();
@@ -81,7 +83,7 @@ void LaserAbility::Update(SystemContext const& context, CAbility const& ability,
             if (chainPayload.IsRelevantToHealth())
             {
                 CHealth& healthComp = healthStorage[target];
-                healthComp.TakePayload(chainPayload);
+                healthComp.TakePayload(chainPayload, damageRules);
             }
 
             if (chainPayload.IsRelevantToTime())

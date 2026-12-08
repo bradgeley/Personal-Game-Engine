@@ -472,31 +472,41 @@
 
   </RunModifierPool>
 
-  <!-- Cool Mods 
-  <RunModifierPool name="Cool Mods">
+  <!-- Capability Mods (run-wide damage rules, see DamageRules.h) -->
+  <RunModifierPool name="Capabilities">
 
-    <CapabilityRunModifier name="VulnBurn" type="VulnAffectsBurn" weight="0.2" levelRequirement="5">
+    <!-- Level 10 -->
+    <CapabilityRunModifier name="VulnBurn" type="VulnAffectsBurn" weight="0.2" levelRequirement="10" desc="Vulnerability also increases burn damage">
       <DisplayData displayName="Vulnerability Affects Burn" spriteSheet="Data/SpriteSheets/Icons.xml" anim="burn"></DisplayData>
     </CapabilityRunModifier>
+
+    <CapabilityRunModifier name="VulnPoison" type="VulnAffectsPoison" weight="0.2" levelRequirement="10" desc="Vulnerability also increases poison damage">
+      <DisplayData displayName="Vulnerability Affects Poison" spriteSheet="Data/SpriteSheets/Icons.xml" anim="poison"></DisplayData>
+    </CapabilityRunModifier>
+
+    <CapabilityRunModifier name="BurnCrit" type="BurnCanCrit" weight="0.2" levelRequirement="10" desc="Critical hits also multiply burn">
+      <DisplayData displayName="Burn Can Crit" spriteSheet="Data/SpriteSheets/Icons.xml" anim="burn"></DisplayData>
+    </CapabilityRunModifier>
+
+    <CapabilityRunModifier name="PoisonCrit" type="PoisonCanCrit" weight="0.2" levelRequirement="10" desc="Critical hits also multiply poison">
+      <DisplayData displayName="Poison Can Crit" spriteSheet="Data/SpriteSheets/Icons.xml" anim="poison"></DisplayData>
+    </CapabilityRunModifier>
+
+    <CapabilityRunModifier name="VulnCrit" type="VulnCanCrit" weight="0.2" levelRequirement="10" desc="Critical hits also multiply vulnerability">
+      <DisplayData displayName="Vulnerability Can Crit" spriteSheet="Data/SpriteSheets/Icons.xml" anim="damage"></DisplayData>
+    </CapabilityRunModifier>
+
+  </RunModifierPool>
+
+  <!-- Cool Mods
+  <RunModifierPool name="Cool Mods">
 
     <CapabilityRunModifier name="ImprovedBurn" type="ImprovedBurn" weight="0.2" levelRequirement="5">
       <DisplayData displayName="Burn Duration" spriteSheet="Data/SpriteSheets/Icons.xml" anim="burn"></DisplayData>
     </CapabilityRunModifier>
 
-    <CapabilityRunModifier name="BurnCrit" type="BurnCrit" weight="0.2" levelRequirement="5">
-      <DisplayData displayName="Burn Can Crit" spriteSheet="Data/SpriteSheets/Icons.xml" anim="burn"></DisplayData>
-    </CapabilityRunModifier>
-
-    <CapabilityRunModifier name="VulnPoison" type="VulnAffectsPoison" weight="0.2" levelRequirement="5">
-      <DisplayData displayName="Vulnerability Affects Poison" spriteSheet="Data/SpriteSheets/Icons.xml" anim="poison"></DisplayData>
-    </CapabilityRunModifier>
-
     <CapabilityRunModifier name="InfinitePoison" type="InfinitePoison" weight="0.2" levelRequirement="5">
       <DisplayData displayName="Infinite Poison" spriteSheet="Data/SpriteSheets/Icons.xml" anim="poison"></DisplayData>
-    </CapabilityRunModifier>
-
-    <CapabilityRunModifier name="PoisonCrit" type="PoisonCrit" weight="0.2" levelRequirement="5">
-      <DisplayData displayName="Poison Can Crit" spriteSheet="Data/SpriteSheets/Icons.xml" anim="poison"></DisplayData>
     </CapabilityRunModifier>
 
     <CapabilityRunModifier name="ImprovedVuln" type="ImprovedVuln" weight="0.1" levelRequirement="25">

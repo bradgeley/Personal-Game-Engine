@@ -1,5 +1,6 @@
 // Bradley Christensen - 2022-2026
 #pragma once
+#include "DamageRules.h"
 #include "GameCommon.h"
 #include "RunModifierPool.h"
 #include "Engine/Core/Name.h"
@@ -109,6 +110,7 @@ public:
 	// Attributes
 	AttributeSet m_attributes;
 	AttributeSet m_baseAttributes; // Unchanged for the duration of the run
+	DamageRuleFlags m_damageRules = DamageRule::None; // Rebuilt with the attributes whenever run modifiers change
 
 	// Persistent Data (carries over from mission to mission)
 	int			m_numModifierChoicesCompleted	= 0;
@@ -134,5 +136,8 @@ public:
 //----------------------------------------------------------------------------------------------------------------------
 struct SCRunData
 {
+	// Damage systems read this once per run and pass it to CHealth::TakePayload
+	DamageRuleFlags GetDamageRules() const { return m_data ? m_data->m_damageRules : DamageRule::None; }
+
 	RunData* m_data = nullptr; // Pointer to the current run, which is held in the RunState.
 };

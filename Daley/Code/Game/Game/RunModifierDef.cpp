@@ -86,6 +86,10 @@ RunModifierDef const* RunModifierDef::MakeFromXml(XmlElement const& modElement)
 	{
 		return new MetaRunModifierDef(modElement);
 	}
+	else if (modTypeName == "CapabilityRunModifier")
+	{
+		return new CapabilityRunModifierDef(modElement);
+	}
 
 	ERROR_AND_DIE(StringUtils::StringF("Unknown RunModifierDef type: %s", modElement.Name()));
 }
@@ -450,6 +454,76 @@ void FlavorAbilityRunModifier::GetDescription(std::string& outStr) const
 FlavorAbilityRunModifierDef const& FlavorAbilityRunModifier::GetDef() const
 {
 	return static_cast<FlavorAbilityRunModifierDef const&>(m_def);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+CapabilityRunModifierDef::CapabilityRunModifierDef(XmlElement const& modElement) : RunModifierDef(modElement)
+{
+	Name ruleName = XmlUtils::ParseXmlAttribute(modElement, "type", Name::Invalid);
+	m_damageRule = DamageRule::GetFromName(ruleName);
+	ASSERT_OR_DIE(m_damageRule != DamageRule::None, StringUtils::StringF("CapabilityRunModifier \"%s\" has unknown type \"%s\"", m_name.ToCStr(), ruleName.ToCStr()));
+
+	m_description = XmlUtils::ParseXmlAttribute(modElement, "desc", m_description);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+RunModifier* CapabilityRunModifierDef::MakeModifierInstance() const
+{
+	return new CapabilityRunModifier(*this);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void CapabilityRunModifierDef::GetDescription(std::string& outStr) const
+{
+	outStr += m_description;
+	outStr += "\n";
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+CapabilityRunModifier::CapabilityRunModifier(CapabilityRunModifierDef const& def) : RunModifier(def)
+{
+
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void CapabilityRunModifier::Apply(SystemContext const& context) const
+{
+	RunData& runData = *context.GetSingleton<SCRunData>().m_data;
+	runData.m_needsModifierRecalculation = true;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void CapabilityRunModifier::ApplyToRunData(RunData& runData) const
+{
+	runData.m_damageRules |= GetDef().m_damageRule;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void CapabilityRunModifier::GetDescription(std::string& outStr) const
+{
+	GetDef().GetDescription(outStr);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+CapabilityRunModifierDef const& CapabilityRunModifier::GetDef() const
+{
+	return static_cast<CapabilityRunModifierDef const&>(m_def);
 }
 
 

@@ -339,6 +339,7 @@
     <ClCompile Include="Game\GameOverState.cpp" />
     <ClCompile Include="Game\GameState.cpp" />
     <ClCompile Include="Game\HitPayload.cpp" />
+    <ClCompile Include="Game\DamageRules.cpp" />
     <ClCompile Include="Game\LaserAbility.cpp" />
     <ClCompile Include="Game\LaserAbilityDef.cpp" />
     <ClCompile Include="Game\MainMenuState.cpp" />
@@ -464,6 +465,7 @@
     <ClInclude Include="Game\GameState.h" />
     <ClInclude Include="Game\HealthBarShaderCPU.h" />
     <ClInclude Include="Game\HitPayload.h" />
+    <ClInclude Include="Game\DamageRules.h" />
     <ClInclude Include="Game\LaserAbility.h" />
     <ClInclude Include="Game\LaserAbilityDef.h" />
     <ClInclude Include="Game\MainMenuState.h" />

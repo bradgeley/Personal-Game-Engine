@@ -1,5 +1,6 @@
 // Bradley Christensen - 2022-2026
 #pragma once
+#include "DamageRules.h"
 #include "EntityDebugContext.h"
 #include "GameCommon.h"
 #include "HitPayload.h"
@@ -169,7 +170,7 @@ public:
 	AbilityScalingComponent(AbilityScalingComponentDef const& def);
 
 	bool IsRelevant() const { return m_physical != 0.f || m_burn != 0.f || m_poison != 0.f || m_vulnerability != 0.f || m_slow != 0.f || m_haste != 0.f; }
-	HitPayload CalculateHitPayload(CAbility const& ability, bool didCrit = false, float critMultiplier = 1.f) const;
+	HitPayload CalculateHitPayload(CAbility const& ability, bool didCrit, float critMultiplier, DamageRuleFlags damageRules) const;
 	HitPayload CalculateDotPayload(CAbility const& ability, float deltaSeconds) const;
 
 	float GetPhysicalScaling(CAbility const& ability) const;
@@ -287,7 +288,7 @@ public:
 
 	bool IsRelevant() const;
 	float GetRadius(CAbility const& ability) const;
-	RolledSplashComponent CalculateSplashPayload(CAbility const& ability, bool didCrit, float critMultiplier) const;
+	RolledSplashComponent CalculateSplashPayload(CAbility const& ability, bool didCrit, float critMultiplier, DamageRuleFlags damageRules) const;
 	RolledSplashComponent CalculateDotPayload(CAbility const& ability, float deltaSeconds) const;
 
 	void AppendDebugString(EntityDebugContext& debugContext) const;

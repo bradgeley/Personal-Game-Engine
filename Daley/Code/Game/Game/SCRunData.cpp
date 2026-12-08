@@ -130,6 +130,7 @@ int RunData::GetCurrentLevel() const
 void RunData::RecalculateModifiedAttributes()
 {
 	ResetModifiableAttributes();
+	m_damageRules = DamageRule::None;
 	for (RunModifier* mod : m_activeRunModifiers)
 	{
 		mod->ApplyToRunData(*this);

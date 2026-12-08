@@ -1,6 +1,7 @@
 // Bradley Christensen - 2022-2026
 #pragma once
 #include "AttributeSet.h"
+#include "DamageRules.h"
 #include "GameCommon.h"
 #include "Engine/Core/Name.h"
 #include "Engine/Core/XmlUtils.h"
@@ -156,6 +157,44 @@ public:
 	virtual void GetDescription(std::string& outStr) const override;
 
 	FlavorAbilityRunModifierDef const& GetDef() const;
+};
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Turns on a run-wide damage rule (see DamageRules.h), eg. vulnerability affecting burn
+//
+struct CapabilityRunModifierDef : public RunModifierDef
+{
+public:
+
+	CapabilityRunModifierDef(XmlElement const& modElement);
+
+	virtual RunModifier* MakeModifierInstance() const override;
+
+	virtual void GetDescription(std::string& outStr) const override;
+
+public:
+
+	DamageRuleFlags m_damageRule = DamageRule::None;
+	std::string m_description;
+};
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+struct CapabilityRunModifier : public RunModifier
+{
+public:
+
+	CapabilityRunModifier(CapabilityRunModifierDef const& def);
+
+	virtual void Apply(SystemContext const& context) const override;
+	virtual void ApplyToRunData(RunData& runData) const override;
+
+	virtual void GetDescription(std::string& outStr) const override;
+
+	CapabilityRunModifierDef const& GetDef() const;
 };
 
 

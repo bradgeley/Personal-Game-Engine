@@ -7,6 +7,7 @@
 #include "CTime.h"
 #include "EntityDef.h"
 #include "SCAreaDamage.h"
+#include "SCRunData.h"
 #include "SCEntityFactory.h"
 #include "SCWorld.h"
 #include "SEntityFactory.h"
@@ -47,6 +48,7 @@ void SProjectile::Run(SystemContext const& context) const
 {
 	// Read Dependencies
 	SCWorld const& world = context.GetSingletonConst<SCWorld>();
+	DamageRuleFlags damageRules = context.GetSingletonConst<SCRunData>().GetDamageRules();
 
 	// Write Dependencies
 	auto& factory = context.GetSingleton<SCEntityFactory>();
@@ -112,7 +114,7 @@ void SProjectile::Run(SystemContext const& context) const
 					if (mainTargetPayload.IsRelevantToHealth())
 					{
 						CHealth& targetHealth = healthStorage[target];
-						targetHealth.TakePayload(mainTargetPayload);
+						targetHealth.TakePayload(mainTargetPayload, damageRules);
 					}
 					if (mainTargetPayload.IsRelevantToTime())
 					{
