@@ -34,7 +34,7 @@ void SWaveSpawner::Startup()
 	DevConsoleUtils::AddDevConsoleCommand("StartWaves", SWaveSpawner::StartWaves);
 	DevConsoleUtils::AddDevConsoleCommand("StopWaves", SWaveSpawner::StopWaves);
 	DevConsoleUtils::AddDevConsoleCommand("GenerateWaves", SWaveSpawner::GenerateWaves, "seed", DevConsoleArgType::UInt, "numWaves", DevConsoleArgType::Int, "biomeName", DevConsoleArgType::Name);
-	DevConsoleUtils::AddDevConsoleCommand("StressTest", SWaveSpawner::StressTest, "fillMapTower", DevConsoleArgType::Name);
+	DevConsoleUtils::AddDevConsoleCommand("StressTest", SWaveSpawner::StressTest, "fillMapTower", DevConsoleArgType::Name, "seed", DevConsoleArgType::UInt);
 }
 
 
@@ -247,6 +247,17 @@ bool SWaveSpawner::GenerateWaves(NamedProperties& args)
 bool SWaveSpawner::StressTest(NamedProperties& args)
 {
 	SCWaves& waves = g_ecs->GetSingleton<SCWaves>();
+
+	// Optional: regenerate the map from a fixed seed first, so A/B perf runs all use the same map (the run's seed is random)
+	uint32_t seed = args.Get<uint32_t>("seed", 0);
+	MapGeneratorDef const* seededMapGenDef = (seed != 0) ? MapGeneratorDef::GetRandom(static_cast<int>(seed)) : nullptr;
+	if (seededMapGenDef)
+	{
+		NamedProperties generateMapArgs;
+		generateMapArgs.Set<Name>("mapGenName", seededMapGenDef->m_name);
+		generateMapArgs.Set<uint32_t>("seed", seed);
+		g_eventSystem->FireEvent("GenerateMap", generateMapArgs);
+	}
 
 	Name fillMapTower = args.Get<Name>("fillMapTower", Name::Invalid);
 	if (fillMapTower != Name::Invalid)
