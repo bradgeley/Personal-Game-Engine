@@ -37,6 +37,7 @@ public:
 	SpriteAnimationType GetType() const;
 	Name GetAnimGroupName() const;
 	Vec2 const& GetDirection() const;
+	inline bool IsOnlyAnimInGroup() const { return m_isOnlyAnimInGroup; }
 	SpriteAnimation MakeAnimInstance(int startingFrameIndex = 0, int startingDirection = 1) const;
 
 protected:
@@ -47,6 +48,7 @@ protected:
 	Vec2 m_direction = Vec2::ZeroVector;					// "dir" in xml. Direction associated with this animation, e.g. NSEW
 	std::vector<int> m_frames;								// "frames" in xml. List of sprite indices in the sprite sheet that make up this animation
 	SpriteAnimationType m_type = SpriteAnimationType::Loop;	// "type" in xml. How the animation plays (loop, once, pingpong, single frame)
+	bool m_isOnlyAnimInGroup = true;						// If true, picking an anim from this def's group by direction always gives this def
 };
 
 

@@ -28,6 +28,12 @@ void SpriteAnimationGroup::LoadFromXml(void const* xmlElement)
 		m_animationDefs[newIndex].m_groupName = m_name; // override group name
 		animationDefElem = animationDefElem->NextSiblingElement("SpriteAnimation");
 	}
+
+	bool isOnlyAnimInGroup = (m_animationDefs.size() == 1);
+	for (int i = 0; i < static_cast<int>(m_animationDefs.size()); ++i)
+	{
+		m_animationDefs[i].m_isOnlyAnimInGroup = isOnlyAnimInGroup;
+	}
 }
 
 
