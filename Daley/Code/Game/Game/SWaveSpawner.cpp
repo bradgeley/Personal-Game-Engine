@@ -262,8 +262,14 @@ bool SWaveSpawner::StressTest(NamedProperties& args)
 	WaveStream stream;
 	stream.m_entityName = Name("BossWaterBug");
 	stream.m_healthMultiplier = 1'000'000.f;
+#if defined(_DEBUG)
+	// Debug is too slow to keep up with an endless stream, so cap it: 10k enemies over a minute of game time
+	stream.m_numEntities = 10'000;
+	stream.m_overTimeSeconds = 60.f;
+#else
 	stream.m_numEntities = 1'000'000;
 	stream.m_overTimeSeconds = 10'000.f;
+#endif
 	stream.m_magicEnemyChance = 0.1f;
 	stream.m_rareEnemyChance = 0.1f;
 	stream.m_speedMultiplier = 1.f;

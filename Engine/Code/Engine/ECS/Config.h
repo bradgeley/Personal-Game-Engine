@@ -9,7 +9,7 @@
 // Max entities is required for array storage, as they are preallocated
 // todo: move to EngineBuildPreferences.h
 #ifdef _DEBUG
-constexpr uint32_t MAX_ENTITIES = 20'000;
+constexpr uint32_t MAX_ENTITIES = 32'000;
 #else
 constexpr uint32_t MAX_ENTITIES = 262'000;
 #endif
