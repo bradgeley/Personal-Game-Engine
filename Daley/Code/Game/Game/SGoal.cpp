@@ -3,7 +3,7 @@
 #include "CHealth.h"
 #include "CommonNames.h"
 #include "CTags.h"
-#include "CTransform.h"
+#include "SCCollision.h"
 #include "SCDebug.h"
 #include "SCEntityFactory.h"
 #include "SCRunData.h"
@@ -15,7 +15,7 @@
 //----------------------------------------------------------------------------------------------------------------------
 void SGoal::Startup()
 {
-	AddReadDependencies<CHealth, CTags, CTransform, SCDebug, SCWorld>();
+	AddReadDependencies<CHealth, CTags, SCCollision, SCDebug, SCWorld>();
 	AddWriteDependencies<SCEntityFactory, SCRunData>();
 
 	m_runWhilePaused = false;
@@ -27,44 +27,51 @@ void SGoal::Startup()
 void SGoal::Run(SystemContext const& context) const
 {
 	// Read Dependencies
-	auto const& tagsStorage = context.GetArrayStorageConst<CTags>();
-	auto const& transStorage =context.GetArrayStorageConst<CTransform>();
 	auto const& world = context.GetSingletonConst<SCWorld>();
-	auto const& scDebug = context.GetSingletonConst<SCDebug>();
+	auto const& scCollision = context.GetSingletonConst<SCCollision>();
+	bool godMode = context.GetSingletonConst<SCDebug>().m_godMode;
 
 	// Write Dependencies
 	SCEntityFactory& entityFactory = context.GetSingleton<SCEntityFactory>();
-	SCRunData& scRunData = context.GetSingleton<SCRunData>();
-	RunData& runData = *scRunData.m_data;
+	RunData& runData = *context.GetSingleton<SCRunData>().m_data;
 
-	for (auto it = context.Iterate<CTransform, CTags>(); it.IsValid(); ++it)
+	// Only enemies standing on a goal tile can reach the goal, and SCollisionHash already bucketed every live enemy
+	// by tile this frame, so there's no need to look at every entity (most are towers)
+	for (IntVec2 const& goalCoords : world.m_cachedGoalTiles)
 	{
-		CTags const& tags = tagsStorage[it];
-
-		if (!tags.HasTag(CommonNames::Enemy))
+		int tileIndex = world.m_tiles.GetIndexForCoords(goalCoords);
+		scCollision.ForEachEnemyInTile(tileIndex, [&](EntityID enemy)
 		{
-			continue;
-		}
+			HandleEnemyInGoal(context, enemy, godMode, entityFactory, runData);
+			return true;
+		});
+	}
+}
 
-		// Corpses can slide into the goal after dying; they shouldn't hurt the player
-		CHealth const* health = context.GetComponentConst<CHealth>(it.GetEntityID());
-		if (health && health->GetHealthReachedZero())
-		{
-			continue;
-		}
 
-		CTransform const& transform = transStorage[it];
 
-		if (world.IsLocationInGoal(transform.m_pos))
-		{
-			entityFactory.m_entitiesToDestroy.push_back(it.GetEntityID());
+//----------------------------------------------------------------------------------------------------------------------
+void SGoal::HandleEnemyInGoal(SystemContext const& context, EntityID enemy, bool godMode, SCEntityFactory& entityFactory, RunData& runData)
+{
+	CTags const* tags = context.GetComponentConst<CTags>(enemy);
+	if (!tags || !tags->HasTag(CommonNames::Enemy))
+	{
+		return;
+	}
 
-			if (!scDebug.m_godMode)
-			{
-				float damage = GetDamageToPlayerByTags(tags);
-				runData.ApplyPlayerDamage(damage);
-			}
-		}
+	// Corpses can slide into the goal after dying; they shouldn't hurt the player
+	CHealth const* health = context.GetComponentConst<CHealth>(enemy);
+	if (health && health->GetHealthReachedZero())
+	{
+		return;
+	}
+
+	entityFactory.m_entitiesToDestroy.push_back(enemy);
+
+	if (!godMode)
+	{
+		float damage = GetDamageToPlayerByTags(*tags);
+		runData.ApplyPlayerDamage(damage);
 	}
 }
 
