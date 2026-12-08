@@ -17,6 +17,7 @@
 #include "Engine/Renderer/ConstantBuffer.h"
 #include "Engine/Renderer/InstanceBuffer.h"
 #include "Engine/Renderer/Renderer.h"
+#include <vector>
 
 
 
@@ -54,9 +55,49 @@ void SRenderEntities::Shutdown() const
     {
         renderer.ReleaseInstanceBuffer(it.second);
     }
+    scRenderer.m_spriteSheetBatchesThisFrame.clear(); // Points at the buffers just released
 
     renderer.ReleaseConstantBuffer(scRenderer.m_spriteSheetConstantsBuffer);
     assetManager.Release(scRenderer.m_spriteShaderAsset);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Finds the batch for a sprite sheet, looking the sheet up (and creating its instance buffer) the first time it's used
+// this frame. There are only a handful of sheets, so a short linear search replaces several hash lookups and a mutex
+// lock per entity.
+//
+static SpriteSheetBatch GetSpriteSheetBatch(AssetID sheetID, AssetManager& assetManager, SCRenderer& scRenderer)
+{
+    std::vector<SpriteSheetBatch>& batches = scRenderer.m_spriteSheetBatchesThisFrame;
+    for (SpriteSheetBatch const& batch : batches)
+    {
+        if (batch.m_sheetID == sheetID)
+        {
+            return batch;
+        }
+    }
+
+    // First entity using this sheet this frame
+    SpriteSheetBatch batch;
+    batch.m_sheetID = sheetID;
+    batch.m_spriteSheet = assetManager.Get<GridSpriteSheet>(sheetID);
+    if (batch.m_spriteSheet)
+    {
+        Renderer& renderer = *scRenderer.GetRenderer();
+
+        // Get or create instance buffer for this sprite sheet
+        auto it = scRenderer.m_instancesPerSpriteSheet.find(sheetID);
+        if (it == scRenderer.m_instancesPerSpriteSheet.end())
+        {
+            it = scRenderer.m_instancesPerSpriteSheet.emplace(sheetID, renderer.MakeInstanceBuffer<SpriteInstance>()).first;
+        }
+        batch.m_ibo = renderer.GetInstanceBuffer(it->second);
+        ASSERT_OR_DIE(batch.m_ibo != nullptr, "SRenderEntities::Run - Invalid instance buffer.");
+    }
+    batches.push_back(batch);
+    return batch;
 }
 
 
@@ -85,6 +126,9 @@ void SRenderEntities::Run(SystemContext const& context) const
     ShaderID spriteShaderID = spriteShaderAsset->GetShaderID();
     AABB2 cameraBounds = scCamera.m_worldCamera.GetTranslatedOrthoBounds2D();
 
+    // Sprite sheets used this frame, each looked up once
+    scRenderer.m_spriteSheetBatchesThisFrame.clear();
+
     // Push back an instance for every entity in camera view this frame
     for (auto it = context.Iterate<CRender, CAnimation>(); it.IsValid(); ++it)
     {
@@ -100,22 +144,14 @@ void SRenderEntities::Run(SystemContext const& context) const
 			continue;
 		}
 
-        GridSpriteSheet const* spriteSheet = assetManager.Get<GridSpriteSheet>(anim.m_gridSpriteSheet);
-        if (!spriteSheet)
+        SpriteSheetBatch const batch = GetSpriteSheetBatch(anim.m_gridSpriteSheet, assetManager, scRenderer);
+        if (!batch.m_spriteSheet)
         {
             // not loaded yet
             continue;
         }
-
-        // Get or create instance buffer for this sprite sheet
-        if (scRenderer.m_instancesPerSpriteSheet.find(anim.m_gridSpriteSheet) == scRenderer.m_instancesPerSpriteSheet.end())
-        {
-            scRenderer.m_instancesPerSpriteSheet[anim.m_gridSpriteSheet] = renderer.MakeInstanceBuffer<SpriteInstance>();
-        }
-        InstanceBufferID iboID = scRenderer.m_instancesPerSpriteSheet[anim.m_gridSpriteSheet];
-        InstanceBuffer* ibo = renderer.GetInstanceBuffer(iboID);
-
-        ASSERT_OR_DIE(ibo != nullptr, "SRenderEntities::Run - Invalid instance buffer.");
+        GridSpriteSheet const* spriteSheet = batch.m_spriteSheet;
+        InstanceBuffer* ibo = batch.m_ibo;
 
 		float renderDepth = render.m_depthOverride;
         if (renderDepth == RenderConstants::s_invalidSpriteRenderDepth)

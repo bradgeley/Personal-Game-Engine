@@ -4,10 +4,25 @@
 #include "Engine/Core/Name.h"
 #include "Engine/Renderer/RendererUtils.h"
 #include <unordered_map>
+#include <vector>
 
 
 
+class GridSpriteSheet;
+class InstanceBuffer;
 class Renderer;
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// A sprite sheet used this frame, and the instance buffer its entities are added to
+//
+struct SpriteSheetBatch
+{
+	AssetID m_sheetID						= AssetID::Invalid;
+	GridSpriteSheet const* m_spriteSheet	= nullptr; // null if not loaded yet
+	InstanceBuffer* m_ibo					= nullptr;
+};
 
 
 
@@ -53,6 +68,7 @@ public:
 	VertexBufferID m_hudTextVBO						= RendererUtils::InvalidID;		// Owned by SRenderHUD
 
 	std::unordered_map<AssetID, InstanceBufferID> m_instancesPerSpriteSheet;		// Owned by SRenderEntities
+	std::vector<SpriteSheetBatch> m_spriteSheetBatchesThisFrame;					// Owned by SRenderEntities: rebuilt every frame, since cached sheet pointers can go stale on reload
 	VertexBufferID m_modSelectionSpriteVBO				= RendererUtils::InvalidID;		// Owned by SRenderModSelection
 	VertexBufferID m_modSelectionSecondarySpriteVBO		= RendererUtils::InvalidID;		// Owned by SRenderModSelection
 	std::unordered_map<Name, AssetID> m_modSelectionSpriteSheets;				// Owned by SRenderModSelection: one ref per card sprite sheet, released on Shutdown
