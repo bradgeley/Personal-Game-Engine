@@ -153,7 +153,7 @@ void SRenderHealthBars::Run(SystemContext const& context) const
 			++numIcons;
 		}
 
-		bool shouldShowHealthBar = (numIcons != 0 || health.m_currentHealth < health.m_maxHealth || health.GetBurnSaturation() > 0.f || health.GetPoisonSaturation() > 0.f);
+		bool shouldShowHealthBar = (numIcons != 0 || health.m_currentHealth < health.m_maxHealth || health.m_currentBurn > 0.f || health.m_currentPoison > 0.f);
 		if (!shouldShowHealthBar)
 		{
 			continue;
