@@ -8,6 +8,7 @@
 #include "SEntityFactory.h"
 #include "Engine/Core/ErrorUtils.h"
 #include "Engine/ECS/SystemContext.h"
+#include "Engine/Math/GeometryUtils.h"
 #include "Engine/Renderer/Renderer.h"
 #include "Engine/Renderer/VertexBuffer.h"
 #include "Engine/Renderer/VertexUtils.h"
@@ -105,15 +106,11 @@ void LaserAbility::Update(SystemContext const& context, CAbility const& ability,
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void LaserAbility::Render(SystemContext const& context, CAbility const&, Vec2 const& location) const
+void LaserAbility::Render(SystemContext const& context, CAbility const&, Vec2 const& location, AbilityRenderContext& renderContext) const
 {
-    // TODO: Add to a vbo and render all lasers at once, to improve laser spam perf
-
-	SCRenderer& scRenderer = context.GetSingleton<SCRenderer>();
-	Renderer& renderer = *scRenderer.GetRenderer();
-
-    VertexBuffer& vbo = *renderer.GetVertexBuffer(scRenderer.m_immediateVBO);
-    vbo.ClearVerts();
+    // Adds to the shared laser vbo, which SRenderAbilities draws once after every ability has rendered
+    constexpr float laserThickness = 0.25f;
+    VertexBuffer& vbo = *renderContext.m_laserVBO;
 
     for (int targetIndex = 0; targetIndex < m_targetingComp.m_targetChains.GetDimensions().x; ++targetIndex)
     {
@@ -129,15 +126,15 @@ void LaserAbility::Render(SystemContext const& context, CAbility const&, Vec2 co
 
             if (CTransform const* transform = context.GetComponentUnsafe<CTransform>(target))
             {
-                VertexUtils::AddVertsForLine2D(vbo, currentChainStartLocation, transform->m_pos, 0.25f, m_renderComp.m_tint, m_renderComp.m_depth);
-                currentChainStartLocation = transform->m_pos;
+                bool isOnScreen = GeometryUtils::DoesLineIntersectAABB2(currentChainStartLocation, transform->m_pos, renderContext.m_cameraBounds);
+                if (isOnScreen)
+                {
+                    VertexUtils::AddVertsForLine2D(vbo, currentChainStartLocation, transform->m_pos, laserThickness, m_renderComp.m_tint, m_renderComp.m_depth);
+                }
+                currentChainStartLocation = transform->m_pos; // The next link starts here even if this one was off screen
             }
         }
     }
-
-    renderer.BindShader();
-    renderer.BindTexture();
-    renderer.DrawVertexBuffer(vbo);
 }
 
 

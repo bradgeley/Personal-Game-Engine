@@ -59,6 +59,7 @@ public:
 	InstanceBufferID m_swirlInstanceBuffer			= RendererUtils::InvalidID;		// Owned by SRenderSwirls
 
 	VertexBufferID m_immediateVBO					= RendererUtils::InvalidID;		// Owned by SRenderUI
+	VertexBufferID m_laserVBO						= RendererUtils::InvalidID;		// Owned by SRenderAbilities
 
 	VertexBufferID m_popupOverlayBackgroundVBO		= RendererUtils::InvalidID;		// Owned by SRenderPopupOverlay
 	VertexBufferID m_popupOverlayTextVBO			= RendererUtils::InvalidID;		// Owned by SRenderPopupOverlay

@@ -23,7 +23,7 @@ public:
 	explicit AoEHitAbility(AoEHitAbilityDef const& def);
 
 	virtual void Update(SystemContext const& context, CAbility const& ability, Vec2 const& location, float timeDilation) override;
-	virtual void Render(SystemContext const& context, CAbility const& ability, Vec2 const& location) const override;
+	virtual void Render(SystemContext const& context, CAbility const& ability, Vec2 const& location, AbilityRenderContext& renderContext) const override;
 	virtual Ability* DeepCopy() const override;
 	virtual void CopyTransientDataTo(Ability& other) const override;
 	virtual void AddDebugVerts(VertexBuffer& out_vbo, SystemContext const& context, CAbility const& ability) const override;

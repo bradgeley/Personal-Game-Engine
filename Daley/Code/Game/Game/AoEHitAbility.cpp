@@ -10,6 +10,7 @@
 #include "SEntityFactory.h"
 #include "Engine/Core/ErrorUtils.h"
 #include "Engine/ECS/SystemContext.h"
+#include "Engine/Math/GeometryUtils.h"
 #include "Engine/Math/MathUtils.h"
 #include "Engine/Math/RandomNumberGenerator.h"
 #include "Engine/Renderer/Renderer.h"
@@ -137,9 +138,16 @@ void AoEHitAbility::Update(SystemContext const& context, CAbility const& ability
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void AoEHitAbility::Render(SystemContext const& context, CAbility const& ability, Vec2 const& location) const
+void AoEHitAbility::Render(SystemContext const& context, CAbility const& ability, Vec2 const& location, AbilityRenderContext& renderContext) const
 {
     if (!m_splashComp.m_renderComp.has_value() || m_splashComp.m_renderComp->m_renderDurationRemaining <= 0.f)
+	{
+		return;
+	}
+
+	float alphaT = m_splashComp.m_renderComp->m_renderDurationRemaining / m_splashComp.m_renderComp->m_renderDuration;
+	float radius = (1.f - alphaT) * m_targetingComp.GetMaxRange(ability); // Make it look like an explosion expanding outwards
+	if (!GeometryUtils::DoesDiscOverlapAABB(location, radius, renderContext.m_cameraBounds))
 	{
 		return;
 	}
@@ -147,14 +155,8 @@ void AoEHitAbility::Render(SystemContext const& context, CAbility const& ability
 	CTags const& ownerTags = *context.GetComponentUnsafe<CTags>(m_owner);
 	Rgba8 flavorTint = ownerTags.GetFlavorTint();
 
-    SCRenderer& scRenderer = context.GetSingleton<SCRenderer>();
-    Renderer& renderer = *scRenderer.GetRenderer();
-
-    InstanceBuffer& discIBO = *renderer.GetInstanceBuffer(scRenderer.m_discInstanceBuffer);
-
     constexpr float maxAlpha = 50;
 
-	float alphaT = m_splashComp.m_renderComp->m_renderDurationRemaining / m_splashComp.m_renderComp->m_renderDuration;
     float alpha;
     if (alphaT < 0.5f)
     {
@@ -169,11 +171,11 @@ void AoEHitAbility::Render(SystemContext const& context, CAbility const& ability
 
     DiscRenderInstance discInstance;
     discInstance.m_position = Vec3(location, m_splashComp.m_renderComp->m_depth);
-	discInstance.m_radius = (1.f - alphaT) * m_targetingComp.GetMaxRange(ability); // Make it look like an explosion expanding outwards
+	discInstance.m_radius = radius;
     discInstance.m_tint = flavorTint;
     discInstance.m_tint.a = static_cast<uint8_t>(alpha);
 
-    discIBO.AddInstance(discInstance);
+    renderContext.m_discIBO->AddInstance(discInstance);
 }
 
 

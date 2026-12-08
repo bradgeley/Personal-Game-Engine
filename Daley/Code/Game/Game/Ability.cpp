@@ -25,7 +25,7 @@ void Ability::Initialize(SystemContext const& context, EntityID ownerEntityID)
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void Ability::Render(SystemContext const&, CAbility const&, Vec2 const&) const
+void Ability::Render(SystemContext const&, CAbility const&, Vec2 const&, AbilityRenderContext&) const
 {
 
 }

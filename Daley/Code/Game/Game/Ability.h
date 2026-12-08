@@ -1,6 +1,7 @@
 // Bradley Christensen - 2022-2026
 #pragma once
 #include "Engine/ECS/EntityID.h"
+#include "Engine/Math/AABB2.h"
 
 
 
@@ -10,7 +11,20 @@ struct CPlaceable;
 struct EntityDebugContext;
 struct SystemContext;
 struct Vec2;
+class InstanceBuffer;
 class VertexBuffer;
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// What abilities render into, fetched once per frame by SRenderAbilities instead of by every ability
+//
+struct AbilityRenderContext
+{
+	InstanceBuffer* m_discIBO = nullptr;	// Drawn later by SRenderDiscs
+	VertexBuffer* m_laserVBO = nullptr;		// Drawn once by SRenderAbilities after every ability has rendered
+	AABB2 m_cameraBounds;					// Skip anything that doesn't overlap this
+};
 
 
 
@@ -25,7 +39,7 @@ public:
 	virtual void Initialize(SystemContext const& context, EntityID ownerEntityID);
 
 	virtual void Update(SystemContext const& context, CAbility const& ability, Vec2 const& location, float timeDilation = 1.f) = 0;
-	virtual void Render(SystemContext const& context, CAbility const& ability, Vec2 const& location) const;
+	virtual void Render(SystemContext const& context, CAbility const& ability, Vec2 const& location, AbilityRenderContext& renderContext) const;
 	virtual Ability* DeepCopy() const = 0;
 	virtual void CopyTransientDataTo(Ability& other) const;
 	virtual void AddDebugVerts(VertexBuffer& out_vbo, SystemContext const& context, CAbility const& ability) const;

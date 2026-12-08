@@ -9,6 +9,7 @@
 #include "DiscShaderCPU.h"
 #include "PassiveAoEAbilityDef.h"
 #include "Engine/ECS/SystemContext.h"
+#include "Engine/Math/GeometryUtils.h"
 #include "Engine/Renderer/Renderer.h"
 #include "Engine/Renderer/InstanceBuffer.h"
 #include "Engine/Renderer/VertexBuffer.h"
@@ -57,22 +58,23 @@ void PassiveAoEAbility::Update(SystemContext const& context, CAbility const& abi
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void PassiveAoEAbility::Render(SystemContext const& context, CAbility const& ability, Vec2 const& location) const
+void PassiveAoEAbility::Render(SystemContext const& context, CAbility const& ability, Vec2 const& location, AbilityRenderContext& renderContext) const
 {
+	float radius = m_targetingComp.GetMaxRange(ability);
+	if (!GeometryUtils::DoesDiscOverlapAABB(location, radius, renderContext.m_cameraBounds))
+	{
+		return;
+	}
+
 	CTags const& ownerTags = *context.GetComponentUnsafe<CTags>(m_owner);
 	Rgba8 flavorTint = ownerTags.GetFlavorTint();
 
-	SCRenderer& scRenderer = context.GetSingleton<SCRenderer>();
-	Renderer& renderer = *scRenderer.GetRenderer();
-
-    InstanceBuffer& discIBO = *renderer.GetInstanceBuffer(scRenderer.m_discInstanceBuffer);
-
     DiscRenderInstance discInstance;
     discInstance.m_position = Vec3(location, m_puddleComp.m_renderComp.m_depth);
-    discInstance.m_radius = m_targetingComp.GetMaxRange(ability);
+    discInstance.m_radius = radius;
 	discInstance.m_tint = flavorTint;
     discInstance.m_tint.a = 25;
-    discIBO.AddInstance(discInstance);
+    renderContext.m_discIBO->AddInstance(discInstance);
 }
 
 

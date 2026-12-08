@@ -140,24 +140,25 @@ void AuraAbility::Update(SystemContext const& context, CAbility const& ability, 
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void AuraAbility::Render(SystemContext const& context, CAbility const& ability, Vec2 const& location) const
+void AuraAbility::Render(SystemContext const& context, CAbility const& ability, Vec2 const& location, AbilityRenderContext& renderContext) const
 {
+    float radius = m_targetingComp.GetMaxRange(ability);
+    if (!GeometryUtils::DoesDiscOverlapAABB(location, radius, renderContext.m_cameraBounds))
+    {
+        return;
+    }
+
     CHealth& ownerHealth = *context.GetComponent<CHealth>(m_owner);
     if (ownerHealth.GetHealthReachedZero())
     {
         return;
     }
 
-    SCRenderer& scRenderer = context.GetSingleton<SCRenderer>();
-    Renderer& renderer = *scRenderer.GetRenderer();
-
-    InstanceBuffer& discIBO = *renderer.GetInstanceBuffer(scRenderer.m_discInstanceBuffer);
-
     DiscRenderInstance discInstance;
     discInstance.m_position = Vec3(location, m_renderComp.m_depth);
-    discInstance.m_radius = m_targetingComp.GetMaxRange(ability);
+    discInstance.m_radius = radius;
 	discInstance.m_tint = m_renderComp.m_tint;
-    discIBO.AddInstance(discInstance);
+    renderContext.m_discIBO->AddInstance(discInstance);
 }
 
 
