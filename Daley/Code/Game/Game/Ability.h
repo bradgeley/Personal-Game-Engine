@@ -32,8 +32,15 @@ public:
 	virtual void AddDebugVertsAtLocation(VertexBuffer& out_vbo, SystemContext const& context, CAbility const& ability, Vec2 const& location) const;
 	virtual void AppendDebugString(EntityDebugContext& debugContext) const;
 
+	// For abilities with nothing they could ever target from where they are (e.g. a tower with no path tiles in range):
+	// SAbility stops updating them until their attributes are rebuilt, which may change their range.
+	inline void SleepUntilRangeChanges()	{ m_isSleeping = true; }
+	inline void Wake()						{ m_isSleeping = false; }
+	inline bool IsSleeping() const			{ return m_isSleeping; }
+
 public:
 
 	EntityID m_owner = EntityID::Invalid;
+	bool m_isSleeping = false;
 	AbilityDef const* m_abilityDef = nullptr;
 };

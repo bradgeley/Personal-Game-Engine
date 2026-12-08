@@ -50,6 +50,12 @@ void ProjectileHitAbility::Update(SystemContext const& context, CAbility const& 
 
     // Cache tiles in range as optimization, so we never search non path tiles that are out of range
     m_targetingComp.UpdateCachedTiles(context, ability, location);
+    if (!m_targetingComp.m_hasPathTilesInRange)
+    {
+        // Enemies only walk on the path, so nothing can come in range until the range changes
+        SleepUntilRangeChanges();
+        return;
+    }
 
 	int maxTargets = m_multishotComp.GetAdditionalTargets(ability) + 1;
 	int maxChains = m_chainComp.GetMaxChains(ability);

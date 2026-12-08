@@ -64,9 +64,12 @@ void AbilityTargetingComponent::UpdateCachedTiles(SystemContext const& context, 
 		m_needsCacheUpdate = 0;
 
         m_cachedTilesInRange.clear();
+        m_hasPathTilesInRange = false;
 
         world.ForEachPathTileInRange(location, 0.f, maxRange, [&](IntVec2 const& worldCoords)
         {
+            m_hasPathTilesInRange = true;
+
 			// Skip path tiles under towers: no enemy can be in them, so searching them for targets is wasted work
 			Tile const& tile = world.m_tiles.Get(worldCoords);
 			if (tile.IsSolid())

@@ -62,7 +62,9 @@ CAbility::CAbility(CAbility const& copyFrom)
 	{
 		if (ability)
 		{
-			m_abilities.push_back(ability->DeepCopy());
+			Ability* copy = ability->DeepCopy();
+			copy->Wake(); // The copy may be somewhere else, with things in range
+			m_abilities.push_back(copy);
 		}
 	}
 }
@@ -112,6 +114,12 @@ void CAbility::RebuildAttributes(SystemContext const& context, EntityID entityID
 	for (auto const* modifier : runData.m_activeRunModifiers)
 	{
 		modifier->ApplyToAbility(*this, *tags);
+	}
+
+	// Range may have changed, so sleeping abilities need to check again whether anything is in range
+	for (Ability* ability : m_abilities)
+	{
+		ability->Wake();
 	}
 
 	m_needsAttributeRebuild = false;

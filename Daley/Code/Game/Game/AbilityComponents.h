@@ -91,6 +91,7 @@ public:
 	Vec2 m_cachedLocation = Vec2::ZeroVector;
 	uint32_t m_cachedPathSolidnessVersion = 0; // SCWorld::m_pathSolidnessVersion when the tiles were cached
 	std::vector<int> m_cachedTilesInRange;  // Walkable (non-solid) path tiles in range
+	bool m_hasPathTilesInRange = false;     // Any path tiles in range at all, including ones under towers
 };
 
 

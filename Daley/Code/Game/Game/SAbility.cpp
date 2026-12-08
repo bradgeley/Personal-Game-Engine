@@ -79,6 +79,10 @@ void SAbility::Run(SystemContext const& context) const
 
 		for (Ability* abilityInstance : ability.m_abilities)
 		{
+			if (abilityInstance->IsSleeping())
+			{
+				continue; // Nothing it could target from where it is, see Ability::SleepUntilRangeChanges
+			}
 			abilityInstance->Update(context, ability, transform.m_pos, timeDilation);
 		}
 	}
