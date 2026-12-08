@@ -3,7 +3,6 @@
 #include "CHealth.h"
 #include "CMovement.h"
 #include "CRender.h"
-#include "CTags.h"
 #include "CTime.h"
 #include "HealthBarShaderCPU.h"
 #include "SCAssetManager.h"
@@ -23,77 +22,9 @@
 
 
 //----------------------------------------------------------------------------------------------------------------------
-// This list must match the order and count of the icons in the HealthBarIcons sprite sheet
-//
-constexpr int s_healthBarIconCount = 20;
-
-enum class HealthBarIconBit : uint32_t
-{
-	Bulky = 1 << 0,
-	Speedy = 1 << 1,
-	Armored = 1 << 2,
-	ColdBlooded = 1 << 3,
-	IronStomach = 1 << 4,
-
-	Protective = 1 << 5,
-	Protected = 1 << 6,
-	Hasty = 1 << 7,
-	Hasted = 1 << 8,
-	Slowing = 1 << 9,
-	Slowed = 1 << 10,
-	Fireman = 1 << 11,
-	SuppressingBurn = 1 << 12,
-	Doctor = 1 << 13,
-	SuppressingPoison = 1 << 14,
-	Healer = 1 << 15,
-	BeingHealed = 1 << 16,
-
-	HealBurn = 1 << 17,
-	HealPoison = 1 << 18,
-	HealVulnerability = 1 << 19,
-};
-
-// Not an icon: the top bit of the icon mask tells the shader to draw only the icons, not the bar (eg. at full health).
-// Must match HIDE_BAR_FLAG in HealthBarShader.hlsl.
-constexpr uint32_t s_healthBarHideBarFlag = 1u << 31;
-static_assert(s_healthBarIconCount < 31, "Health bar icon bits would overlap the hide bar flag");
-
-static std::array<Name, s_healthBarIconCount> GetHealthBarIconNames()
-{
-	static std::array<Name, s_healthBarIconCount> names = 
-	{
-		"Bulky",
-		"Speedy",
-		"Armored",
-		"ColdBlooded",
-		"IronStomach",
-
-		"Protective",
-		"Protected",
-		"Hasty",
-		"Hasted",
-		"Slowing",
-		"Slowed",
-		"Fireman",
-		"SuppressingBurn",
-		"Doctor",
-		"SuppressingPoison",
-		"Healer",
-		"BeingHealed",
-
-		"HealBurn",
-		"HealPoison",
-		"HealVulnerability",
-	};
-	return names;
-}	
-
-
-
-//----------------------------------------------------------------------------------------------------------------------
 void SRenderHealthBars::Startup()
 {
-	AddReadDependencies<CHealth, CRender, CMovement, CTags, CTime>();
+	AddReadDependencies<CHealth, CRender, CMovement, CTime>();
 	AddReadDependencies<SCAssetManager, SCFlowField, SCWorld>();
 	AddWriteDependencies<SCRenderer>();
 
@@ -151,7 +82,6 @@ void SRenderHealthBars::Run(SystemContext const& context) const
 	auto& healthStorage = context.GetArrayStorageConst<CHealth>();
 	auto& renderStorage = context.GetArrayStorageConst<CRender>();
 	auto& movementStorage = context.GetArrayStorageConst<CMovement>();
-	auto& tagsStorage = context.GetArrayStorageConst<CTags>();
 	auto& timeStorage = context.GetArrayStorageConst<CTime>();
 	SCAssetManager const& scAssetManager = context.GetSingletonConst<SCAssetManager>();
 	AssetManager const& assetManager = *scAssetManager.GetAssetManager();
@@ -174,11 +104,9 @@ void SRenderHealthBars::Run(SystemContext const& context) const
 	InstanceBuffer& healthBarIBO = *renderer.GetInstanceBuffer(scRenderer.m_healthBarInstanceBuffer);
 	healthBarIBO.ClearInstances();
 
-	auto const& healthBarIconNames = GetHealthBarIconNames();
-
 	int maxNumIconsNeededToDraw = 0;
 
-	for (auto it = context.Iterate<CRender, CHealth, CMovement, CTags, CTime>(); it.IsValid(); ++it)
+	for (auto it = context.Iterate<CRender, CHealth, CMovement, CTime>(); it.IsValid(); ++it)
 	{
 		CRender const& render = renderStorage[it];
 		if (!render.GetIsInCameraView())
@@ -193,17 +121,7 @@ void SRenderHealthBars::Run(SystemContext const& context) const
 		}
 
 		HealthBarInstance instance;
-		instance.m_iconMask = 0;
-
-		CTags const& tags = tagsStorage[it];
-		for (int iconIndex = 0; iconIndex < s_healthBarIconCount; ++iconIndex)
-		{
-			Name const& iconTag = healthBarIconNames[iconIndex];
-			if (tags.HasTag(iconTag))
-			{
-				instance.m_iconMask |= (1 << iconIndex);
-			}
-		}
+		instance.m_iconMask = health.m_affixIconMask;
 
 		CTime const& time = timeStorage[it];
 
@@ -228,7 +146,7 @@ void SRenderHealthBars::Run(SystemContext const& context) const
 			instance.m_iconMask |= static_cast<uint32_t>(HealthBarIconBit::SuppressingPoison);
 		}
 
-		// Count set bits, not matches: a tag and a live state can set the same icon (e.g. Protected)
+		// Count set bits, not matches: an affix and a live state could set the same icon
 		int numIcons = 0;
 		for (uint32_t mask = instance.m_iconMask; mask != 0; mask &= mask - 1)
 		{

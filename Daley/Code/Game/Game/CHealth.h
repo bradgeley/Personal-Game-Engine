@@ -86,4 +86,6 @@ public:
 	float m_poisonResist            = 0.f;
 
     uint8_t m_healthFlags           = 0;
+
+	uint32_t m_affixIconMask        = 0; // HealthBarIconBits for this enemy's affixes, set when they're applied. Bits instead of tags, which are slow to check.
 };

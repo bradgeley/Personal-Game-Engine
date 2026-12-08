@@ -8,6 +8,7 @@
 #include "CommonNames.h"
 #include "CTags.h"
 #include "CTime.h"
+#include "HealthBarShaderCPU.h"
 #include "Engine/Core/ErrorUtils.h"
 #include "Engine/Core/StringUtils.h"
 #include "Engine/ECS/SystemContext.h"
@@ -28,6 +29,7 @@ EnemyAffixDef::EnemyAffixDef(XmlElement const& affixElement)
 	m_grantedAbilityName = XmlUtils::ParseXmlAttribute(affixElement, "ability", m_grantedAbilityName);
 	m_weight = XmlUtils::ParseXmlAttribute(affixElement, "weight", m_weight);
 	m_rare = XmlUtils::ParseXmlAttribute(affixElement, "rare", m_rare);
+	m_healthBarIconBit = GetHealthBarIconBitForName(m_name);
 
 	if (XmlElement const* healthFlagsElement = affixElement.FirstChildElement("HealthFlags"))
 	{
@@ -57,7 +59,7 @@ bool EnemyAffixDef::ApplyToEntity(EntityID id, SystemContext const& context) con
 	float poisonResist = m_attributes.GetValue(AttributeNames::PoisonResist, 0.0f);
 	float slowResist = m_attributes.GetValue(AttributeNames::SlowResist, 0.0f);
 
-	bool relevantToHealth = (m_healthFlags != 0 || maxHealthMultiplier != 0.0f || physResist != 0.0f || burnResist != 0.0f || poisonResist != 0.0f);
+	bool relevantToHealth = (m_healthFlags != 0 || m_healthBarIconBit != 0 || maxHealthMultiplier != 0.0f || physResist != 0.0f || burnResist != 0.0f || poisonResist != 0.0f);
 	bool relevantToMovement = (moveSpeedMultiplier != 0.0f);
 	bool relevantToTime = (slowResist != 0.0f);
 
@@ -73,6 +75,7 @@ bool EnemyAffixDef::ApplyToEntity(EntityID id, SystemContext const& context) con
 		if (health)
 		{
 			health->m_healthFlags |= m_healthFlags;
+			health->m_affixIconMask |= m_healthBarIconBit;
 			health->m_maxHealth *= (1.f + maxHealthMultiplier);
 			health->m_currentHealth = health->m_maxHealth;
 			health->m_physicalResist += physResist;
