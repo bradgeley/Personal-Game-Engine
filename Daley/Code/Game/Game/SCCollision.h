@@ -92,18 +92,16 @@ void SCCollision::ForEachTileInListWithEnemies(std::vector<int> const& tileIndic
 		return;
 	}
 
-	// Raw pointers: this runs over every tile in range of every searching tower, so checked std access adds up in Debug
-	int const* tiles = tileIndices.data();
-	int const* firstEnemyIndexPerTile = m_enemyBucketIndices.data();
 	int numTilesInWorld = static_cast<int>(m_enemyBucketIndices.size());
 	int numEnemies = static_cast<int>(m_sortedEnemies.size());
-	int numTiles = static_cast<int>(tileIndices.size());
 
-	for (int i = 0; i < numTiles; ++i)
+	for (int i = 0; i < static_cast<int>(tileIndices.size()); ++i)
 	{
-		int tileIndex = tiles[i];
-		int firstEnemyIndex = firstEnemyIndexPerTile[tileIndex];
-		int endEnemyIndex = (tileIndex + 1 < numTilesInWorld) ? firstEnemyIndexPerTile[tileIndex + 1] : numEnemies;
+		int tileIndex = tileIndices[i];
+
+		// A tile's enemies run from its start index up to the next tile's start index
+		int firstEnemyIndex = m_enemyBucketIndices[tileIndex];
+		int endEnemyIndex = (tileIndex + 1 < numTilesInWorld) ? m_enemyBucketIndices[tileIndex + 1] : numEnemies;
 		if (firstEnemyIndex == endEnemyIndex)
 		{
 			continue; // No enemies in this tile
