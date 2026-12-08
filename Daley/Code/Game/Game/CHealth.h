@@ -71,10 +71,12 @@ public:
 
 public:
     
-	float m_maxHealth               = 100.f;
+	// Doubles: enemy health scales into the billions, where a float can only change in steps of 1000+, so per-frame
+	// damage like poison and burn ticks would round away to nothing
+	double m_maxHealth              = 100.0;
     float m_healthRegen             = 0.f;
 
-	float m_currentHealth           = 100.f;
+	double m_currentHealth          = 100.0;
     float m_currentBurn             = 0.f;
     float m_currentPoison           = 0.f;
     float m_currentVulnerability    = 0.f;

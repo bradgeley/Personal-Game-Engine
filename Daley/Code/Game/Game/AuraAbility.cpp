@@ -123,7 +123,7 @@ void AuraAbility::Update(SystemContext const& context, CAbility const& ability, 
                     case AuraType::Healing:
                     {
 						CHealth& health = healthStorage[entityID];
-                        float healing = StaticGameSettings::s_healingAuraPercentHealthPerSec * health.m_maxHealth * deltaSeconds;
+                        float healing = static_cast<float>(StaticGameSettings::s_healingAuraPercentHealthPerSec * health.m_maxHealth * deltaSeconds);
 						health.TakeHealing(healing);
 						break;
                     }

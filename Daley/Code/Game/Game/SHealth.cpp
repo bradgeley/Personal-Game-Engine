@@ -62,11 +62,11 @@ void SHealth::Run(SystemContext const& context) const
 			health.m_currentBurn = newBurn;
 		}
 
-		if (health.m_currentHealth <= 0.f)
+		if (health.m_currentHealth <= 0.0)
 		{
 			health.SetHealthReachedZero(true);
 		}
 
-		health.m_currentHealth = MathUtils::Clamp(health.m_currentHealth, 0.f, health.m_maxHealth);
+		health.m_currentHealth = MathUtils::Clamp(health.m_currentHealth, 0.0, health.m_maxHealth);
 	}
 }

@@ -14,7 +14,7 @@
 CHealth::CHealth(void const* xmlElement)
 {
     XmlElement const& elem = *reinterpret_cast<XmlElement const*>(xmlElement);
-	m_maxHealth = XmlUtils::ParseXmlAttribute(elem, "maxHealth", m_maxHealth);
+	m_maxHealth = XmlUtils::ParseXmlAttribute(elem, "maxHealth", static_cast<float>(m_maxHealth));
 	m_healthRegen = XmlUtils::ParseXmlAttribute(elem, "healthRegen", m_healthRegen);
 	m_currentHealth = m_maxHealth;
 }
@@ -26,9 +26,9 @@ void CHealth::TakeDamage(float damage)
 {
 	m_currentHealth -= damage;
 
-	m_currentHealth = MathUtils::Clamp(m_currentHealth, 0.f, m_maxHealth);
+	m_currentHealth = MathUtils::Clamp(m_currentHealth, 0.0, m_maxHealth);
 
-	if (m_currentHealth <= 0.f)
+	if (m_currentHealth <= 0.0)
 	{
 		SetHealthReachedZero(true);
 	}
@@ -67,9 +67,10 @@ void CHealth::TakePayload(HitPayload const& payload, DamageRuleFlags damageRules
 
 	if (payload.GetMultiplyByMaxHealth())
 	{
-		burnDealt *= m_maxHealth;
-		poisonDealt *= m_maxHealth;
-		physicalDealt *= m_maxHealth;
+		float maxHealth = static_cast<float>(m_maxHealth);
+		burnDealt *= maxHealth;
+		poisonDealt *= maxHealth;
+		physicalDealt *= maxHealth;
 	}
 
 	if (!payload.GetIgnoreResistances())
@@ -113,7 +114,7 @@ void CHealth::TakePayload(HitPayload const& payload, DamageRuleFlags damageRules
 //----------------------------------------------------------------------------------------------------------------------
 float CHealth::GetHealthFraction() const
 {
-	return m_currentHealth / m_maxHealth;
+	return static_cast<float>(m_currentHealth / m_maxHealth);
 }
 
 
@@ -129,7 +130,7 @@ float CHealth::GetTotalBurnDamageRemaining() const
 //----------------------------------------------------------------------------------------------------------------------
 float CHealth::GetBurnSaturation() const
 {
-	float saturation = GetTotalBurnDamageRemaining() / m_currentHealth;
+	float saturation = static_cast<float>(GetTotalBurnDamageRemaining() / m_currentHealth);
 	saturation = MathUtils::Clamp(saturation, 0.f, 1.f);
 	return saturation;
 }
@@ -139,7 +140,7 @@ float CHealth::GetBurnSaturation() const
 //----------------------------------------------------------------------------------------------------------------------
 float CHealth::GetPoisonSaturation() const
 {
-	float saturation = (m_currentPoison - m_healthRegen) / (0.25f * m_currentHealth);
+	float saturation = static_cast<float>((m_currentPoison - m_healthRegen) / (0.25 * m_currentHealth));
 	saturation = MathUtils::Clamp(saturation, 0.f, 1.f);
 	return saturation;
 }
@@ -151,7 +152,7 @@ float CHealth::GetPoisonSaturationEstimate(float movementSpeed, float distanceTo
 {
 	float damagePerUnit = m_currentPoison / movementSpeed;
 	float totalPoisonDamageEstimate = damagePerUnit * distanceToGoal;
-	return totalPoisonDamageEstimate / m_currentHealth;
+	return static_cast<float>(totalPoisonDamageEstimate / m_currentHealth);
 }
 
 
