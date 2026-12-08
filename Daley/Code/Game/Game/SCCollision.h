@@ -26,6 +26,11 @@ public:
 	template<typename Func>
 	void ForEachEnemyInTile(int tileIndex, Func const& callback) const;
 
+	// Calls func(tileIndex) for each tile in tileIndices that has any enemies, in list order. Return true to keep iterating.
+	// For searching many tiles (e.g. every tile in range of a tower) where most are empty, so empty tiles cost no call.
+	template<typename Func>
+	void ForEachTileInListWithEnemies(std::vector<int> const& tileIndices, Func const& func) const;
+
 public:
 
 	// All enemies, sorted by their bucket index. Todo: have an array of these, 1 for each collision layer
@@ -68,6 +73,36 @@ void SCCollision::ForEachEnemyInTile(int tileIndex, Func const& callback) const
 	{
 		EntityID entityID = m_sortedEnemies[i];
 		if (!callback(entityID))
+		{
+			break;
+		}
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+template<typename Func>
+void SCCollision::ForEachTileInListWithEnemies(std::vector<int> const& tileIndices, Func const& func) const
+{
+	if (m_sortedEnemies.empty() || m_enemyBucketIndices.empty())
+	{
+		return;
+	}
+
+	// Raw pointers: this runs over every tile in range of every searching tower, so checked std access adds up in Debug
+	int const* tiles = tileIndices.data();
+	int const* firstEnemyIndexPerTile = m_enemyBucketIndices.data(); // -1 means no enemies in that tile
+	int numTiles = static_cast<int>(tileIndices.size());
+
+	for (int i = 0; i < numTiles; ++i)
+	{
+		int tileIndex = tiles[i];
+		if (firstEnemyIndexPerTile[tileIndex] == -1)
+		{
+			continue;
+		}
+		if (!func(tileIndex))
 		{
 			break;
 		}

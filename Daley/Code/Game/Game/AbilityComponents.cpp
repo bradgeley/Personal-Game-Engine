@@ -120,7 +120,7 @@ bool AbilityAoETargetingComponent::FindTargets(SystemContext const& context, CAb
     m_targets.clear();
     m_targets.reserve(maxTargets > 0 ? maxTargets : 32);
 
-    for (int tileIndex : m_cachedTilesInRange)
+    scCollision.ForEachTileInListWithEnemies(m_cachedTilesInRange, [&](int tileIndex)
     {
         scCollision.ForEachEnemyInTile(tileIndex, [&](EntityID entityID)
         {
@@ -155,11 +155,9 @@ bool AbilityAoETargetingComponent::FindTargets(SystemContext const& context, CAb
             return true;
         });
 
-        if (maxTargets > 0 && m_targets.size() >= maxTargets)
-        {
-            break;
-        }
-    }
+        bool foundEnoughTargets = (maxTargets > 0 && m_targets.size() >= maxTargets);
+        return !foundEnoughTargets;
+    });
 
 	return !m_targets.empty();
 }
@@ -219,7 +217,8 @@ bool AbilityPrecisionTargetingComponent::FindTargets(SystemContext const& contex
 
     if (m_targetingMode == AbilityTargetingMode::ClosestToGoal)
     {
-        for (int tileIndex : m_cachedTilesInRange)
+        // Tiles are sorted closest to the goal first, so the first enemies found are the best targets
+        scCollision.ForEachTileInListWithEnemies(m_cachedTilesInRange, [&](int tileIndex)
         {
             scCollision.ForEachEnemyInTile(tileIndex, [&](EntityID entityID)
             {
@@ -260,11 +259,8 @@ bool AbilityPrecisionTargetingComponent::FindTargets(SystemContext const& contex
                 return numTargets < maxTargets;
             });
 
-            if (numTargets >= maxTargets)
-            {
-                break;
-            }
-        }
+            return numTargets < maxTargets;
+        });
     }
 
     return numTargets > 0;

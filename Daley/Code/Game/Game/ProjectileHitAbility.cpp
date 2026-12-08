@@ -48,18 +48,6 @@ void ProjectileHitAbility::Update(SystemContext const& context, CAbility const& 
         return;
     }
 
-	// Write Dependencies
-	auto& projectileStorage = context.GetPoolStorage<CProjectile>();
-	auto& animStorage = context.GetArrayStorage<CAnimation>();
-	auto& tagStorage = context.GetArrayStorage<CTags>();
-    RandomNumberGenerator& rng = *context.GetSingleton<SCRandomNumberGenerator>().GetRNG();
-	DamageRuleFlags damageRules = context.GetSingletonConst<SCRunData>().GetDamageRules();
-
-    CTags const& ownerTags = tagStorage[m_owner];
-	Rgba8 flavorTint = ownerTags.GetFlavorTint();
-	auto const& ownerFlavors = ownerTags.GetFlavorDefs();
-	int numOwnerFlavors = ownerTags.GetNumFlavorTags();
-
     // Cache tiles in range as optimization, so we never search non path tiles that are out of range
     m_targetingComp.UpdateCachedTiles(context, ability, location);
 
@@ -75,6 +63,20 @@ void ProjectileHitAbility::Update(SystemContext const& context, CAbility const& 
         m_cooldownComp.m_accumulatedTime = MathUtils::Clamp(m_cooldownComp.m_accumulatedTime, 0.f, timeBetweenAttacks);
         return;
     }
+
+	// Most searches find nothing, so everything only needed for firing is fetched after a target is found
+
+	// Write Dependencies
+	auto& projectileStorage = context.GetPoolStorage<CProjectile>();
+	auto& animStorage = context.GetArrayStorage<CAnimation>();
+	auto& tagStorage = context.GetArrayStorage<CTags>();
+    RandomNumberGenerator& rng = *context.GetSingleton<SCRandomNumberGenerator>().GetRNG();
+	DamageRuleFlags damageRules = context.GetSingletonConst<SCRunData>().GetDamageRules();
+
+    CTags const& ownerTags = tagStorage[m_owner];
+	Rgba8 flavorTint = ownerTags.GetFlavorTint();
+	auto const& ownerFlavors = ownerTags.GetFlavorDefs();
+	int numOwnerFlavors = ownerTags.GetNumFlavorTags();
 
 	EntityDef const* projDef = EntityDef::GetEntityDef(m_projectileDefName);
 

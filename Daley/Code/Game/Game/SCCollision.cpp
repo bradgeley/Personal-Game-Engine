@@ -3,4 +3,4 @@
 
 
 
-// ForEachEnemyInTile is a template, defined in SCCollision.h
+// ForEachEnemyInTile and ForEachTileInListWithEnemies are templates, defined in SCCollision.h
