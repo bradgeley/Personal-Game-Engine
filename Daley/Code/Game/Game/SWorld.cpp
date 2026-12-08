@@ -105,11 +105,25 @@ bool SWorld::GenerateMap(NamedProperties& params)
 
 	g_ecs->DestroyAllEntities();
 
-	MapGenerator mapGenerator;
-	mapGenerator.Initialize(*def, *biomeDef, seed);
-
+	// Reject invalid maps (e.g. an edge path tile that can't reach the goal) and try the next seed
+	constexpr int s_maxGenerationAttempts = 20;
 	SCWorld& world = g_ecs->GetSingleton<SCWorld>();
-	mapGenerator.GenerateMap(world);
+	bool isMapValid = false;
+	for (int attempt = 0; attempt < s_maxGenerationAttempts && !isMapValid; ++attempt)
+	{
+		uint32_t attemptSeed = seed + static_cast<uint32_t>(attempt);
+		MapGenerator mapGenerator;
+		mapGenerator.Initialize(*def, *biomeDef, attemptSeed);
+		isMapValid = mapGenerator.GenerateMap(world);
+		if (!isMapValid)
+		{
+			DevConsoleUtils::LogWarning("SWorld::GenerateMap - map '%s' with seed %u is invalid, retrying with the next seed", mapGenName.ToCStr(), attemptSeed);
+		}
+	}
+	if (!isMapValid)
+	{
+		DevConsoleUtils::LogError("SWorld::GenerateMap - no valid map '%s' after %i attempts, using the last one", mapGenName.ToCStr(), s_maxGenerationAttempts);
+	}
 
 	SCEntityFactory& scEntityFactory = g_ecs->GetSingleton<SCEntityFactory>();
 	scEntityFactory.m_towerPlacements.insert(scEntityFactory.m_towerPlacements.end(), world.m_generatedTowers.begin(), world.m_generatedTowers.end());

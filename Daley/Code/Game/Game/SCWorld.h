@@ -74,6 +74,7 @@ public:
     static TagQuery GetWalkableTileTagQuery(); // Also used by the flow field, so they always agree
     static bool IsTileInPlayableWorld(IntVec2 const& tileCoords);
     void FloodFillWalkableTilesFromGoal(std::vector<uint8_t>& out_reached) const; // out_reached is indexed by tile index, 1 = reachable from the goal
+    bool CanGoalReachAllEdgePathTiles() const;
     Vec2 GetRandomSpawnLocation(RandomNumberGenerator& rng) const;
     Vec2 GetRandomSpawnLocation_SeededNoise(int pos, int seed, RandomNumberGenerator& rng) const;
 

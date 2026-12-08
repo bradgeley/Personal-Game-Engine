@@ -680,6 +680,26 @@ void SCWorld::FloodFillWalkableTilesFromGoal(std::vector<uint8_t>& out_reached) 
 
 
 //----------------------------------------------------------------------------------------------------------------------
+// True if every edge path tile (where enemies spawn) can walk to the goal. Needs CacheValidSpawnLocations to have run.
+//
+bool SCWorld::CanGoalReachAllEdgePathTiles() const
+{
+	thread_local std::vector<uint8_t> s_reached;
+	FloodFillWalkableTilesFromGoal(s_reached);
+
+	for (IntVec2 const& tileCoords : m_cachedSpawnLocations)
+	{
+		if (m_tiles.Get(tileCoords).IsPath() && !s_reached[m_tiles.GetIndexForCoords(tileCoords)])
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 EntityID SCWorld::GetTileOccupant(IntVec2 const& tileCoords) const
 {
 	if (m_tileOccupancy.IsValidCoords(tileCoords))

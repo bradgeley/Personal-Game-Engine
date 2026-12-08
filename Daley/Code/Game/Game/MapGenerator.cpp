@@ -112,7 +112,10 @@ bool MapGenerator::GenerateMap(SCWorld& world)
 	// Cache Data
 	world.OnMapGenerationComplete();
 
-	// Validate Map
-
-	return true;
+	// Validate Map: enemies need somewhere to spawn, and every spawn tile must be able to walk to the goal
+	if (world.m_cachedSpawnLocations.empty())
+	{
+		return false;
+	}
+	return world.CanGoalReachAllEdgePathTiles();
 }
