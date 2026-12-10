@@ -119,6 +119,7 @@
     <ClCompile Include="Tests\Core\TestFileUtils.cpp" />
     <ClCompile Include="Tests\Core\TestName.cpp" />
     <ClCompile Include="Tests\Core\TestStringUtils.cpp" />
+    <ClCompile Include="Tests\Core\TestTagQuery.cpp" />
     <ClCompile Include="Tests\DataStructures\TestBitArray.cpp" />
     <ClCompile Include="Tests\DataStructures\TestNamedProperties.cpp" />
     <ClCompile Include="Tests\DataStructures\TestThreadSafePrioQueue.cpp" />

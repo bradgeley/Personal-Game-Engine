@@ -13,7 +13,17 @@ bool TagQuery::Resolve(uint8_t tags) const
 
 	if (m_queryOp == TagQueryOp::Any)
 	{
-		return hasAnyResult || doesNotHaveAnyResult || hasAllResult || doesNotHaveAllResult;
+		// Unset categories pass above, which is neutral for All but would make any Any query with an unset category
+		// always pass, so only the set categories count here. A query with nothing set has no requirements, so it passes.
+		bool hasAnyCategory = (m_hasAnyTags | m_doesNotHaveAnyTags | m_hasAllTags | m_doesNotHaveAllTags) != 0;
+		if (!hasAnyCategory)
+		{
+			return true;
+		}
+		return (m_hasAnyTags			!= 0 && hasAnyResult)
+			|| (m_doesNotHaveAnyTags	!= 0 && doesNotHaveAnyResult)
+			|| (m_hasAllTags			!= 0 && hasAllResult)
+			|| (m_doesNotHaveAllTags	!= 0 && doesNotHaveAllResult);
 	}
 	else // All
 	{

@@ -23,6 +23,9 @@
     <ClCompile Include="Tests\Core\TestStringUtils.cpp">
       <Filter>Tests\Core</Filter>
     </ClCompile>
+    <ClCompile Include="Tests\Core\TestTagQuery.cpp">
+      <Filter>Tests\Core</Filter>
+    </ClCompile>
     <ClCompile Include="Tests\DataStructures\TestThreadSafePrioQueue.cpp">
       <Filter>Tests\DataStructures</Filter>
     </ClCompile>
