@@ -188,6 +188,7 @@ void SCWorld::Shutdown()
 	m_numEnemiesInTile.Clear();
 
 	m_tiles.Clear();	
+	m_walkableTiles.SetAll(false);
 	renderer->ReleaseTexture(m_lightmap);
 	renderer->ReleaseVertexBuffer(m_vbo);
 	renderer->ReleaseVertexBuffer(m_debugVBO); // Made in every config by GenerateVBO
@@ -482,6 +483,17 @@ bool SCWorld::SetTile(int tileIndex, Tile const& tile)
 	m_isVBODirty = true;
 		
 	existingTile = tile;
+
+	static TagQuery const s_walkableQuery = GetWalkableTileTagQuery();
+	if (s_walkableQuery.Resolve(tile.m_tags))
+	{
+		m_walkableTiles.Set(tileIndex);
+	}
+	else
+	{
+		m_walkableTiles.Unset(tileIndex);
+	}
+
 	existingTile.SetLightingDirty(true);
 	existingTile.SetVertsDirty(true);
 
@@ -615,6 +627,22 @@ void SCWorld::ForEachCachedEdgePathTile(const std::function<bool(IntVec2 const&)
 		if (!func(tileCoords))
 		{
 			return;
+		}
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void SCWorld::RefreshWalkableTiles()
+{
+	TagQuery const walkableQuery = GetWalkableTileTagQuery();
+	m_walkableTiles.SetAll(false);
+	for (int tileIndex = 0; tileIndex < StaticWorldSettings::s_numTilesInWorld; ++tileIndex)
+	{
+		if (walkableQuery.Resolve(m_tiles.Get(tileIndex).m_tags))
+		{
+			m_walkableTiles.Set(tileIndex);
 		}
 	}
 }

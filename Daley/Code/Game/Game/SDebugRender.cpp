@@ -141,7 +141,7 @@ void SDebugRender::Run(SystemContext const& context) const
                 }
 
                 AABB2 tileBounds = world.GetTileBounds(tileCoords);
-                uint8_t cost = toGoalFlowField.m_costField.Get(x, y);
+                uint8_t cost = world.GetTileCost(world.m_tiles.GetIndexForCoords(tileCoords)); // The flow field only fills cost for walkable tiles, and this also shows solid ones
                 float t = MathUtils::RangeMapClamped((float) cost, 0.f, 255.f, 0.f, 1.f);
                 Rgba8 tint = Rgba8::Lerp(Rgba8(0, 255, 0, 100), Rgba8(255, 0, 0, 100), t);
                 VertexUtils::AddVertsForAABB2(untexturedVerts, tileBounds, tint);

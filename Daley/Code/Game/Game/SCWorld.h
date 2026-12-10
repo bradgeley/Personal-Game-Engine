@@ -5,6 +5,7 @@
 #include "TowerPlacementRequest.h"
 #include "Engine/Assets/AssetID.h"
 #include "Engine/Core/TagQuery.h"
+#include "Engine/DataStructures/BitArray.h"
 #include "Engine/Math/AABB2.h"
 #include "Engine/Math/IntVec2.h"
 #include "Engine/Math/FastGrid.h"
@@ -82,6 +83,7 @@ public:
 
 	bool SetTile(IntVec2 const& tileCoords, Tile const& tile);
 	bool SetTile(int tileIndex, Tile const& tile);
+	void RefreshWalkableTiles(); // Rebuilds m_walkableTiles from scratch. Call after writing m_tiles without SetTile (e.g. map gen filling the grid)
 
     // For each func - return false means stop iterating, true means keep iterating.
     void ForEachVisibleTile(const std::function<bool(IntVec2 const&, int)>& func) const;
@@ -129,6 +131,7 @@ public:
     FastGrid<Tile, StaticWorldSettings::s_worldSizePowerOfTwo> m_tiles;
 	FastGrid<int, StaticWorldSettings::s_worldSizePowerOfTwo> m_numEnemiesInTile;
 	FastGrid<EntityID, StaticWorldSettings::s_worldSizePowerOfTwo> m_tileOccupancy;
+	BitArray<StaticWorldSettings::s_numTilesInWorld> m_walkableTiles; // Tiles matching GetWalkableTileTagQuery, kept up to date by SetTile
 
     bool m_isLightingDirty                      = true;
     bool m_isVBODirty                           = true;

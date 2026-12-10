@@ -5,12 +5,12 @@
 
 
 //----------------------------------------------------------------------------------------------------------------------
-FlowField::FlowField(TagQuery tileTagQuery) :
-	m_tileTagQuery(tileTagQuery),
+FlowField::FlowField() :
 	m_costField(0),
 	m_distanceField(StaticWorldSettings::s_maximumFlowDistance),
 	m_gradient(Vec2::ZeroVector),
-	m_consideredCells(false)
+	m_consideredCells(false),
+	m_walkableCells(false)
 {
 }
 
@@ -56,18 +56,23 @@ void FlowField::Reset()
 {
 	m_hasGeneratedFlow = false;
 	m_seeds.clear();
-	m_consideredCells.SetAll(false);
-	m_costField.SetAll(0);
+	// No need to clear m_walkableCells or m_costField: SetCostField overwrites the first, and only reads cost for walkable tiles
 	m_distanceField.SetAll(StaticWorldSettings::s_maximumFlowDistance);
-	m_gradient.SetAll(Vec2::ZeroVector);
+
+	// Only tiles the last rebuild reached (still in m_consideredCells) can have a non-zero gradient, so clear just those
+	for (int index = m_consideredCells.GetNextSetIndex(0); index != -1; index = m_consideredCells.GetNextSetIndex(index + 1))
+	{
+		m_gradient.Set(index, Vec2::ZeroVector);
+	}
+	m_consideredCells.SetAll(false);
 }
 
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void FlowField::ResetConsideredCells()
+bool FlowField::IsWalkable(IntVec2 const& tileCoords) const
 {
-	m_consideredCells.SetAll(false);
+	return m_walkableCells.Get(m_distanceField.GetIndexForCoords(tileCoords));
 }
 
 

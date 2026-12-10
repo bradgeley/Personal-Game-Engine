@@ -27,7 +27,7 @@ void SFlowField::Startup()
 
     SCFlowField& scFlowField = g_ecs->GetSingleton<SCFlowField>();
 
-	scFlowField.m_toGoalFlowField = FlowField(SCWorld::GetWalkableTileTagQuery());
+	scFlowField.m_toGoalFlowField = FlowField();
 }
 
 
@@ -59,7 +59,7 @@ void SFlowField::Run(SystemContext const& context) const
 
     SeedFlowField(scFlowField.m_toGoalFlowField, world);
     SetCostField(scFlowField.m_toGoalFlowField, world);
-    GenerateFlow(scFlowField.m_toGoalFlowField, world);
+    GenerateFlow(scFlowField.m_toGoalFlowField);
 }
 
 
@@ -76,35 +76,39 @@ void SFlowField::SeedFlowField(FlowField& flowField, SCWorld const& world)
 
 
 //----------------------------------------------------------------------------------------------------------------------
+// Also takes the world's walkable tiles, so generation checks a bit instead of resolving the tag query per neighbor
 void SFlowField::SetCostField(FlowField& flowField, SCWorld const& world)
 {
-    int index = 0; // trick only works if iterating from 0,0
-    for (int y = 0; y <= StaticWorldSettings::s_playableWorldEndIndexY; ++y)
+	ScopedTimer timer("- Set Cost Field");
+
+    // SCWorld keeps this up to date as tiles change, so there's no need to walk the whole world here
+    flowField.m_walkableCells = world.m_walkableTiles;
+
+    // Cost is only read for walkable tiles, so only fill those
+    BitArray<StaticWorldSettings::s_numTilesInWorld> const& walkableCells = flowField.m_walkableCells;
+    for (int index = walkableCells.GetNextSetIndex(0); index != -1; index = walkableCells.GetNextSetIndex(index + 1))
     {
-        for (int x = 0; x <= StaticWorldSettings::s_playableWorldEndIndexX; ++x, ++index)
-        {
-            uint8_t cost = world.GetTileCost(index);
-            flowField.m_costField.Set(index, cost);
-        }
-	}
+        flowField.m_costField.Set(index, world.GetTileCost(index));
+    }
 }
 
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SFlowField::GenerateFlow(FlowField& flowField, SCWorld const& world)
+// Needs SetCostField first, for walkability
+void SFlowField::GenerateFlow(FlowField& flowField)
 {
     ScopedTimer timer("GenerateFlow");
 
-    GenerateDistanceField(flowField, world);
-    GenerateGradient(flowField, world);
+    GenerateDistanceField(flowField);
+    GenerateGradient(flowField);
 	flowField.m_hasGeneratedFlow = true;
 }
 
 
 
 //----------------------------------------------------------------------------------------------------------------------
-float CalculateDistance_Dijkstra(IntVec2 const& tileCoords, FlowField& flowField, SCWorld const& world)
+float CalculateDistance_Dijkstra(IntVec2 const& tileCoords, FlowField const& flowField)
 {
     int cost = (int) flowField.m_costField.Get(tileCoords);
     float minNeighborDistance = StaticWorldSettings::s_maximumFlowDistance;
@@ -116,7 +120,7 @@ float CalculateDistance_Dijkstra(IntVec2 const& tileCoords, FlowField& flowField
         {
             continue;
         }
-        if (!world.DoesTileMatchTagQuery(nofnTileCoords, flowField.m_tileTagQuery))
+        if (!flowField.IsWalkable(nofnTileCoords))
         {
             continue;
         }
@@ -134,7 +138,7 @@ float CalculateDistance_Dijkstra(IntVec2 const& tileCoords, FlowField& flowField
 
 
 //----------------------------------------------------------------------------------------------------------------------
-float CalculateDistance_FMM(IntVec2 const& tileCoords, FlowField& flowField, SCWorld const& world)
+float CalculateDistance_FMM(IntVec2 const& tileCoords, FlowField const& flowField)
 {
     int cost = (int) flowField.m_costField.Get(tileCoords);
 
@@ -149,7 +153,7 @@ float CalculateDistance_FMM(IntVec2 const& tileCoords, FlowField& flowField, SCW
         {
             continue;
         }
-        if (!world.DoesTileMatchTagQuery(nofnTileCoords, flowField.m_tileTagQuery))
+        if (!flowField.IsWalkable(nofnTileCoords))
         {
             continue;
         }
@@ -189,7 +193,7 @@ float CalculateDistance_FMM(IntVec2 const& tileCoords, FlowField& flowField, SCW
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SFlowField::GenerateDistanceField(FlowField& flowField, SCWorld const& world, bool useDijkstra /*= false*/)
+void SFlowField::GenerateDistanceField(FlowField& flowField, bool useDijkstra /*= false*/)
 {
     ScopedTimer timer("- Generate Distance Field");
 
@@ -208,7 +212,7 @@ void SFlowField::GenerateDistanceField(FlowField& flowField, SCWorld const& worl
         {
             continue;
         }
-        if (!world.DoesTileMatchTagQuery(flowGenCoords.m_tileCoords, flowField.m_tileTagQuery))
+        if (!flowField.IsWalkable(flowGenCoords.m_tileCoords))
         {
             continue;
         }
@@ -226,7 +230,7 @@ void SFlowField::GenerateDistanceField(FlowField& flowField, SCWorld const& worl
             {
                 continue;
             }
-            if (!world.DoesTileMatchTagQuery(neighborTileCoords, flowField.m_tileTagQuery))
+            if (!flowField.IsWalkable(neighborTileCoords))
             {
                 continue;
             }
@@ -234,11 +238,11 @@ void SFlowField::GenerateDistanceField(FlowField& flowField, SCWorld const& worl
             float calculatedNeighborDistance;
             if (useDijkstra)
             {
-				calculatedNeighborDistance = CalculateDistance_Dijkstra(neighborTileCoords, flowField, world);
+				calculatedNeighborDistance = CalculateDistance_Dijkstra(neighborTileCoords, flowField);
             }
             else
             {
-				calculatedNeighborDistance = CalculateDistance_FMM(neighborTileCoords, flowField, world);
+				calculatedNeighborDistance = CalculateDistance_FMM(neighborTileCoords, flowField);
             }
 
             if (calculatedNeighborDistance < flowField.m_distanceField.Get(neighborTileCoords))
@@ -253,33 +257,17 @@ void SFlowField::GenerateDistanceField(FlowField& flowField, SCWorld const& worl
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SFlowField::GenerateGradient(FlowField& flowField, SCWorld const& world)
+void SFlowField::GenerateGradient(FlowField& flowField)
 {
     ScopedTimer timer("- Generate Gradient");
 
-    flowField.ResetConsideredCells();
-
-    flowField.AddSeedsToOpenList();
-
-    while (!flowField.m_openList.empty())
+    // A tile's gradient only needs its neighbors' final distances, so no queue is needed: just visit the tiles the
+    // distance pass reached (m_consideredCells). Every other tile stays zero (FlowField::Reset clears the last rebuild's).
+    BitArray<StaticWorldSettings::s_numTilesInWorld> const& reachedCells = flowField.m_consideredCells;
+    for (int currentTileIndex = reachedCells.GetNextSetIndex(0); currentTileIndex != -1; currentTileIndex = reachedCells.GetNextSetIndex(currentTileIndex + 1))
     {
-        FlowGenerationCoords flowGenCoords = flowField.m_openList.top();
-        flowField.m_openList.pop();
-
-        IntVec2 const& currentTileCoords = flowGenCoords.m_tileCoords;
-        int currentTileIndex = flowField.m_gradient.GetIndexForCoords(flowGenCoords.m_tileCoords);
-
-        if (flowField.m_consideredCells.Get(currentTileIndex))
-        {
-            continue;
-        }
-        if (!world.DoesTileMatchTagQuery(flowGenCoords.m_tileCoords, flowField.m_tileTagQuery))
-        {
-            continue;
-        }
-
-        flowField.m_consideredCells.Set(currentTileIndex);
-
+        Vec2& gradient = flowField.m_gradient.GetRef(currentTileIndex);
+        IntVec2 currentTileCoords = flowField.m_gradient.GetCoordsForIndex(currentTileIndex);
         float currentTileDistance = flowField.m_distanceField.Get(currentTileCoords);
 
         // Boundary aware differentiation
@@ -288,10 +276,10 @@ void SFlowField::GenerateGradient(FlowField& flowField, SCWorld const& world)
 		IntVec2 eastTile = currentTileCoords + IntVec2(1, 0);
 		IntVec2 westTile = currentTileCoords + IntVec2(-1, 0);
 
-		bool isNorthValid = flowField.m_gradient.IsValidCoords(northTile) && world.DoesTileMatchTagQuery(northTile, flowField.m_tileTagQuery);
-		bool isSouthValid = flowField.m_gradient.IsValidCoords(southTile) && world.DoesTileMatchTagQuery(southTile, flowField.m_tileTagQuery);
-		bool isEastValid = flowField.m_gradient.IsValidCoords(eastTile) && world.DoesTileMatchTagQuery(eastTile, flowField.m_tileTagQuery);
-		bool isWestValid = flowField.m_gradient.IsValidCoords(westTile) && world.DoesTileMatchTagQuery(westTile, flowField.m_tileTagQuery);
+		bool isNorthValid = flowField.m_gradient.IsValidCoords(northTile) && flowField.IsWalkable(northTile);
+		bool isSouthValid = flowField.m_gradient.IsValidCoords(southTile) && flowField.IsWalkable(southTile);
+		bool isEastValid = flowField.m_gradient.IsValidCoords(eastTile) && flowField.IsWalkable(eastTile);
+		bool isWestValid = flowField.m_gradient.IsValidCoords(westTile) && flowField.IsWalkable(westTile);
 
 		float northDistance = isNorthValid ? flowField.m_distanceField.Get(northTile) : currentTileDistance;
 		float southDistance = isSouthValid ? flowField.m_distanceField.Get(southTile) : currentTileDistance;
@@ -301,7 +289,6 @@ void SFlowField::GenerateGradient(FlowField& flowField, SCWorld const& world)
         float dY = northDistance - southDistance;
 		float dX = eastDistance - westDistance;
 
-        Vec2& gradient = flowField.m_gradient.GetRef(currentTileCoords);
         if (MathUtils::IsNearlyZero(dX) && MathUtils::IsNearlyZero(dY))
         {
             gradient = Vec2::ZeroVector;
@@ -309,30 +296,6 @@ void SFlowField::GenerateGradient(FlowField& flowField, SCWorld const& world)
         else
         {
             gradient = -1.f * Vec2(dX, dY).GetNormalized();
-		}
-
-        int northIndex = flowField.m_gradient.GetIndexForCoords(northTile);
-        if (isNorthValid && !flowField.m_consideredCells.Get(northIndex))
-        {
-            flowField.m_openList.push({ northTile, northDistance });
-        }
-
-		int southIndex = flowField.m_gradient.GetIndexForCoords(southTile);
-        if (isSouthValid && !flowField.m_consideredCells.Get(southIndex))
-        {
-            flowField.m_openList.push({ southTile, southDistance });
-		}
-
-		int eastIndex = flowField.m_gradient.GetIndexForCoords(eastTile);
-        if (isEastValid && !flowField.m_consideredCells.Get(eastIndex))
-        {
-            flowField.m_openList.push({ eastTile, eastDistance });
-        }
-
-		int westIndex = flowField.m_gradient.GetIndexForCoords(westTile);
-        if (isWestValid && !flowField.m_consideredCells.Get(westIndex))
-        {
-            flowField.m_openList.push({ westTile, westDistance });
 		}
     }
 }
