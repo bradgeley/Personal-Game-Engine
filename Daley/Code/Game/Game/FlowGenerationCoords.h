@@ -1,21 +1,20 @@
 // Bradley Christensen - 2022-2026
 #pragma once
-#include "Engine/Math/IntVec2.h"
 
 
 
 //----------------------------------------------------------------------------------------------------------------------
-// FlowCoords used in the flow field generation process. Needs to also store distance to the nearest 0 for sorting.
+// A tile in the flow field generation open list: its index in the world grid, and its distance for sorting.
 //
 class FlowGenerationCoords
 {
 public:
 
-	FlowGenerationCoords(IntVec2 const& worldCoords, float distance);
+	FlowGenerationCoords(int tileIndex, float distance);
 
 public:
 
-	IntVec2 m_tileCoords;
+	int m_tileIndex = 0;
 	float m_distance = 0.f;
 
 	// Intentionally inverted < operator for use in std::priority_queue, which is a max-heap by default. We want a min-heap.

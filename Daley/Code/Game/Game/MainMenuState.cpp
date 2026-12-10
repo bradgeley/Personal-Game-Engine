@@ -5,6 +5,7 @@
 #include "Engine/Core/ErrorUtils.h"
 #include "Engine/Core/StringUtils.h"
 #include "Engine/Core/NamedProperties.h"
+#include "Engine/Debug/DevConsoleUtils.h"
 #include "Engine/Events/EventSystem.h"
 #include "Engine/Input/InputSystem.h"
 #include "Engine/Renderer/Renderer.h"
@@ -20,6 +21,28 @@ static constexpr char const* MAIN_MENU_FONT_NAME = "Data/Fonts/Gypsy.fnt";
 
 
 //----------------------------------------------------------------------------------------------------------------------
+// Starts a run in the given mode ("Endless" or "Journey") with the seed from the console args. RunState uses the seed
+// instead of a random one, so the run's maps come out the same every time.
+static bool StartRunWithSeed(Name mode, NamedProperties& args)
+{
+	if (!args.Contains("seed"))
+	{
+		DevConsoleUtils::LogError("Start a seeded run with a seed, e.g. StartSeeded%s 12345", mode == "Endless" ? "Endless" : "Run");
+		return false;
+	}
+
+	NamedProperties props;
+	props.Set<Name>("mode", mode);
+	props.Set<Name>("state", "Run");
+	props.Set<uint32_t>("seed", args.Get<uint32_t>("seed", 0));
+	g_eventSystem->FireEvent("ChangeState", props);
+	DevConsoleUtils::Log(Rgba8::AliceBlue, "Starting %s run with seed %u", mode.ToCStr(), props.Get<uint32_t>("seed", 0));
+	return false;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 MainMenuState::MainMenuState()
 {
 	m_name = "MainMenu";
@@ -31,6 +54,9 @@ MainMenuState::MainMenuState()
 void MainMenuState::Enter(NamedProperties const& props)
 {
 	GameState::Enter(props);
+
+	DevConsoleUtils::AddDevConsoleCommand("StartSeededEndless", &MainMenuState::StartSeededEndless, "seed", DevConsoleArgType::UInt);
+	DevConsoleUtils::AddDevConsoleCommand("StartSeededRun", &MainMenuState::StartSeededRun, "seed", DevConsoleArgType::UInt);
 
 	m_untexturedVerts = g_renderer->MakeVertexBuffer<Vertex_PCU>();
 	m_textVerts = g_renderer->MakeVertexBuffer<Vertex_PCU>();
@@ -62,6 +88,9 @@ void MainMenuState::Enter(NamedProperties const& props)
 void MainMenuState::Exit(NamedProperties const& props)
 {
 	GameState::Exit(props);
+
+	DevConsoleUtils::RemoveDevConsoleCommand("StartSeededEndless", &MainMenuState::StartSeededEndless);
+	DevConsoleUtils::RemoveDevConsoleCommand("StartSeededRun", &MainMenuState::StartSeededRun);
 
 	g_renderer->ReleaseVertexBuffer(m_untexturedVerts);
 	g_renderer->ReleaseVertexBuffer(m_textVerts);
@@ -107,4 +136,20 @@ void MainMenuState::Render() const
 	Font const* font = g_assetManager->Get<Font>(m_fontID);
 	font->SetRendererState(*g_renderer);
 	g_renderer->DrawVertexBuffer(m_textVerts);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+bool MainMenuState::StartSeededEndless(NamedProperties& args)
+{
+	return StartRunWithSeed("Endless", args);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+bool MainMenuState::StartSeededRun(NamedProperties& args)
+{
+	return StartRunWithSeed("Journey", args);
 }

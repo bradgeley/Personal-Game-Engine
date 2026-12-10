@@ -108,7 +108,15 @@ void RunState::Enter(NamedProperties const& props)
 
 	m_runData.m_runModifierPool.LoadFromXml("Data/Definitions/RunModifierPool.xml");
 
-	m_runData.m_seed = g_rng->Rand();
+	// A seed can be passed in (e.g. the main menu's StartSeeded console commands) to replay the same run
+	if (props.Contains("seed"))
+	{
+		m_runData.m_seed = props.Get<uint32_t>("seed", 0);
+	}
+	else
+	{
+		m_runData.m_seed = g_rng->Rand();
+	}
 
 	if (mode == "Endless")
 	{

@@ -4,6 +4,6 @@
 
 
 //----------------------------------------------------------------------------------------------------------------------
-FlowGenerationCoords::FlowGenerationCoords(IntVec2 const& worldCoords, float distance) : m_tileCoords(worldCoords), m_distance(distance)
+FlowGenerationCoords::FlowGenerationCoords(int tileIndex, float distance) : m_tileIndex(tileIndex), m_distance(distance)
 {
 }

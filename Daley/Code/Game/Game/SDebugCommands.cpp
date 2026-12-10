@@ -3,10 +3,12 @@
 #include "EntityDef.h"
 #include "GameCommon.h"
 #include "SCEntityFactory.h"
+#include "SCRunData.h"
 #include "Engine/Core/NamedProperties.h"
 #include "Engine/Core/NameTable.h"
 #include "Engine/Debug/DevConsoleUtils.h"
 #include "Engine/ECS/AdminSystem.h"
+#include "Engine/Events/EventSystem.h"
 #include "Engine/Math/MathUtils.h"
 
 
@@ -24,6 +26,7 @@ void SDebugCommands::Startup()
 	DevConsoleUtils::AddDevConsoleCommand("UnlockAllMods", &SDebugCommands::UnlockAllMods);
 	DevConsoleUtils::AddDevConsoleCommand("Unlock", &SDebugCommands::Unlock, "name", DevConsoleArgType::Name);
 	DevConsoleUtils::AddDevConsoleCommand("DumpNameTable", &SDebugCommands::DumpNameTable);
+	DevConsoleUtils::AddDevConsoleCommand("SetSeed", &SDebugCommands::SetSeed, "seed", DevConsoleArgType::UInt, "mapGenName", DevConsoleArgType::Name);
 
 	m_ignoreRun = true;
 }
@@ -43,6 +46,7 @@ void SDebugCommands::Shutdown() const
 	DevConsoleUtils::RemoveDevConsoleCommand("UnlockAllMods", &SDebugCommands::UnlockAllMods);
 	DevConsoleUtils::RemoveDevConsoleCommand("Unlock", &SDebugCommands::Unlock);
 	DevConsoleUtils::RemoveDevConsoleCommand("DumpNameTable", &SDebugCommands::DumpNameTable);
+	DevConsoleUtils::RemoveDevConsoleCommand("SetSeed", &SDebugCommands::SetSeed);
 }
 
 
@@ -291,5 +295,39 @@ bool SDebugCommands::DumpNameTable(NamedProperties&)
 
 	DevConsoleUtils::Log(Rgba8::AliceBlue, debugString.c_str());
 
+	return false;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Sets the run's seed and regenerates this mission's map from it, the way a run started with that seed would.
+// Pass mapGenName to use a different map. Handy for A/B perf runs on the same map, since the run's seed is random.
+bool SDebugCommands::SetSeed(NamedProperties& args)
+{
+	SCRunData& scRunData = g_ecs->GetSingleton<SCRunData>();
+	if (!scRunData.m_data)
+	{
+		DevConsoleUtils::LogError("SetSeed - no run in progress");
+		return false;
+	}
+	RunData& runData = *scRunData.m_data;
+	MissionGenData& missionGenData = runData.m_missionGenData[runData.m_missionIndex];
+
+	runData.m_seed = args.Get<uint32_t>("seed", runData.m_seed);
+	Name mapGenName = args.Get<Name>("mapGenName", Name::Invalid);
+	if (mapGenName != Name::Invalid)
+	{
+		missionGenData.m_mapName = mapGenName;
+	}
+
+	uint32_t missionSeed = runData.m_seed + static_cast<uint32_t>(runData.m_missionIndex);
+	NamedProperties generateMapArgs;
+	generateMapArgs.Set<Name>("mapGenName", missionGenData.m_mapName);
+	generateMapArgs.Set<Name>("biomeName", missionGenData.m_biomeName);
+	generateMapArgs.Set<uint32_t>("seed", missionSeed);
+	g_eventSystem->FireEvent("GenerateMap", generateMapArgs);
+
+	DevConsoleUtils::Log(Rgba8::AliceBlue, "SetSeed - seed %u, map '%s'", runData.m_seed, missionGenData.m_mapName.ToCStr());
 	return false;
 }

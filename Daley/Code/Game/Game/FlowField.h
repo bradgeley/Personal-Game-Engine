@@ -23,8 +23,6 @@ public:
 
 	void Reset();
 
-	bool IsWalkable(IntVec2 const& tileCoords) const; // Coords must be valid
-
 	Vec2 GetFlowAtTileCoords(IntVec2 const& tileCoords) const;
 	float GetDistanceAtTileCoords(IntVec2 const& tileCoords) const;
 	float GetInterpDistanceAtWorldPos(Vec2 const& worldPos) const;
@@ -34,7 +32,7 @@ public:
 	std::priority_queue<FlowGenerationCoords> m_openList;
 
 	bool m_hasGeneratedFlow = false;
-	std::vector<IntVec2> m_seeds;
+	std::vector<IntVec2> m_seedTiles;
 	FastGrid<uint8_t, StaticWorldSettings::s_worldSizePowerOfTwo> m_costField;
 	FastGrid<float, StaticWorldSettings::s_worldSizePowerOfTwo> m_distanceField;
 	FastGrid<Vec2, StaticWorldSettings::s_worldSizePowerOfTwo> m_gradient;

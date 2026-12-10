@@ -32,7 +32,7 @@ bool FlowField::Seed(IntVec2 const& tileCoords)
 //----------------------------------------------------------------------------------------------------------------------
 bool FlowField::SeedUnsafe(IntVec2 const& tileCoords)
 {
-	m_seeds.push_back(tileCoords);
+	m_seedTiles.push_back(tileCoords);
 	m_distanceField.Set(tileCoords, 0.f);
 	return true;
 }
@@ -43,9 +43,9 @@ bool FlowField::SeedUnsafe(IntVec2 const& tileCoords)
 void FlowField::AddSeedsToOpenList()
 {
 	// Only iterate over the playable world. Any flow outside of that is irrelevant since entities cannot go there.
-	for (IntVec2 const& seed : m_seeds)
+	for (IntVec2 const& seedTile : m_seedTiles)
 	{
-		m_openList.push(FlowGenerationCoords(seed, 0.f));
+		m_openList.emplace(m_distanceField.GetIndexForCoords(seedTile), 0.f);
 	}
 }
 
@@ -55,7 +55,7 @@ void FlowField::AddSeedsToOpenList()
 void FlowField::Reset()
 {
 	m_hasGeneratedFlow = false;
-	m_seeds.clear();
+	m_seedTiles.clear();
 	// No need to clear m_walkableCells or m_costField: SetCostField overwrites the first, and only reads cost for walkable tiles
 	m_distanceField.SetAll(StaticWorldSettings::s_maximumFlowDistance);
 
@@ -65,14 +65,6 @@ void FlowField::Reset()
 		m_gradient.Set(index, Vec2::ZeroVector);
 	}
 	m_consideredCells.SetAll(false);
-}
-
-
-
-//----------------------------------------------------------------------------------------------------------------------
-bool FlowField::IsWalkable(IntVec2 const& tileCoords) const
-{
-	return m_walkableCells.Get(m_distanceField.GetIndexForCoords(tileCoords));
 }
 
 

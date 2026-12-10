@@ -8,6 +8,9 @@
     <ClCompile Include="Tests\Math\TestVec3.cpp">
       <Filter>Tests\Math</Filter>
     </ClCompile>
+    <ClCompile Include="Tests\Math\TestFastGrid.cpp">
+      <Filter>Tests\Math</Filter>
+    </ClCompile>
     <ClCompile Include="Tests\Assets\TestAssetManager.cpp">
       <Filter>Tests\Assets</Filter>
     </ClCompile>

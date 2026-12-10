@@ -29,4 +29,5 @@ protected:
 	static bool UnlockAllMods(NamedProperties& args); 
 	static bool Unlock(NamedProperties& args);
 	static bool DumpNameTable(NamedProperties& args);
+	static bool SetSeed(NamedProperties& args); // Sets the run seed and regenerates the map from it (optionally a specific map). No towers, no waves.
 };

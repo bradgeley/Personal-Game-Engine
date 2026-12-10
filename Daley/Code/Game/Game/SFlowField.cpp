@@ -12,14 +12,6 @@
 
 
 //----------------------------------------------------------------------------------------------------------------------
-IntVec2 neighborOffsets[4] = { IntVec2(1,  0),
-                               IntVec2(-1,  0),
-                               IntVec2(0,  1),
-                               IntVec2(0, -1) };
-
-
-
-//----------------------------------------------------------------------------------------------------------------------
 void SFlowField::Startup()
 {
     AddReadDependencies<SCWorld>();
@@ -76,12 +68,11 @@ void SFlowField::SeedFlowField(FlowField& flowField, SCWorld const& world)
 
 
 //----------------------------------------------------------------------------------------------------------------------
-// Also takes the world's walkable tiles, so generation checks a bit instead of resolving the tag query per neighbor
 void SFlowField::SetCostField(FlowField& flowField, SCWorld const& world)
 {
 	ScopedTimer timer("- Set Cost Field");
 
-    // SCWorld keeps this up to date as tiles change, so there's no need to walk the whole world here
+    // SCWorld keeps its walkable tiles up to date as tiles change, so copying them is all that's needed
     flowField.m_walkableCells = world.m_walkableTiles;
 
     // Cost is only read for walkable tiles, so only fill those
@@ -95,7 +86,7 @@ void SFlowField::SetCostField(FlowField& flowField, SCWorld const& world)
 
 
 //----------------------------------------------------------------------------------------------------------------------
-// Needs SetCostField first, for walkability
+// Needs SetCostField first, for walkability and cost
 void SFlowField::GenerateFlow(FlowField& flowField)
 {
     ScopedTimer timer("GenerateFlow");
@@ -108,27 +99,44 @@ void SFlowField::GenerateFlow(FlowField& flowField)
 
 
 //----------------------------------------------------------------------------------------------------------------------
-float CalculateDistance_Dijkstra(IntVec2 const& tileCoords, FlowField const& flowField)
+// Distance of the neighbor if it's walkable, otherwise leaves out_minDistance alone. Caller checks it's in bounds.
+inline void MinWalkableNeighborDistance(int neighborIndex, FlowField const& flowField, float& out_minDistance)
 {
-    int cost = (int) flowField.m_costField.Get(tileCoords);
+    if (!flowField.m_walkableCells.Get(neighborIndex))
+    {
+        return;
+    }
+    float neighborDistance = flowField.m_distanceField.Get(neighborIndex);
+    if (out_minDistance > neighborDistance)
+    {
+        out_minDistance = neighborDistance;
+    }
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+float CalculateDistance_Dijkstra(int tileIndex, FlowField const& flowField)
+{
+    int cost = (int) flowField.m_costField.Get(tileIndex);
     float minNeighborDistance = StaticWorldSettings::s_maximumFlowDistance;
 
-    for (IntVec2 const& nofnOffset : neighborOffsets)
+    int neighborIndex = -1;
+    if (flowField.m_distanceField.GetIndexEastOf(tileIndex, neighborIndex))
     {
-        IntVec2 nofnTileCoords = tileCoords + nofnOffset;
-        if (!flowField.m_distanceField.IsValidCoords(nofnTileCoords))
-        {
-            continue;
-        }
-        if (!flowField.IsWalkable(nofnTileCoords))
-        {
-            continue;
-        }
-        float nofnDistance = flowField.m_distanceField.Get(nofnTileCoords);
-        if (nofnDistance < minNeighborDistance)
-        {
-            minNeighborDistance = nofnDistance;
-        }
+        MinWalkableNeighborDistance(neighborIndex, flowField, minNeighborDistance);
+    }
+    if (flowField.m_distanceField.GetIndexWestOf(tileIndex, neighborIndex))
+    {
+        MinWalkableNeighborDistance(neighborIndex, flowField, minNeighborDistance);
+    }
+    if (flowField.m_distanceField.GetIndexNorthOf(tileIndex, neighborIndex))
+    {
+        MinWalkableNeighborDistance(neighborIndex, flowField, minNeighborDistance);
+    }
+    if (flowField.m_distanceField.GetIndexSouthOf(tileIndex, neighborIndex))
+    {
+        MinWalkableNeighborDistance(neighborIndex, flowField, minNeighborDistance);
     }
 
     float result = minNeighborDistance + (float) cost;
@@ -138,34 +146,30 @@ float CalculateDistance_Dijkstra(IntVec2 const& tileCoords, FlowField const& flo
 
 
 //----------------------------------------------------------------------------------------------------------------------
-float CalculateDistance_FMM(IntVec2 const& tileCoords, FlowField const& flowField)
+float CalculateDistance_FMM(int tileIndex, FlowField const& flowField)
 {
-    int cost = (int) flowField.m_costField.Get(tileCoords);
+    int cost = (int) flowField.m_costField.Get(tileIndex);
 
     float dx = FLT_MAX; // dx = min( neighborWestDistance, neighborEastDistance );
     float dy = FLT_MAX; // dy = min( neighborNorthDistance, neighborSouthDistance );
 
     // nofn = neighbor of neighbor
-    for (IntVec2 const& nofnOffset : neighborOffsets)
+    int nofnIndex = -1;
+    if (flowField.m_distanceField.GetIndexEastOf(tileIndex, nofnIndex))
     {
-        IntVec2 nofnTileCoords = tileCoords + nofnOffset;
-        if (!flowField.m_distanceField.IsValidCoords(nofnTileCoords))
-        {
-            continue;
-        }
-        if (!flowField.IsWalkable(nofnTileCoords))
-        {
-            continue;
-        }
-        float nofnDistance = flowField.m_distanceField.Get(nofnTileCoords);
-        if (nofnOffset.x != 0 && dx > nofnDistance)
-        {
-            dx = nofnDistance; // get the minimum of east/west distances
-        }
-        else if (nofnOffset.y != 0 && dy > nofnDistance)
-        {
-            dy = nofnDistance; // get the minimum of north/south distances
-        }
+        MinWalkableNeighborDistance(nofnIndex, flowField, dx);
+    }
+    if (flowField.m_distanceField.GetIndexWestOf(tileIndex, nofnIndex))
+    {
+        MinWalkableNeighborDistance(nofnIndex, flowField, dx);
+    }
+    if (flowField.m_distanceField.GetIndexNorthOf(tileIndex, nofnIndex))
+    {
+        MinWalkableNeighborDistance(nofnIndex, flowField, dy);
+    }
+    if (flowField.m_distanceField.GetIndexSouthOf(tileIndex, nofnIndex))
+    {
+        MinWalkableNeighborDistance(nofnIndex, flowField, dy);
     }
 
     // Delta = 2 * cost^2 - (dx-dy)^2;  (eikonal update; cost is the slowness W(j))
@@ -193,63 +197,68 @@ float CalculateDistance_FMM(IntVec2 const& tileCoords, FlowField const& flowFiel
 
 
 //----------------------------------------------------------------------------------------------------------------------
+// Updates the neighbor's distance from its own neighbors, and queues it if that got shorter. Caller checks it's in bounds.
+inline void ConsiderNeighbor_DistanceField(int neighborIndex, FlowField& flowField, bool useDijkstra)
+{
+    if (flowField.m_consideredCells.Get(neighborIndex))
+    {
+        return;
+    }
+    if (!flowField.m_walkableCells.Get(neighborIndex))
+    {
+        return;
+    }
+
+    float calculatedNeighborDistance = useDijkstra ? CalculateDistance_Dijkstra(neighborIndex, flowField) : CalculateDistance_FMM(neighborIndex, flowField);
+    if (calculatedNeighborDistance < flowField.m_distanceField.Get(neighborIndex))
+    {
+        flowField.m_distanceField.Set(neighborIndex, calculatedNeighborDistance);
+        flowField.m_openList.emplace(neighborIndex, calculatedNeighborDistance);
+    }
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 void SFlowField::GenerateDistanceField(FlowField& flowField, bool useDijkstra /*= false*/)
 {
     ScopedTimer timer("- Generate Distance Field");
+
 
     flowField.AddSeedsToOpenList();
 
     while (!flowField.m_openList.empty())
     {
-        FlowGenerationCoords flowGenCoords = flowField.m_openList.top();
+        int currentIndex = flowField.m_openList.top().m_tileIndex;
         flowField.m_openList.pop();
-
-        IntVec2 const& currentTileCoords = flowGenCoords.m_tileCoords;
-
-        int currentIndex = flowField.m_distanceField.GetIndexForCoords(currentTileCoords);
 
         if (flowField.m_consideredCells.Get(currentIndex))
         {
             continue;
         }
-        if (!flowField.IsWalkable(flowGenCoords.m_tileCoords))
+        if (!flowField.m_walkableCells.Get(currentIndex))
         {
             continue;
         }
         flowField.m_consideredCells.Set(currentIndex);
 
-        for (IntVec2 const& neighborOffset : neighborOffsets)
+        // Only process neighbors that are inside the grid bounds
+        int neighborIndex = -1;
+        if (flowField.m_distanceField.GetIndexEastOf(currentIndex, neighborIndex))
         {
-            IntVec2 neighborTileCoords = flowGenCoords.m_tileCoords + neighborOffset;
-            if (!flowField.m_distanceField.IsValidCoords(neighborTileCoords))
-            {
-                continue;
-			}
-            int neighborLocalTileIndex = flowField.m_distanceField.GetIndexForCoords(neighborTileCoords);
-            if (flowField.m_consideredCells.Get(neighborLocalTileIndex))
-            {
-                continue;
-            }
-            if (!flowField.IsWalkable(neighborTileCoords))
-            {
-                continue;
-            }
-
-            float calculatedNeighborDistance;
-            if (useDijkstra)
-            {
-				calculatedNeighborDistance = CalculateDistance_Dijkstra(neighborTileCoords, flowField);
-            }
-            else
-            {
-				calculatedNeighborDistance = CalculateDistance_FMM(neighborTileCoords, flowField);
-            }
-
-            if (calculatedNeighborDistance < flowField.m_distanceField.Get(neighborTileCoords))
-            {
-                flowField.m_distanceField.Set(neighborTileCoords, calculatedNeighborDistance);
-                flowField.m_openList.emplace(neighborTileCoords, calculatedNeighborDistance);
-            }
+            ConsiderNeighbor_DistanceField(neighborIndex, flowField, useDijkstra);
+        }
+        if (flowField.m_distanceField.GetIndexWestOf(currentIndex, neighborIndex))
+        {
+            ConsiderNeighbor_DistanceField(neighborIndex, flowField, useDijkstra);
+        }
+        if (flowField.m_distanceField.GetIndexNorthOf(currentIndex, neighborIndex))
+        {
+            ConsiderNeighbor_DistanceField(neighborIndex, flowField, useDijkstra);
+        }
+        if (flowField.m_distanceField.GetIndexSouthOf(currentIndex, neighborIndex))
+        {
+            ConsiderNeighbor_DistanceField(neighborIndex, flowField, useDijkstra);
         }
     }
 }
@@ -261,30 +270,27 @@ void SFlowField::GenerateGradient(FlowField& flowField)
 {
     ScopedTimer timer("- Generate Gradient");
 
-    // A tile's gradient only needs its neighbors' final distances, so no queue is needed: just visit the tiles the
-    // distance pass reached (m_consideredCells). Every other tile stays zero (FlowField::Reset clears the last rebuild's).
     BitArray<StaticWorldSettings::s_numTilesInWorld> const& reachedCells = flowField.m_consideredCells;
+
     for (int currentTileIndex = reachedCells.GetNextSetIndex(0); currentTileIndex != -1; currentTileIndex = reachedCells.GetNextSetIndex(currentTileIndex + 1))
     {
         Vec2& gradient = flowField.m_gradient.GetRef(currentTileIndex);
-        IntVec2 currentTileCoords = flowField.m_gradient.GetCoordsForIndex(currentTileIndex);
-        float currentTileDistance = flowField.m_distanceField.Get(currentTileCoords);
+        float currentTileDistance = flowField.m_distanceField.Get(currentTileIndex);
 
-        // Boundary aware differentiation
-		IntVec2 northTile = currentTileCoords + IntVec2(0, 1);
-		IntVec2 southTile = currentTileCoords + IntVec2(0, -1);
-		IntVec2 eastTile = currentTileCoords + IntVec2(1, 0);
-		IntVec2 westTile = currentTileCoords + IntVec2(-1, 0);
+		int eastTileIndex = -1;
+		int westTileIndex = -1;
+		int northTileIndex = -1;
+		int southTileIndex = -1;
 
-		bool isNorthValid = flowField.m_gradient.IsValidCoords(northTile) && flowField.IsWalkable(northTile);
-		bool isSouthValid = flowField.m_gradient.IsValidCoords(southTile) && flowField.IsWalkable(southTile);
-		bool isEastValid = flowField.m_gradient.IsValidCoords(eastTile) && flowField.IsWalkable(eastTile);
-		bool isWestValid = flowField.m_gradient.IsValidCoords(westTile) && flowField.IsWalkable(westTile);
+		bool isEastValid = flowField.m_distanceField.GetIndexEastOf(currentTileIndex, eastTileIndex) && flowField.m_walkableCells.Get(eastTileIndex);
+		bool isWestValid = flowField.m_distanceField.GetIndexWestOf(currentTileIndex, westTileIndex) && flowField.m_walkableCells.Get(westTileIndex);
+		bool isNorthValid = flowField.m_distanceField.GetIndexNorthOf(currentTileIndex, northTileIndex) && flowField.m_walkableCells.Get(northTileIndex);
+		bool isSouthValid = flowField.m_distanceField.GetIndexSouthOf(currentTileIndex, southTileIndex) && flowField.m_walkableCells.Get(southTileIndex);
 
-		float northDistance = isNorthValid ? flowField.m_distanceField.Get(northTile) : currentTileDistance;
-		float southDistance = isSouthValid ? flowField.m_distanceField.Get(southTile) : currentTileDistance;
-		float eastDistance = isEastValid ? flowField.m_distanceField.Get(eastTile) : currentTileDistance;
-		float westDistance = isWestValid ? flowField.m_distanceField.Get(westTile) : currentTileDistance;
+		float eastDistance = isEastValid ? flowField.m_distanceField.Get(eastTileIndex) : currentTileDistance;
+		float westDistance = isWestValid ? flowField.m_distanceField.Get(westTileIndex) : currentTileDistance;
+		float northDistance = isNorthValid ? flowField.m_distanceField.Get(northTileIndex) : currentTileDistance;
+		float southDistance = isSouthValid ? flowField.m_distanceField.Get(southTileIndex) : currentTileDistance;
 
         float dY = northDistance - southDistance;
 		float dX = eastDistance - westDistance;

@@ -19,6 +19,10 @@ public:
 	virtual void Update(float deltaSeconds) override;
 	virtual void Render() const override;
 
+	// Dev console commands, only available on the main menu. Both take a seed and start a run with it.
+	static bool StartSeededEndless(NamedProperties& args);
+	static bool StartSeededRun(NamedProperties& args); // Journey (mission based)
+
 	Camera m_camera;
 	VertexBufferID m_untexturedVerts = RendererUtils::InvalidID;
 	VertexBufferID m_textVerts = RendererUtils::InvalidID;

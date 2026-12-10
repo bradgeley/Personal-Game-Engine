@@ -24,7 +24,7 @@
 //----------------------------------------------------------------------------------------------------------------------
 // FastGrid
 //
-// A 2D grid, row-major, using power of 2 optimization
+// A 2D grid, row-major, using power of 2 optimization. Always 2^Pow2 by 2^Pow2, so index math needs no dimensions.
 //
 template<typename T, uint8_t Pow2>
 class FastGrid
@@ -58,10 +58,6 @@ public:
     T const& GetRef(int x, int y) const;
     T const& GetRef(IntVec2 const& coords) const;
 
-    int GetIndexEastOf(int index, bool wrap = false) const; // +x
-    int GetIndexWestOf(int index, bool wrap = false) const; // -x
-    int GetIndexNorthOf(int index, bool wrap = false) const; // +y
-    int GetIndexSouthOf(int index, bool wrap = false) const; // -y
     int GetLastIndex() const;
     int GetSize() const;
 
@@ -71,6 +67,14 @@ public:
     int GetIndexForCoords(int x, int y) const;
     int GetIndexForCoords(IntVec2 const& coords) const;
     IntVec2 GetCoordsForIndex(int index) const;
+    static int GetXForIndex(int index);
+    static int GetYForIndex(int index);
+
+    // Index of the neighboring cell. Returns false, and leaves out_neighborIndex alone, if it's off the grid. index must be valid.
+    static bool GetIndexNorthOf(int index, int& out_neighborIndex); // +y
+    static bool GetIndexSouthOf(int index, int& out_neighborIndex); // -y
+    static bool GetIndexEastOf(int index, int& out_neighborIndex);  // +x
+    static bool GetIndexWestOf(int index, int& out_neighborIndex);  // -x
     IntVec2 GetDimensions() const;
     int GetWidth() const;
     int GetHeight() const;
@@ -89,8 +93,6 @@ public:
 
     IntVec2 m_dimensions;
     std::vector<T> m_data;
-
-    int INVALID_INDEX = -1;
 };
 
 
@@ -122,8 +124,8 @@ FastGrid<T, Pow2>::FastGrid(T const& initialValue) : m_dimensions(MathUtils::Pow
 template <typename T, uint8_t Pow2>
 void FastGrid<T, Pow2>::Initialize(IntVec2 const& dimensions, T const& initialValue)
 {
-    // Index math shifts/masks by Pow2, so it's only correct when each row is exactly 2^Pow2 wide
-    ASSERT_OR_DIE(dimensions.x == (1 << Pow2), "FastGrid::Initialize - width must be 2^Pow2.");
+    // A FastGrid is always 2^Pow2 by 2^Pow2: the index math shifts and masks by Pow2, and the neighbor helpers assume it
+    ASSERT_OR_DIE(dimensions.x == (1 << Pow2) && dimensions.y == (1 << Pow2), "FastGrid::Initialize - dimensions must be 2^Pow2 by 2^Pow2.");
     m_dimensions = dimensions;
     m_data.resize((size_t) dimensions.x * dimensions.y);
 
@@ -321,114 +323,6 @@ T const& FastGrid<T, Pow2>::GetRef(IntVec2 const& coords) const
 
 //----------------------------------------------------------------------------------------------------------------------
 template <typename T, uint8_t Pow2>
-int FastGrid<T, Pow2>::GetIndexEastOf(int index, bool wrap) const
-{
-    if (!IsValidIndex(index))
-    {
-        return INVALID_INDEX;
-    }
-    IntVec2 coords = GetCoordsForIndex(index);
-
-    if ((coords.x + 1) < m_dimensions.x)
-    {
-        return ++index;
-    }
-
-    // At the edge, wrap or clamp
-    if (wrap)
-    {
-        // go back to the start of the row
-        return index - m_dimensions.x + 1;
-    }
-    // We're at the edge
-    return INVALID_INDEX;
-}
-
-
-
-//----------------------------------------------------------------------------------------------------------------------
-template <typename T, uint8_t Pow2>
-int FastGrid<T, Pow2>::GetIndexWestOf(int index, bool wrap) const
-{
-    if (!IsValidIndex(index))
-    {
-        return INVALID_INDEX;
-    }
-    IntVec2 coords = GetCoordsForIndex(index);
-
-    if ((coords.x - 1) >= 0)
-    {
-        return --index;
-    }
-
-    // At the edge, wrap or clamp
-    if (wrap)
-    {
-        // go to the end of the row
-        return index + m_dimensions.x - 1;
-    }
-    // We're at the edge
-    return INVALID_INDEX;
-}
-
-
-
-//----------------------------------------------------------------------------------------------------------------------
-template <typename T, uint8_t Pow2>
-int FastGrid<T, Pow2>::GetIndexNorthOf(int index, bool wrap) const
-{
-    if (!IsValidIndex(index))
-    {
-        return INVALID_INDEX;
-    }
-    IntVec2 coords = GetCoordsForIndex(index);
-
-    if ((coords.y + 1) < m_dimensions.y)
-    {
-        return index + m_dimensions.x;
-    }
-
-    // At the edge, wrap or clamp
-    if (wrap)
-    {
-        // go back to the bottom of the column, where the index is the same as the x coord
-        return coords.x;
-    }
-    // We're at the edge
-    return INVALID_INDEX;
-}
-
-
-
-//----------------------------------------------------------------------------------------------------------------------
-template <typename T, uint8_t Pow2>
-int FastGrid<T, Pow2>::GetIndexSouthOf(int index, bool wrap) const
-{
-    if (!IsValidIndex(index))
-    {
-        return INVALID_INDEX;
-    }
-    IntVec2 coords = GetCoordsForIndex(index);
-
-    if ((coords.y - 1) >= 0)
-    {
-        return index - m_dimensions.x;
-    }
-
-    // At the edge, wrap or clamp
-    if (wrap)
-    {
-        // go to the end of the row
-        return Size() - (m_dimensions.x - coords.x);
-    }
-    // We're at the edge
-    return INVALID_INDEX;
-}
-
-
-
-//----------------------------------------------------------------------------------------------------------------------
-template <typename T, uint8_t Pow2>
 int FastGrid<T, Pow2>::GetLastIndex() const
 {
     return (int) m_data.size() - 1;
@@ -497,11 +391,85 @@ int FastGrid<T, Pow2>::GetIndexForCoords(int x, int y) const
 template <typename T, uint8_t Pow2>
 IntVec2 FastGrid<T, Pow2>::GetCoordsForIndex(int index) const
 {
-    constexpr uint32_t numBitsInInt = sizeof(int) * 8;
-    constexpr uint32_t xBitMask = 0xFFFF'FFFF >> (numBitsInInt - Pow2);
-    int x = index & xBitMask;
-    int y = index >> Pow2;
-    return IntVec2(x, y);
+    return IntVec2(GetXForIndex(index), GetYForIndex(index));
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Rows are always 2^Pow2 wide, so x is the low Pow2 bits of the index
+template <typename T, uint8_t Pow2>
+int FastGrid<T, Pow2>::GetXForIndex(int index)
+{
+    constexpr int xBitMask = (1 << Pow2) - 1;
+    return index & xBitMask;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+template <typename T, uint8_t Pow2>
+int FastGrid<T, Pow2>::GetYForIndex(int index)
+{
+    return index >> Pow2;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Rows are 2^Pow2 wide, so north is one row up
+template <typename T, uint8_t Pow2>
+bool FastGrid<T, Pow2>::GetIndexNorthOf(int index, int& out_neighborIndex)
+{
+    if (GetYForIndex(index) >= (1 << Pow2) - 1)
+    {
+        return false;
+    }
+    out_neighborIndex = index + (1 << Pow2);
+    return true;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+template <typename T, uint8_t Pow2>
+bool FastGrid<T, Pow2>::GetIndexSouthOf(int index, int& out_neighborIndex)
+{
+    if (index < (1 << Pow2))
+    {
+        return false;
+    }
+    out_neighborIndex = index - (1 << Pow2);
+    return true;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// +1 off the east edge of a row would land on the start of the next row, so check x instead of the index
+template <typename T, uint8_t Pow2>
+bool FastGrid<T, Pow2>::GetIndexEastOf(int index, int& out_neighborIndex)
+{
+    if (GetXForIndex(index) >= (1 << Pow2) - 1)
+    {
+        return false;
+    }
+    out_neighborIndex = index + 1;
+    return true;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+template <typename T, uint8_t Pow2>
+bool FastGrid<T, Pow2>::GetIndexWestOf(int index, int& out_neighborIndex)
+{
+    if (GetXForIndex(index) <= 0)
+    {
+        return false;
+    }
+    out_neighborIndex = index - 1;
+    return true;
 }
 
 

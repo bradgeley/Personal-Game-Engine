@@ -128,6 +128,7 @@
     <ClCompile Include="Tests\ECS\TestPoolStorage.cpp" />
     <ClCompile Include="Tests\Events\TestEvents.cpp" />
     <ClCompile Include="Tests\Math\TestAABB2.cpp" />
+    <ClCompile Include="Tests\Math\TestFastGrid.cpp" />
     <ClCompile Include="Tests\Math\TestGeometryUtils.cpp" />
     <ClCompile Include="Tests\Math\TestIntVec2.cpp" />
     <ClCompile Include="Tests\Math\TestMat44.cpp" />
