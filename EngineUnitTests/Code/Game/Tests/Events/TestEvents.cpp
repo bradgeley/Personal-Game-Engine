@@ -46,8 +46,17 @@ bool TestFunc1(NamedProperties& args)
 
 
 //-----------------------------------------------------------------------------------------------------------------------
+// Counts TestFunc1b calls. Its only job is to make TestFunc1b's body differ from TestFunc1's: Release links with
+// identical COMDAT folding (/OPT:ICF), which would merge two identical functions into one address, and then
+// subscribing both is a double binding (a fatal error)
+static int s_testFunc1bCalls = 0;
+
+
+
+//-----------------------------------------------------------------------------------------------------------------------
 bool TestFunc1b(NamedProperties& args) // Same as TestFunc1, but a different function (binding one function twice is a fatal error)
 {
+    ++s_testFunc1bCalls;
     int* counter = nullptr;
     counter = args.Get<int*>("counter", counter);
     if (counter)
