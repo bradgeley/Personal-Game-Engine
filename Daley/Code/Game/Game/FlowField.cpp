@@ -60,7 +60,7 @@ void FlowField::Reset()
 	m_distanceField.SetAll(StaticWorldSettings::s_maximumFlowDistance);
 
 	// Only tiles the last rebuild reached (still in m_consideredCells) can have a non-zero gradient, so clear just those
-	for (int index = m_consideredCells.GetNextSetIndex(0); index != -1; index = m_consideredCells.GetNextSetIndex(index + 1))
+	for (int index : m_consideredCells.SetBits())
 	{
 		m_gradient.Set(index, Vec2::ZeroVector);
 	}

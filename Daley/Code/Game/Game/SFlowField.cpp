@@ -76,7 +76,7 @@ void SFlowField::SetCostField(FlowField& flowField, SCWorld const& world)
 
     // Cost is only read for walkable tiles, so only fill those
     BitArray<StaticWorldSettings::s_numTilesInWorld> const& walkableCells = flowField.m_walkableCells;
-    for (int index = walkableCells.GetNextSetIndex(0); index != -1; index = walkableCells.GetNextSetIndex(index + 1))
+    for (int index : walkableCells.SetBits())
     {
         flowField.m_costField.Set(index, world.GetTileCost(index));
     }
@@ -270,7 +270,7 @@ void SFlowField::GenerateGradient(FlowField& flowField)
 
     BitArray<StaticWorldSettings::s_numTilesInWorld> const& reachedCells = flowField.m_consideredCells;
 
-    for (int currentTileIndex = reachedCells.GetNextSetIndex(0); currentTileIndex != -1; currentTileIndex = reachedCells.GetNextSetIndex(currentTileIndex + 1))
+    for (int currentTileIndex : reachedCells.SetBits())
     {
         Vec2& gradient = flowField.m_gradient.GetRef(currentTileIndex);
         float currentTileDistance = flowField.m_distanceField.Get(currentTileIndex);

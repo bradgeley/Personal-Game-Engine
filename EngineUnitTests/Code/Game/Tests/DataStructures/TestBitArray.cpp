@@ -3,6 +3,7 @@
 #include "Engine/DataStructures/BitArray.h"
 #include <gtest/gtest.h>
 #include <random>
+#include <vector>
 
 
 
@@ -483,6 +484,99 @@ namespace TestBitArray
         EXPECT_FALSE(arr.TrySet(N - 1));
 
         EXPECT_EQ(arr.CountSetBits(), 5);
+    }
+
+
+
+    //----------------------------------------------------------------------------------------------------------------------
+    // Test: SetBits visits nothing on an empty array
+    //
+    TEST(BitArray, SetBitsEmpty)
+    {
+        BitArray<200> arr;
+        int numVisited = 0;
+        for (int index : arr.SetBits())
+        {
+            (void) index;
+            ++numVisited;
+        }
+        EXPECT_EQ(numVisited, 0);
+    }
+
+
+
+    //----------------------------------------------------------------------------------------------------------------------
+    // Test: SetBits visits exactly the set bits, in order, including the first and last bits, either side of a row
+    // boundary, and across rows with nothing set
+    //
+    TEST(BitArray, SetBitsVisitsSetBitsInOrder)
+    {
+        constexpr int N = 300; // 5 rows on 64 bit, the last one partial
+        BitArray<N> arr;
+        std::vector<int> expected = { 0, 1, 63, 64, 65, 250, N - 1 }; // rows 2 and 3 have nothing set
+        for (int index : expected)
+        {
+            arr.Set(index);
+        }
+
+        std::vector<int> visited;
+        for (int index : arr.SetBits())
+        {
+            visited.push_back(index);
+        }
+        EXPECT_EQ(visited, expected);
+    }
+
+
+
+    //----------------------------------------------------------------------------------------------------------------------
+    // Test: SetBits on a full array visits every index once, and doesn't visit the unused bits past the end of the last row
+    //
+    TEST(BitArray, SetBitsAllSet)
+    {
+        constexpr int N = 130;
+        BitArray<N> arr(true);
+        int expectedIndex = 0;
+        for (int index : arr.SetBits())
+        {
+            EXPECT_EQ(index, expectedIndex);
+            ++expectedIndex;
+        }
+        EXPECT_EQ(expectedIndex, N);
+    }
+
+
+
+    //----------------------------------------------------------------------------------------------------------------------
+    // Test: SetBits matches the GetNextSetIndex loop it replaces, on random bits
+    //
+    TEST(BitArray, SetBitsMatchesGetNextSetIndex)
+    {
+        constexpr int N = 1000;
+        BitArray<N> arr;
+        std::mt19937 rng(12345);
+        std::uniform_int_distribution<int> coinFlip(0, 3);
+        for (int i = 0; i < N; ++i)
+        {
+            if (coinFlip(rng) == 0)
+            {
+                arr.Set(i);
+            }
+        }
+
+        std::vector<int> fromGetNext;
+        for (int index = arr.GetNextSetIndex(0); index != -1; index = arr.GetNextSetIndex(index + 1))
+        {
+            fromGetNext.push_back(index);
+        }
+
+        std::vector<int> fromIterator;
+        for (int index : arr.SetBits())
+        {
+            fromIterator.push_back(index);
+        }
+        EXPECT_EQ(fromIterator, fromGetNext);
+        EXPECT_EQ((int) fromIterator.size(), arr.CountSetBits());
     }
 
 

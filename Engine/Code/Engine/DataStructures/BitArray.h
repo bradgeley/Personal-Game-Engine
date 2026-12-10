@@ -51,6 +51,47 @@ public:
 
 	bool operator[](int index) const;
 
+public:
+
+	// Visits the indices of the set bits in increasing order. Copies a row at a time, so don't set or unset bits while iterating.
+	class SetBitIterator
+	{
+	public:
+
+		SetBitIterator(size_t const* rows, int rowIndex);
+
+		int operator*() const;
+		SetBitIterator& operator++();
+		bool operator!=(SetBitIterator const& other) const;
+
+	private:
+
+		void SkipEmptyRows();
+
+	private:
+
+		size_t const* m_rows = nullptr;
+		int m_rowIndex = 0;
+		size_t m_remainingBits = 0; // Set bits of the current row that haven't been visited yet
+	};
+
+	class SetBitRange
+	{
+	public:
+
+		explicit SetBitRange(size_t const* rows);
+
+		SetBitIterator begin() const;
+		SetBitIterator end() const;
+
+	private:
+
+		size_t const* m_rows = nullptr;
+	};
+
+	// e.g. for (int index : bitArray.SetBits())
+	SetBitRange SetBits() const;
+
 private:
 
 	static inline int GetRowNumber(int index) { return index >> BIT_ARRAY_INDEX_TO_ROW_SHIFT; }
@@ -80,7 +121,7 @@ BitArray<t_size>::BitArray(bool initialValue /*= false */)
 
 
 //----------------------------------------------------------------------------------------------------------------------
-template <unsigned t_size>
+template <unsigned int t_size>
 int BitArray<t_size>::Size()
 {
 	return (int) t_size;
@@ -322,4 +363,100 @@ template <unsigned t_size>
 bool BitArray<t_size>::operator[](int index) const
 {
 	return Get(index);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+template <unsigned int t_size>
+typename BitArray<t_size>::SetBitRange BitArray<t_size>::SetBits() const
+{
+	return SetBitRange(m_data);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+template <unsigned int t_size>
+BitArray<t_size>::SetBitRange::SetBitRange(size_t const* rows) : m_rows(rows)
+{
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+template <unsigned int t_size>
+typename BitArray<t_size>::SetBitIterator BitArray<t_size>::SetBitRange::begin() const
+{
+	return SetBitIterator(m_rows, 0);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+template <unsigned int t_size>
+typename BitArray<t_size>::SetBitIterator BitArray<t_size>::SetBitRange::end() const
+{
+	return SetBitIterator(m_rows, s_numRows);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Pass s_numRows as rowIndex for the end iterator
+template <unsigned int t_size>
+BitArray<t_size>::SetBitIterator::SetBitIterator(size_t const* rows, int rowIndex) : m_rows(rows), m_rowIndex(rowIndex)
+{
+	if (m_rowIndex < s_numRows)
+	{
+		m_remainingBits = m_rows[m_rowIndex];
+		SkipEmptyRows();
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+template <unsigned int t_size>
+int BitArray<t_size>::SetBitIterator::operator*() const
+{
+	return BIT_ARRAY_NUM_BITS_PER_ROW * m_rowIndex + BinaryUtils::FirstSetBit(m_remainingBits);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+template <unsigned int t_size>
+typename BitArray<t_size>::SetBitIterator& BitArray<t_size>::SetBitIterator::operator++()
+{
+	m_remainingBits &= m_remainingBits - 1; // Clears the lowest set bit, the one just visited
+	SkipEmptyRows();
+	return *this;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+template <unsigned int t_size>
+bool BitArray<t_size>::SetBitIterator::operator!=(SetBitIterator const& other) const
+{
+	return m_rowIndex != other.m_rowIndex || m_remainingBits != other.m_remainingBits;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Moves to the next row with a set bit left, or to the end (row s_numRows, no bits) if there isn't one
+template <unsigned int t_size>
+void BitArray<t_size>::SetBitIterator::SkipEmptyRows()
+{
+	while (m_remainingBits == 0)
+	{
+		++m_rowIndex;
+		if (m_rowIndex >= s_numRows)
+		{
+			return;
+		}
+		m_remainingBits = m_rows[m_rowIndex];
+	}
 }
