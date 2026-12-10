@@ -55,16 +55,23 @@ void FlowField::AddSeedsToOpenList()
 void FlowField::Reset()
 {
 	m_hasGeneratedFlow = false;
-	m_seedTiles.clear();
 	// No need to clear m_walkableCells or m_costField: SetCostField overwrites the first, and only reads cost for walkable tiles
-	m_distanceField.SetAll(StaticWorldSettings::s_maximumFlowDistance);
 
-	// Only tiles the last rebuild reached (still in m_consideredCells) can have a non-zero gradient, so clear just those
+	// Only tiles the last rebuild reached (still in m_consideredCells) can have a distance or gradient, so reset just those
+	// instead of the whole grid. Every tile that gets a distance is walkable, so it's always reached, except the seeds.
 	for (int index : m_consideredCells.SetBits())
 	{
+		m_distanceField.Set(index, StaticWorldSettings::s_maximumFlowDistance);
 		m_gradient.Set(index, Vec2::ZeroVector);
 	}
 	m_consideredCells.SetAll(false);
+
+	// Seeds get a distance of 0 even if they aren't walkable, in which case they're never reached
+	for (IntVec2 const& seedTile : m_seedTiles)
+	{
+		m_distanceField.Set(seedTile, StaticWorldSettings::s_maximumFlowDistance);
+	}
+	m_seedTiles.clear();
 }
 
 

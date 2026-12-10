@@ -46,7 +46,10 @@ void SFlowField::Run(SystemContext const& context) const
 	// Write Dependencies
     SCFlowField& scFlowField = context.GetSingleton<SCFlowField>();
 
-    scFlowField.m_toGoalFlowField.Reset();
+    {
+        ScopedTimer timer("Reset Flow Field");
+        scFlowField.m_toGoalFlowField.Reset();
+    }
 
     SeedFlowField(scFlowField.m_toGoalFlowField, world);
     SetCostField(scFlowField.m_toGoalFlowField, world);
@@ -178,7 +181,8 @@ float CalculateDistance_FMM(int tileIndex, FlowField const& flowField)
     //     D(j) = min(dx + W(j), dy + W(j));
     // end
 
-    float delta = 2.f * (float) (cost * cost) - MathUtils::PowF(dx - dy, 2);
+    float dxMinusDy = dx - dy;
+    float delta = 2.f * (float) (cost * cost) - dxMinusDy * dxMinusDy; // Not PowF: this runs per neighbor, and powf is a library call
 
     float result;
     if (delta >= 0)
@@ -222,7 +226,6 @@ inline void ConsiderNeighbor_DistanceField(int neighborIndex, FlowField& flowFie
 void SFlowField::GenerateDistanceField(FlowField& flowField, bool useDijkstra /*= false*/)
 {
     ScopedTimer timer("- Generate Distance Field");
-
 
     flowField.AddSeedsToOpenList();
 
