@@ -371,7 +371,8 @@ void RunData::AddGold(float gold)
 //----------------------------------------------------------------------------------------------------------------------
 void RunData::AddSells(int sells)
 {
-	m_attributes.AddValue(AttributeNames::SellsUsed, static_cast<float>(sells));
+	// Grants sells by un-using them. SellLimit can't take it: it's rebuilt from base + modifiers on recalculation.
+	m_attributes.AddValue(AttributeNames::SellsUsed, static_cast<float>(-sells));
 }
 
 
