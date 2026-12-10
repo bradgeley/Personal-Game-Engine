@@ -1,7 +1,6 @@
 ﻿// Bradley Christensen - 2022-2026
 #include "PerformanceDebugWindow.h"
 #include "Engine/Assets/Font.h"
-#include "Engine/Core/EngineCommon.h"
 #include "Engine/Core/ErrorUtils.h"
 #include "Engine/Core/StringUtils.h"
 #include "Engine/Debug/DevConsoleUtils.h"
@@ -27,8 +26,11 @@ constexpr float GRAPH_EDGE_PAD = 25.f;
 constexpr float GRAPH_OUTLINE_THICKNESS = 1.f;
 constexpr float GRAPH_SECTION_OUTLINE_THICKNESS = 1.f;
 constexpr float GRAPH_ROW_OUTLINE_THICKNESS = 0.25f;
-constexpr float TITLE_FONT_SIZE = 25.f;
-constexpr float FPS_COUNTER_FONT_SIZE = 0.75f * TITLE_FONT_SIZE;
+constexpr float TITLE_FONT_SIZE = 37.5f;
+constexpr float HEADER_FOOTER_FONT_SIZE = 28.f;                                         // Frame stats and x-axis labels
+constexpr float HEADER_LINE_GAP = 4.f;
+constexpr float GRAPH_TOP_PAD = TITLE_FONT_SIZE + HEADER_FOOTER_FONT_SIZE + 2.f * HEADER_LINE_GAP;   // Title, then frame stats
+constexpr float GRAPH_BOTTOM_PAD = HEADER_FOOTER_FONT_SIZE + HEADER_LINE_GAP;           // X-axis labels
 constexpr float ROW_TEXT_PADDING = 5.f;
 constexpr float ROW_TEXT_HEIGHT_FRACTION = 0.8f;        // Fractions are of the row height
 constexpr float GPU_WHISKER_THICKNESS_FRACTION = 0.15f;
@@ -434,12 +436,13 @@ void PerformanceDebugWindow::EngineFrameCompleted()
     Font const* font = g_renderer->GetDefaultFont();
     if (font)
     {
-        // Header spans the window, not just the graph
+        // Header spans the window, not just the graph. Two lines: too wide for one at this size.
         IntVec2 renderResolution = m_window->GetRenderResolution();
-        float headerY = (float) renderResolution.y - GRAPH_EDGE_PAD;
+        float statsY = graphOutline.maxs.y + HEADER_LINE_GAP;
+        float titleY = statsY + HEADER_FOOTER_FONT_SIZE + HEADER_LINE_GAP;
 
 		std::string title = StringUtils::StringF("%s Build", buildConfiguration.c_str());
-        font->AddVertsForAlignedText2D(textVBO, Vec2(GRAPH_EDGE_PAD, headerY), Vec2(1.f, 1.f), TITLE_FONT_SIZE, title, TEXT_TINT);
+        font->AddVertsForAlignedText2D(textVBO, Vec2(GRAPH_EDGE_PAD, titleY), Vec2(1.f, 1.f), TITLE_FONT_SIZE, title, TEXT_TINT);
 
         // FPS Counter (1s average)
         double averageDeltaSeconds = m_averageDeltaSeconds.GetAverage();
@@ -447,12 +450,12 @@ void PerformanceDebugWindow::EngineFrameCompleted()
         double fps = (averageDeltaSeconds > 0.0) ? (1.0 / averageDeltaSeconds) : 0.0;
         std::string gpuTimeString = Time::GetDisplayString(m_averageGpuFrameSeconds.GetAverage());
         std::string frameCounterText = StringUtils::StringF("Frame:(%i) FPS(%.2f) Time(%s) GPU(%s) Draw(%i)", m_perfFrameData.m_frameNumber, fps, frameTimeString.c_str(), gpuTimeString.c_str(), g_renderer->GetNumFrameDrawCalls());
-        font->AddVertsForAlignedText2D(textVBO, Vec2((float) renderResolution.x - GRAPH_EDGE_PAD, headerY), Vec2(-1.f, 1.f), FPS_COUNTER_FONT_SIZE, frameCounterText, TEXT_TINT);
+        font->AddVertsForAlignedText2D(textVBO, Vec2((float) renderResolution.x - GRAPH_EDGE_PAD, statsY), Vec2(-1.f, 1.f), HEADER_FOOTER_FONT_SIZE, frameCounterText, TEXT_TINT);
 
         // X-Axis Frame Time (1s average)
-        font->AddVertsForAlignedText2D(textVBO, graphOutline.mins, Vec2(1.f, -1.f), FPS_COUNTER_FONT_SIZE, "0", TEXT_TINT);
+        font->AddVertsForAlignedText2D(textVBO, graphOutline.mins, Vec2(1.f, -1.f), HEADER_FOOTER_FONT_SIZE, "0", TEXT_TINT);
 		std::string totalFrameTimeString = Time::GetDisplayString(m_averageGraphSpan.GetAverage());
-        font->AddVertsForAlignedText2D(textVBO, graphOutline.GetBottomRight(), Vec2(-1.f, -1.f), FPS_COUNTER_FONT_SIZE, totalFrameTimeString.c_str(), TEXT_TINT);
+        font->AddVertsForAlignedText2D(textVBO, graphOutline.GetBottomRight(), Vec2(-1.f, -1.f), HEADER_FOOTER_FONT_SIZE, totalFrameTimeString.c_str(), TEXT_TINT);
 
         for (PerfSection const& section : m_perfSections)
         {
@@ -718,7 +721,7 @@ void PerformanceDebugWindow::UpdateGraphOutline()
 {
     // Leaves room for row timings and names. Timings use a fixed sample so the graph doesn't shift.
     IntVec2 renderResolution = m_window->GetRenderResolution();
-    float graphHeight = (float) renderResolution.y - 2.f * GRAPH_EDGE_PAD;
+    float graphHeight = (float) renderResolution.y - GRAPH_TOP_PAD - GRAPH_BOTTOM_PAD;
     int numRows = CountNumRows();
     float rowHeight = (numRows > 0) ? graphHeight / (float) numRows : graphHeight;
     float textHeight = rowHeight * ROW_TEXT_HEIGHT_FRACTION;
@@ -741,7 +744,7 @@ void PerformanceDebugWindow::UpdateGraphOutline()
     float minX = GRAPH_EDGE_PAD + timingTextWidth + ROW_TEXT_PADDING;
     float maxX = (float) renderResolution.x - GRAPH_EDGE_PAD - nameTextWidth - ROW_TEXT_PADDING;
     maxX = MathUtils::Max(maxX, minX + 1.f); // Window too narrow
-    m_graphOutline = AABB2(minX, GRAPH_EDGE_PAD, maxX, (float) renderResolution.y - GRAPH_EDGE_PAD);
+    m_graphOutline = AABB2(minX, GRAPH_BOTTOM_PAD, maxX, (float) renderResolution.y - GRAPH_TOP_PAD);
 }
 
 
