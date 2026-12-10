@@ -1,5 +1,6 @@
 // Bradley Christensen - 2022-2026
 #include "SystemScheduler.h"
+#include "Game/Framework/EngineBuildPreferences.h"
 #include "AdminSystem.h"
 #include "Config.h"
 #include "System.h"
@@ -9,6 +10,7 @@
 #include "Engine/Multithreading/JobGraph.h"
 #include "Engine/Multithreading/JobSystem.h"
 #include "Engine/Performance/PerformanceDebugWindow.h"
+#include "Engine/Renderer/Renderer.h"
 #include "Engine/Time/Time.h"
 #include <algorithm>
 
@@ -231,6 +233,11 @@ void RunSystem(SystemContext& context)
 	perfItem.m_tint = context.m_system->GetDebugTint();
 	perfItem.m_startTime = Time::GetCurrentTimeSeconds();
 
+	// Tags this system's draws for the perf window. Per thread: other systems run in parallel.
+	#if defined(PERF_WINDOW_TIME_GPU_DRAWS)
+		Renderer::SetGpuDrawLabel(context.m_system->GetName());
+	#endif
+
 	int systemSplittingNumJobs = context.m_system->GetSystemSplittingNumJobs();
 	if (g_jobSystem && g_ecs->IsSystemSplittingActive() && systemSplittingNumJobs > 1) // Splitting posts jobs, so it needs a job system
 	{
@@ -249,6 +256,10 @@ void RunSystem(SystemContext& context)
 	}
 
 	perfItem.m_endTime = Time::GetCurrentTimeSeconds();
+
+	#if defined(PERF_WINDOW_TIME_GPU_DRAWS)
+		Renderer::SetGpuDrawLabel(Name::Invalid);
+	#endif
 
 	if (g_performanceDebugWindow)
 	{

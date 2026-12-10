@@ -6,11 +6,35 @@
 
 #include "Engine/Renderer/Renderer.h"
 #include "D3D11Utils.h"
+#include <vector>
 
 
 
 struct D3D11SwapchainRenderTarget;
 struct NamedProperties;
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// One draw's timestamps and the label it was made under
+struct D3D11TimedDraw
+{
+    ID3D11Query* m_start = nullptr;
+    ID3D11Query* m_end   = nullptr;
+    Name         m_label;
+};
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// One frame's GPU timestamp queries. The disjoint query gives the frequency and whether the timestamps are valid.
+struct D3D11GpuFrameQueries
+{
+    ID3D11Query*                m_disjoint          = nullptr;
+    std::vector<D3D11TimedDraw> m_draws;                        // Grows as needed, reused
+    int                         m_numDrawsTimed     = 0;
+    bool                        m_pending           = false;    // Issued, results not read back yet
+};
 
 
 
@@ -24,7 +48,13 @@ public:
     D3D11Renderer(RendererConfig const& config);
     static D3D11Renderer* Get();
 
+    virtual void BeginFrame() override;
+    virtual void EndFrame() override;
     virtual void Present() const override;
+
+    virtual void SetGpuDrawTimingEnabled(bool enabled) override;
+    virtual std::vector<GpuDrawTiming> const& GetGpuDrawTimings() const override;
+    virtual int GetGpuDrawTimingsVersion() const override;
 
     virtual void ClearScreen(Rgba8 const& tint) override;
     virtual void ClearDepth(float depth) override;
@@ -86,6 +116,12 @@ private:
     virtual void DestroySamplerStates() override;
     virtual void DestroyRasterizerState() override;
 
+    // GPU draw timing
+    void CreateGpuFrameQueries();
+    void DestroyGpuFrameQueries();
+    void ReadGpuFrameQueries();
+    bool GetNextGpuDrawTimestamps(ID3D11Query*& out_start, ID3D11Query*& out_end); // False if draws aren't being timed
+
     // Debug
     void ReportLiveObjects();
 
@@ -103,6 +139,15 @@ protected:
     ID3D11SamplerState* m_samplerState = nullptr;
     ID3D11RasterizerState* m_rasterizerState = nullptr;
     ID3D11DepthStencilState* m_depthStencilState = nullptr;
+
+    // One set per frame in flight, since results come back a few frames late
+    static constexpr int NUM_GPU_FRAME_QUERIES = 4;
+    D3D11GpuFrameQueries m_gpuFrameQueries[NUM_GPU_FRAME_QUERIES];
+    int m_gpuFrameQueryIndex = 0;
+    bool m_gpuDrawTimingEnabled = false;
+    bool m_isGpuFrameTimerRunning = false;
+    std::vector<GpuDrawTiming> m_gpuDrawTimings;
+    int m_gpuDrawTimingsVersion = 0;
 
 #if defined(_DEBUG)
     void* m_debugModule = nullptr;

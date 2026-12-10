@@ -6,6 +6,7 @@
 #include "RendererUtils.h"
 #include <unordered_map>
 #include <mutex>
+#include <vector>
 
 
 
@@ -40,6 +41,16 @@ struct RendererConfig
 {
 	RendererUserSettings m_startupUserSettings;
 	Name m_defaultFontName = "Data/Fonts/Gypsy.fnt";
+};
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// One draw's GPU time and the label set on the thread that made it
+struct GpuDrawTiming
+{
+	Name   m_label;
+	double m_seconds = 0.0;
 };
 
 
@@ -158,6 +169,17 @@ public:
     virtual bool SetFullscreenState(RenderTargetID renderTarget, bool fullscreen) = 0;
 
     int GetNumFrameDrawCalls() const;
+
+    // Per-draw GPU timing for the perf window. Off by default; applies at the next BeginFrame.
+    virtual void SetGpuDrawTimingEnabled(bool enabled);
+
+    // In draw order, from the latest frame with results (a few frames behind). Empty if unavailable.
+    virtual std::vector<GpuDrawTiming> const& GetGpuDrawTimings() const;
+    virtual int GetGpuDrawTimingsVersion() const; // Changes when new results come back
+
+    // Labels this thread's draws (per thread, since systems run on job threads)
+    static void SetGpuDrawLabel(Name label);
+    static Name GetGpuDrawLabel();
 
     // Get Defaults
     Font const* GetDefaultFont() const;

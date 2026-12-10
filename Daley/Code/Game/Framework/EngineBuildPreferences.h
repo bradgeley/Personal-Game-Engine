@@ -15,6 +15,7 @@
 //#define DISABLE_ASSERTS
 //#define PERF_WINDOW_DISPLAY_ENGINE_SECTION
 #define PERF_WINDOW_LOG_ENGINE_FRAME_DATA
+#define PERF_WINDOW_TIME_GPU_DRAWS // Per-draw GPU timing in the perf window
 
 
 

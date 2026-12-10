@@ -800,6 +800,52 @@ RenderTargetID Renderer::RequestRenderTargetID() const
 
 
 //----------------------------------------------------------------------------------------------------------------------
+void Renderer::SetGpuDrawTimingEnabled(bool enabled)
+{
+	UNUSED(enabled);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+std::vector<GpuDrawTiming> const& Renderer::GetGpuDrawTimings() const
+{
+	static std::vector<GpuDrawTiming> const s_noDrawTimings;
+	return s_noDrawTimings;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+int Renderer::GetGpuDrawTimingsVersion() const
+{
+	return 0;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static thread_local Name t_gpuDrawLabel;
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void Renderer::SetGpuDrawLabel(Name label)
+{
+	t_gpuDrawLabel = label;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+Name Renderer::GetGpuDrawLabel()
+{
+	return t_gpuDrawLabel;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 void Renderer::Draw(int vertexCount, int vertexOffset /*= 0*/)
 {
 	UNUSED(vertexCount);

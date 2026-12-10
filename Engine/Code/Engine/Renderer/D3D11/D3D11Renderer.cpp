@@ -14,6 +14,7 @@
 #include "D3D11InstanceBuffer.h"
 #include "D3D11Swapchain.h"
 #include "Engine/Core/CrashLog.h"
+#include "Engine/Core/EngineCommon.h"
 #include "Engine/Core/ErrorUtils.h"
 #include "Engine/Core/StringUtils.h"
 #include "Engine/Debug/DevConsoleUtils.h"
@@ -208,6 +209,203 @@ D3D11Renderer::D3D11Renderer(RendererConfig const& config) : Renderer(config)
 D3D11Renderer* D3D11Renderer::Get()
 {
     return dynamic_cast<D3D11Renderer*>(g_renderer);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void D3D11Renderer::BeginFrame()
+{
+	Renderer::BeginFrame();
+
+	if (!m_gpuDrawTimingEnabled)
+	{
+		for (D3D11GpuFrameQueries& queries : m_gpuFrameQueries)
+		{
+			queries.m_pending = false;
+		}
+		m_gpuDrawTimings.clear();
+		return;
+	}
+
+	ReadGpuFrameQueries();
+
+	// Reuses the oldest slot, dropping its results if they still aren't back
+	D3D11GpuFrameQueries& queries = m_gpuFrameQueries[m_gpuFrameQueryIndex];
+	queries.m_pending = false;
+	queries.m_numDrawsTimed = 0;
+
+	m_deviceContext->Begin(queries.m_disjoint);
+	m_isGpuFrameTimerRunning = true;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void D3D11Renderer::EndFrame()
+{
+	if (m_isGpuFrameTimerRunning)
+	{
+		// Before present. Later draws (e.g. the perf window's) aren't timed.
+		D3D11GpuFrameQueries& queries = m_gpuFrameQueries[m_gpuFrameQueryIndex];
+		m_deviceContext->End(queries.m_disjoint);
+		queries.m_pending = true;
+
+		m_gpuFrameQueryIndex = (m_gpuFrameQueryIndex + 1) % NUM_GPU_FRAME_QUERIES;
+		m_isGpuFrameTimerRunning = false;
+	}
+
+	Renderer::EndFrame();
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void D3D11Renderer::SetGpuDrawTimingEnabled(bool enabled)
+{
+	// Stays off when compiled out, since the queries don't exist
+	#if defined(PERF_WINDOW_TIME_GPU_DRAWS)
+		m_gpuDrawTimingEnabled = enabled;
+	#else
+		UNUSED(enabled);
+	#endif
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+std::vector<GpuDrawTiming> const& D3D11Renderer::GetGpuDrawTimings() const
+{
+	return m_gpuDrawTimings;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+int D3D11Renderer::GetGpuDrawTimingsVersion() const
+{
+	return m_gpuDrawTimingsVersion;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void D3D11Renderer::CreateGpuFrameQueries()
+{
+	D3D11_QUERY_DESC disjointDesc = {};
+	disjointDesc.Query = D3D11_QUERY_TIMESTAMP_DISJOINT;
+
+	// Draw timestamps are made on demand, in GetNextGpuDrawTimestamps
+	for (D3D11GpuFrameQueries& queries : m_gpuFrameQueries)
+	{
+		HRESULT hr = m_device->CreateQuery(&disjointDesc, &queries.m_disjoint);
+		ASSERT_OR_DIE(SUCCEEDED(hr), "Failed to create GPU timestamp disjoint query");
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void D3D11Renderer::DestroyGpuFrameQueries()
+{
+	for (D3D11GpuFrameQueries& queries : m_gpuFrameQueries)
+	{
+		DX_SAFE_RELEASE(queries.m_disjoint);
+		for (D3D11TimedDraw& draw : queries.m_draws)
+		{
+			DX_SAFE_RELEASE(draw.m_start);
+			DX_SAFE_RELEASE(draw.m_end);
+		}
+		queries.m_draws.clear();
+		queries.m_numDrawsTimed = 0;
+		queries.m_pending = false;
+	}
+	m_isGpuFrameTimerRunning = false;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void D3D11Renderer::ReadGpuFrameQueries()
+{
+	// Oldest first, so the newest finished frame wins
+	for (int i = 0; i < NUM_GPU_FRAME_QUERIES; ++i)
+	{
+		D3D11GpuFrameQueries& queries = m_gpuFrameQueries[(m_gpuFrameQueryIndex + i) % NUM_GPU_FRAME_QUERIES];
+		if (!queries.m_pending)
+		{
+			continue;
+		}
+
+		// DONOTFLUSH: check only, don't force a submit
+		D3D11_QUERY_DATA_TIMESTAMP_DISJOINT disjointData = {};
+		if (m_deviceContext->GetData(queries.m_disjoint, &disjointData, sizeof(disjointData), D3D11_ASYNC_GETDATA_DONOTFLUSH) != S_OK)
+		{
+			continue;
+		}
+
+		std::vector<GpuDrawTiming> drawTimings;
+		drawTimings.reserve(queries.m_numDrawsTimed);
+		bool allReady = true;
+		for (int drawIndex = 0; drawIndex < queries.m_numDrawsTimed; ++drawIndex)
+		{
+			D3D11TimedDraw const& draw = queries.m_draws[drawIndex];
+			UINT64 startTicks = 0, endTicks = 0;
+			if (m_deviceContext->GetData(draw.m_start, &startTicks, sizeof(startTicks), D3D11_ASYNC_GETDATA_DONOTFLUSH) != S_OK ||
+				m_deviceContext->GetData(draw.m_end, &endTicks, sizeof(endTicks), D3D11_ASYNC_GETDATA_DONOTFLUSH) != S_OK)
+			{
+				allReady = false;
+				break;
+			}
+
+			double seconds = (endTicks >= startTicks && disjointData.Frequency > 0) ? (double) (endTicks - startTicks) / (double) disjointData.Frequency : 0.0;
+			drawTimings.push_back({ draw.m_label, seconds });
+		}
+
+		if (!allReady)
+		{
+			continue;
+		}
+
+		queries.m_pending = false;
+		if (!disjointData.Disjoint)
+		{
+			m_gpuDrawTimings.swap(drawTimings);
+			++m_gpuDrawTimingsVersion;
+		}
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+bool D3D11Renderer::GetNextGpuDrawTimestamps(ID3D11Query*& out_start, ID3D11Query*& out_end)
+{
+	if (!m_isGpuFrameTimerRunning)
+	{
+		return false;
+	}
+
+	D3D11GpuFrameQueries& queries = m_gpuFrameQueries[m_gpuFrameQueryIndex];
+	if ((int) queries.m_draws.size() == queries.m_numDrawsTimed)
+	{
+		D3D11_QUERY_DESC timestampDesc = {};
+		timestampDesc.Query = D3D11_QUERY_TIMESTAMP;
+
+		D3D11TimedDraw newDraw;
+		HRESULT startResult = m_device->CreateQuery(&timestampDesc, &newDraw.m_start);
+		HRESULT endResult = m_device->CreateQuery(&timestampDesc, &newDraw.m_end);
+		ASSERT_OR_DIE(SUCCEEDED(startResult) && SUCCEEDED(endResult), "Failed to create GPU timestamp query");
+		queries.m_draws.push_back(newDraw);
+	}
+
+	D3D11TimedDraw& draw = queries.m_draws[queries.m_numDrawsTimed];
+	draw.m_label = GetGpuDrawLabel();
+	++queries.m_numDrawsTimed;
+
+	out_start = draw.m_start;
+	out_end = draw.m_end;
+	return true;
 }
 
 
@@ -714,7 +912,25 @@ MSAASettings D3D11Renderer::GetMaxSupportedMSAASettings(DXGI_FORMAT format)
 void D3D11Renderer::Draw(int vertexCount, int vertexOffset /*= 0*/)
 {
 	Renderer::Draw(vertexCount, vertexOffset);
+
+	#if defined(PERF_WINDOW_TIME_GPU_DRAWS)
+		ID3D11Query* timestampStart = nullptr;
+		ID3D11Query* timestampEnd = nullptr;
+		bool isTimed = GetNextGpuDrawTimestamps(timestampStart, timestampEnd);
+		if (isTimed)
+		{
+			m_deviceContext->End(timestampStart);
+		}
+	#endif
+
 	m_deviceContext->Draw(vertexCount, vertexOffset);
+
+	#if defined(PERF_WINDOW_TIME_GPU_DRAWS)
+		if (isTimed)
+		{
+			m_deviceContext->End(timestampEnd);
+		}
+	#endif
 }
 
 
@@ -723,7 +939,25 @@ void D3D11Renderer::Draw(int vertexCount, int vertexOffset /*= 0*/)
 void D3D11Renderer::DrawInstanced(int vertexCount, int instanceCount, int vertexOffset /*= 0*/, int instanceOffset /*= 0*/)
 {
 	Renderer::DrawInstanced(vertexCount, instanceCount, vertexOffset, instanceOffset);
+
+	#if defined(PERF_WINDOW_TIME_GPU_DRAWS)
+		ID3D11Query* timestampStart = nullptr;
+		ID3D11Query* timestampEnd = nullptr;
+		bool isTimed = GetNextGpuDrawTimestamps(timestampStart, timestampEnd);
+		if (isTimed)
+		{
+			m_deviceContext->End(timestampStart);
+		}
+	#endif
+
 	m_deviceContext->DrawInstanced(vertexCount, instanceCount, vertexOffset, instanceOffset);
+
+	#if defined(PERF_WINDOW_TIME_GPU_DRAWS)
+		if (isTimed)
+		{
+			m_deviceContext->End(timestampEnd);
+		}
+	#endif
 }
 
 
@@ -894,6 +1128,10 @@ void D3D11Renderer::CreateDevice()
 		std::string contextName = StringUtils::StringF("Device Context (THE Renderer)");
 		m_deviceContext->SetPrivateData(WKPDID_D3DDebugObjectName, (int) contextName.size(), contextName.data());
 	#endif
+
+	#if defined(PERF_WINDOW_TIME_GPU_DRAWS)
+		CreateGpuFrameQueries();
+	#endif
 }
 
 
@@ -1046,6 +1284,10 @@ void D3D11Renderer::DestroyDebugLayer()
 //----------------------------------------------------------------------------------------------------------------------
 void D3D11Renderer::DestroyDevice()
 {
+	#if defined(PERF_WINDOW_TIME_GPU_DRAWS)
+		DestroyGpuFrameQueries();
+	#endif
+
 	m_deviceContext->ClearState();
 	m_deviceContext->Flush();
 

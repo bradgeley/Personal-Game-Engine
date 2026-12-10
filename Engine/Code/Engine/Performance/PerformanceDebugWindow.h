@@ -1,9 +1,11 @@
 ﻿// Bradley Christensen - 2022-2026
 #pragma once
 #include "Engine/Core/EngineSubsystem.h"
+#include "Engine/Math/AABB2.h"
 #include "Engine/Math/Vec2.h"
 #include "Engine/Renderer/Rgba8.h"
 #include "Engine/Renderer/RendererUtils.h"
+#include <deque>
 #include <mutex>
 #include <vector>
 
@@ -14,7 +16,7 @@ class System;
 class VertexBuffer;
 class Window;
 struct NamedProperties;
-struct AABB2;
+struct GpuDrawTiming;
 
 
 
@@ -46,6 +48,32 @@ struct PerfItemData
 
 
 //----------------------------------------------------------------------------------------------------------------------
+struct PerfTimedSample
+{
+    double m_time   = 0.0;
+    double m_value  = 0.0;
+};
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Average of the values added over the last WINDOW_SECONDS
+struct PerfRollingAverage
+{
+    static constexpr double WINDOW_SECONDS = 1.0;
+
+    void AddSample(double time, double value);
+    double GetAverage() const;
+
+protected:
+
+    std::deque<PerfTimedSample> m_samples;
+    double                      m_sum = 0.0;
+};
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 // A row of the performance graph, can be either a thread or something like an ecs system, or group of systems.
 struct PerfRow
 {
@@ -55,6 +83,8 @@ protected:
 
     int                         m_id;
     std::vector<PerfItemData>   m_perfItemData;
+    PerfRollingAverage          m_averageDuration;      // Of the row's per-frame total
+    PerfRollingAverage          m_averageGpuSeconds;    // Of the row's per-frame GPU draw time (whisker length)
 
     friend class PerformanceDebugWindow;
 };
@@ -146,10 +176,20 @@ private:
     PerfRow& GetOrCreatePerfRow(PerfSection& section, Name rowName);
     int CreatePerfRow(PerfSection& section, Name rowName);
 
+    void UpdateGraphOutline(); // Once per render
     void GetGraphOutline(AABB2& out_outline) const;
+    AABB2 GetSectionOutline(PerfSection const& section) const;
+    AABB2 GetRowOutline(PerfSection const& section, PerfRow const& row) const;
     // Earliest start and latest end of all logged items. Doubles: timestamps are seconds since startup, and floats lose
     // sub-millisecond precision after ~30 minutes. Returns false if nothing has been logged.
     bool GetItemFrameBounds(double& out_earliestStart, double& out_latestEnd) const;
+    // Item bounds widened to fit the whiskers
+    bool GetGraphTimeBounds(double& out_start, double& out_end) const;
+    static double GetRowDuration(PerfRow const& row);
+
+    // Fills the whiskers and GPU total from the renderer
+    void LogGpuDraws(double now);
+    static double GetGpuSecondsForLabel(std::vector<GpuDrawTiming> const& gpuDrawTimings, Name label);
 
 protected:
 
@@ -160,9 +200,14 @@ protected:
     std::vector<PerfSection> m_perfSections;
 
     PerfFrameData m_perfFrameData;
+    PerfRollingAverage m_averageDeltaSeconds;
+    PerfRollingAverage m_averageGraphSpan;
+    PerfRollingAverage m_averageGpuFrameSeconds;
+    int m_lastGpuDrawTimingsVersion = 0;
 
     Window* m_window = nullptr;
     Camera* m_camera = nullptr;
+    AABB2 m_graphOutline;
 
     VertexBufferID m_untexturedVBO = RendererUtils::InvalidID;
     VertexBufferID m_textVBO = RendererUtils::InvalidID;
