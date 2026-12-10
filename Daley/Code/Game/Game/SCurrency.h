@@ -13,7 +13,7 @@ class SCurrency : public System
 {
 public:
 
-    SCurrency(Name name = "Currency", Rgba8 const& debugTint = Rgba8::Blue) : System(name, debugTint) {};
+    SCurrency(Name name = "Currency", Rgba8 const& debugTint = Rgba8::SkyBlue) : System(name, debugTint) {};
     void Startup() override;
     void Shutdown() const override;
     void Run(SystemContext const& context) const override;

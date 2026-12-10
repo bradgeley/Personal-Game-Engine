@@ -9,7 +9,7 @@ class SVisualEffects : public System
 {
 public:
 
-    SVisualEffects(Name name = "VisualEffects", Rgba8 const& debugTint = Rgba8::Purple) : System(name, debugTint) {};
+    SVisualEffects(Name name = "VisualEffects", Rgba8 const& debugTint = Rgba8::Orchid) : System(name, debugTint) {};
     void Startup() override;
     void Shutdown() const override;
     void Run(SystemContext const& context) const override;

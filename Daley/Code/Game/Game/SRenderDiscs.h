@@ -9,7 +9,7 @@ class SRenderDiscs : public System
 {
 public:
 
-    SRenderDiscs(Name name = "RenderDiscs", Rgba8 const& debugTint = Rgba8::Purple) : System(name, debugTint) {};
+    SRenderDiscs(Name name = "RenderDiscs", Rgba8 const& debugTint = Rgba8::Orchid) : System(name, debugTint) {};
     void Startup() override;
     void Shutdown() const override;
     void Run(SystemContext const& context) const override;

@@ -9,7 +9,7 @@ class SDeath : public System
 {
 public:
 
-    SDeath(Name name = "Death", Rgba8 const& debugTint = Rgba8::Black) : System(name, debugTint) {};
+    SDeath(Name name = "Death", Rgba8 const& debugTint = Rgba8::LightGray) : System(name, debugTint) {};
     void Startup() override;
     void Run(SystemContext const& context) const override;
 };

@@ -40,22 +40,6 @@ Rgba8 const BACKGROUND_TINT = Rgba8(24, 24, 28);         // Dark mode
 Rgba8 const TEXT_TINT = Rgba8(225, 225, 225);
 Rgba8 const ROW_LINE_TINT = Rgba8(70, 70, 78);
 Rgba8 const SECTION_LINE_TINT = Rgba8(130, 130, 140);
-constexpr float MIN_BAR_LUMINANCE = 110.f;              // 0-255. Darker system tints are lightened to show on the background
-
-
-
-//----------------------------------------------------------------------------------------------------------------------
-// Blends dark tints toward white just enough to reach MIN_BAR_LUMINANCE, keeping their hue
-static Rgba8 GetVisibleBarTint(Rgba8 const& tint)
-{
-    float luminance = 0.299f * tint.r + 0.587f * tint.g + 0.114f * tint.b;
-    if (luminance >= MIN_BAR_LUMINANCE)
-    {
-        return tint;
-    }
-    float towardWhite = (MIN_BAR_LUMINANCE - luminance) / (255.f - luminance);
-    return Rgba8::Lerp(tint, Rgba8::White, towardWhite);
-}
 
 
 
@@ -645,13 +629,12 @@ void PerformanceDebugWindow::AddUntexturedVertsForRow(VertexBuffer& untexturedVe
         itemOutline.maxs.x = rowOutline.mins.x + rowOutline.GetWidth() * itemEndTimeFraction;
         itemOutline.maxs.y = rowOutline.maxs.y;
 
-        Rgba8 itemTint = GetVisibleBarTint(item.m_tint);
-        VertexUtils::AddVertsForAABB2(untexturedVerts, itemOutline, itemTint);
+        VertexUtils::AddVertsForAABB2(untexturedVerts, itemOutline, item.m_tint);
 
         if (itemOutline.maxs.x >= lastItemMaxsX)
         {
             lastItemMaxsX = itemOutline.maxs.x;
-            lastItemTint = itemTint;
+            lastItemTint = item.m_tint;
         }
     }
 

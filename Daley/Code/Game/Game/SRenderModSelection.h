@@ -9,7 +9,7 @@ class SRenderModSelection : public System
 {
 public:
 
-    SRenderModSelection(Name name = "RenderModSelection", Rgba8 const& debugTint = Rgba8::Blue) : System(name, debugTint) {};
+    SRenderModSelection(Name name = "RenderModSelection", Rgba8 const& debugTint = Rgba8::Cerulean) : System(name, debugTint) {};
     void Startup() override;
     void Shutdown() const override;
     void Run(SystemContext const& context) const override;

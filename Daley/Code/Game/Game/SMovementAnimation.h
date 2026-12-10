@@ -9,7 +9,7 @@ class SMovementAnimation : public System
 {
 public:
 
-    SMovementAnimation(Name name = "MovementAnimation", Rgba8 const& debugTint = Rgba8::DarkGreen) : System(name, debugTint) {};
+    SMovementAnimation(Name name = "MovementAnimation", Rgba8 const& debugTint = Rgba8::PastelGreen) : System(name, debugTint) {};
     void Startup() override;
     void Run(SystemContext const& context) const override;
 };

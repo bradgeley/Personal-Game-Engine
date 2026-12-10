@@ -13,7 +13,7 @@ class SSaveLoad : public System
 {
 public:
 
-    SSaveLoad(Name name = "SaveLoad", Rgba8 const& debugTint = Rgba8::Black) : System(name, debugTint) {};
+    SSaveLoad(Name name = "SaveLoad", Rgba8 const& debugTint = Rgba8::Gainsboro) : System(name, debugTint) {};
     void Startup() override;
     void Shutdown() const override;
     void Run(SystemContext const& context) const override;

@@ -43,7 +43,7 @@ class STowerSpawner : public System
 {
 public:
 
-    STowerSpawner(Name name = "TowerSpawner", Rgba8 const& debugTint = Rgba8::Gray) : System(name, debugTint) {};
+    STowerSpawner(Name name = "TowerSpawner", Rgba8 const& debugTint = Rgba8::LightGray) : System(name, debugTint) {};
     void Startup() override;
     void Shutdown() const override;
     void Run(SystemContext const& context) const override;

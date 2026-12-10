@@ -9,7 +9,7 @@ class SRenderSwirls : public System
 {
 public:
 
-    SRenderSwirls(Name name = "RenderSwirls", Rgba8 const& debugTint = Rgba8::DarkViolet) : System(name, debugTint) {};
+    SRenderSwirls(Name name = "RenderSwirls", Rgba8 const& debugTint = Rgba8::Violet) : System(name, debugTint) {};
     void Startup() override;
     void Run(SystemContext const& context) const override;
     void Shutdown() const override;

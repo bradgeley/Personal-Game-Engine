@@ -16,7 +16,7 @@ class SWorld : public System
 {
 public:
 
-    SWorld(Name name = "World", Rgba8 const& debugTint = Rgba8::ForestGreen) : System(name, debugTint) {};
+    SWorld(Name name = "World", Rgba8 const& debugTint = Rgba8::LightGreen) : System(name, debugTint) {};
     virtual void Startup() override;
 	virtual void Run(SystemContext const& context) const override;
 	virtual void EndFrame(SystemContext const& context) const override;
