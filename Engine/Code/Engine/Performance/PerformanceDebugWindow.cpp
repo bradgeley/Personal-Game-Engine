@@ -33,6 +33,29 @@ constexpr float ROW_TEXT_PADDING = 5.f;
 constexpr float ROW_TEXT_HEIGHT_FRACTION = 0.8f;        // Fractions are of the row height
 constexpr float GPU_WHISKER_THICKNESS_FRACTION = 0.15f;
 constexpr float GPU_WHISKER_CAP_HEIGHT_FRACTION = 0.7f;
+constexpr float ROW_TIMING_RED_SECONDS = 0.003f;        // Row timings go green to red over 0 to this
+Rgba8 const ROW_TIMING_FAST_TINT = Rgba8(90, 220, 90);
+Rgba8 const ROW_TIMING_SLOW_TINT = Rgba8(255, 90, 90);
+Rgba8 const BACKGROUND_TINT = Rgba8(24, 24, 28);         // Dark mode
+Rgba8 const TEXT_TINT = Rgba8(225, 225, 225);
+Rgba8 const ROW_LINE_TINT = Rgba8(70, 70, 78);
+Rgba8 const SECTION_LINE_TINT = Rgba8(130, 130, 140);
+constexpr float MIN_BAR_LUMINANCE = 110.f;              // 0-255. Darker system tints are lightened to show on the background
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Blends dark tints toward white just enough to reach MIN_BAR_LUMINANCE, keeping their hue
+static Rgba8 GetVisibleBarTint(Rgba8 const& tint)
+{
+    float luminance = 0.299f * tint.r + 0.587f * tint.g + 0.114f * tint.b;
+    if (luminance >= MIN_BAR_LUMINANCE)
+    {
+        return tint;
+    }
+    float towardWhite = (MIN_BAR_LUMINANCE - luminance) / (255.f - luminance);
+    return Rgba8::Lerp(tint, Rgba8::White, towardWhite);
+}
 
 
 
@@ -156,6 +179,7 @@ bool PerformanceDebugWindow::OpenWindow()
     WindowConfig windowConfig;
     windowConfig.m_windowTitle = "Performance Debug Window";
     windowConfig.m_automaticallyPresent = false;
+    windowConfig.m_fillDesktopHeight = true;
     windowConfig.m_startupUserSettings.m_windowMode = WindowMode::Windowed;
     windowConfig.m_startupUserSettings.m_windowedResolution = IntVec2(WINDOW_RESOLUTION_X, WINDOW_RESOLUTION_Y);
     windowConfig.m_startupUserSettings.m_renderResolutionMultiplier = 1.f;
@@ -395,7 +419,7 @@ void PerformanceDebugWindow::EngineFrameCompleted()
     }
 
     g_renderer->BeginCameraAndWindow(m_camera, m_window);
-    g_renderer->ClearScreen(Rgba8::LightGray);
+    g_renderer->ClearScreen(BACKGROUND_TINT);
 
     VertexBuffer& textVBO = *g_renderer->GetVertexBuffer(m_textVBO);
     VertexBuffer& untexturedVBO = *g_renderer->GetVertexBuffer(m_untexturedVBO);
@@ -431,7 +455,7 @@ void PerformanceDebugWindow::EngineFrameCompleted()
         float headerY = (float) renderResolution.y - GRAPH_EDGE_PAD;
 
 		std::string title = StringUtils::StringF("%s Build", buildConfiguration.c_str());
-        font->AddVertsForAlignedText2D(textVBO, Vec2(GRAPH_EDGE_PAD, headerY), Vec2(1.f, 1.f), TITLE_FONT_SIZE, title, Rgba8::Black);
+        font->AddVertsForAlignedText2D(textVBO, Vec2(GRAPH_EDGE_PAD, headerY), Vec2(1.f, 1.f), TITLE_FONT_SIZE, title, TEXT_TINT);
 
         // FPS Counter (1s average)
         double averageDeltaSeconds = m_averageDeltaSeconds.GetAverage();
@@ -439,12 +463,12 @@ void PerformanceDebugWindow::EngineFrameCompleted()
         double fps = (averageDeltaSeconds > 0.0) ? (1.0 / averageDeltaSeconds) : 0.0;
         std::string gpuTimeString = Time::GetDisplayString(m_averageGpuFrameSeconds.GetAverage());
         std::string frameCounterText = StringUtils::StringF("Frame:(%i) FPS(%.2f) Time(%s) GPU(%s) Draw(%i)", m_perfFrameData.m_frameNumber, fps, frameTimeString.c_str(), gpuTimeString.c_str(), g_renderer->GetNumFrameDrawCalls());
-        font->AddVertsForAlignedText2D(textVBO, Vec2((float) renderResolution.x - GRAPH_EDGE_PAD, headerY), Vec2(-1.f, 1.f), FPS_COUNTER_FONT_SIZE, frameCounterText, Rgba8::Black);
+        font->AddVertsForAlignedText2D(textVBO, Vec2((float) renderResolution.x - GRAPH_EDGE_PAD, headerY), Vec2(-1.f, 1.f), FPS_COUNTER_FONT_SIZE, frameCounterText, TEXT_TINT);
 
         // X-Axis Frame Time (1s average)
-        font->AddVertsForAlignedText2D(textVBO, graphOutline.mins, Vec2(1.f, -1.f), FPS_COUNTER_FONT_SIZE, "0", Rgba8::Black);
+        font->AddVertsForAlignedText2D(textVBO, graphOutline.mins, Vec2(1.f, -1.f), FPS_COUNTER_FONT_SIZE, "0", TEXT_TINT);
 		std::string totalFrameTimeString = Time::GetDisplayString(m_averageGraphSpan.GetAverage());
-        font->AddVertsForAlignedText2D(textVBO, graphOutline.GetBottomRight(), Vec2(-1.f, -1.f), FPS_COUNTER_FONT_SIZE, totalFrameTimeString.c_str(), Rgba8::Black);
+        font->AddVertsForAlignedText2D(textVBO, graphOutline.GetBottomRight(), Vec2(-1.f, -1.f), FPS_COUNTER_FONT_SIZE, totalFrameTimeString.c_str(), TEXT_TINT);
 
         for (PerfSection const& section : m_perfSections)
         {
@@ -579,7 +603,7 @@ int PerformanceDebugWindow::CountNumRowsBeforeSection(int sectionID) const
 //----------------------------------------------------------------------------------------------------------------------
 void PerformanceDebugWindow::AddUntexturedVertsForSection(VertexBuffer& untexturedVerts, PerfSection const& section)
 {
-    VertexUtils::AddVertsForWireBox2D(untexturedVerts, GetSectionOutline(section), GRAPH_SECTION_OUTLINE_THICKNESS, Rgba8::Black);
+    VertexUtils::AddVertsForWireBox2D(untexturedVerts, GetSectionOutline(section), GRAPH_SECTION_OUTLINE_THICKNESS, SECTION_LINE_TINT);
 
     for (PerfRow const& row : section.m_perfRows)
     {
@@ -621,12 +645,13 @@ void PerformanceDebugWindow::AddUntexturedVertsForRow(VertexBuffer& untexturedVe
         itemOutline.maxs.x = rowOutline.mins.x + rowOutline.GetWidth() * itemEndTimeFraction;
         itemOutline.maxs.y = rowOutline.maxs.y;
 
-        VertexUtils::AddVertsForAABB2(untexturedVerts, itemOutline, item.m_tint);
+        Rgba8 itemTint = GetVisibleBarTint(item.m_tint);
+        VertexUtils::AddVertsForAABB2(untexturedVerts, itemOutline, itemTint);
 
         if (itemOutline.maxs.x >= lastItemMaxsX)
         {
             lastItemMaxsX = itemOutline.maxs.x;
-            lastItemTint = item.m_tint;
+            lastItemTint = itemTint;
         }
     }
 
@@ -646,7 +671,7 @@ void PerformanceDebugWindow::AddUntexturedVertsForRow(VertexBuffer& untexturedVe
         VertexUtils::AddVertsForAABB2(untexturedVerts, whiskerCap, lastItemTint);
     }
 
-    VertexUtils::AddVertsForWireBox2D(untexturedVerts, rowOutline, GRAPH_ROW_OUTLINE_THICKNESS, Rgba8::Black);
+    VertexUtils::AddVertsForWireBox2D(untexturedVerts, rowOutline, GRAPH_ROW_OUTLINE_THICKNESS, ROW_LINE_TINT);
 }
 
 
@@ -664,9 +689,12 @@ void PerformanceDebugWindow::AddTextVertsForRow(VertexBuffer& textVerts, PerfSec
     float textHeight = rowOutline.GetHeight() * ROW_TEXT_HEIGHT_FRACTION;
 
     // Timing (1s average) left of the graph, name right of it
-    std::string averageDuration = Time::GetDisplayString(row.m_averageDuration.GetAverage());
-    font->AddVertsForAlignedText2D(textVerts, rowOutline.GetCenterLeft() - Vec2(ROW_TEXT_PADDING, 0.f), Vec2(-1.f, 0.f), textHeight, averageDuration);
-    font->AddVertsForAlignedText2D(textVerts, rowOutline.GetCenterRight() + Vec2(ROW_TEXT_PADDING, 0.f), Vec2(1.f, 0.f), textHeight, row.m_name.ToString());
+    double averageSeconds = row.m_averageDuration.GetAverage();
+    std::string averageDuration = Time::GetDisplayString(averageSeconds);
+    float slowFraction = MathUtils::RangeMapClamped((float) averageSeconds, 0.f, ROW_TIMING_RED_SECONDS, 0.f, 1.f);
+    Rgba8 timingTint = Rgba8::Lerp(ROW_TIMING_FAST_TINT, ROW_TIMING_SLOW_TINT, slowFraction);
+    font->AddVertsForAlignedText2D(textVerts, rowOutline.GetCenterLeft() - Vec2(ROW_TEXT_PADDING, 0.f), Vec2(-1.f, 0.f), textHeight, averageDuration, timingTint);
+    font->AddVertsForAlignedText2D(textVerts, rowOutline.GetCenterRight() + Vec2(ROW_TEXT_PADDING, 0.f), Vec2(1.f, 0.f), textHeight, row.m_name.ToString(), TEXT_TINT);
 }
 
 

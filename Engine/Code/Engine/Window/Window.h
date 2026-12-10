@@ -45,6 +45,7 @@ struct WindowConfig
     std::string		m_windowTitle           = "Untitled Window";
     bool            m_automaticallyPresent  = true;
     bool            m_takeFocusWhenCreated  = true;
+    bool            m_fillDesktopHeight     = false; // Windowed: starts at the top of the screen, full height (minus taskbar)
 
     WindowUserSettings m_startupUserSettings;
 };

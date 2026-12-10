@@ -291,13 +291,26 @@ void Win32Window::MakeWindow()
 
     IntVec2 windowResolution = GetDesiredWindowResolution();
 
+    int windowX = CW_USEDEFAULT;
+    int windowY = CW_USEDEFAULT;
+    if (m_config.m_fillDesktopHeight && IsWindowed())
+    {
+        RECT workArea = {};
+        if (::SystemParametersInfo(SPI_GETWORKAREA, 0, &workArea, 0))
+        {
+            windowX = workArea.left;
+            windowY = workArea.top;
+            windowResolution.y = workArea.bottom - workArea.top; // Outer size, so the title bar stays on screen
+        }
+    }
+
     HWND hwnd = ::CreateWindowEx(
         windowStyleExFlags,
         wcex.lpszClassName,
         titleWString.data(),
         windowStyleFlags,
-        CW_USEDEFAULT,
-        CW_USEDEFAULT,
+        windowX,
+        windowY,
         windowResolution.x,
         windowResolution.y,
         nullptr,

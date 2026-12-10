@@ -31,7 +31,7 @@ extern class PerformanceDebugWindow* g_performanceDebugWindow;
 struct PerformanceDebugWindowConfig
 {
     bool  m_startOpen        = false;
-    Rgba8 m_graphOutlineTint = Rgba8::Black;
+    Rgba8 m_graphOutlineTint = Rgba8(130, 130, 140);
 };
 
 
