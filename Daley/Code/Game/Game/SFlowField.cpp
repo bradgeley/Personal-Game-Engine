@@ -2,7 +2,6 @@
 #include "SFlowField.h"
 #include "SCWorld.h"
 #include "SCFlowField.h"
-#include "Tile.h"
 #include "WorldSettings.h"
 #include "Engine/ECS/SystemContext.h"
 #include "Engine/Math/MathUtils.h"
@@ -232,15 +231,14 @@ void SFlowField::GenerateDistanceField(FlowField& flowField, bool useDijkstra /*
         int currentIndex = flowField.m_openList.top().m_tileIndex;
         flowField.m_openList.pop();
 
-        if (flowField.m_consideredCells.Get(currentIndex))
-        {
-            continue;
-        }
         if (!flowField.m_walkableCells.Get(currentIndex))
         {
             continue;
         }
-        flowField.m_consideredCells.Set(currentIndex);
+        if (!flowField.m_consideredCells.TrySet(currentIndex))
+        {
+            continue;
+        }
 
         // Only process neighbors that are inside the grid bounds
         int neighborIndex = -1;

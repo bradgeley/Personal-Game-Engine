@@ -454,4 +454,36 @@ namespace TestBitArray
     }
 
 
+
+    //----------------------------------------------------------------------------------------------------------------------
+    // Test: TrySet always sets the bit, and returns true only if it wasn't already set. Uses a size spanning two
+    // words, so the bits on either side of a word boundary are covered.
+    //
+    TEST(BitArray, TrySet)
+    {
+        constexpr int N = 130;
+        BitArray<N> arr;
+
+        EXPECT_TRUE(arr.TrySet(5));
+        EXPECT_TRUE(arr.Get(5));
+        EXPECT_FALSE(arr.Get(4));
+        EXPECT_FALSE(arr.Get(6));
+
+        EXPECT_FALSE(arr.TrySet(5));
+        EXPECT_TRUE(arr.Get(5));
+
+        // Bit set by Set, not TrySet
+        arr.Set(64);
+        EXPECT_FALSE(arr.TrySet(64));
+
+        // Either side of the boundary between the first and second words
+        EXPECT_TRUE(arr.TrySet(63));
+        EXPECT_TRUE(arr.TrySet(65));
+        EXPECT_TRUE(arr.TrySet(N - 1));
+        EXPECT_FALSE(arr.TrySet(N - 1));
+
+        EXPECT_EQ(arr.CountSetBits(), 5);
+    }
+
+
 }

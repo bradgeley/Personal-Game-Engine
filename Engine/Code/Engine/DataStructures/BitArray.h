@@ -36,6 +36,7 @@ public:
 	static int Size();
 	bool Get(int index) const;
 	void Set(int index);
+	bool TrySet(int index); // Sets the bit. Returns true if it wasn't already set
 	void Unset(int index);
 	bool Flip(int index);
 	
@@ -103,6 +104,19 @@ void BitArray<t_size>::Set(int index)
 {
 	int byteIndex = GetRowNumber(index);
 	m_data[byteIndex] |= GetBitMask(index);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+template<unsigned int t_size>
+inline bool BitArray<t_size>::TrySet(int index)
+{
+	int byteIndex = GetRowNumber(index);
+	size_t bitMask = GetBitMask(index);
+	bool wasSet = (m_data[byteIndex] & bitMask) != 0;
+	m_data[byteIndex] |= bitMask;
+	return !wasSet;
 }
 
 
