@@ -292,4 +292,21 @@ namespace TestAdminSystem
 
         EXPECT_EQ(writer.GetBytes(), rewriter.GetBytes());
     }
+
+
+
+    //----------------------------------------------------------------------------------------------------------------------
+    TEST_F(AdminSystemTest, GetStorage_WorksForAnyKindOfStorage)
+    {
+        EntityID e = m_ecs->CreateEntity();
+        m_ecs->AddComponent<TestPosition>(e, TestPosition{ 3 });
+        m_ecs->AddComponent<TestSparse>(e, TestSparse{ 4 });
+
+        EXPECT_EQ(m_ecs->GetStorage<TestPosition>()[e].m_x, 3);
+        EXPECT_EQ(m_ecs->GetStorage<TestSparse>()[e].m_value, 4);
+
+        // It's the real storage, not a copy
+        m_ecs->GetStorage<TestSparse>()[e].m_value = 5;
+        EXPECT_EQ(m_ecs->GetComponent<TestSparse>(e)->m_value, 5);
+    }
 }

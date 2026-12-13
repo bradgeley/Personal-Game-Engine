@@ -177,6 +177,9 @@ public:
 	CType& GetSingleton() const;
 
 	template <typename CType>
+	TypedBaseStorage<CType>& GetStorage() const; // Any kind of storage. Slower to index than the ones below, since it's a virtual call.
+
+	template <typename CType>
 	ArrayStorage<CType>& GetArrayStorage() const;
 
 	template <typename CType>
@@ -518,6 +521,17 @@ CType& AdminSystem::GetSingleton() const
 	static std::type_index typeIndex(typeid(CType));
 	TypedBaseStorage<CType>* typedStorage = static_cast<TypedBaseStorage<CType>*>(m_componentStorage.at(typeIndex));
 	return *typedStorage->Get(0);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+template <typename CType>
+TypedBaseStorage<CType>& AdminSystem::GetStorage() const
+{
+	static std::type_index typeIndex(typeid(CType));
+	TypedBaseStorage<CType>* typedStorage = static_cast<TypedBaseStorage<CType>*>(m_componentStorage.at(typeIndex));
+	return *typedStorage;
 }
 
 
