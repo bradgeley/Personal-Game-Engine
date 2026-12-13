@@ -8,6 +8,7 @@
 #include "Engine/Events/EventSystem.h"
 #include "Engine/Math/MathUtils.h"
 #include "Engine/Renderer/Renderer.h"
+#include <cmath>
 #include <string>
 
 
@@ -43,6 +44,14 @@ static char const* GetOnOffString(bool isOn)
 
 
 //----------------------------------------------------------------------------------------------------------------------
+static float GetValidVolume(float volume)
+{
+	return std::isfinite(volume) ? MathUtils::Clamp01F(volume) : 0.f;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 // Anything missing, or that isn't the right type, is left as it was
 //
 static void ReadSettingsFile(UserSettings& settings)
@@ -71,6 +80,12 @@ static void ReadSettingsFile(UserSettings& settings)
 		settings.m_windowedResolution = XmlUtils::ParseXmlAttribute(*video, "windowedResolution", settings.m_windowedResolution);
 	}
 
+	if (XmlElement const* audio = root->FirstChildElement("Audio"))
+	{
+		audio->QueryBoolAttribute("musicOn", &settings.m_isMusicOn);
+		audio->QueryFloatAttribute("musicVolume", &settings.m_musicVolume);
+	}
+
 	if (XmlElement const* game = root->FirstChildElement("Game"))
 	{
 		game->QueryBoolAttribute("autoSave", &settings.m_isAutoSaveOn);
@@ -80,6 +95,7 @@ static void ReadSettingsFile(UserSettings& settings)
 	settings.m_maxFPS = MathUtils::Max(settings.m_maxFPS, 0);
 	settings.m_windowedResolution.x = MathUtils::Clamp(settings.m_windowedResolution.x, MIN_WINDOWED_RESOLUTION, MAX_WINDOWED_RESOLUTION);
 	settings.m_windowedResolution.y = MathUtils::Clamp(settings.m_windowedResolution.y, MIN_WINDOWED_RESOLUTION, MAX_WINDOWED_RESOLUTION);
+	settings.m_musicVolume = GetValidVolume(settings.m_musicVolume);
 }
 
 
@@ -100,6 +116,11 @@ static void WriteSettingsFile(UserSettings const& settings)
 	video->SetAttribute("maxFPS", settings.m_maxFPS);
 	video->SetAttribute("windowMode", GetWindowModeName(settings.m_windowMode));
 	video->SetAttribute("windowedResolution", StringUtils::StringF("%d,%d", settings.m_windowedResolution.x, settings.m_windowedResolution.y).c_str());
+
+	XmlElement* audio = document.NewElement("Audio");
+	root->InsertEndChild(audio);
+	audio->SetAttribute("musicOn", settings.m_isMusicOn);
+	audio->SetAttribute("musicVolume", StringUtils::StringF("%g", settings.m_musicVolume).c_str());
 
 	XmlElement* game = document.NewElement("Game");
 	root->InsertEndChild(game);
@@ -134,6 +155,28 @@ static void CopyFromRendererAndWindow(UserSettings& settings)
 
 
 //----------------------------------------------------------------------------------------------------------------------
+static bool ToggleMusicCommand(NamedProperties&)
+{
+	g_userSettings.m_isMusicOn = !g_userSettings.m_isMusicOn;
+	g_eventSystem->FireEvent("UserSettingsChanged"); // Not Apply, that would undo a video setting changed earlier this frame
+	DevConsoleUtils::LogSuccess("Music is %s", GetOnOffString(g_userSettings.m_isMusicOn));
+	return false;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static bool SetMusicVolumeCommand(NamedProperties& args)
+{
+	g_userSettings.m_musicVolume = GetValidVolume(args.Get("volume", g_userSettings.m_musicVolume));
+	g_eventSystem->FireEvent("UserSettingsChanged");
+	DevConsoleUtils::LogSuccess("Music volume is %.2f, music is %s", g_userSettings.m_musicVolume, GetOnOffString(g_userSettings.m_isMusicOn));
+	return false;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 static bool ToggleAutoSaveCommand(NamedProperties&)
 {
 	g_userSettings.m_isAutoSaveOn = !g_userSettings.m_isAutoSaveOn;
@@ -151,6 +194,8 @@ static bool PrintUserSettingsCommand(NamedProperties&)
 	DevConsoleUtils::Log(Rgba8::AliceBlue, "VSync: %s (ToggleVSync)", GetOnOffString(settings.m_isVSyncOn));
 	DevConsoleUtils::Log(Rgba8::AliceBlue, "Max FPS: %d, 0 means no cap (SetMaxFPS)", settings.m_maxFPS);
 	DevConsoleUtils::Log(Rgba8::AliceBlue, "Window mode: %s, %d x %d when windowed (SetWindowMode)", GetWindowModeName(settings.m_windowMode), settings.m_windowedResolution.x, settings.m_windowedResolution.y);
+	DevConsoleUtils::Log(Rgba8::AliceBlue, "Music: %s (ToggleBGM)", GetOnOffString(settings.m_isMusicOn));
+	DevConsoleUtils::Log(Rgba8::AliceBlue, "Music volume: %.2f (SetVolume_BGM)", settings.m_musicVolume);
 	DevConsoleUtils::Log(Rgba8::AliceBlue, "Auto save: %s (ToggleAutoSave)", GetOnOffString(settings.m_isAutoSaveOn));
 	return false;
 }
@@ -161,6 +206,8 @@ static bool PrintUserSettingsCommand(NamedProperties&)
 void UserSettings::Startup()
 {
 	DevConsoleUtils::AddDevConsoleCommand("UserSettings", &PrintUserSettingsCommand);
+	DevConsoleUtils::AddDevConsoleCommand("ToggleBGM", &ToggleMusicCommand);
+	DevConsoleUtils::AddDevConsoleCommand("SetVolume_BGM", &SetMusicVolumeCommand, "volume", DevConsoleArgType::Float);
 	DevConsoleUtils::AddDevConsoleCommand("ToggleAutoSave", &ToggleAutoSaveCommand);
 
 	ReadSettingsFile(*this);
@@ -198,6 +245,8 @@ void UserSettings::Shutdown()
 	}
 
 	DevConsoleUtils::RemoveDevConsoleCommand("UserSettings", &PrintUserSettingsCommand);
+	DevConsoleUtils::RemoveDevConsoleCommand("ToggleBGM", &ToggleMusicCommand);
+	DevConsoleUtils::RemoveDevConsoleCommand("SetVolume_BGM", &SetMusicVolumeCommand);
 	DevConsoleUtils::RemoveDevConsoleCommand("ToggleAutoSave", &ToggleAutoSaveCommand);
 }
 
@@ -226,5 +275,7 @@ bool UserSettings::IsSameAs(UserSettings const& other) const
 		&& m_maxFPS == other.m_maxFPS
 		&& m_windowMode == other.m_windowMode
 		&& m_windowedResolution == other.m_windowedResolution
+		&& m_isMusicOn == other.m_isMusicOn
+		&& m_musicVolume == other.m_musicVolume
 		&& m_isAutoSaveOn == other.m_isAutoSaveOn;
 }

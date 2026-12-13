@@ -1,9 +1,8 @@
 // Bradley Christensen - 2022-2026
 #include "SBackgroundMusic.h"
 #include "SCAudioSystem.h"
+#include "UserSettings.h"
 #include "Engine/Audio/AudioSystem.h"
-#include "Engine/Debug/DevConsole.h"
-#include "Engine/Core/NamedProperties.h"
 #include "Engine/ECS/AdminSystem.h"
 #include "Engine/Events/EventSystem.h"
 
@@ -19,12 +18,9 @@ void SBackgroundMusic::Startup()
 {
 	// AddWriteDependencies<SCAudioSystem, SCAudio>(); todo: reenable if/when Run does more stuff
 
-	PlayBGM();
+	ApplyUserSettings();
 
-	g_eventSystem->SubscribeMethod("ToggleBGM", this, &SBackgroundMusic::ToggleBGM);
-	g_eventSystem->SubscribeMethod("SetVolume_BGM", this, &SBackgroundMusic::SetVolume_BGM);
-
-	g_devConsole->AddDevConsoleCommandInfo("SetVolume_BGM", "volume", DevConsoleArgType::Float);
+	g_eventSystem->SubscribeMethod("UserSettingsChanged", this, &SBackgroundMusic::HandleUserSettingsChanged);
 
 	m_ignoreRun = true;
 }
@@ -34,10 +30,7 @@ void SBackgroundMusic::Startup()
 //----------------------------------------------------------------------------------------------------------------------
 void SBackgroundMusic::Shutdown() const
 {
-	g_eventSystem->UnsubscribeMethod("ToggleBGM", this, &SBackgroundMusic::ToggleBGM);
-	g_eventSystem->UnsubscribeMethod("SetVolume_BGM", this, &SBackgroundMusic::SetVolume_BGM);
-
-	g_devConsole->RemoveDevConsoleCommandInfo("SetVolume_BGM");
+	g_eventSystem->UnsubscribeMethod("UserSettingsChanged", this, &SBackgroundMusic::HandleUserSettingsChanged);
 
 	SCAudioSystem& audio = g_ecs->GetSingleton<SCAudioSystem>();
 	AudioSystem& audioSystem = *audio.GetAudioSystem();
@@ -48,51 +41,38 @@ void SBackgroundMusic::Shutdown() const
 
 
 //----------------------------------------------------------------------------------------------------------------------
-bool SBackgroundMusic::ToggleBGM(NamedProperties&)
+bool SBackgroundMusic::HandleUserSettingsChanged(NamedProperties&)
+{
+	ApplyUserSettings();
+	return false;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Plays or pauses the music to match the settings. It isn't loaded until the first time it's on.
+//
+void SBackgroundMusic::ApplyUserSettings()
 {
 	SCAudioSystem& audio = g_ecs->GetSingleton<SCAudioSystem>();
 	AudioSystem& audioSystem = *audio.GetAudioSystem();
 
 	if (!audioSystem.IsValidSoundID(audio.m_bgmSoundID))
 	{
-		PlayBGM();
+		if (g_userSettings.m_isMusicOn)
+		{
+			audio.m_bgmSoundID = audioSystem.PlaySoundFromFile(BGM_FILEPATH, true, g_userSettings.m_musicVolume);
+		}
+		return;
+	}
+
+	audioSystem.SetSoundVolume(audio.m_bgmSoundID, g_userSettings.m_musicVolume);
+	if (!g_userSettings.m_isMusicOn)
+	{
+		audioSystem.PauseSound(audio.m_bgmSoundID);
 	}
 	else
-	{
-		audioSystem.TogglePaused(audio.m_bgmSoundID);
-	}
-
-	return false;
-}
-
-
-
-//----------------------------------------------------------------------------------------------------------------------
-bool SBackgroundMusic::SetVolume_BGM(NamedProperties& args)
-{
-	SCAudioSystem& audio = g_ecs->GetSingleton<SCAudioSystem>();
-	AudioSystem& audioSystem = *audio.GetAudioSystem();
-
-	audio.m_bgmVolume = args.Get("volume", audio.m_bgmVolume);
-	audioSystem.SetSoundVolume(audio.m_bgmSoundID, audio.m_bgmVolume);
-	return false;
-}
-
-
-
-//----------------------------------------------------------------------------------------------------------------------
-void SBackgroundMusic::PlayBGM()
-{
-	SCAudioSystem& audio = g_ecs->GetSingleton<SCAudioSystem>();
-	AudioSystem& audioSystem = *audio.GetAudioSystem();
-
-	// A paused track isn't "playing" but is still loaded: resume it rather than starting a second copy
-	if (audioSystem.IsValidSoundID(audio.m_bgmSoundID))
 	{
 		audioSystem.ResumeSound(audio.m_bgmSoundID);
-	}
-	else
-	{
-		audio.m_bgmSoundID = audioSystem.PlaySoundFromFile(BGM_FILEPATH, true, audio.m_bgmVolume);
 	}
 }

@@ -19,10 +19,9 @@ public:
 
 protected:
 
-    bool ToggleBGM(NamedProperties& args);
-    bool SetVolume_BGM(NamedProperties& args);
+    bool HandleUserSettingsChanged(NamedProperties& args);
 
 private:
 
-    void PlayBGM();
+    void ApplyUserSettings();
 };

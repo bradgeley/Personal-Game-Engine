@@ -23,8 +23,7 @@ public:
 public:
 
 	// Background Music
-	float m_bgmVolume = 0.f;
-	SoundID m_bgmSoundID = UINT32_MAX; // AudioSystem::s_invalidSoundID. Uninitialized, PlayBGM could "resume" a garbage (or 0) ID instead of playing
+	SoundID m_bgmSoundID = UINT32_MAX; // AudioSystem::s_invalidSoundID. Uninitialized, SBackgroundMusic could "resume" a garbage (or 0) ID instead of playing
 
 private:
 
