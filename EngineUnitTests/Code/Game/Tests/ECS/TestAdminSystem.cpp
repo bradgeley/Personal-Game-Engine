@@ -1,5 +1,6 @@
 // Bradley Christensen 2022-2026
 #include "pch.h"
+#include "Engine/Core/BinaryArchive.h"
 #include "Engine/ECS/AdminSystem.h"
 #include <gtest/gtest.h>
 #include <vector>
@@ -230,5 +231,65 @@ namespace TestAdminSystem
         EXPECT_EQ(m_ecs->Count<TestSparse>(), 0);
         EXPECT_FALSE(m_ecs->GetTagStorage<TestTag>()[e.GetIndex()]);
         EXPECT_TRUE(m_ecs->GetMapStorage<TestSparse>().m_data.empty());
+    }
+
+
+
+    //----------------------------------------------------------------------------------------------------------------------
+    // Saved IDs have to mean the same thing after loading: live ones valid, stale ones never valid again
+    //
+    TEST_F(AdminSystemTest, SerializeEntities_KeepsEntityIDs)
+    {
+        EntityID kept = m_ecs->CreateEntity();
+        EntityID stale = m_ecs->CreateEntity();
+        EntityID last = m_ecs->CreateEntity();
+        m_ecs->DestroyEntity(stale);
+
+        BinaryArchive writer;
+        m_ecs->SerializeEntities(writer);
+
+        // Change everything after saving
+        m_ecs->DestroyAllEntities();
+        for (int i = 0; i < 10; ++i)
+        {
+            m_ecs->CreateEntity();
+        }
+
+        BinaryArchive reader(writer.GetBytes());
+        m_ecs->SerializeEntities(reader);
+        ASSERT_FALSE(reader.HasError()) << reader.GetError();
+
+        EXPECT_EQ(m_ecs->NumEntities(), 2);
+        EXPECT_TRUE(m_ecs->IsValid(kept));
+        EXPECT_TRUE(m_ecs->IsValid(last));
+        EXPECT_FALSE(m_ecs->IsValid(stale));
+
+        // The slot the stale ID was in is reused, but under a new ID
+        EntityID created = m_ecs->CreateEntity();
+        EXPECT_EQ(created.GetIndex(), stale.GetIndex());
+        EXPECT_NE(created, stale);
+        EXPECT_FALSE(m_ecs->IsValid(stale));
+
+        // Restored entities take components and show up when iterating
+        m_ecs->AddComponent<TestPosition>(last, TestPosition{ 3 });
+        EXPECT_EQ(m_ecs->Count<TestPosition>(), 1);
+    }
+
+
+
+    //----------------------------------------------------------------------------------------------------------------------
+    TEST_F(AdminSystemTest, SerializeEntities_SameWorldGivesSameBytes)
+    {
+        m_ecs->DestroyEntity(m_ecs->CreateEntity());
+        m_ecs->CreateEntity();
+
+        BinaryArchive writer;
+        m_ecs->SerializeEntities(writer);
+        BinaryArchive reader(writer.GetBytes());
+        m_ecs->SerializeEntities(reader);
+        BinaryArchive rewriter;
+        m_ecs->SerializeEntities(rewriter);
+
+        EXPECT_EQ(writer.GetBytes(), rewriter.GetBytes());
     }
 }

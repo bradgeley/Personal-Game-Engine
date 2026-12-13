@@ -11,6 +11,7 @@
 
 
 
+class BinaryArchive;
 class System;
 class TaskSystem;
 class SystemScheduler;
@@ -103,6 +104,11 @@ public:
 	EntityID CreateEntityInPlace(int entityID);
 	void DestroyAllEntities();
 	bool DestroyEntity(EntityID entityID);
+
+	// Saves or restores which entities exist and the generation of every slot, so every EntityID in the save means the same
+	// thing after loading: live ones stay valid, and stale ones can't match an entity created later in the same slot.
+	// Restoring destroys all existing entities first. Restored entities have no components, the caller adds them.
+	void SerializeEntities(BinaryArchive& archive);
 
 
 

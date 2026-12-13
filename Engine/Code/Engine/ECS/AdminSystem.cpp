@@ -2,7 +2,9 @@
 #include "AdminSystem.h"
 #include "System.h"
 #include "SystemScheduler.h"
+#include "Engine/Core/BinaryArchive.h"
 #include "Engine/Core/ErrorUtils.h"
+#include "Engine/Core/StringUtils.h"
 #include "Engine/Time/Time.h"
 
 
@@ -523,4 +525,59 @@ void AdminSystem::DestroyAllEntities()
 
 	m_highWatermarkEntityID = 0;
 
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Each slot is saved as its generation, with the bit above the generation set if there's an entity in it
+//
+void AdminSystem::SerializeEntities(BinaryArchive& archive)
+{
+	static_assert(ENTITY_GENERATION_BITS < 16, "No room for the alive bit next to the generation.");
+	constexpr uint16_t isAliveBit = 1 << ENTITY_GENERATION_BITS;
+
+	std::vector<uint16_t> slots;
+	if (archive.IsWriting())
+	{
+		// Not just up to the high watermark: DestroyAllEntities resets that, but slots above it keep their generation
+		int numSlots = 0;
+		for (int i = 0; i < (int) MAX_ENTITIES; ++i)
+		{
+			if (m_entityGeneration[i] != 0 || m_entities.Get(i))
+			{
+				numSlots = i + 1;
+			}
+		}
+
+		slots.resize(numSlots);
+		for (int i = 0; i < numSlots; ++i)
+		{
+			slots[i] = m_entityGeneration[i] | (m_entities.Get(i) ? isAliveBit : 0);
+		}
+	}
+
+	archive.Serialize(slots);
+	if (archive.IsWriting() || archive.HasError())
+	{
+		return;
+	}
+
+	if (slots.size() > MAX_ENTITIES)
+	{
+		archive.SetError(StringUtils::StringF("Uses %i entity slots, but this build only has %i", static_cast<int>(slots.size()), static_cast<int>(MAX_ENTITIES)));
+		return;
+	}
+
+	DestroyAllEntities();
+	for (int i = 0; i < (int) MAX_ENTITIES; ++i)
+	{
+		uint16_t slot = (i < (int) slots.size()) ? slots[i] : 0;
+		m_entityGeneration[i] = slot & ENTITY_GENERATION_MASK;
+		if (slot & isAliveBit)
+		{
+			m_entities.Set(i);
+			m_highWatermarkEntityID = i;
+		}
+	}
 }
