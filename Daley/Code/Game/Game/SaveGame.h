@@ -1,11 +1,23 @@
 // Bradley Christensen - 2022-2026
 #pragma once
+#include <cstdint>
 #include <string>
 
 class AdminSystem;
 class BinaryArchive;
 struct NamedProperties;
 struct RunData;
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+enum class SaveFileStatus : uint8_t
+{
+	None,
+	Writing,
+	Succeeded,
+	Failed,
+};
 
 
 
@@ -39,8 +51,13 @@ namespace SaveGame
 	//
 	bool DoesSaveExist(std::string const& filepath);
 
-	// Only call this between frames. Returns false, and leaves any existing save alone, if it couldn't be written.
-	bool WriteSave(std::string const& filepath, AdminSystem& ecs);
+	// Copies everything into an archive, then writes the file on another thread. Only call this between frames. Returns
+	// false if it couldn't start.
+	bool StartSave(std::string const& filepath, AdminSystem& ecs);
+
+	// How the last save is going. Tells you it succeeded or failed once, then it's None until the next save. A save that
+	// fails leaves the existing file alone. Wait for it before anything that reads the file, or before the game closes.
+	SaveFileStatus UpdateSave(bool waitForIt);
 
 	// Reads the file and leaves whatever state the game is in for the saved one. If the file can't be used this logs
 	// why, and nothing changes.

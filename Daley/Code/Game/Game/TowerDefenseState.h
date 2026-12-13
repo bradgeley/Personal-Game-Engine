@@ -29,6 +29,7 @@ protected:
 	void StartSavedGame(BinaryArchive& saveArchive);
 	void UpdateAutoSave(float deltaSeconds);
 	void HandleSaveRequest();
+	void UpdateSaveMessage();
 	bool IsMissionOver() const;
 	void ShutdownGame();
 	void ConfigureECS();

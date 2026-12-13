@@ -114,5 +114,6 @@ void CTime::AppendDebugString(std::string& out_string) const
 //----------------------------------------------------------------------------------------------------------------------
 void CTime::Serialize(BinaryArchive& archive)
 {
-    archive.Serialize(m_clock, m_timeFlags, m_remainingSlowDuration, m_remainingHasteDuration, m_slowResistance);
+    archive.Serialize(m_clock); // On its own so the rest can be written together, which is faster
+    archive.Serialize(m_timeFlags, m_remainingSlowDuration, m_remainingHasteDuration, m_slowResistance);
 }

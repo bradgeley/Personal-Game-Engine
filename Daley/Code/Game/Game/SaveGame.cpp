@@ -24,6 +24,8 @@
 #include "Engine/Debug/DevConsoleUtils.h"
 #include "Engine/ECS/AdminSystem.h"
 #include "Engine/Events/EventSystem.h"
+#include "Engine/Multithreading/Job.h"
+#include "Engine/Multithreading/JobSystem.h"
 #include "Engine/Time/Time.h"
 #include <cstring>
 #include <filesystem>
@@ -60,6 +62,79 @@ static uint32_t CalculateChecksum(uint8_t const* data, size_t numBytes)
 	}
 	return hash;
 }
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// The slow part of a save that doesn't need the ECS: puts the file together, then writes it to disk
+//
+class WriteSaveFileJob : public Job
+{
+public:
+
+	virtual void Execute() override;
+
+public:
+
+	// Set before posting
+	BinaryArchive const* m_archive = nullptr; // Nothing else can touch it until the job is done
+	std::string m_filepath;
+	int m_numEntities = 0;
+	double m_buildMilliseconds = 0.0; // How long the main thread took to fill in the archive
+
+	// Set by Execute
+	std::string m_error; // Empty if it worked
+	size_t m_numBytes = 0;
+	double m_writeMilliseconds = 0.0;
+};
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void WriteSaveFileJob::Execute()
+{
+	double startSeconds = Time::GetCurrentTimeSeconds();
+
+	std::vector<uint8_t> archiveBytes = m_archive->GetBytes();
+
+	SaveFileHeader header;
+	header.m_checksum = CalculateChecksum(archiveBytes.data(), archiveBytes.size());
+
+	std::vector<uint8_t> fileBytes(sizeof(header));
+	memcpy(fileBytes.data(), &header, sizeof(header));
+	fileBytes.insert(fileBytes.end(), archiveBytes.begin(), archiveBytes.end());
+	m_numBytes = fileBytes.size();
+
+	// Write to another file then swap them, so a crash partway through can't destroy the existing save
+	std::string tempFilepath = m_filepath + ".tmp";
+	int numBytesWritten = FileUtils::FileWriteFromBuffer(tempFilepath, fileBytes, true);
+	if (numBytesWritten != static_cast<int>(fileBytes.size()))
+	{
+		m_error = StringUtils::StringF("could not write %s", tempFilepath.c_str());
+		return;
+	}
+
+	std::error_code error; // The overload without one throws, and exceptions are disabled
+	std::filesystem::rename(tempFilepath, m_filepath, error);
+	if (error)
+	{
+		m_error = StringUtils::StringF("could not replace %s", m_filepath.c_str());
+		return;
+	}
+
+	m_writeMilliseconds = (Time::GetCurrentTimeSeconds() - startSeconds) * 1000.0;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Null when no save is being written
+//
+static std::unique_ptr<WriteSaveFileJob> s_writeSaveFileJob;
+static JobID s_writeSaveFileJobID = JobID::Invalid;
+
+// What the job is writing. Kept between saves because allocating this much memory every time is slow.
+static BinaryArchive s_saveArchive;
 
 
 
@@ -343,47 +418,60 @@ bool SaveGame::DoesSaveExist(std::string const& filepath)
 
 
 //----------------------------------------------------------------------------------------------------------------------
-bool SaveGame::WriteSave(std::string const& filepath, AdminSystem& ecs)
+bool SaveGame::StartSave(std::string const& filepath, AdminSystem& ecs)
 {
+	UpdateSave(true); // One at a time, they could be to the same file
+
 	double startSeconds = Time::GetCurrentTimeSeconds();
 
-	BinaryArchive archive;
-	SerializeRun(archive, *ecs.GetSingleton<SCRunData>().m_data);
-	SerializeMission(archive, ecs);
-	if (archive.HasError())
+	s_saveArchive.Clear();
+	SerializeRun(s_saveArchive, *ecs.GetSingleton<SCRunData>().m_data);
+	SerializeMission(s_saveArchive, ecs);
+	if (s_saveArchive.HasError())
 	{
-		DevConsoleUtils::LogError("Save: %s", archive.GetError().c_str());
+		DevConsoleUtils::LogError("Save: %s", s_saveArchive.GetError().c_str());
 		return false;
 	}
 
-	std::vector<uint8_t> archiveBytes = archive.GetBytes();
-	SaveFileHeader header;
-	header.m_checksum = CalculateChecksum(archiveBytes.data(), archiveBytes.size());
+	s_writeSaveFileJob = std::make_unique<WriteSaveFileJob>();
+	s_writeSaveFileJob->m_archive = &s_saveArchive;
+	s_writeSaveFileJob->m_filepath = filepath;
+	s_writeSaveFileJob->m_numEntities = ecs.NumEntities();
+	s_writeSaveFileJob->m_buildMilliseconds = (Time::GetCurrentTimeSeconds() - startSeconds) * 1000.0;
+	s_writeSaveFileJob->SetDeleteAfterCompletion(false); // UpdateSave needs the results
 
-	std::vector<uint8_t> fileBytes(sizeof(header));
-	memcpy(fileBytes.data(), &header, sizeof(header));
-	fileBytes.insert(fileBytes.end(), archiveBytes.begin(), archiveBytes.end());
-
-	// Write to another file then swap them, so a crash partway through can't destroy the existing save
-	std::string tempFilepath = filepath + ".tmp";
-	int numBytesWritten = FileUtils::FileWriteFromBuffer(tempFilepath, fileBytes, true);
-	if (numBytesWritten != static_cast<int>(fileBytes.size()))
+	s_writeSaveFileJobID = g_jobSystem->PostLoadingJob(s_writeSaveFileJob.get());
+	if (s_writeSaveFileJobID == JobID::Invalid)
 	{
-		DevConsoleUtils::LogError("Save: could not write %s", tempFilepath.c_str());
-		return false;
+		s_writeSaveFileJob->Execute(); // The job system is shutting down
 	}
-
-	std::error_code error; // The overload without one throws, and exceptions are disabled
-	std::filesystem::rename(tempFilepath, filepath, error);
-	if (error)
-	{
-		DevConsoleUtils::LogError("Save: could not replace %s", filepath.c_str());
-		return false;
-	}
-
-	double saveMilliseconds = (Time::GetCurrentTimeSeconds() - startSeconds) * 1000.0;
-	DevConsoleUtils::LogSuccess("Saved %i entities to %s (%i KB) in %.1f ms", ecs.NumEntities(), filepath.c_str(), numBytesWritten / 1024, saveMilliseconds);
 	return true;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+SaveFileStatus SaveGame::UpdateSave(bool waitForIt)
+{
+	if (!s_writeSaveFileJob)
+	{
+		return SaveFileStatus::None;
+	}
+	if (!g_jobSystem->CompleteJob(s_writeSaveFileJobID, waitForIt))
+	{
+		return SaveFileStatus::Writing;
+	}
+
+	std::unique_ptr<WriteSaveFileJob> job = std::move(s_writeSaveFileJob);
+	s_writeSaveFileJobID = JobID::Invalid;
+	if (!job->m_error.empty())
+	{
+		DevConsoleUtils::LogError("Save: %s", job->m_error.c_str());
+		return SaveFileStatus::Failed;
+	}
+
+	DevConsoleUtils::LogSuccess("Saved %i entities to %s (%i KB) in %.1f ms, plus %.1f ms on another thread", job->m_numEntities, job->m_filepath.c_str(), static_cast<int>(job->m_numBytes / 1024), job->m_buildMilliseconds, job->m_writeMilliseconds);
+	return SaveFileStatus::Succeeded;
 }
 
 
@@ -391,6 +479,8 @@ bool SaveGame::WriteSave(std::string const& filepath, AdminSystem& ecs)
 //----------------------------------------------------------------------------------------------------------------------
 bool SaveGame::RequestLoad(std::string const& filepath)
 {
+	UpdateSave(true); // It might be the file that's about to be read
+
 	std::shared_ptr<BinaryArchive> archive = ReadSaveFile(filepath);
 	if (!archive)
 	{

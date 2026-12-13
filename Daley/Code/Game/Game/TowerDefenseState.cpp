@@ -57,6 +57,8 @@ void TowerDefenseState::Exit(NamedProperties const& props)
 {
     GameState::Exit(props);
 
+	SaveGame::UpdateSave(true); // So the main menu can continue from it
+
 	DevConsoleUtils::RemoveDevConsoleCommand("Win", &TowerDefenseState::Win);
 	DevConsoleUtils::RemoveDevConsoleCommand("Lose", &TowerDefenseState::Lose);
 	DevConsoleUtils::RemoveDevConsoleCommand("Restart", &TowerDefenseState::Restart);
@@ -111,6 +113,7 @@ void TowerDefenseState::Update(float realDeltaSeconds)
 
     UpdateAutoSave(realDeltaSeconds);
     HandleSaveRequest();
+    UpdateSaveMessage();
 }
 
 
@@ -153,6 +156,17 @@ void TowerDefenseState::UpdateAutoSave(float deltaSeconds)
 
 
 //----------------------------------------------------------------------------------------------------------------------
+static void ShowHudMessage(std::string const& message, Rgba8 const& tint)
+{
+	SCRenderer& scRenderer = g_ecs->GetSingleton<SCRenderer>();
+	scRenderer.m_hudMessage = message;
+	scRenderer.m_hudMessageTint = tint;
+	scRenderer.m_hudMessageSecondsRemaining = 2.5f;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 // Between frames, when no systems are running and everything in the world is consistent
 //
 void TowerDefenseState::HandleSaveRequest()
@@ -166,20 +180,35 @@ void TowerDefenseState::HandleSaveRequest()
 	std::string filepath = scGameState.m_requestedSaveFilepath;
 	scGameState.m_requestedSaveFilepath.clear();
 
-	SCRenderer& scRenderer = g_ecs->GetSingleton<SCRenderer>();
-	scRenderer.m_hudMessageSecondsRemaining = 2.5f;
-
 	if (IsMissionOver())
 	{
 		DevConsoleUtils::LogError("Save: the mission is already over");
-		scRenderer.m_hudMessage = "Can't save, the mission is over";
-		scRenderer.m_hudMessageTint = Rgba8::Red;
+		ShowHudMessage("Can't save, the mission is over", Rgba8::Red);
 		return;
 	}
 
-	bool didSave = SaveGame::WriteSave(filepath, *g_ecs);
-	scRenderer.m_hudMessage = didSave ? "Game saved" : "Could not save the game";
-	scRenderer.m_hudMessageTint = didSave ? Rgba8::White : Rgba8::Red;
+	if (!SaveGame::StartSave(filepath, *g_ecs))
+	{
+		ShowHudMessage("Could not save the game", Rgba8::Red);
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// The file is written on another thread, so this is usually a frame or two after the save was requested
+//
+void TowerDefenseState::UpdateSaveMessage()
+{
+	SaveFileStatus status = SaveGame::UpdateSave(false);
+	if (status == SaveFileStatus::Succeeded)
+	{
+		ShowHudMessage("Game saved", Rgba8::White);
+	}
+	else if (status == SaveFileStatus::Failed)
+	{
+		ShowHudMessage("Could not save the game", Rgba8::Red);
+	}
 }
 
 
