@@ -67,6 +67,8 @@ void SRenderHUD::Run(SystemContext const& context) const
 	VertexBuffer& textVerts = *renderer.GetVertexBuffer(scRenderer.m_hudTextVBO);
 	textVerts.ClearVerts();
 
+	scRenderer.m_hudMessageSecondsRemaining -= context.GetRealTimeDeltaSeconds();
+
 	if (!scRenderer.m_isHudEnabled)
 	{
 		return;
@@ -194,6 +196,27 @@ void SRenderHUD::Run(SystemContext const& context) const
 			font->AddVertsForAlignedText2D(textVerts, bottomCenterHUDBounds.GetCenter() + Vec2(hudPadding, 0.f), Vec2(0.f, 0.f), hudTextSize, bottomCenterHUDText, textColor, hudLineSpacing);
 			font->AddVertsForAlignedText2D(textVerts, bottomCenterHUDBounds.GetCenterLeft() + Vec2(hudPadding * 0.5f, 0.f), Vec2(1.f, 0.f), hudTextSize, bottomCenterLabelText, Rgba8::White, hudLineSpacing);
 		}
+	}
+	//------------------------------------------------------
+
+	//------------------------------------------------------
+	// Top Center message
+	//
+	if (scRenderer.m_hudMessageSecondsRemaining > 0.f)
+	{
+		constexpr float messageTextSize = 40.f;
+		constexpr float messageFadeSeconds = 0.5f;
+		float opacity = MathUtils::Min(scRenderer.m_hudMessageSecondsRemaining / messageFadeSeconds, 1.f);
+
+		Vec2 messageTextDims = font->GetTextDims(messageTextSize, hudLineSpacing, scRenderer.m_hudMessage);
+		Vec2 messageBoundsDims = messageTextDims + Vec2(hudPadding, hudPadding) * 2.f;
+		Vec2 messageBoundsTopCenter = cameraBounds.GetTopCenter();
+		AABB2 messageBounds = AABB2(messageBoundsTopCenter - Vec2(messageBoundsDims.x * 0.5f, messageBoundsDims.y), messageBoundsTopCenter + Vec2(messageBoundsDims.x * 0.5f, 0.f));
+		VertexUtils::AddVertsForAABB2(untexturedVerts, messageBounds, Rgba8(0, 0, 0, static_cast<uint8_t>(128.f * opacity)));
+
+		Rgba8 messageTint = scRenderer.m_hudMessageTint;
+		messageTint.a = static_cast<uint8_t>(255.f * opacity);
+		font->AddVertsForAlignedText2D(textVerts, messageBounds.GetCenter(), Vec2::ZeroVector, messageTextSize, scRenderer.m_hudMessage, messageTint, hudLineSpacing);
 	}
 	//------------------------------------------------------
 

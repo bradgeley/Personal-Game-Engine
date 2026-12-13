@@ -4,10 +4,12 @@
 #include "AllSystems.h"
 #include "CommonNames.h"
 #include "GameCommon.h"
+#include "SaveGame.h"
 #include "SCRunData.h"
 #include "SCAreaDamage.h"
 #include "Engine/Assets/AssetManager.h"
 #include "Engine/Audio/AudioSystem.h"
+#include "Engine/Core/BinaryArchive.h"
 #include "Engine/Core/NamedProperties.h"
 #include "Engine/Debug/DevConsole.h"
 #include "Engine/Debug/DevConsoleUtils.h"
@@ -18,6 +20,7 @@
 #include "Engine/Renderer/Renderer.h"
 #include "Engine/Time/Clock.h"
 #include "Engine/Window/Window.h"
+#include <memory>
 
 
 
@@ -37,6 +40,9 @@ void TowerDefenseState::Enter(NamedProperties const& props)
 	DevConsoleUtils::AddDevConsoleCommand("Win", &TowerDefenseState::Win);
 	DevConsoleUtils::AddDevConsoleCommand("Lose", &TowerDefenseState::Lose);
 	DevConsoleUtils::AddDevConsoleCommand("Restart", &TowerDefenseState::Restart);
+	DevConsoleUtils::AddDevConsoleCommand("save", &TowerDefenseState::SaveCommand, "filepath", DevConsoleArgType::String);
+	DevConsoleUtils::AddDevConsoleCommand("load", &SaveGame::LoadCommand, "filepath", DevConsoleArgType::String);
+	DevConsoleUtils::AddDevConsoleCommand("ToggleAutoSave", &SaveGame::ToggleAutoSaveCommand);
 
 	// Only available in tower defense
 	DevConsoleUtils::AddCommandInfo("TimeDilation", "t", DevConsoleArgType::Float);
@@ -55,6 +61,9 @@ void TowerDefenseState::Exit(NamedProperties const& props)
 	DevConsoleUtils::RemoveDevConsoleCommand("Win", &TowerDefenseState::Win);
 	DevConsoleUtils::RemoveDevConsoleCommand("Lose", &TowerDefenseState::Lose);
 	DevConsoleUtils::RemoveDevConsoleCommand("Restart", &TowerDefenseState::Restart);
+	DevConsoleUtils::RemoveDevConsoleCommand("save", &TowerDefenseState::SaveCommand);
+	DevConsoleUtils::RemoveDevConsoleCommand("load", &SaveGame::LoadCommand);
+	DevConsoleUtils::RemoveDevConsoleCommand("ToggleAutoSave", &SaveGame::ToggleAutoSaveCommand);
 
 	g_devConsole->RemoveDevConsoleCommandInfo("TimeDilation");
 	g_eventSystem->UnsubscribeMethod("TimeDilation", this, &TowerDefenseState::TimeDilation);
@@ -103,6 +112,41 @@ void TowerDefenseState::Update(float)
     }
 
     g_ecs->RunFrame(deltaSeconds);
+
+    HandleSaveRequest();
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Between frames, when no systems are running and everything in the world is consistent
+//
+void TowerDefenseState::HandleSaveRequest()
+{
+	SCGameState& scGameState = g_ecs->GetSingleton<SCGameState>();
+	if (scGameState.m_requestedSaveFilepath.empty())
+	{
+		return;
+	}
+
+	std::string filepath = scGameState.m_requestedSaveFilepath;
+	scGameState.m_requestedSaveFilepath.clear();
+
+	SCRenderer& scRenderer = g_ecs->GetSingleton<SCRenderer>();
+	scRenderer.m_hudMessageSecondsRemaining = 2.5f;
+
+	RunData const& runData = *g_ecs->GetSingleton<SCRunData>().m_data;
+	if (runData.GetHealth() <= 0.f || g_ecs->GetSingleton<SCWaves>().m_wavesFinished)
+	{
+		DevConsoleUtils::LogError("Save: the mission is already over");
+		scRenderer.m_hudMessage = "Can't save, the mission is over";
+		scRenderer.m_hudMessageTint = Rgba8::Red;
+		return;
+	}
+
+	bool didSave = SaveGame::WriteSave(filepath, *g_ecs);
+	scRenderer.m_hudMessage = didSave ? "Game saved" : "Could not save the game";
+	scRenderer.m_hudMessageTint = didSave ? Rgba8::White : Rgba8::Red;
 }
 
 
@@ -123,6 +167,13 @@ void TowerDefenseState::StartGame(NamedProperties const& inProps)
     // Seed the run
 	SCRunData& scRunData = g_ecs->GetSingleton<SCRunData>();
     scRunData.m_data = inProps.Get<RunData*>("runData", nullptr);
+
+	std::shared_ptr<BinaryArchive> saveArchive = inProps.Get<std::shared_ptr<BinaryArchive>>("saveArchive", nullptr);
+	if (saveArchive)
+	{
+		StartSavedGame(*saveArchive);
+		return;
+	}
 
 	RunData& runData = *scRunData.m_data;
     runData.PrepareForMissionStart();
@@ -146,6 +197,34 @@ void TowerDefenseState::StartGame(NamedProperties const& inProps)
 	g_eventSystem->FireEvent("StartWaves", props);
 
 	g_eventSystem->FireEvent("TogglePaused", props);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// RunState already loaded the RunData. Skips everything that only happens at the start of a mission, since what it
+// changed is in the save.
+//
+void TowerDefenseState::StartSavedGame(BinaryArchive& saveArchive)
+{
+	g_ecs->Startup(); // Generates the mission's map too, which gets replaced
+
+	SaveGame::SerializeMission(saveArchive, *g_ecs);
+	if (saveArchive.HasError())
+	{
+		DevConsoleUtils::LogError("Load failed: %s", saveArchive.GetError().c_str());
+		RequestStateChange("MainMenu", true);
+		return;
+	}
+
+#if defined(_DEBUG)
+	SaveGame::VerifyLoadedSave(saveArchive, *g_ecs);
+#endif
+
+	if (!IsPaused())
+	{
+		TogglePaused();
+	}
 }
 
 
@@ -297,9 +376,6 @@ void TowerDefenseState::ConfigureECS()
     g_ecs->RegisterSystem<SDebugRender>((int) FramePhase::Render);
     g_ecs->RegisterSystem<SDebugOverlay>((int) FramePhase::Render);
 
-    // Random
-    g_ecs->RegisterSystem<SSaveLoad>((int) FramePhase::PostRender);
-
     // Debug
     g_ecs->RegisterSystem<SDebugCommands>((int) FramePhase::PostRender);
     g_ecs->RegisterSystem<SSystemDebug>((int) FramePhase::PostRender);
@@ -347,6 +423,16 @@ bool TowerDefenseState::Lose(NamedProperties&)
     runData.m_attributes.SetValue(AttributeNames::Health, 0.f);
 
     return false;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+bool TowerDefenseState::SaveCommand(NamedProperties& args)
+{
+	SCGameState& scGameState = g_ecs->GetSingleton<SCGameState>();
+	scGameState.m_requestedSaveFilepath = args.Get<std::string>("filepath", std::string(SaveGame::s_defaultFilepath));
+	return false;
 }
 
 

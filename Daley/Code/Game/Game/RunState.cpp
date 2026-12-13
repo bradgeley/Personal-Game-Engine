@@ -7,13 +7,16 @@
 #include "EnemyAffixDef.h"
 #include "FlavorDef.h"
 #include "RunDef.h"
+#include "SaveGame.h"
 #include "TileDef.h"
 #include "MapGeneratorDef.h"
 #include "Engine/Assets/Font.h"
 #include "Engine/Assets/AssetManager.h"
+#include "Engine/Core/BinaryArchive.h"
 #include "Engine/Core/ErrorUtils.h"
 #include "Engine/Core/StringUtils.h"
 #include "Engine/Core/NamedProperties.h"
+#include "Engine/Debug/DevConsoleUtils.h"
 #include "Engine/Events/EventSystem.h"
 #include "Engine/Math/RandomNumberGenerator.h"
 #include "Engine/Renderer/Renderer.h"
@@ -21,6 +24,7 @@
 #include "Engine/Renderer/VertexUtils.h"
 #include "Engine/Renderer/Vertex_PCU.h"
 #include "Engine/Window/Window.h"
+#include <memory>
 
 
 
@@ -53,8 +57,6 @@ void RunState::Enter(NamedProperties const& props)
 	EnemyAffixDef::LoadFromXML();
 	RunDef::LoadFromXML();
 
-	Name mode = props.Get<Name>("mode", "Journey");
-
 	g_eventSystem->SubscribeMethod("MissionOver", this, &RunState::MissionOver);
 
 	m_untexturedVerts = g_renderer->MakeVertexBuffer<Vertex_PCU>();
@@ -73,6 +75,35 @@ void RunState::Enter(NamedProperties const& props)
 
 	m_runData.m_runModifierPool.LoadFromXml("Data/Definitions/RunModifierPool.xml");
 
+	NamedProperties transitionProps;
+
+	std::shared_ptr<BinaryArchive> saveArchive = props.Get<std::shared_ptr<BinaryArchive>>("saveArchive", nullptr);
+	if (saveArchive)
+	{
+		SaveGame::SerializeRun(*saveArchive, m_runData);
+		if (saveArchive->HasError())
+		{
+			DevConsoleUtils::LogError("Load failed: %s", saveArchive->GetError().c_str());
+			RequestStateChange("MainMenu", true);
+			return;
+		}
+		transitionProps.Set<std::shared_ptr<BinaryArchive>>("saveArchive", saveArchive); // TowerDefenseState loads the rest
+	}
+	else
+	{
+		InitNewRun(props);
+	}
+
+	transitionProps.Set<Name>("state", "TowerDefense");
+	transitionProps.Set<RunData*>("runData", &m_runData);
+	g_eventSystem->FireEvent("PushState", transitionProps);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void RunState::InitNewRun(NamedProperties const& props)
+{
 	// A seed can be passed in (e.g. the main menu's StartSeeded console commands) to replay the same run
 	if (props.Contains("seed"))
 	{
@@ -83,17 +114,13 @@ void RunState::Enter(NamedProperties const& props)
 		m_runData.m_seed = g_rng->Rand();
 	}
 
+	Name mode = props.Get<Name>("mode", "Journey");
 	RunDef const* runDef = RunDef::GetRunDef(mode);
 	ASSERT_OR_DIE(runDef != nullptr, StringUtils::StringF("No RunDef named %s in RunDefs.xml", mode.ToCStr()));
 	m_runData.m_mode = runDef->m_mode;
 	m_runData.m_missionGenData = runDef->m_missions;
 
 	m_runData.InitAttributes();
-
-	NamedProperties transitionProps;
-	transitionProps.Set<Name>("state", "TowerDefense");
-	transitionProps.Set<RunData*>("runData", &m_runData);
-	g_eventSystem->FireEvent("PushState", transitionProps);
 }
 
 

@@ -3,6 +3,8 @@
 #include "Engine/Assets/AssetID.h"
 #include "Engine/Core/Name.h"
 #include "Engine/Renderer/RendererUtils.h"
+#include "Engine/Renderer/Rgba8.h"
+#include <string>
 #include <unordered_map>
 #include <vector>
 
@@ -67,6 +69,11 @@ public:
 	bool m_isHudEnabled								= true;
 	VertexBufferID m_hudUntexturedVBO				= RendererUtils::InvalidID;		// Owned by SRenderHUD
 	VertexBufferID m_hudTextVBO						= RendererUtils::InvalidID;		// Owned by SRenderHUD
+
+	// Shown at the top of the HUD until the time runs out. Set all three to show a message.
+	std::string m_hudMessage;
+	Rgba8 m_hudMessageTint							= Rgba8::White;
+	float m_hudMessageSecondsRemaining				= 0.f;							// Real time, so it goes away while paused too
 
 	std::unordered_map<AssetID, InstanceBufferID> m_instancesPerSpriteSheet;		// Owned by SRenderEntities
 	std::vector<SpriteSheetBatch> m_spriteSheetBatchesThisFrame;					// Owned by SRenderEntities: rebuilt every frame, since cached sheet pointers can go stale on reload

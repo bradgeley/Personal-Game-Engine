@@ -4,6 +4,7 @@
 
 class AdminSystem;
 class BinaryArchive;
+struct NamedProperties;
 struct RunData;
 
 
@@ -24,6 +25,10 @@ namespace SaveGame
 {
 	constexpr char const* s_defaultFilepath = "Save/save.dat";
 
+	// Whether leaving a mission for the main menu saves it first. Resets to true when the game restarts.
+	inline bool s_autoSaveOnExitToMenu = true;
+	bool ToggleAutoSaveCommand(NamedProperties& args);
+
 	bool DoesSaveExist(std::string const& filepath);
 
 	// Only call this between frames. Returns false, and leaves any existing save alone, if it couldn't be written.
@@ -32,6 +37,7 @@ namespace SaveGame
 	// Reads the file and leaves whatever state the game is in for the saved one. If the file can't be used this logs
 	// why, and nothing changes.
 	bool RequestLoad(std::string const& filepath);
+	bool LoadCommand(NamedProperties& args); // Console command, for the main menu and during a mission
 
 	// The two halves of a save, in order. The archive has an error afterwards if loading failed.
 	void SerializeRun(BinaryArchive& archive, RunData& runData);

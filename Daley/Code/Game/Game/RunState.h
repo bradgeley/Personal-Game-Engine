@@ -26,6 +26,10 @@ public:
 
 	bool MissionOver(NamedProperties& props);
 
+private:
+
+	void InitNewRun(NamedProperties const& props);
+
 public:
 
 	Camera m_camera;

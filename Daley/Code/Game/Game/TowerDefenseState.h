@@ -4,6 +4,7 @@
 
 
 
+class BinaryArchive;
 class Clock;
 struct NamedProperties; 
 
@@ -24,12 +25,15 @@ public:
 protected:
 
 	void StartGame(NamedProperties const& inProps);
+	void StartSavedGame(BinaryArchive& saveArchive);
+	void HandleSaveRequest();
 	void ShutdownGame();
 	void ConfigureECS();
 
 	static bool Win(NamedProperties& props);
 	static bool Lose(NamedProperties& props);
 	static bool Restart(NamedProperties& props);
+	static bool SaveCommand(NamedProperties& args); // The save happens in HandleSaveRequest, once the frame is over
 
 	bool TimeDilation(NamedProperties& args);
 

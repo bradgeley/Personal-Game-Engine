@@ -1,5 +1,6 @@
 // Bradley Christensen - 2022-2026
 #include "MainMenuState.h"
+#include "SaveGame.h"
 #include "Engine/Assets/Font.h"
 #include "Engine/Assets/AssetManager.h"
 #include "Engine/Core/ErrorUtils.h"
@@ -57,6 +58,8 @@ void MainMenuState::Enter(NamedProperties const& props)
 
 	DevConsoleUtils::AddDevConsoleCommand("StartSeededEndless", &MainMenuState::StartSeededEndless, "seed", DevConsoleArgType::UInt);
 	DevConsoleUtils::AddDevConsoleCommand("StartSeededRun", &MainMenuState::StartSeededRun, "seed", DevConsoleArgType::UInt);
+	DevConsoleUtils::AddDevConsoleCommand("load", &SaveGame::LoadCommand, "filepath", DevConsoleArgType::String);
+	DevConsoleUtils::AddDevConsoleCommand("ToggleAutoSave", &SaveGame::ToggleAutoSaveCommand);
 
 	m_untexturedVerts = g_renderer->MakeVertexBuffer<Vertex_PCU>();
 	m_textVerts = g_renderer->MakeVertexBuffer<Vertex_PCU>();
@@ -77,8 +80,13 @@ void MainMenuState::Enter(NamedProperties const& props)
 	if (font)
 	{
 		constexpr float bottomTextPadding = 50.f;
+		std::string instructionText = "Press Space to Start Journey\nPress Enter to Start Endless Mode\nPress ESC to quit";
+		if (SaveGame::DoesSaveExist(SaveGame::s_defaultFilepath))
+		{
+			instructionText = "Press C to Continue\n" + instructionText;
+		}
 		font->AddVertsForAlignedText2D(textVBO, cameraBounds.GetCenter(), Vec2::ZeroVector, 100.f, "Main Menu", Rgba8::AliceBlue);
-		font->AddVertsForAlignedText2D(textVBO, cameraBounds.GetBottomCenter() + Vec2(0.f, bottomTextPadding), Vec2(0.f, 1.f), 50.f, "Press Space to Start Journey\nPress Enter to Start Endless Mode\nPress ESC to quit", Rgba8::Yellow);
+		font->AddVertsForAlignedText2D(textVBO, cameraBounds.GetBottomCenter() + Vec2(0.f, bottomTextPadding), Vec2(0.f, 1.f), 50.f, instructionText, Rgba8::Yellow);
 	}
 }
 
@@ -91,6 +99,8 @@ void MainMenuState::Exit(NamedProperties const& props)
 
 	DevConsoleUtils::RemoveDevConsoleCommand("StartSeededEndless", &MainMenuState::StartSeededEndless);
 	DevConsoleUtils::RemoveDevConsoleCommand("StartSeededRun", &MainMenuState::StartSeededRun);
+	DevConsoleUtils::RemoveDevConsoleCommand("load", &SaveGame::LoadCommand);
+	DevConsoleUtils::RemoveDevConsoleCommand("ToggleAutoSave", &SaveGame::ToggleAutoSaveCommand);
 
 	g_renderer->ReleaseVertexBuffer(m_untexturedVerts);
 	g_renderer->ReleaseVertexBuffer(m_textVerts);
@@ -105,6 +115,10 @@ void MainMenuState::Update(float)
 	if (g_input->WasKeyJustPressed(KeyCode::Escape))
 	{
 		g_eventSystem->FireEvent("Quit");
+	}
+	else if (g_input->WasKeyJustPressed('C') && SaveGame::DoesSaveExist(SaveGame::s_defaultFilepath))
+	{
+		SaveGame::RequestLoad(SaveGame::s_defaultFilepath);
 	}
 	else if (g_input->WasKeyJustPressed(KeyCode::Space))
 	{

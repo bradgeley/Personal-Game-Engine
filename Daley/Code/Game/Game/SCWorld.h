@@ -161,7 +161,6 @@ public:
 protected:
 
     friend class MapGenerator;
-    friend class SSaveLoad;
 
     // Generation info
 	Name m_mapDefName = "Invalid MapDef";

@@ -229,9 +229,6 @@
     <ClCompile Include="Game\SaveGame.cpp">
       <Filter>ECS\Systems\SaveLoad</Filter>
     </ClCompile>
-    <ClCompile Include="Game\SSaveLoad.cpp">
-      <Filter>ECS\Systems\SaveLoad</Filter>
-    </ClCompile>
     <ClCompile Include="Game\MainMenuState.cpp">
       <Filter>Game\UI</Filter>
     </ClCompile>
@@ -691,9 +688,6 @@
       <Filter>Definitions</Filter>
     </ClInclude>
     <ClInclude Include="Game\SaveGame.h">
-      <Filter>ECS\Systems\SaveLoad</Filter>
-    </ClInclude>
-    <ClInclude Include="Game\SSaveLoad.h">
       <Filter>ECS\Systems\SaveLoad</Filter>
     </ClInclude>
     <ClInclude Include="Game\MainMenuState.h">
