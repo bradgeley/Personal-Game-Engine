@@ -3,6 +3,8 @@
 #include "Engine/Assets/AssetID.h"
 #include "Engine/Assets/SpriteAnimation.h"
 
+class BinaryArchive;
+
 
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -41,6 +43,8 @@ public:
 	CAnimation& operator=(CAnimation const& other);
 
 	bool PlayAnimation(PlayAnimationRequest const& request, bool force = false);
+
+    void Serialize(BinaryArchive& archive);
 
 public:
 

@@ -1,5 +1,6 @@
 ﻿// Bradley Christensen - 2022-2026
 #include "CCollision.h"
+#include "Engine/Core/BinaryArchive.h"
 #include "Engine/Core/XmlUtils.h"
 
 
@@ -62,4 +63,14 @@ void CCollision::SetIsSingleHash(bool singleHash)
     {
         m_collisionFlags &= ~((uint8_t) CollisionFlags::SingleHash);
     }
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// The tile index is saved too, since stationary entities only get hashed once
+//
+void CCollision::Serialize(BinaryArchive& archive)
+{
+    archive.Serialize(m_radius, m_collisionChannel, m_collisionFlags, m_spatialPartitionTileIndex);
 }

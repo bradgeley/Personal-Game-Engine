@@ -1,5 +1,6 @@
 // Bradley Christensen - 2022-2026
 #include "CAIController.h"
+#include "Engine/Core/BinaryArchive.h"
 #include "Engine/Core/XmlUtils.h"
 
 
@@ -35,3 +36,10 @@ void CAIController::SetIsMovementWiggly(bool isWiggly)
     }
 }
 
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void CAIController::Serialize(BinaryArchive& archive)
+{
+    archive.Serialize(m_aiMovementFlags);
+}

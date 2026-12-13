@@ -2,6 +2,7 @@
 #include "CTime.h"
 #include "HitPayload.h"
 #include "GameCommon.h"
+#include "Engine/Core/BinaryArchive.h"
 #include "Engine/Core/StringUtils.h"
 
 
@@ -106,4 +107,12 @@ void CTime::AppendDebugString(std::string& out_string) const
 	{
 		out_string += StringUtils::StringF("Haste: %.1f\n", m_remainingHasteDuration);
 	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void CTime::Serialize(BinaryArchive& archive)
+{
+    archive.Serialize(m_clock, m_timeFlags, m_remainingSlowDuration, m_remainingHasteDuration, m_slowResistance);
 }

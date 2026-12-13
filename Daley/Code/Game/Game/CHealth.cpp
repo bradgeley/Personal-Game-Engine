@@ -3,6 +3,7 @@
 #include "EntityDebugContext.h"
 #include "HitPayload.h"
 #include "GameCommon.h"
+#include "Engine/Core/BinaryArchive.h"
 #include "Engine/Core/StringUtils.h"
 #include "Engine/Core/TagQuery.h"
 #include "Engine/Core/XmlUtils.h"
@@ -398,4 +399,16 @@ void CHealth::AppendDebugString(EntityDebugContext& context) const
 	{
 		context.m_debugString += StringUtils::StringF("Immune: %.1f seconds left\n", m_immunityDurationLeft);
 	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// The "this frame" flags are saved as they are: they stay set while paused, then get recomputed once time moves
+//
+void CHealth::Serialize(BinaryArchive& archive)
+{
+    archive.Serialize(m_maxHealth, m_healthRegen, m_currentHealth, m_currentBurn, m_currentPoison, m_currentVulnerability);
+    archive.Serialize(m_physTakenMultiplier, m_immunityDurationLeft, m_physicalResist, m_burnResist, m_poisonResist);
+    archive.Serialize(m_healthFlags, m_affixIconMask);
 }

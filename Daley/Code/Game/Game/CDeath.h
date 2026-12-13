@@ -4,6 +4,8 @@
 #include "Engine/Core/Name.h"
 #include <cstdint>
 
+class BinaryArchive;
+
 
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -28,6 +30,8 @@ public:
 
 	void SetIsDead(bool isDead);
 	void SetDiedThisFrame(bool diedThisFrame);
+
+    void Serialize(BinaryArchive& archive);
 
 public:
 

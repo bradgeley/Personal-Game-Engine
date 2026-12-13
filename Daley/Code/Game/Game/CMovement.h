@@ -6,6 +6,7 @@
 
 
 
+class BinaryArchive;
 struct EntityDebugContext;
 
 
@@ -34,6 +35,8 @@ public:
 
 	void SetIsConstrainedToPath(bool isConstrainedToPath);
     void SetMovedThisFrame(bool movedThisFrame); // May not be accurate with fixed timestep
+
+    void Serialize(BinaryArchive& archive);
 
 public:
     

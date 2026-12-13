@@ -6,6 +6,7 @@
 
 
 
+class BinaryArchive;
 struct HitPayload;
 
 
@@ -36,6 +37,8 @@ public:
 
 	void SetIsSlowedThisFrame(bool isSlowed);
 	void SetIsHastedThisFrame(bool isHasted);
+
+    void Serialize(BinaryArchive& archive);
 
 	void AppendDebugString(std::string& out_string) const;
 

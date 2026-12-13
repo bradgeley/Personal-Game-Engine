@@ -1,5 +1,6 @@
 // Bradley Christensen - 2022-2026
 #include "CTags.h"
+#include "Engine/Core/BinaryArchive.h"
 #include "Engine/Math/MathUtils.h"
 #include "FlavorDef.h"
 #include "Engine/Core/StringUtils.h"
@@ -205,4 +206,12 @@ void CTags::AppendDebugString(std::string& out) const
 	{
 		out += "\n";
 	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void CTags::Serialize(BinaryArchive& archive)
+{
+    archive.Serialize(m_tagCount, m_tags);
 }

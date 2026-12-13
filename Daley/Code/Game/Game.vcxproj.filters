@@ -223,6 +223,9 @@
     <ClCompile Include="Game\SCWaves.cpp">
       <Filter>ECS\Singletons</Filter>
     </ClCompile>
+    <ClCompile Include="Game\CTransform.cpp">
+      <Filter>ECS\Components</Filter>
+    </ClCompile>
     <ClCompile Include="Game\SSaveLoad.cpp">
       <Filter>ECS\Systems\SaveLoad</Filter>
     </ClCompile>

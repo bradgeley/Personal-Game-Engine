@@ -1,6 +1,7 @@
 // Bradley Christensen - 2022-2026
 #include "HitPayload.h"
 #include "EntityDebugContext.h"
+#include "Engine/Core/BinaryArchive.h"
 #include "Engine/Core/StringUtils.h"
 
 
@@ -105,4 +106,12 @@ bool HitPayload::GetMultiplyByMaxHealth() const
 bool HitPayload::GetIgnoreResistances() const
 {
 	return static_cast<uint8_t>(m_flags) & static_cast<uint8_t>(HitPayloadFlags::IgnoreResistances);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void HitPayload::Serialize(BinaryArchive& archive)
+{
+    archive.Serialize(m_physical, m_burn, m_poison, m_vulnerability, m_slowDuration, m_hasteDuration, m_flags);
 }

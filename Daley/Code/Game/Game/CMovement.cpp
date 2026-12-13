@@ -1,6 +1,7 @@
 ﻿// Bradley Christensen - 2022-2026
 #include "CMovement.h"
 #include "EntityDebugContext.h"
+#include "Engine/Core/BinaryArchive.h"
 #include "Engine/Core/StringUtils.h"
 #include "Engine/Core/XmlUtils.h"
 #include "GameCommon.h"
@@ -81,4 +82,12 @@ void CMovement::SetMovedThisFrame(bool movedThisFrame)
     {
         m_movementFlags &= ~static_cast<uint8_t>(MovementFlags::MovedThisFrame);
     }
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void CMovement::Serialize(BinaryArchive& archive)
+{
+    archive.Serialize(m_frameMoveDir, m_frameMovement, m_movementSpeedMultiplier, m_movementFlags, m_movementSpeed, m_rotationSpeedDegPerSec);
 }

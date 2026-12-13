@@ -4,6 +4,7 @@
 
 
 
+class BinaryArchive;
 struct EntityDebugContext;
 
 
@@ -32,6 +33,8 @@ struct HitPayload
 	bool GetDidCrit() const;
 	bool GetMultiplyByMaxHealth() const;
 	bool GetIgnoreResistances() const;
+
+    void Serialize(BinaryArchive& archive);
 
 	float m_physical = 0.f;
 	float m_burn = 0.f;

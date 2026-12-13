@@ -5,6 +5,7 @@
 
 
 
+class BinaryArchive;
 struct AbilityPuddleComponent;
 struct RolledPuddleComponent;
 
@@ -20,6 +21,8 @@ public:
 	void Initialize(RolledPuddleComponent const& puddleComp);
 
 	HitPayload GetWhileOverlappingPayload(float deltaSeconds) const;
+
+    void Serialize(BinaryArchive& archive);
 
 public:
 

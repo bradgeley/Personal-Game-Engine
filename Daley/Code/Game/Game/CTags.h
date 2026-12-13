@@ -8,6 +8,7 @@
 
 
 
+class BinaryArchive;
 struct FlavorDef;
 
 
@@ -25,6 +26,8 @@ public:
 	bool RemoveTag(Name const& tag);
 	bool HasTag(Name const& tag) const;
 	int FindTag(Name const& tag) const; // returns the index of the tag
+
+    void Serialize(BinaryArchive& archive);
 
 	// Utility funcs
 	int GetNumFlavorTags() const;

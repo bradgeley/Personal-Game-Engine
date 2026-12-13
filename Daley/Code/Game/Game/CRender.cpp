@@ -1,5 +1,6 @@
 ﻿// Bradley Christensen - 2022-2026
 #include "CRender.h"
+#include "Engine/Core/BinaryArchive.h"
 #include "Engine/Core/XmlUtils.h"
 
 
@@ -61,4 +62,13 @@ void CRender::SetIsHidden(bool isHidden)
 	{
 		m_renderFlags &= ~static_cast<uint8_t>(RenderFlags::IsHidden);
 	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void CRender::Serialize(BinaryArchive& archive)
+{
+    archive.Serialize(m_renderFlags, m_depthOverride, m_pos, m_renderOffset, m_orientation, m_renderRadius);
+    archive.Serialize(m_tint, m_outlineTint, m_baseTint, m_baseOutlineTint);
 }

@@ -3,6 +3,8 @@
 #include "CollisionChannel.h"
 #include <cstdint>
 
+class BinaryArchive;
+
 
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -27,6 +29,8 @@ public:
 
 	void SetCollisionEnabled(bool enabled);
 	void SetIsSingleHash(bool singleHash);
+
+    void Serialize(BinaryArchive& archive);
     
 public:
 

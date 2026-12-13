@@ -1,6 +1,7 @@
 ﻿// Bradley Christensen - 2022-2026
 #include "CAnimation.h"
 #include "Engine/Assets/AssetManager.h"
+#include "Engine/Core/BinaryArchive.h"
 #include "Engine/Core/XmlUtils.h"
 
 
@@ -79,4 +80,14 @@ bool CAnimation::PlayAnimation(PlayAnimationRequest const& request, bool force /
 	m_pendingAnimRequest = request;
 
     return true;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Only what picks the animation. What's playing isn't saved, SAnimation starts it again.
+//
+void CAnimation::Serialize(BinaryArchive& archive)
+{
+    archive.Serialize(m_renderStyle, m_spriteSheetName, m_defaultAnimationName);
 }

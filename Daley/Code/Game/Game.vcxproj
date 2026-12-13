@@ -395,6 +395,7 @@
     <ClCompile Include="Game\SRenderSwirls.cpp" />
     <ClCompile Include="Game\SRenderUI.cpp" />
     <ClCompile Include="Game\SRunModifier.cpp" />
+    <ClCompile Include="Game\CTransform.cpp" />
     <ClCompile Include="Game\SSaveLoad.cpp" />
     <ClCompile Include="Game\STowerSpawner.cpp" />
     <ClCompile Include="Game\SVisualEffects.cpp" />

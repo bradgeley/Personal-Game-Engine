@@ -3,6 +3,8 @@
 #include "Engine/Math/IntVec2.h"
 #include "Engine/Core/TagQuery.h"
 
+class BinaryArchive;
+
 
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -12,6 +14,8 @@ public:
 
     CPlaceable() = default;
 	explicit CPlaceable(void const* xmlElement);
+
+    void Serialize(BinaryArchive& archive);
 
 public:
 

@@ -2,6 +2,8 @@
 #pragma once
 #include "Engine/Core/Name.h"
 
+class BinaryArchive;
+
 
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -10,6 +12,8 @@ struct CEntityName
 public:
 
 	CEntityName() = default;
+
+    void Serialize(BinaryArchive& archive);
 
 public:
 

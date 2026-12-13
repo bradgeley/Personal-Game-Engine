@@ -3,6 +3,8 @@
 #include "Engine/Renderer/Rgba8.h"
 #include "Engine/Math/Vec2.h"
 
+class BinaryArchive;
+
 
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -51,6 +53,8 @@ public:
     void SetRotateSprite(bool rotate);
 	void SetIsInCameraView(bool isInView);
 	void SetIsHidden(bool isHidden);
+
+    void Serialize(BinaryArchive& archive);
 
 public:
     

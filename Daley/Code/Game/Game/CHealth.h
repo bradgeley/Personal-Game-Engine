@@ -5,6 +5,7 @@
 
 
 
+class BinaryArchive;
 struct EntityDebugContext;
 struct HitPayload;
 struct TagQuery;
@@ -66,6 +67,8 @@ public:
 	void SetIsProtectedThisFrame(bool isProtected);
 	void SetIsSuppressingBurnThisFrame(bool isSuppressingBurn);
 	void SetIsSuppressingPoisonThisFrame(bool isSuppressingPoison);
+
+    void Serialize(BinaryArchive& archive);
 
 	void AppendDebugString(EntityDebugContext& context) const;
 

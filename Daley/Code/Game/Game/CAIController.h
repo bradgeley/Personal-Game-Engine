@@ -2,6 +2,8 @@
 #pragma once
 #include <cstdint>
 
+class BinaryArchive;
+
 
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -22,6 +24,8 @@ public:
 
     bool GetIsMovementWiggly() const;
     void SetIsMovementWiggly(bool isWiggly);
+
+    void Serialize(BinaryArchive& archive);
 
 public:
 

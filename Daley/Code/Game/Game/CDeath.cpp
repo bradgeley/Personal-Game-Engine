@@ -1,5 +1,6 @@
 ﻿// Bradley Christensen - 2022-2026
 #include "CDeath.h"
+#include "Engine/Core/BinaryArchive.h"
 #include "Engine/Core/XmlUtils.h"
 #include "Engine/Core/ErrorUtils.h"
 
@@ -61,4 +62,14 @@ void CDeath::SetDiedThisFrame(bool diedThisFrame)
 	{
 		m_deathFlags &= ~static_cast<uint8_t>(DeathTags::DiedThisFrame);
 	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// DiedThisFrame has to be saved: it's set at the end of a frame and pays out gold and experience on the next one
+//
+void CDeath::Serialize(BinaryArchive& archive)
+{
+    archive.Serialize(m_deathFlags, m_deathAnimationName, m_corpseDurationSeconds, m_goldReward, m_expReward);
 }

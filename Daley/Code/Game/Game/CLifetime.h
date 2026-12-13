@@ -1,6 +1,8 @@
 ﻿// Bradley Christensen - 2022-2026
 #pragma once
 
+class BinaryArchive;
+
 
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -12,6 +14,8 @@ public:
 	explicit CLifetime(void const* xmlElement);
 
 	void SetLifetime(float lifetime);
+
+    void Serialize(BinaryArchive& archive);
 
 public:
 
