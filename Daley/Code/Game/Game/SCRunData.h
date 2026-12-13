@@ -5,6 +5,7 @@
 #include "RunModifierPool.h"
 #include "Engine/Core/Name.h"
 #include <array>
+#include <vector>
 
 
 
@@ -105,7 +106,7 @@ public:
 	// Generated Run Data
 	uint32_t	m_seed = 0; // Mission seed = seed + missionIndex
 	GameMode    m_mode = GameMode::Journey;
-	std::array<MissionGenData, StaticGameSettings::s_numMissionsForVictory> m_missionGenData;
+	std::vector<MissionGenData> m_missionGenData; // Copied from the RunDef
 
 	// Attributes
 	AttributeSet m_attributes;

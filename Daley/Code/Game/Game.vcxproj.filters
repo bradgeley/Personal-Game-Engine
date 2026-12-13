@@ -265,6 +265,9 @@
     <ClCompile Include="Game\EntityDebugContext.cpp">
       <Filter>Game\Debug</Filter>
     </ClCompile>
+    <ClCompile Include="Game\RunDef.cpp">
+      <Filter>Definitions</Filter>
+    </ClCompile>
     <ClCompile Include="Game\RunModifierDef.cpp">
       <Filter>Definitions</Filter>
     </ClCompile>
@@ -723,6 +726,9 @@
     <ClInclude Include="Game\EntityDebugContext.h">
       <Filter>Game\Debug</Filter>
     </ClInclude>
+    <ClInclude Include="Game\RunDef.h">
+      <Filter>Definitions</Filter>
+    </ClInclude>
     <ClInclude Include="Game\RunModifierDef.h">
       <Filter>Definitions</Filter>
     </ClInclude>
@@ -1004,6 +1010,9 @@
       <Filter>Data\Shaders</Filter>
     </Xml>
     <Xml Include="..\..\Run\Data\Definitions\MapGeneratorDefs.xml">
+      <Filter>Data\Definitions</Filter>
+    </Xml>
+    <Xml Include="..\..\Run\Data\Definitions\RunDefs.xml">
       <Filter>Data\Definitions</Filter>
     </Xml>
     <Xml Include="..\..\Run\Data\Definitions\BiomeDefs.xml">

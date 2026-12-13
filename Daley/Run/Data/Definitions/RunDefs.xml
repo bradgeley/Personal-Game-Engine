@@ -1,0 +1,34 @@
+<!--Bradley Christensen - 2022-2026-->
+
+
+
+<!-- A run is a list of biomes, each with the maps to play in it, in order. Each map is one mission.       -->
+<!-- Biome names come from BiomeDefs.xml, map names from MapGeneratorDefs.xml.                             -->
+<!-- The main menu starts "Journey" or "Endless" by name. endless="true" uses endless waves, not the biome's. -->
+<RunDefs>
+
+  <RunDef name="Journey">
+    <Biome name="forest">
+      <Map name="simple"/>
+      <Map name="open"/>
+      <Map name="hatch"/>
+    </Biome>
+    <Biome name="desert">
+      <Map name="simple"/>
+      <Map name="open"/>
+      <Map name="hatch"/>
+    </Biome>
+    <Biome name="river">
+      <Map name="simple"/>
+      <Map name="double"/>
+      <Map name="hatch"/>
+    </Biome>
+  </RunDef>
+
+  <RunDef name="Endless" endless="true">
+    <Biome name="forest">
+      <Map name="endless"/>
+    </Biome>
+  </RunDef>
+
+</RunDefs>

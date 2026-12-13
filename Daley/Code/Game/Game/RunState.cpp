@@ -6,6 +6,7 @@
 #include "CommonNames.h"
 #include "EnemyAffixDef.h"
 #include "FlavorDef.h"
+#include "RunDef.h"
 #include "TileDef.h"
 #include "MapGeneratorDef.h"
 #include "Engine/Assets/Font.h"
@@ -39,43 +40,6 @@ RunState::RunState()
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void SetupJourney(RunData& runData)
-{
-	runData.m_mode = GameMode::Journey;
-
-	// Todo: make a file for journey
-
-	// Forest Biome first
-	runData.m_missionGenData[0] = { "forest", "simple"};
-	runData.m_missionGenData[1] = { "forest", "open" };
-	runData.m_missionGenData[2] = { "forest", "hatch" };
-
-	// Then Desert
-	runData.m_missionGenData[3] = { "desert", "simple" };
-	runData.m_missionGenData[4] = { "desert", "open" };
-	runData.m_missionGenData[5] = { "desert", "hatch" };
-
-	// Then River
-	runData.m_missionGenData[6] = { "river", "simple" };
-	runData.m_missionGenData[7] = { "river", "double" };
-	runData.m_missionGenData[8] = { "river", "hatch" };
-}
-
-
-
-//----------------------------------------------------------------------------------------------------------------------
-void SetupEndless(RunData& runData)
-{
-	MapGeneratorDef const* mapGeneratorDef = MapGeneratorDef::GetRandom(runData.m_seed);
-	ASSERT_OR_DIE(mapGeneratorDef != nullptr, "SetupEndless() - No MapGeneratorDefs available for endless mode.");
-
-	runData.m_mode = GameMode::Endless;
-	runData.m_missionGenData[0] = { "forest", "endless" };
-}
-
-
-
-//----------------------------------------------------------------------------------------------------------------------
 void RunState::Enter(NamedProperties const& props)
 {
 	GameState::Enter(props);
@@ -87,8 +51,9 @@ void RunState::Enter(NamedProperties const& props)
 	BiomeDef::LoadFromXML();
 	MapGeneratorDef::LoadFromXML();
 	EnemyAffixDef::LoadFromXML();
+	RunDef::LoadFromXML();
 
-	Name mode = props.Get<Name>("mode", Name::Invalid);
+	Name mode = props.Get<Name>("mode", "Journey");
 
 	g_eventSystem->SubscribeMethod("MissionOver", this, &RunState::MissionOver);
 
@@ -118,14 +83,10 @@ void RunState::Enter(NamedProperties const& props)
 		m_runData.m_seed = g_rng->Rand();
 	}
 
-	if (mode == "Endless")
-	{
-		SetupEndless(m_runData);
-	}
-	else // Journey
-	{
-		SetupJourney(m_runData);
-	}
+	RunDef const* runDef = RunDef::GetRunDef(mode);
+	ASSERT_OR_DIE(runDef != nullptr, StringUtils::StringF("No RunDef named %s in RunDefs.xml", mode.ToCStr()));
+	m_runData.m_mode = runDef->m_mode;
+	m_runData.m_missionGenData = runDef->m_missions;
 
 	m_runData.InitAttributes();
 
@@ -140,6 +101,7 @@ void RunState::Enter(NamedProperties const& props)
 //----------------------------------------------------------------------------------------------------------------------
 void RunState::Exit(NamedProperties const& props)
 {
+	RunDef::Shutdown();
 	EnemyAffixDef::Shutdown();
 	MapGeneratorDef::Shutdown();
 	BiomeDef::Shutdown();
@@ -214,7 +176,7 @@ bool RunState::MissionOver(NamedProperties&)
 	else
 	{
 		m_runData.m_missionIndex++;
-		if (m_runData.m_missionIndex == StaticGameSettings::s_numMissionsForVictory || m_runData.m_missionGenData[m_runData.m_missionIndex].m_mapName == Name::Invalid)
+		if (m_runData.m_missionIndex >= static_cast<int>(m_runData.m_missionGenData.size()))
 		{
 			NamedProperties changeStateProps;
 			changeStateProps.Set<Name>("state", "GameOver");

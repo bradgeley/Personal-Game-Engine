@@ -127,7 +127,6 @@ namespace StaticGameSettings
 	static constexpr float s_healingAuraPercentHealthPerSec	= 0.01f;
 
 	// Campaign
-	static constexpr int   s_numMissionsForVictory			= 9;
 	static constexpr int   s_numWavesInFirstMission			= 10;
 	static constexpr int   s_numWavesIncreasePerMission		= 2;
 	static constexpr float s_enemyHealthIncreasePerMission	= 0.1f;
