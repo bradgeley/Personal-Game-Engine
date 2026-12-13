@@ -1,19 +1,36 @@
 // Bradley Christensen - 2022-2026
 #pragma once
 #include "Engine/Core/Name.h"
+#include "Engine/Math/IntVec2.h"
+#include "Engine/Math/Vec2.h"
+#include "Engine/Renderer/Rgba8.h"
 #include <array>
 #include <cstdint>
 #include <cstring>
 #include <optional>
 #include <string>
 #include <type_traits>
-#include <unordered_map>
 #include <vector>
 
 struct EntityID;
-struct IntVec2;
-struct Rgba8;
-struct Vec2;
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Types whose bytes in memory are exactly what gets saved, so they can be copied as they are. Not bool: see SerializeValue.
+//
+template <typename T>
+constexpr bool IsSavedAsIs = (std::is_arithmetic_v<T> && !std::is_same_v<T, bool>) || std::is_enum_v<T>
+	|| std::is_same_v<T, Vec2> || std::is_same_v<T, IntVec2> || std::is_same_v<T, Rgba8>;
+
+// How many bytes one takes up in the archive, or 0 if that depends on the value
+template <typename T>
+constexpr size_t FixedSavedSize = IsSavedAsIs<T> ? sizeof(T) : (std::is_same_v<T, Name> ? sizeof(uint32_t) : 0);
+
+template <typename T, size_t Size>
+constexpr size_t FixedSavedSize<std::array<T, Size>> = Size * FixedSavedSize<T>;
+
+static_assert(sizeof(Vec2) == 2 * sizeof(float) && sizeof(IntVec2) == 2 * sizeof(int) && sizeof(Rgba8) == 4 * sizeof(uint8_t), "Padding would be saved.");
 
 
 
@@ -79,6 +96,13 @@ private:
 	void SerializeBytes(void* data, size_t numBytes);
 	void ReadBytes(void* data, size_t numBytes);
 	void GrowBody(size_t numBytesNeeded);
+	uint32_t GetNameTableIndex(Name const& name); // Adds it if it's new
+
+	// These don't check that there's room
+	template <typename T>
+	void WriteFixedSizeValue(T const& value);
+	template <typename T, size_t Size>
+	void WriteFixedSizeValue(std::array<T, Size> const& value);
 
 	void SerializeValue(bool& value);
 	void SerializeValue(char& value)			{ SerializeBytes(&value, sizeof(value)); }
@@ -117,7 +141,7 @@ private:
 	size_t m_position = 0; // Where the next value is read from or written to
 
 	std::vector<Name> m_names;
-	std::unordered_map<Name, uint32_t> m_nameToTableIndex; // Writing only
+	std::vector<uint32_t> m_nameIndexToTableIndex; // Writing only. Indexed by Name::GetNameIndex.
 
 	std::vector<BinaryArchiveSection> m_sections;
 };
@@ -153,7 +177,51 @@ inline void BinaryArchive::SerializeBytes(void* data, size_t numBytes)
 template <typename... Types>
 void BinaryArchive::Serialize(Types&... values)
 {
+	if constexpr (((FixedSavedSize<Types> > 0) && ...))
+	{
+		// Checks for room once for all of them. Most components are nothing but these.
+		constexpr size_t numBytes = (FixedSavedSize<Types> + ...);
+		if (m_isWriting && !HasError())
+		{
+			if (numBytes > m_body.size() - m_position)
+			{
+				GrowBody(m_position + numBytes);
+			}
+			(WriteFixedSizeValue(values), ...);
+			return;
+		}
+	}
 	(SerializeValue(values), ...);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+template <typename T>
+void BinaryArchive::WriteFixedSizeValue(T const& value)
+{
+	if constexpr (std::is_same_v<T, Name>)
+	{
+		uint32_t tableIndex = GetNameTableIndex(value);
+		memcpy(m_body.data() + m_position, &tableIndex, sizeof(tableIndex));
+	}
+	else
+	{
+		memcpy(m_body.data() + m_position, &value, sizeof(value));
+	}
+	m_position += FixedSavedSize<T>;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+template <typename T, size_t Size>
+void BinaryArchive::WriteFixedSizeValue(std::array<T, Size> const& value)
+{
+	for (T const& element : value)
+	{
+		WriteFixedSizeValue(element);
+	}
 }
 
 
@@ -226,9 +294,16 @@ void BinaryArchive::SerializeValue(std::vector<T>& value)
 		value.resize(count);
 	}
 
-	for (T& element : value)
+	if constexpr (IsSavedAsIs<T>)
 	{
-		SerializeValue(element);
+		SerializeBytes(value.data(), value.size() * sizeof(T));
+	}
+	else
+	{
+		for (T& element : value)
+		{
+			SerializeValue(element);
+		}
 	}
 }
 

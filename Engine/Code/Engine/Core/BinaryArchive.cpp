@@ -237,18 +237,32 @@ void BinaryArchive::SerializeValue(std::string& value)
 
 
 //----------------------------------------------------------------------------------------------------------------------
+uint32_t BinaryArchive::GetNameTableIndex(Name const& name)
+{
+	if (!name.IsValid())
+	{
+		return s_invalidNameTableIndex;
+	}
+
+	uint32_t nameIndex = name.GetNameIndex();
+	if (nameIndex >= m_nameIndexToTableIndex.size())
+	{
+		m_nameIndexToTableIndex.resize(nameIndex + 1, s_invalidNameTableIndex);
+	}
+	if (m_nameIndexToTableIndex[nameIndex] == s_invalidNameTableIndex)
+	{
+		m_nameIndexToTableIndex[nameIndex] = static_cast<uint32_t>(m_names.size());
+		m_names.push_back(name);
+	}
+	return m_nameIndexToTableIndex[nameIndex];
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 void BinaryArchive::SerializeValue(Name& value)
 {
-	uint32_t tableIndex = s_invalidNameTableIndex;
-	if (m_isWriting && value.IsValid())
-	{
-		auto [it, isNewName] = m_nameToTableIndex.emplace(value, static_cast<uint32_t>(m_names.size()));
-		if (isNewName)
-		{
-			m_names.push_back(value);
-		}
-		tableIndex = it->second;
-	}
+	uint32_t tableIndex = m_isWriting ? GetNameTableIndex(value) : s_invalidNameTableIndex;
 
 	SerializeValue(tableIndex);
 	if (m_isWriting || HasError())

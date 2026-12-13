@@ -502,6 +502,53 @@ namespace TestBinaryArchive
 
 
     //------------------------------------------------------------------------------------------------------------------
+    // Values that are all a fixed size are written together in one go, anything else is written one at a time
+    //
+    TEST(BinaryArchive, WritingTogetherMatchesWritingApart)
+    {
+        float number = 1.5f;
+        uint8_t byte = 7;
+        TestEnum enumValue = TestEnum::Second;
+        Vec2 vec = Vec2(2.f, 3.f);
+        Rgba8 tint = Rgba8(1, 2, 3, 4);
+        Name name = Name("WrittenTogether");
+        Name invalidName = Name::Invalid;
+        std::array<Name, 3> names = { Name("WrittenApart"), Name::Invalid, Name("WrittenTogether") };
+        std::array<int, 2> ints = { 5, 6 };
+
+        BinaryArchive together;
+        together.Serialize(number, byte, enumValue, vec, tint, name, invalidName, names, ints);
+
+        BinaryArchive apart;
+        apart.Serialize(number);
+        apart.Serialize(byte);
+        apart.Serialize(enumValue);
+        apart.Serialize(vec);
+        apart.Serialize(tint);
+        apart.Serialize(name);
+        apart.Serialize(invalidName);
+        for (Name& element : names)
+        {
+            apart.Serialize(element);
+        }
+        for (int& element : ints)
+        {
+            apart.Serialize(element);
+        }
+        EXPECT_EQ(together.GetBytes(), apart.GetBytes());
+
+        // A bool can't be written together with the rest
+        bool boolean = true;
+        BinaryArchive withBool;
+        withBool.Serialize(boolean, number, byte, enumValue, vec, tint, name, invalidName, names, ints);
+        std::vector<uint8_t> expectedBody = apart.GetBody();
+        expectedBody.insert(expectedBody.begin(), 1);
+        EXPECT_EQ(withBool.GetBody(), expectedBody);
+    }
+
+
+
+    //------------------------------------------------------------------------------------------------------------------
     TEST(BinaryArchive, ManyValuesRoundTrip)
     {
         constexpr int numValues = 100'000;
