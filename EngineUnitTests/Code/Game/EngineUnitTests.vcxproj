@@ -115,6 +115,7 @@
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Create</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="Tests\Assets\TestAssetManager.cpp" />
+    <ClCompile Include="Tests\Core\TestBinaryArchive.cpp" />
     <ClCompile Include="Tests\Core\TestBinaryUtils.cpp" />
     <ClCompile Include="Tests\Core\TestFileUtils.cpp" />
     <ClCompile Include="Tests\Core\TestName.cpp" />

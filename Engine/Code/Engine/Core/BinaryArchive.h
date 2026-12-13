@@ -1,0 +1,217 @@
+// Bradley Christensen - 2022-2026
+#pragma once
+#include "Engine/Core/Name.h"
+#include <array>
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <type_traits>
+#include <unordered_map>
+#include <vector>
+
+struct EntityID;
+struct IntVec2;
+struct Rgba8;
+struct Vec2;
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Where a section landed in the archive's body, for error messages and for finding which section two archives differ in
+//
+struct BinaryArchiveSection
+{
+	std::string m_name;
+	size_t m_begin = 0;
+	size_t m_end = 0;
+};
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// BinaryArchive
+//
+// Writes values to a byte buffer, or reads them back, through the same function. A type describes its fields once:
+//
+// void Foo::Serialize(BinaryArchive& archive)
+// {
+//     archive.Serialize(m_bar, m_baz);
+// }
+//
+// so what gets written and what gets read can't drift apart.
+//
+// - Names are stored as indices into a string table, since a Name's own index is different every time the game runs.
+// - EntityID::Invalid is stored as a fixed value, since it depends on MAX_ENTITIES, which depends on the build config.
+// - Nothing is padded, and the same values always give the same bytes.
+//
+// Reading past the end, or anything else going wrong, sets the error and leaves the remaining values alone. Reads after
+// an error do nothing, so callers can read everything first and check HasError once at the end.
+//
+class BinaryArchive
+{
+public:
+
+	BinaryArchive();												// For writing
+	explicit BinaryArchive(std::vector<uint8_t> const& bytes);		// For reading, from what GetBytes returned
+
+	bool IsWriting() const { return m_isWriting; }
+	bool IsReading() const { return !m_isWriting; }
+
+	std::vector<uint8_t> GetBytes() const; // String table followed by everything that was serialized
+
+	// Only the first error is kept, later ones are usually caused by it
+	void SetError(std::string const& error);
+	bool HasError() const { return !m_error.empty(); }
+	std::string const& GetError() const { return m_error; }
+
+	// Reading fails if the names don't match, or if the section isn't read to exactly its end
+	void BeginSection(char const* name);
+	void EndSection();
+	std::vector<BinaryArchiveSection> const& GetSections() const { return m_sections; }
+	std::vector<uint8_t> const& GetBody() const { return m_body; }
+
+	template <typename... Types>
+	void Serialize(Types&... values);
+
+private:
+
+	void SerializeBytes(void* data, size_t numBytes);
+
+	void SerializeValue(bool& value);
+	void SerializeValue(char& value)			{ SerializeBytes(&value, sizeof(value)); }
+	void SerializeValue(uint8_t& value)			{ SerializeBytes(&value, sizeof(value)); }
+	void SerializeValue(uint16_t& value)		{ SerializeBytes(&value, sizeof(value)); }
+	void SerializeValue(int32_t& value)			{ SerializeBytes(&value, sizeof(value)); }
+	void SerializeValue(uint32_t& value)		{ SerializeBytes(&value, sizeof(value)); }
+	void SerializeValue(uint64_t& value)		{ SerializeBytes(&value, sizeof(value)); }
+	void SerializeValue(float& value)			{ SerializeBytes(&value, sizeof(value)); }
+	void SerializeValue(double& value)			{ SerializeBytes(&value, sizeof(value)); }
+	void SerializeValue(std::string& value);
+	void SerializeValue(Name& value);
+	void SerializeValue(EntityID& value);
+	void SerializeValue(Vec2& value);
+	void SerializeValue(IntVec2& value);
+	void SerializeValue(Rgba8& value);
+
+	template <typename T>
+	void SerializeValue(T& value); // Enums, and anything with a Serialize(BinaryArchive&) function
+
+	template <typename T>
+	void SerializeValue(std::optional<T>& value);
+
+	template <typename T>
+	void SerializeValue(std::vector<T>& value);
+
+	template <typename T, size_t Size>
+	void SerializeValue(std::array<T, Size>& value);
+
+private:
+
+	bool m_isWriting = true;
+	std::string m_error;
+
+	std::vector<uint8_t> m_body;
+	size_t m_readPosition = 0;
+
+	std::vector<Name> m_names;
+	std::unordered_map<Name, uint32_t> m_nameToTableIndex; // Writing only
+
+	std::vector<BinaryArchiveSection> m_sections;
+};
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+template <typename... Types>
+void BinaryArchive::Serialize(Types&... values)
+{
+	(SerializeValue(values), ...);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+template <typename T>
+void BinaryArchive::SerializeValue(T& value)
+{
+	if constexpr (std::is_enum_v<T>)
+	{
+		using UnderlyingType = std::underlying_type_t<T>;
+		UnderlyingType underlyingValue = static_cast<UnderlyingType>(value);
+		SerializeValue(underlyingValue);
+		value = static_cast<T>(underlyingValue);
+	}
+	else
+	{
+		value.Serialize(*this);
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+template <typename T>
+void BinaryArchive::SerializeValue(std::optional<T>& value)
+{
+	bool hasValue = value.has_value();
+	SerializeValue(hasValue);
+	if (HasError())
+	{
+		return;
+	}
+
+	if (!hasValue)
+	{
+		value.reset();
+		return;
+	}
+
+	if (!value.has_value())
+	{
+		value.emplace();
+	}
+	SerializeValue(*value);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+template <typename T>
+void BinaryArchive::SerializeValue(std::vector<T>& value)
+{
+	uint32_t count = static_cast<uint32_t>(value.size());
+	SerializeValue(count);
+	if (HasError())
+	{
+		return;
+	}
+
+	if (IsReading())
+	{
+		// Every element takes at least a byte, so a bigger count than that is corrupt and shouldn't be allocated
+		if (count > m_body.size() - m_readPosition)
+		{
+			SetError("Array is longer than the rest of the data");
+			return;
+		}
+		value.clear();
+		value.resize(count);
+	}
+
+	for (T& element : value)
+	{
+		SerializeValue(element);
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+template <typename T, size_t Size>
+void BinaryArchive::SerializeValue(std::array<T, Size>& value)
+{
+	for (T& element : value)
+	{
+		SerializeValue(element);
+	}
+}

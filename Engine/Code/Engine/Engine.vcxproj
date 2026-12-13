@@ -262,6 +262,7 @@
     <ClCompile Include="Audio\AudioSystem.cpp" />
     <ClCompile Include="Audio\AudioUtils.cpp" />
     <ClCompile Include="Audio\MiniAudioSystem.cpp" />
+    <ClCompile Include="Core\BinaryArchive.cpp" />
     <ClCompile Include="Core\BinaryUtils.cpp" />
     <ClCompile Include="Core\Engine.cpp" />
     <ClCompile Include="Core\EngineSubsystem.cpp" />
@@ -373,6 +374,7 @@
     <ClInclude Include="Audio\AudioSystem.h" />
     <ClInclude Include="Audio\AudioUtils.h" />
     <ClInclude Include="Audio\MiniAudioSystem.h" />
+    <ClInclude Include="Core\BinaryArchive.h" />
     <ClInclude Include="Core\BinaryUtils.h" />
     <ClInclude Include="Core\Engine.h" />
     <ClInclude Include="Core\EngineCommon.h" />
