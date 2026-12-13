@@ -1,0 +1,33 @@
+Copyright (c) 2022-2026 Bradley Christensen. All rights reserved.
+
+This repository is publicly viewable, but it is not open source. Except as
+permitted by applicable law or by the GitHub Terms of Service, no permission
+is granted to use, copy, modify, distribute, sublicense, or sell any part of
+it without prior written permission from the copyright holder.
+
+THIS SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM,
+DAMAGES, OR OTHER LIABILITY ARISING FROM THE SOFTWARE OR ITS USE.
+
+Exclusions
+----------
+
+This notice does not apply to material owned by others, which remains the
+property of its respective owners and subject to its own license terms. This
+includes, but is not limited to:
+
+- Third-party libraries in Engine/Code/ThirdParty (miniaudio, stb_image,
+  tinyxml2)
+- Third-party music and sound effects, including the Alex-Productions music
+  track in Daley/Run/Data/Sounds/Music and Louganis/Run/Data/Sounds/Music
+- Contributions made by other authors, as recorded in the Git history
+- Portions of the noise functions in Engine/Code/Engine/Math/Noise.h and
+  Noise.cpp that derive from Squirrel Eiserloh's work (see Credits)
+
+Credits
+-------
+
+The noise functions are adapted, with modifications, from SquirrelNoise4 and
+Smooth Noise utilities (version 3) by Squirrel Eiserloh, used under the
+Creative Commons Attribution 3.0 US license (CC-BY-3.0 US):
+https://creativecommons.org/licenses/by/3.0/us/

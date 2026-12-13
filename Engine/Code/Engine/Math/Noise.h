@@ -7,7 +7,10 @@
 //----------------------------------------------------------------------------------------------------------------------
 // Noise Functions
 //
-// Credit: Based on implementation by Squirrel Eiserloh
+// Credit: Adapted from SquirrelNoise4 (RawNoise) and Smooth Noise utilities v3 (SmoothNoise) by Squirrel Eiserloh,
+// used under the Creative Commons Attribution 3.0 US license (CC-BY-3.0 US): https://creativecommons.org/licenses/by/3.0/us/
+// Modified from the original: different bit-noise constants and shifts, restructured to use this engine's math types, and
+// 64 bit, 0 to 1, and int range variants added.
 //
 namespace Noise
 {
