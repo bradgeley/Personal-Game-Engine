@@ -510,14 +510,16 @@ bool SaveGame::VerifyLoadedSave(BinaryArchive const& loadedArchive, AdminSystem&
 
 	std::vector<BinaryArchiveSection> const& sections = archive.GetSections();
 	std::vector<BinaryArchiveSection> const& loadedSections = loadedArchive.GetSections();
+	std::vector<uint8_t> const body = archive.GetBody();
+	std::vector<uint8_t> const loadedBody = loadedArchive.GetBody();
 	for (size_t i = 0; i < sections.size() && i < loadedSections.size(); ++i)
 	{
 		BinaryArchiveSection const& section = sections[i];
 		BinaryArchiveSection const& loadedSection = loadedSections[i];
 		size_t sectionSize = section.m_end - section.m_begin;
 		size_t loadedSectionSize = loadedSection.m_end - loadedSection.m_begin;
-		uint8_t const* sectionBytes = archive.GetBody().data() + section.m_begin;
-		uint8_t const* loadedSectionBytes = loadedArchive.GetBody().data() + loadedSection.m_begin;
+		uint8_t const* sectionBytes = body.data() + section.m_begin;
+		uint8_t const* loadedSectionBytes = loadedBody.data() + loadedSection.m_begin;
 		if (sectionSize != loadedSectionSize || memcmp(sectionBytes, loadedSectionBytes, sectionSize) != 0)
 		{
 			DevConsoleUtils::LogError("Load: section %s doesn't match the save after loading it", section.m_name.c_str());

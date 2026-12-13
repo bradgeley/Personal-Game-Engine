@@ -3,6 +3,7 @@
 #include "Engine/Core/Name.h"
 #include <array>
 #include <cstdint>
+#include <cstring>
 #include <optional>
 #include <string>
 #include <type_traits>
@@ -68,7 +69,7 @@ public:
 	void BeginSection(char const* name);
 	void EndSection();
 	std::vector<BinaryArchiveSection> const& GetSections() const { return m_sections; }
-	std::vector<uint8_t> const& GetBody() const { return m_body; }
+	std::vector<uint8_t> GetBody() const; // Everything that was serialized, without the string table
 
 	template <typename... Types>
 	void Serialize(Types&... values);
@@ -76,6 +77,8 @@ public:
 private:
 
 	void SerializeBytes(void* data, size_t numBytes);
+	void ReadBytes(void* data, size_t numBytes);
+	void GrowBody(size_t numBytesNeeded);
 
 	void SerializeValue(bool& value);
 	void SerializeValue(char& value)			{ SerializeBytes(&value, sizeof(value)); }
@@ -110,14 +113,39 @@ private:
 	bool m_isWriting = true;
 	std::string m_error;
 
-	std::vector<uint8_t> m_body;
-	size_t m_readPosition = 0;
+	std::vector<uint8_t> m_body; // When writing, this has spare room past m_position, so most writes are only a copy
+	size_t m_position = 0; // Where the next value is read from or written to
 
 	std::vector<Name> m_names;
 	std::unordered_map<Name, uint32_t> m_nameToTableIndex; // Writing only
 
 	std::vector<BinaryArchiveSection> m_sections;
 };
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// In the header so it can be inlined: a save calls this hundreds of thousands of times, mostly for 4 bytes
+//
+inline void BinaryArchive::SerializeBytes(void* data, size_t numBytes)
+{
+	if (!m_isWriting)
+	{
+		ReadBytes(data, numBytes);
+		return;
+	}
+	if (HasError() || numBytes == 0)
+	{
+		return;
+	}
+
+	if (numBytes > m_body.size() - m_position)
+	{
+		GrowBody(m_position + numBytes);
+	}
+	memcpy(m_body.data() + m_position, data, numBytes);
+	m_position += numBytes;
+}
 
 
 
@@ -189,7 +217,7 @@ void BinaryArchive::SerializeValue(std::vector<T>& value)
 	if (IsReading())
 	{
 		// Every element takes at least a byte, so a bigger count than that is corrupt and shouldn't be allocated
-		if (count > m_body.size() - m_readPosition)
+		if (count > m_body.size() - m_position)
 		{
 			SetError("Array is longer than the rest of the data");
 			return;

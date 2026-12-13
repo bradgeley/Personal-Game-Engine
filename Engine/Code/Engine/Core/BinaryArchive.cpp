@@ -6,7 +6,7 @@
 #include "Engine/Math/IntVec2.h"
 #include "Engine/Math/Vec2.h"
 #include "Engine/Renderer/Rgba8.h"
-#include <cstring>
+#include <algorithm>
 
 
 
@@ -51,8 +51,17 @@ BinaryArchive::BinaryArchive(std::vector<uint8_t> const& bytes) : m_isWriting(fa
 		m_names.push_back(Name(nameString));
 	}
 
-	m_body.erase(m_body.begin(), m_body.begin() + m_readPosition);
-	m_readPosition = 0;
+	m_body.erase(m_body.begin(), m_body.begin() + m_position);
+	m_position = 0;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+std::vector<uint8_t> BinaryArchive::GetBody() const
+{
+	size_t numBytes = m_isWriting ? m_position : m_body.size();
+	return std::vector<uint8_t>(m_body.begin(), m_body.begin() + numBytes);
 }
 
 
@@ -68,7 +77,7 @@ std::vector<uint8_t> BinaryArchive::GetBytes() const
 		AppendUInt32(bytes, static_cast<uint32_t>(nameString.size()));
 		bytes.insert(bytes.end(), nameString.begin(), nameString.end());
 	}
-	bytes.insert(bytes.end(), m_body.begin(), m_body.end());
+	bytes.insert(bytes.end(), m_body.begin(), m_body.begin() + m_position);
 	return bytes;
 }
 
@@ -120,10 +129,10 @@ void BinaryArchive::BeginSection(char const* name)
 
 	BinaryArchiveSection section;
 	section.m_name = name;
-	section.m_begin = m_isWriting ? m_body.size() : m_readPosition;
+	section.m_begin = m_position;
 	m_sections.push_back(section);
 
-	if (IsReading() && sectionSize > m_body.size() - m_readPosition)
+	if (IsReading() && sectionSize > m_body.size() - m_position)
 	{
 		SetError("Section is longer than the rest of the data");
 	}
@@ -144,47 +153,49 @@ void BinaryArchive::EndSection()
 	uint8_t* savedSize = m_body.data() + section.m_begin - sizeof(uint32_t);
 	if (m_isWriting)
 	{
-		uint32_t sectionSize = static_cast<uint32_t>(m_body.size() - section.m_begin);
+		uint32_t sectionSize = static_cast<uint32_t>(m_position - section.m_begin);
 		memcpy(savedSize, &sectionSize, sizeof(sectionSize));
-		section.m_end = m_body.size();
+		section.m_end = m_position;
 		return;
 	}
 
 	uint32_t sectionSize = 0;
 	memcpy(&sectionSize, savedSize, sizeof(sectionSize));
-	size_t numBytesRead = m_readPosition - section.m_begin;
+	size_t numBytesRead = m_position - section.m_begin;
 	if (numBytesRead != sectionSize)
 	{
 		SetError(StringUtils::StringF("Read %i bytes but %i were saved", static_cast<int>(numBytesRead), static_cast<int>(sectionSize)));
 		return;
 	}
-	section.m_end = m_readPosition;
+	section.m_end = m_position;
 }
 
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void BinaryArchive::SerializeBytes(void* data, size_t numBytes)
+void BinaryArchive::ReadBytes(void* data, size_t numBytes)
 {
 	if (HasError() || numBytes == 0)
 	{
 		return;
 	}
 
-	if (m_isWriting)
-	{
-		uint8_t const* bytes = static_cast<uint8_t const*>(data);
-		m_body.insert(m_body.end(), bytes, bytes + numBytes);
-		return;
-	}
-
-	if (numBytes > m_body.size() - m_readPosition)
+	if (numBytes > m_body.size() - m_position)
 	{
 		SetError("Reached the end of the data too early");
 		return;
 	}
-	memcpy(data, m_body.data() + m_readPosition, numBytes);
-	m_readPosition += numBytes;
+	memcpy(data, m_body.data() + m_position, numBytes);
+	m_position += numBytes;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void BinaryArchive::GrowBody(size_t numBytesNeeded)
+{
+	constexpr size_t minBodySize = 64 * 1024;
+	m_body.resize(std::max({ numBytesNeeded, m_body.size() * 2, minBodySize }));
 }
 
 
@@ -213,7 +224,7 @@ void BinaryArchive::SerializeValue(std::string& value)
 
 	if (IsReading())
 	{
-		if (length > m_body.size() - m_readPosition)
+		if (length > m_body.size() - m_position)
 		{
 			SetError("String is longer than the rest of the data");
 			return;

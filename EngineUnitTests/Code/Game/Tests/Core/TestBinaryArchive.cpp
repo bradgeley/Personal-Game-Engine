@@ -498,4 +498,27 @@ namespace TestBinaryArchive
         EXPECT_TRUE(reader.HasError());
         EXPECT_EQ(value, "Unchanged");
     }
+
+
+
+    //------------------------------------------------------------------------------------------------------------------
+    TEST(BinaryArchive, ManyValuesRoundTrip)
+    {
+        constexpr int numValues = 100'000;
+        BinaryArchive writer;
+        for (int i = 0; i < numValues; ++i)
+        {
+            writer.Serialize(i);
+        }
+        EXPECT_EQ(writer.GetBody().size(), numValues * sizeof(int));
+
+        BinaryArchive reader(writer.GetBytes());
+        for (int i = 0; i < numValues; ++i)
+        {
+            int value = -1;
+            reader.Serialize(value);
+            ASSERT_EQ(value, i);
+        }
+        EXPECT_FALSE(reader.HasError()) << reader.GetError();
+    }
 }
