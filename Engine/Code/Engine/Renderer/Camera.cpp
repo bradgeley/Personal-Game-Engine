@@ -1,5 +1,6 @@
 ﻿// Bradley Christensen - 2022-2026
 #include "Engine/Renderer/Camera.h"
+#include "Engine/Core/BinaryArchive.h"
 
 
 
@@ -299,4 +300,15 @@ Mat44 Camera::CalculateViewMatrix() const
 Mat44 Camera::CalculateOrthoProjectionMatrix() const
 {
     return Mat44::CreateOrthoProjection(m_mins.x, m_maxs.x, m_mins.y, m_maxs.y, m_mins.z, m_maxs.z);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void Camera::Serialize(BinaryArchive& archive)
+{
+    archive.Serialize(m_mins.x, m_mins.y, m_mins.z);
+    archive.Serialize(m_maxs.x, m_maxs.y, m_maxs.z);
+    archive.Serialize(m_position.x, m_position.y, m_position.z);
+    archive.Serialize(m_rotation2D);
 }

@@ -6,6 +6,8 @@
 #include "Engine/Math/Vec2.h"
 #include "Engine/Math/AABB2.h"
 
+class BinaryArchive;
+
 
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -47,6 +49,8 @@ public:
     Vec2 WorldToScreenRelativeOrtho(Vec2 const& worldPos) const;
 
     CameraConstants GetCameraConstants() const;
+
+    void Serialize(BinaryArchive& archive); // Where it is and what it can see, not its game space (see DefineGameSpace)
 
     Mat44 CalculateViewMatrix() const;
     Mat44 CalculateOrthoProjectionMatrix() const;

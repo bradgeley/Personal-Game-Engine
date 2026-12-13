@@ -11,6 +11,8 @@
 //
 extern class RandomNumberGenerator* g_rng;
 
+class BinaryArchive;
+
 
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -31,6 +33,8 @@ public:
     bool CoinFlip(float oddsTrue = 0.5f);
     int GetRandomInt();
     size_t GetRandomSizeT();
+
+    void Serialize(BinaryArchive& archive); // So the numbers after loading are the ones that would have come next
     
 private:
 

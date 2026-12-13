@@ -3,6 +3,7 @@
 
 
 
+class BinaryArchive;
 class Clock;
 
 
@@ -48,6 +49,8 @@ public:
 	double GetElapsedFraction() const;
 	bool IsComplete() const;
 	void ForceComplete();
+
+	void Serialize(BinaryArchive& archive); // Not the parent clock, so only for timers that get passed their delta seconds
 
 public:
 

@@ -1,5 +1,6 @@
 // Bradley Christensen - 2022-2026
 #include "TagQuery.h"
+#include "Engine/Core/BinaryArchive.h"
 
 
 
@@ -29,4 +30,12 @@ bool TagQuery::Resolve(uint8_t tags) const
 	{
 		return hasAnyResult && doesNotHaveAnyResult && hasAllResult && doesNotHaveAllResult;
 	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void TagQuery::Serialize(BinaryArchive& archive)
+{
+	archive.Serialize(m_queryOp, m_hasAnyTags, m_doesNotHaveAnyTags, m_hasAllTags, m_doesNotHaveAllTags);
 }

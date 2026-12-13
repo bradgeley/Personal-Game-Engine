@@ -2,6 +2,8 @@
 #pragma once
 #include <cstdint>
 
+class BinaryArchive;
+
 
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -28,6 +30,8 @@ public:
 	float GetTimeDilationF() const;
 
 	void SetTimeDilation(double timeDilation);
+
+	void Serialize(BinaryArchive& archive); // Not the real time of the last update, so only for clocks that get passed their delta seconds
 
 protected:
 

@@ -1,5 +1,6 @@
 // Bradley Christensen - 2022-2026
 #include "pch.h"
+#include "Engine/Core/BinaryArchive.h"
 #include "Engine/Renderer/Camera.h"
 #include "Engine/Renderer/RendererSettings.h"
 #include <gtest/gtest.h>
@@ -138,5 +139,57 @@ namespace TestCamera
         RendererSettings settings;
         EXPECT_EQ(settings.m_depthTest, DepthTest::LessOrEqual);
         EXPECT_TRUE(settings.m_writeDepth);
+    }
+
+
+
+    //------------------------------------------------------------------------------------------------------------------
+    TEST(CameraTests, SerializeKeepsTheView)
+    {
+        Camera original(Vec3(-1.f, -2.f, -3.f), Vec3(10.f, 20.f, 30.f));
+        original.SetPosition(Vec3(4.f, 5.f, 6.f));
+        original.SetRotation2D(37.f);
+        BinaryArchive writer;
+        writer.Serialize(original);
+
+        Camera loaded;
+        BinaryArchive reader(writer.GetBytes());
+        reader.Serialize(loaded);
+        ASSERT_FALSE(reader.HasError()) << reader.GetError();
+
+        Vec3 position = loaded.GetPosition();
+        EXPECT_EQ(position.x, 4.f);
+        EXPECT_EQ(position.y, 5.f);
+        EXPECT_EQ(position.z, 6.f);
+        EXPECT_EQ(loaded.GetRotation2D(), 37.f);
+        AABB2 bounds = loaded.GetOrthoBounds2D();
+        EXPECT_EQ(bounds.mins.x, -1.f);
+        EXPECT_EQ(bounds.mins.y, -2.f);
+        EXPECT_EQ(bounds.maxs.x, 10.f);
+        EXPECT_EQ(bounds.maxs.y, 20.f);
+        EXPECT_TRUE(loaded.CalculateViewMatrix() == original.CalculateViewMatrix());
+        EXPECT_TRUE(loaded.CalculateOrthoProjectionMatrix() == original.CalculateOrthoProjectionMatrix()); // Also covers the z bounds
+    }
+
+
+
+    //------------------------------------------------------------------------------------------------------------------
+    // The game space is set up in code, so loading leaves the camera's own alone
+    //
+    TEST(CameraTests, SerializeLeavesOutTheGameSpace)
+    {
+        Camera original(0.f, 0.f, 10.f, 10.f);
+        BinaryArchive writer;
+        writer.Serialize(original);
+
+        Camera loaded;
+        loaded.DefineGameSpace(Vec3(1.f, 0.f, 0.f), Vec3(0.f, 1.f, 0.f), Vec3(0.f, 0.f, 1.f));
+        Mat44 gameSpaceBefore = loaded.GetCameraConstants().m_gameToRender;
+        ASSERT_FALSE(gameSpaceBefore == original.GetCameraConstants().m_gameToRender);
+
+        BinaryArchive reader(writer.GetBytes());
+        reader.Serialize(loaded);
+        ASSERT_FALSE(reader.HasError()) << reader.GetError();
+        EXPECT_TRUE(loaded.GetCameraConstants().m_gameToRender == gameSpaceBefore);
     }
 }

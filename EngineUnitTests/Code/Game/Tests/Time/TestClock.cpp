@@ -1,7 +1,9 @@
 // Bradley Christensen 2022-2025
 #include "pch.h"
 #include "Engine/Time/Clock.h"
+#include "Engine/Core/BinaryArchive.h"
 #include "Engine/Core/ErrorUtils.h"
+#include "Engine/Time/IndependentClock.h"
 #include <chrono>
 #include <thread>
 #include <cmath>
@@ -405,4 +407,48 @@ namespace TestClock
         }
     }
 
+
+
+    //------------------------------------------------------------------------------------------------------------------
+    TEST(IndependentClockTests, SerializeContinuesFromTheSameTime)
+    {
+        IndependentClock original;
+        original.SetTimeDilation(0.5);
+        original.Update(3.0);
+        BinaryArchive writer;
+        writer.Serialize(original);
+
+        IndependentClock loaded;
+        loaded.Update(100.0);
+        BinaryArchive reader(writer.GetBytes());
+        reader.Serialize(loaded);
+        ASSERT_FALSE(reader.HasError()) << reader.GetError();
+        EXPECT_EQ(loaded.GetCurrentTimeSeconds(), 1.5);
+        EXPECT_EQ(loaded.GetDeltaSeconds(), 1.5);
+        EXPECT_EQ(loaded.GetTimeDilation(), 0.5);
+
+        original.Update(0.1);
+        loaded.Update(0.1);
+        EXPECT_EQ(loaded.GetCurrentTimeSeconds(), original.GetCurrentTimeSeconds());
+        EXPECT_EQ(loaded.GetDeltaSeconds(), original.GetDeltaSeconds());
+    }
+
+
+
+    //------------------------------------------------------------------------------------------------------------------
+    TEST(IndependentClockTests, SerializeKeepsAStoppedClockStopped)
+    {
+        IndependentClock original;
+        original.Update(2.0);
+        original.SetTimeDilation(0.0);
+        BinaryArchive writer;
+        writer.Serialize(original);
+
+        IndependentClock loaded;
+        BinaryArchive reader(writer.GetBytes());
+        reader.Serialize(loaded);
+        ASSERT_FALSE(reader.HasError()) << reader.GetError();
+        loaded.Update(1.0);
+        EXPECT_EQ(loaded.GetCurrentTimeSeconds(), 2.0);
+    }
 }

@@ -1,5 +1,6 @@
 // Bradley Christensen 2022-2026
 #include "pch.h"
+#include "Engine/Core/BinaryArchive.h"
 #include "Engine/Core/TagQuery.h"
 #include <gtest/gtest.h>
 #include <cstdint>
@@ -255,5 +256,55 @@ namespace TestTagQuery
         EXPECT_FALSE(walkable.Resolve(TILE_PATH | TILE_SOLID));             // Tower on the path
         EXPECT_FALSE(walkable.Resolve(TILE_GOAL | TILE_SOLID));
         EXPECT_FALSE(walkable.Resolve(TILE_SOLID | TILE_VISIBLE));          // Wall
+    }
+
+
+
+    //------------------------------------------------------------------------------------------------------------------
+    // Every field has a different value, so swapping any two would be caught
+    //
+    TEST(TagQuery, SerializeRoundTrip)
+    {
+        TagQuery original;
+        original.m_queryOp = TagQueryOp::Any;
+        original.m_hasAnyTags = TAG_A;
+        original.m_doesNotHaveAnyTags = TAG_B;
+        original.m_hasAllTags = TAG_C;
+        original.m_doesNotHaveAllTags = TAG_D;
+        BinaryArchive writer;
+        writer.Serialize(original);
+
+        TagQuery loaded;
+        BinaryArchive reader(writer.GetBytes());
+        reader.Serialize(loaded);
+        ASSERT_FALSE(reader.HasError()) << reader.GetError();
+        EXPECT_EQ(loaded.m_queryOp, TagQueryOp::Any);
+        EXPECT_EQ(loaded.m_hasAnyTags, TAG_A);
+        EXPECT_EQ(loaded.m_doesNotHaveAnyTags, TAG_B);
+        EXPECT_EQ(loaded.m_hasAllTags, TAG_C);
+        EXPECT_EQ(loaded.m_doesNotHaveAllTags, TAG_D);
+    }
+
+
+
+    //------------------------------------------------------------------------------------------------------------------
+    TEST(TagQuery, SerializedQueryResolvesTheSame)
+    {
+        TagQuery original;
+        original.m_hasAnyTags = TILE_PATH | TILE_GOAL;
+        original.m_doesNotHaveAnyTags = TILE_SOLID;
+        BinaryArchive writer;
+        writer.Serialize(original);
+
+        TagQuery loaded;
+        loaded.m_queryOp = TagQueryOp::Any;
+        loaded.m_hasAllTags = 0xFF;
+        BinaryArchive reader(writer.GetBytes());
+        reader.Serialize(loaded);
+        ASSERT_FALSE(reader.HasError()) << reader.GetError();
+        for (int tags = 0; tags <= 0xFF; ++tags)
+        {
+            EXPECT_EQ(loaded.Resolve(static_cast<uint8_t>(tags)), original.Resolve(static_cast<uint8_t>(tags))) << "tags = " << tags;
+        }
     }
 }

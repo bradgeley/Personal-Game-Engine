@@ -1,9 +1,11 @@
 // Bradley Christensen 2022-2025
 #include "pch.h"
+#include "Engine/Core/BinaryArchive.h"
 #include "Engine/Math/RandomNumberGenerator.h"
 #include "Engine/Math/Vec2.h"
 #include <gtest/gtest.h>
 #include <limits>
+#include <string>
 
 
 
@@ -205,4 +207,94 @@ namespace TestRNG
         EXPECT_NEAR(static_cast<double>(b), static_cast<double>(b), 0.0);
     }
 
+
+
+    //----------------------------------------------------------------------------------------------------------------------
+    // Test 12: Serialize continues the same sequence
+    //
+    TEST(RNGTests, Serialize_ContinuesSequence)
+    {
+        RandomNumberGenerator original(12345);
+        for (int i = 0; i < 1000; ++i)
+        {
+            original.GetRandomSizeT();
+        }
+
+        BinaryArchive writer;
+        writer.Serialize(original);
+
+        RandomNumberGenerator loaded(1);
+        BinaryArchive reader(writer.GetBytes());
+        reader.Serialize(loaded);
+        ASSERT_FALSE(reader.HasError()) << reader.GetError();
+
+        for (int i = 0; i < 1000; ++i)
+        {
+            ASSERT_EQ(original.GetRandomSizeT(), loaded.GetRandomSizeT());
+        }
+    }
+
+
+
+    //------------------------------------------------------------------------------------------------------------------
+    // Test 13: Saving doesn't use up any random numbers
+    //
+    TEST(RNGTests, Serialize_WritingDoesNotAdvance)
+    {
+        RandomNumberGenerator saved(7);
+        RandomNumberGenerator untouched(7);
+        BinaryArchive writer;
+        writer.Serialize(saved);
+        EXPECT_EQ(saved.GetRandomSizeT(), untouched.GetRandomSizeT());
+    }
+
+
+
+    //------------------------------------------------------------------------------------------------------------------
+    // Test 14: Every kind of roll continues the same, not just raw integers
+    //
+    TEST(RNGTests, Serialize_AllRollsContinue)
+    {
+        RandomNumberGenerator original(99);
+        original.GetRandomFloatZeroToOne();
+        BinaryArchive writer;
+        writer.Serialize(original);
+
+        RandomNumberGenerator loaded;
+        BinaryArchive reader(writer.GetBytes());
+        reader.Serialize(loaded);
+        ASSERT_FALSE(reader.HasError()) << reader.GetError();
+
+        for (int i = 0; i < 100; ++i)
+        {
+            ASSERT_EQ(original.GetRandomFloatZeroToOne(), loaded.GetRandomFloatZeroToOne());
+            ASSERT_EQ(original.GetRandomIntInRange(-5, 50), loaded.GetRandomIntInRange(-5, 50));
+            ASSERT_EQ(original.GetRandomFloatInRange(1.f, 2.f), loaded.GetRandomFloatInRange(1.f, 2.f));
+            ASSERT_EQ(original.CoinFlip(0.3f), loaded.CoinFlip(0.3f));
+        }
+    }
+
+
+
+    //------------------------------------------------------------------------------------------------------------------
+    // Test 15: State that isn't from a generator is an error
+    //
+    TEST(RNGTests, Serialize_InvalidStateIsAnError)
+    {
+        for (std::string state : { "", "Not a generator's state", "1 2 3", "1 2 three" })
+        {
+            uint64_t seed = 1;
+            BinaryArchive writer;
+            writer.Serialize(seed, state);
+
+            RandomNumberGenerator loaded(5);
+            BinaryArchive reader(writer.GetBytes());
+            reader.Serialize(loaded);
+            EXPECT_TRUE(reader.HasError()) << state;
+
+            // And the generator is left as it was
+            RandomNumberGenerator untouched(5);
+            EXPECT_EQ(loaded.GetRandomSizeT(), untouched.GetRandomSizeT()) << state;
+        }
+    }
 }

@@ -1,5 +1,6 @@
 // Bradley Christensen - 2022-2026
 #include "IndependentClock.h"
+#include "Engine/Core/BinaryArchive.h"
 #include <chrono>
 
 
@@ -90,4 +91,12 @@ double IndependentClock::GetTimeDilation() const
 float IndependentClock::GetTimeDilationF() const
 {
 	return static_cast<float>(m_timeDilation);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void IndependentClock::Serialize(BinaryArchive& archive)
+{
+	archive.Serialize(m_deltaSeconds, m_currentTimeSeconds, m_timeDilation);
 }

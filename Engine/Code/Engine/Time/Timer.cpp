@@ -1,6 +1,7 @@
 // Bradley Christensen - 2022-2026
 #include "Timer.h"
 #include "Clock.h"
+#include "Engine/Core/BinaryArchive.h"
 #include "Engine/Core/ErrorUtils.h"
 #include "Engine/Math/MathUtils.h"
 
@@ -210,4 +211,13 @@ bool Timer::IsComplete() const
 void Timer::ForceComplete()
 {
 	m_remainingSeconds = 0.0;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void Timer::Serialize(BinaryArchive& archive)
+{
+	ASSERT_OR_DIE(m_parentClock == nullptr, "Timer::Serialize - The parent clock can't be saved.");
+	archive.Serialize(m_durationSeconds, m_remainingSeconds, m_looping);
 }

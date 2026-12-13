@@ -1,7 +1,9 @@
 // Bradley Christensen - 2022-2026
 #include "RandomNumberGenerator.h"
+#include "Engine/Core/BinaryArchive.h"
 #include <cstdlib>
 #include <random>
+#include <sstream>
 
 
 
@@ -139,4 +141,46 @@ size_t RandomNumberGenerator::GetRandomSizeT()
 
     std::unique_lock lock(m_randMutex);
     return dist(m_mersenneTwister);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void RandomNumberGenerator::Serialize(BinaryArchive& archive)
+{
+    std::unique_lock lock(m_randMutex);
+
+    // The stream operators are the only way to get at the state
+    std::string state;
+    if (archive.IsWriting())
+    {
+        std::ostringstream stateStream;
+        stateStream << m_mersenneTwister;
+        state = stateStream.str();
+    }
+
+    uint64_t seed = static_cast<uint64_t>(m_seed);
+    archive.Serialize(seed, state);
+    if (archive.IsWriting() || archive.HasError())
+    {
+        return;
+    }
+
+    // Check it's a full list of numbers first. MSVC throws if it isn't, and exceptions are disabled.
+    std::istringstream checkStream(state);
+    size_t numValues = 0;
+    uint64_t value = 0;
+    while (checkStream >> value)
+    {
+        ++numValues;
+    }
+    if (!checkStream.eof() || numValues < m_mersenneTwister.state_size)
+    {
+        archive.SetError("Random number generator state is invalid");
+        return;
+    }
+
+    std::istringstream stateStream(state);
+    stateStream >> m_mersenneTwister;
+    m_seed = static_cast<size_t>(seed);
 }

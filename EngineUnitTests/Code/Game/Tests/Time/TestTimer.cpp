@@ -1,5 +1,6 @@
 // Bradley Christensen 2022-2025
 #include "pch.h"
+#include "Engine/Core/BinaryArchive.h"
 #include "Engine/Time/Timer.h"
 #include "Engine/Time/Clock.h"
 #include <gtest/gtest.h>
@@ -265,4 +266,84 @@ namespace TestTimer
 
 
 
+    //----------------------------------------------------------------------------------------------------------------------
+    TEST(TimerTests, SerializeKeepsRemainingTime)
+    {
+        Timer original(2.0, true);
+        original.Update(0.5);
+
+        BinaryArchive writer;
+        writer.Serialize(original);
+
+        Timer loaded;
+        BinaryArchive reader(writer.GetBytes());
+        reader.Serialize(loaded);
+        ASSERT_FALSE(reader.HasError()) << reader.GetError();
+
+        EXPECT_FALSE(loaded.Update(1.0));
+        EXPECT_TRUE(loaded.Update(0.6));
+        EXPECT_TRUE(loaded.m_looping);
+    }
+
+
+
+    //------------------------------------------------------------------------------------------------------------------
+    TEST(TimerTests, SerializeReplacesEverythingInTheLoadedTimer)
+    {
+        Timer original(3.0, false);
+        original.Update(1.0);
+        BinaryArchive writer;
+        writer.Serialize(original);
+
+        Timer loaded(10.0, true);
+        BinaryArchive reader(writer.GetBytes());
+        reader.Serialize(loaded);
+        ASSERT_FALSE(reader.HasError()) << reader.GetError();
+        EXPECT_EQ(loaded.GetDurationSeconds(), 3.0);
+        EXPECT_EQ(loaded.GetRemainingSeconds(), 2.0);
+        EXPECT_FALSE(loaded.m_looping);
+        EXPECT_EQ(loaded.GetParentClock(), nullptr);
+    }
+
+
+
+    //------------------------------------------------------------------------------------------------------------------
+    // A finished timer must not go off a second time just because it was loaded
+    //
+    TEST(TimerTests, SerializedCompleteTimerStaysComplete)
+    {
+        Timer original(1.0);
+        EXPECT_TRUE(original.Update(2.0));
+        BinaryArchive writer;
+        writer.Serialize(original);
+
+        Timer loaded;
+        BinaryArchive reader(writer.GetBytes());
+        reader.Serialize(loaded);
+        ASSERT_FALSE(reader.HasError()) << reader.GetError();
+        EXPECT_TRUE(loaded.IsComplete());
+        EXPECT_FALSE(loaded.Update(1.0));
+    }
+
+
+
+    //------------------------------------------------------------------------------------------------------------------
+    TEST(TimerTests, SerializedLoopingTimerFiresAtTheSameTimes)
+    {
+        Timer original(0.3, true);
+        original.UpdateAndCount(1.0);
+        BinaryArchive writer;
+        writer.Serialize(original);
+
+        Timer loaded;
+        BinaryArchive reader(writer.GetBytes());
+        reader.Serialize(loaded);
+        ASSERT_FALSE(reader.HasError()) << reader.GetError();
+
+        for (int i = 0; i < 100; ++i)
+        {
+            ASSERT_EQ(loaded.UpdateAndCount(0.13), original.UpdateAndCount(0.13)) << "Update " << i;
+            ASSERT_EQ(loaded.GetRemainingSeconds(), original.GetRemainingSeconds()) << "Update " << i;
+        }
+    }
 }

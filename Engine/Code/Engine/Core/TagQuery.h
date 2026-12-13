@@ -2,6 +2,8 @@
 #pragma once
 #include <cstdint>
 
+class BinaryArchive;
+
 
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -17,6 +19,7 @@ enum class TagQueryOp
 struct TagQuery
 {
 	bool Resolve(uint8_t tags) const;
+	void Serialize(BinaryArchive& archive);
 
 	TagQueryOp m_queryOp = TagQueryOp::All;
 
