@@ -123,6 +123,7 @@ struct RendererSettings
 struct RendererUserSettings
 {
     bool m_vsyncEnabled = false;
+    int m_maxFPS = 60; // 0 or less means no cap
     bool m_msaaEnabled = true; // We just render at the highest msaa sample count possible for the machine
 };
 

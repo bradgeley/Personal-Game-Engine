@@ -86,6 +86,7 @@
     <ClCompile Include="Tests\Math\TestStatsUtils.cpp">
       <Filter>Tests\Math</Filter>
     </ClCompile>
+    <ClCompile Include="Tests\Time\TestFrameLimiter.cpp" />
     <ClCompile Include="Tests\Time\TestTimer.cpp" />
     <ClCompile Include="Tests\Renderer\TestCamera.cpp">
       <Filter>Tests\Renderer</Filter>

@@ -14,13 +14,10 @@
 #include "Engine/Assets/ShaderAsset.h"
 #include "Engine/Core/EngineCommon.h"
 #include "Engine/Core/ErrorUtils.h"
+#include "Engine/Core/NamedProperties.h"
+#include "Engine/Debug/DevConsoleUtils.h"
 #include "Engine/Events/EventSystem.h"
 #include "Engine/Window/Window.h"
-#include <thread>
-
-#if not defined(_DEBUG)
-#include "Engine/Debug/DevConsoleUtils.h"
-#endif
 
 #if defined(_DEBUG)
 #include "Engine/Renderer/Vertex_PCU.h"
@@ -129,7 +126,7 @@ void Renderer::EndFrame()
 		UnbindRenderTarget(m_currentRenderTarget);
 	}
 
-	std::this_thread::sleep_for(std::chrono::milliseconds(1));
+	m_frameLimiter.WaitForNextFrame(m_userSettings.m_maxFPS);
 }
 
 
@@ -312,6 +309,14 @@ void Renderer::SetMSAA(bool msaaEnabled)
 void Renderer::SetVSync(bool vsyncEnabled)
 {
 	m_userSettings.m_vsyncEnabled = vsyncEnabled;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void Renderer::SetMaxFPS(int maxFPS)
+{
+	m_userSettings.m_maxFPS = maxFPS;
 }
 
 
@@ -1241,6 +1246,8 @@ void Renderer::AddDevConsoleCommands()
 		g_eventSystem->SubscribeMethod("DebugDrawVertexBuffers", this, &Renderer::DebugDrawVertexBuffers);
 		g_eventSystem->SubscribeMethod("ToggleVSync", this, &Renderer::ToggleVSync);
 		g_eventSystem->SubscribeMethod("ToggleMSAA", this, &Renderer::ToggleMSAA);
+		g_eventSystem->SubscribeMethod("SetMaxFPS", this, &Renderer::HandleSetMaxFPS);
+		DevConsoleUtils::AddCommandInfo("SetMaxFPS", "fps", DevConsoleArgType::Int);
 	}
 }
 
@@ -1254,6 +1261,8 @@ void Renderer::RemoveDevConsoleCommands()
 		g_eventSystem->UnsubscribeMethod("DebugDrawVertexBuffers", this, &Renderer::DebugDrawVertexBuffers);
 		g_eventSystem->UnsubscribeMethod("ToggleVSync", this, &Renderer::ToggleVSync);
 		g_eventSystem->UnsubscribeMethod("ToggleMSAA", this, &Renderer::ToggleMSAA);
+		g_eventSystem->UnsubscribeMethod("SetMaxFPS", this, &Renderer::HandleSetMaxFPS);
+		DevConsoleUtils::RemoveCommandInfo("SetMaxFPS");
 	}
 }
 
@@ -1277,6 +1286,16 @@ bool Renderer::DebugDrawVertexBuffers(NamedProperties&)
 bool Renderer::ToggleVSync(NamedProperties&)
 {
 	m_userSettings.m_vsyncEnabled = !m_userSettings.m_vsyncEnabled;
+	return false;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+bool Renderer::HandleSetMaxFPS(NamedProperties& args)
+{
+	SetMaxFPS(args.Get("fps", m_userSettings.m_maxFPS));
+	DevConsoleUtils::LogSuccess("Max FPS: %d (0 means no cap)", m_userSettings.m_maxFPS);
 	return false;
 }
 

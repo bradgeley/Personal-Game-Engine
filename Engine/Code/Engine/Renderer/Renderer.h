@@ -2,6 +2,7 @@
 #pragma once
 #include "Engine/Assets/AssetID.h"
 #include "Engine/Core/EngineSubsystem.h"
+#include "Engine/Time/FrameLimiter.h"
 #include "RendererSettings.h"
 #include "RendererUtils.h"
 #include <unordered_map>
@@ -98,6 +99,7 @@ public:
     void SetMSAA(bool msaaEnabled);
     virtual void MSAAChanged() = 0;
     void SetVSync(bool vsyncEnabled);
+    void SetMaxFPS(int maxFPS); // 0 or less means no cap
 
     virtual void ClearDepth(float depth) = 0;
 
@@ -264,6 +266,7 @@ protected:
     void RemoveDevConsoleCommands();
     bool DebugDrawVertexBuffers(NamedProperties& args);
     bool ToggleVSync(NamedProperties& args);
+    bool HandleSetMaxFPS(NamedProperties& args);
     virtual bool ToggleMSAA(NamedProperties& args);
 
 protected:
@@ -271,6 +274,7 @@ protected:
     // Configuration
     RendererConfig const m_config;
     RendererUserSettings m_userSettings;
+    FrameLimiter m_frameLimiter;
 
     // Renderer Pipeline State
     RenderTargetID m_currentRenderTarget       = RendererUtils::InvalidID;

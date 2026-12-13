@@ -295,6 +295,9 @@
     <ClCompile Include="Assets\ShaderAsset.cpp">
       <Filter>Assets\Rendering</Filter>
     </ClCompile>
+    <ClCompile Include="Time\FrameLimiter.cpp">
+      <Filter>Time</Filter>
+    </ClCompile>
     <ClCompile Include="Time\IndependentClock.cpp">
       <Filter>Time</Filter>
     </ClCompile>
@@ -655,6 +658,9 @@
     </ClInclude>
     <ClInclude Include="Renderer\InputLayout.h">
       <Filter>Renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="Time\FrameLimiter.h">
+      <Filter>Time</Filter>
     </ClInclude>
     <ClInclude Include="Time\IndependentClock.h">
       <Filter>Time</Filter>
