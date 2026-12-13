@@ -2,6 +2,7 @@
 #include "Game.h"
 #include "GameCommon.h"
 #include "GameFlow.h"
+#include "UserSettings.h"
 #include "Engine/Assets/AssetManager.h"
 #include "Engine/Audio/AudioSystem.h"
 #include "Engine/Audio/AudioUtils.h"
@@ -41,6 +42,8 @@ void Game::Startup()
 {
 	g_eventSystem->SubscribeMethod("Quit", this, &Game::QuitEvent);
 
+	g_userSettings.Startup();
+
 	m_gameFlow = new GameFlow();
 	m_gameFlow->Startup();
 }
@@ -55,6 +58,8 @@ void Game::Shutdown()
     m_gameFlow->Shutdown();
     delete m_gameFlow;
     m_gameFlow = nullptr;
+
+	g_userSettings.Shutdown();
 }
 
 
@@ -71,6 +76,7 @@ void Game::BeginFrame()
 void Game::Update(float deltaSeconds)
 {
 	m_gameFlow->Update(deltaSeconds);
+	g_userSettings.Update(deltaSeconds);
 }
 
 
@@ -113,15 +119,15 @@ void Game::ConfigureEngine(Engine* engine)
     engine->RegisterSubsystem(g_audioSystem);
 
     RendererConfig rendererConfig;
-	rendererConfig.m_startupUserSettings.m_vsyncEnabled = false;
-	rendererConfig.m_startupUserSettings.m_msaaEnabled = false;
+	rendererConfig.m_startupUserSettings.m_vsyncEnabled = g_userSettings.m_isVSyncOn; // The defaults, the settings file is read once everything has started
+	rendererConfig.m_startupUserSettings.m_msaaEnabled = g_userSettings.m_isMSAAOn;
     g_renderer = RendererUtils::MakeRenderer(rendererConfig);
     engine->RegisterSubsystem(g_renderer);
 
     WindowConfig windowConfig;
     windowConfig.m_windowTitle = "Project Daley";
-    windowConfig.m_startupUserSettings.m_windowMode = WindowMode::Borderless;
-    windowConfig.m_startupUserSettings.m_windowedResolution = IntVec2(500, 500);
+    windowConfig.m_startupUserSettings.m_windowMode = g_userSettings.m_windowMode;
+    windowConfig.m_startupUserSettings.m_windowedResolution = g_userSettings.m_windowedResolution;
 	g_window = WindowUtils::MakeWindow(windowConfig);
     engine->RegisterSubsystem(g_window);
 

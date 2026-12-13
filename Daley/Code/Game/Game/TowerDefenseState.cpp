@@ -6,6 +6,7 @@
 #include "GameCommon.h"
 #include "SCRunData.h"
 #include "SCAreaDamage.h"
+#include "UserSettings.h"
 #include "Engine/Assets/AssetManager.h"
 #include "Engine/Audio/AudioSystem.h"
 #include "Engine/Core/BinaryArchive.h"
@@ -41,7 +42,6 @@ void TowerDefenseState::Enter(NamedProperties const& props)
 	DevConsoleUtils::AddDevConsoleCommand("Restart", &TowerDefenseState::Restart);
 	DevConsoleUtils::AddDevConsoleCommand("save", &TowerDefenseState::SaveCommand, "filepath", DevConsoleArgType::String);
 	DevConsoleUtils::AddDevConsoleCommand("load", &SaveGame::LoadCommand, "filepath", DevConsoleArgType::String);
-	DevConsoleUtils::AddDevConsoleCommand("ToggleAutoSave", &SaveGame::ToggleAutoSaveCommand);
 
 	// Only available in tower defense
 	DevConsoleUtils::AddCommandInfo("TimeDilation", "t", DevConsoleArgType::Float);
@@ -64,7 +64,6 @@ void TowerDefenseState::Exit(NamedProperties const& props)
 	DevConsoleUtils::RemoveDevConsoleCommand("Restart", &TowerDefenseState::Restart);
 	DevConsoleUtils::RemoveDevConsoleCommand("save", &TowerDefenseState::SaveCommand);
 	DevConsoleUtils::RemoveDevConsoleCommand("load", &SaveGame::LoadCommand);
-	DevConsoleUtils::RemoveDevConsoleCommand("ToggleAutoSave", &SaveGame::ToggleAutoSaveCommand);
 
 	g_devConsole->RemoveDevConsoleCommandInfo("TimeDilation");
 	g_eventSystem->UnsubscribeMethod("TimeDilation", this, &TowerDefenseState::TimeDilation);
@@ -136,7 +135,7 @@ void TowerDefenseState::UpdateAutoSave(float deltaSeconds)
 	bool didJustPause = isPaused && !m_wasPausedLastFrame;
 	m_wasPausedLastFrame = isPaused;
 
-	if (!SaveGame::s_isAutoSaveOn || IsMissionOver())
+	if (!g_userSettings.m_isAutoSaveOn || IsMissionOver())
 	{
 		return;
 	}

@@ -397,6 +397,7 @@
     <ClCompile Include="Game\SRunModifier.cpp" />
     <ClCompile Include="Game\CTransform.cpp" />
     <ClCompile Include="Game\SaveGame.cpp" />
+    <ClCompile Include="Game\UserSettings.cpp" />
     <ClCompile Include="Game\STowerSpawner.cpp" />
     <ClCompile Include="Game\SVisualEffects.cpp" />
     <ClCompile Include="Game\SRenderHealthBars.cpp" />
@@ -547,6 +548,7 @@
     <ClInclude Include="Game\SRenderUI.h" />
     <ClInclude Include="Game\SRunModifier.h" />
     <ClInclude Include="Game\SaveGame.h" />
+    <ClInclude Include="Game\UserSettings.h" />
     <ClInclude Include="Game\STowerSpawner.h" />
     <ClInclude Include="Game\SVisualEffects.h" />
     <ClInclude Include="Game\SRenderHealthBars.h" />

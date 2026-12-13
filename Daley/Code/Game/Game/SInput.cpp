@@ -15,6 +15,7 @@
 #include "SCWaves.h"
 #include "SCWindow.h"
 #include "SCWorld.h"
+#include "UserSettings.h"
 #include "Engine/Core/NamedProperties.h"
 #include "Engine/ECS/SystemContext.h"
 #include "Engine/Events/EventSystem.h"
@@ -266,7 +267,7 @@ static bool HandleInputEvent(InputEvent const& event, bool wasPausedAtFrameStart
 		{
 			// Pausing already saved, but this catches anything done while paused. The state doesn't change until the next frame
 			// starts, so this frame's save still happens.
-			if (SaveGame::s_isAutoSaveOn)
+			if (g_userSettings.m_isAutoSaveOn)
 			{
 				context.GetSingleton<SCGameState>().m_requestedSaveFilepath = SaveGame::s_defaultFilepath;
 			}

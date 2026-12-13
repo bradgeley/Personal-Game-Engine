@@ -42,10 +42,6 @@ namespace SaveGame
 	constexpr char const* s_defaultFilepath = "Save/save.dat";
 	constexpr float s_secondsBetweenAutoSaves = 30.f; // Real time, not counting time spent paused
 
-	// Auto saves happen when the game pauses, when leaving for the main menu, and every so often while playing. Resets to
-	// true when the game restarts.
-	inline bool s_isAutoSaveOn = true;
-
 	//------------------------------------------------------
 	// Saving and loading
 	//
@@ -75,8 +71,7 @@ namespace SaveGame
 	bool VerifyLoadedSave(BinaryArchive const& loadedArchive, AdminSystem& ecs);
 
 	//------------------------------------------------------
-	// Console commands, for the main menu and during a mission
+	// Console command, for the main menu and during a mission
 	//
 	bool LoadCommand(NamedProperties& args);
-	bool ToggleAutoSaveCommand(NamedProperties& args);
 }

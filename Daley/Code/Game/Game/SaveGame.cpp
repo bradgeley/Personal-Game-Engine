@@ -617,13 +617,3 @@ bool SaveGame::LoadCommand(NamedProperties& args)
 	RequestLoad(args.Get<std::string>("filepath", std::string(s_defaultFilepath)));
 	return false;
 }
-
-
-
-//----------------------------------------------------------------------------------------------------------------------
-bool SaveGame::ToggleAutoSaveCommand(NamedProperties&)
-{
-	s_isAutoSaveOn = !s_isAutoSaveOn;
-	DevConsoleUtils::LogSuccess("Auto save is %s", s_isAutoSaveOn ? "on" : "off");
-	return false;
-}

@@ -59,7 +59,6 @@ void MainMenuState::Enter(NamedProperties const& props)
 	DevConsoleUtils::AddDevConsoleCommand("StartSeededEndless", &MainMenuState::StartSeededEndless, "seed", DevConsoleArgType::UInt);
 	DevConsoleUtils::AddDevConsoleCommand("StartSeededRun", &MainMenuState::StartSeededRun, "seed", DevConsoleArgType::UInt);
 	DevConsoleUtils::AddDevConsoleCommand("load", &SaveGame::LoadCommand, "filepath", DevConsoleArgType::String);
-	DevConsoleUtils::AddDevConsoleCommand("ToggleAutoSave", &SaveGame::ToggleAutoSaveCommand);
 
 	m_untexturedVerts = g_renderer->MakeVertexBuffer<Vertex_PCU>();
 	m_textVerts = g_renderer->MakeVertexBuffer<Vertex_PCU>();
@@ -100,7 +99,6 @@ void MainMenuState::Exit(NamedProperties const& props)
 	DevConsoleUtils::RemoveDevConsoleCommand("StartSeededEndless", &MainMenuState::StartSeededEndless);
 	DevConsoleUtils::RemoveDevConsoleCommand("StartSeededRun", &MainMenuState::StartSeededRun);
 	DevConsoleUtils::RemoveDevConsoleCommand("load", &SaveGame::LoadCommand);
-	DevConsoleUtils::RemoveDevConsoleCommand("ToggleAutoSave", &SaveGame::ToggleAutoSaveCommand);
 
 	g_renderer->ReleaseVertexBuffer(m_untexturedVerts);
 	g_renderer->ReleaseVertexBuffer(m_textVerts);
