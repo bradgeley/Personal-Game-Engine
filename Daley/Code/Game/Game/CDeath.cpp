@@ -71,5 +71,5 @@ void CDeath::SetDiedThisFrame(bool diedThisFrame)
 //
 void CDeath::Serialize(BinaryArchive& archive)
 {
-    archive.Serialize(m_deathFlags, m_deathAnimationName, m_corpseDurationSeconds, m_goldReward, m_expReward);
+    archive.Serialize(m_deathFlags, m_timeOfDeathSeconds, m_deathAnimationName, m_corpseDurationSeconds, m_goldReward, m_expReward);
 }

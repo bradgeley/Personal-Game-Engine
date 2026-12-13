@@ -5,6 +5,7 @@
 #include "CDeath.h"
 #include "CHealth.h"
 #include "CLifetime.h"
+#include "SCTime.h"
 #include "Engine/ECS/SystemContext.h"
 #include <thread>
 
@@ -13,7 +14,7 @@
 //----------------------------------------------------------------------------------------------------------------------
 void SDeath::Startup()
 {
-	AddReadDependencies<CHealth>();
+	AddReadDependencies<CHealth, SCTime>();
 	AddWriteDependencies<CAnimation, CCollision, CDeath, CLifetime>();
 
 	m_systemSplittingNumJobs = std::thread::hardware_concurrency() - 1;
@@ -26,6 +27,7 @@ void SDeath::Run(SystemContext const& context) const
 {
 	// Read Dependencies
 	auto& healthStorage = context.GetArrayStorageConst<CHealth>();
+	SCTime const& time = context.GetSingletonConst<SCTime>();
 
 	// Write Dependencies
 	auto& deathStorage = context.GetArrayStorage<CDeath>();
@@ -46,6 +48,7 @@ void SDeath::Run(SystemContext const& context) const
 		{
 			death.SetDiedThisFrame(true);
 			death.SetIsDead(true);
+			death.m_timeOfDeathSeconds = static_cast<float>(time.m_currentTimeSeconds);
 
 			// Start death animation
 			// Animation and collision are optional: look them up instead of indexing storage the iterator didn't check
@@ -89,5 +92,6 @@ void SDeath::PlayDeathAnimation(CAnimation& animation, CDeath const& death)
 	request.m_animGroupName = death.m_deathAnimationName;
 	request.m_priority = 100; // High priority so it overrides other animations
 	request.m_animSpeedMultiplier = 1.f;
+	request.m_startTimeSeconds = death.m_timeOfDeathSeconds;
 	animation.PlayAnimation(request);
 }

@@ -264,8 +264,9 @@ static bool HandleInputEvent(InputEvent const& event, bool wasPausedAtFrameStart
 		}
 		else if (wasPausedAtFrameStart) // Otherwise pressing Escape twice during a hitch would quit before the pause is ever seen
 		{
-			// The state doesn't change until the next frame starts, so this frame's save still happens
-			if (SaveGame::s_autoSaveOnExitToMenu)
+			// Pausing already saved, but this catches anything done while paused. The state doesn't change until the next frame
+			// starts, so this frame's save still happens.
+			if (SaveGame::s_isAutoSaveOn)
 			{
 				context.GetSingleton<SCGameState>().m_requestedSaveFilepath = SaveGame::s_defaultFilepath;
 			}

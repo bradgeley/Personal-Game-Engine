@@ -36,6 +36,7 @@ public:
 public:
 
 	uint8_t m_deathFlags			= 0;
+	float m_timeOfDeathSeconds		= -1.f; // SCTime's time, -1 if still alive
 	Name m_deathAnimationName		= CommonNames::Death;
 	float m_corpseDurationSeconds	= 1.f; // -1 is infinite, 0 is no corpse
 	float m_goldReward				= 0.f;

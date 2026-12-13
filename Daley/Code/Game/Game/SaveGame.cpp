@@ -39,7 +39,7 @@
 struct SaveFileHeader
 {
 	static constexpr uint32_t s_magicNumber = 0x53594C44; // "DLYS"
-	static constexpr uint32_t s_currentVersion = 2;
+	static constexpr uint32_t s_currentVersion = 3;
 
 	uint32_t m_magicNumber = s_magicNumber;
 	uint32_t m_version = s_currentVersion;
@@ -335,16 +335,6 @@ static void RebuildDerivedState(AdminSystem& ecs)
 
 
 //----------------------------------------------------------------------------------------------------------------------
-bool SaveGame::ToggleAutoSaveCommand(NamedProperties&)
-{
-	s_autoSaveOnExitToMenu = !s_autoSaveOnExitToMenu;
-	DevConsoleUtils::LogSuccess("Auto save when leaving to the main menu is %s", s_autoSaveOnExitToMenu ? "on" : "off");
-	return false;
-}
-
-
-
-//----------------------------------------------------------------------------------------------------------------------
 bool SaveGame::DoesSaveExist(std::string const& filepath)
 {
 	return FileUtils::GetFileSize(filepath) > 0;
@@ -413,15 +403,6 @@ bool SaveGame::RequestLoad(std::string const& filepath)
 	props.Set<std::shared_ptr<BinaryArchive>>("saveArchive", archive);
 	g_eventSystem->FireEvent("ChangeState", props);
 	return true;
-}
-
-
-
-//----------------------------------------------------------------------------------------------------------------------
-bool SaveGame::LoadCommand(NamedProperties& args)
-{
-	RequestLoad(args.Get<std::string>("filepath", std::string(s_defaultFilepath)));
-	return false;
 }
 
 
@@ -546,4 +527,23 @@ bool SaveGame::VerifyLoadedSave(BinaryArchive const& loadedArchive, AdminSystem&
 
 	DevConsoleUtils::LogSuccess("Load: everything matches the save");
 	return true;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+bool SaveGame::LoadCommand(NamedProperties& args)
+{
+	RequestLoad(args.Get<std::string>("filepath", std::string(s_defaultFilepath)));
+	return false;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+bool SaveGame::ToggleAutoSaveCommand(NamedProperties&)
+{
+	s_isAutoSaveOn = !s_isAutoSaveOn;
+	DevConsoleUtils::LogSuccess("Auto save is %s", s_isAutoSaveOn ? "on" : "off");
+	return false;
 }

@@ -1,6 +1,7 @@
 // Bradley Christensen - 2022-2026
 #pragma once
 #include "GameState.h"
+#include "SaveGame.h"
 
 
 
@@ -26,7 +27,9 @@ protected:
 
 	void StartGame(NamedProperties const& inProps);
 	void StartSavedGame(BinaryArchive& saveArchive);
+	void UpdateAutoSave(float deltaSeconds);
 	void HandleSaveRequest();
+	bool IsMissionOver() const;
 	void ShutdownGame();
 	void ConfigureECS();
 
@@ -40,4 +43,6 @@ protected:
 private:
 
 	bool m_isGameOver = false;
+	bool m_wasPausedLastFrame = true; // Starts true so a mission that starts paused doesn't auto save
+	float m_secondsUntilAutoSave = SaveGame::s_secondsBetweenAutoSaves;
 };

@@ -56,8 +56,8 @@ CAbility::CAbility(void const* xmlElement)
 //----------------------------------------------------------------------------------------------------------------------
 CAbility::CAbility(CAbility const& copyFrom)
 	: m_needsAttributeRebuild(copyFrom.m_needsAttributeRebuild)
-	, m_attributes(copyFrom.m_attributes)
 	, m_globalFlags(copyFrom.m_globalFlags)
+	, m_attributes(copyFrom.m_attributes)
 {
 	m_abilities.reserve(copyFrom.m_abilities.size());
 	for (Ability const* ability : copyFrom.m_abilities)
@@ -76,8 +76,8 @@ CAbility::CAbility(CAbility const& copyFrom)
 //----------------------------------------------------------------------------------------------------------------------
 CAbility::CAbility(CAbility&& moveFrom) noexcept
 	: m_needsAttributeRebuild(moveFrom.m_needsAttributeRebuild)
-	, m_attributes(std::move(moveFrom.m_attributes))
 	, m_globalFlags(std::move(moveFrom.m_globalFlags))
+	, m_attributes(std::move(moveFrom.m_attributes))
 	, m_abilities(std::move(moveFrom.m_abilities))
 {
 	moveFrom.m_abilities.clear();

@@ -2,19 +2,36 @@
 #pragma once
 #include "Engine/Assets/AssetID.h"
 #include "Engine/Assets/SpriteAnimation.h"
+#include <cstdint>
 
 class BinaryArchive;
 
 
 
 //----------------------------------------------------------------------------------------------------------------------
+enum class PlayAnimationFlags : uint8_t
+{
+	ClearWhenFinished			= 1 << 0, // Clears the anim request after it's finished
+};
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 struct PlayAnimationRequest
 {
+public:
+
+	bool GetClearWhenFinished() const;
+	void SetClearWhenFinished(bool clearWhenFinished);
+
+public:
+
 	Name	m_animGroupName			= Name::Invalid;
 	int		m_priority				= 0;
 	float	m_animSpeedMultiplier	= 1.f;
-	bool	m_clearWhenFinished		= false; // if true, clears the anim request after its finished
 	Vec2	m_direction				= Vec2::ZeroVector;
+	float	m_startTimeSeconds		= -1.f; // SCTime's time. If it starts playing later than this (e.g. after loading a save), it skips ahead. -1 plays from the beginning.
+	uint8_t	m_flags					= 0;
 };
 
 
@@ -58,9 +75,7 @@ public:
 	AssetID m_gridSpriteSheet = AssetID::Invalid;		// Asset ID of the grid sprite sheet used for this animation
 	SpriteAnimation m_animInstance;						// currently playing animation
 
-	// Status effect animations
-	AssetID m_statusEffectsSpriteSheet = AssetID::Invalid;	// Asset ID of the grid sprite sheet used for status effects
-
+	// Status effect animations. Their sprite sheet is SCRenderer::m_statusEffectsSpriteSheet.
 	SpriteAnimation m_burnInstance;						// currently playing burn animation
 	SpriteAnimation m_hasteInstance;					// currently playing haste animation
 	SpriteAnimation m_slowInstance;						// currently playing slow animation

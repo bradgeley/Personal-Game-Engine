@@ -3,6 +3,7 @@
 #include "CAnimation.h"
 #include "CRender.h"
 #include "SCAssetManager.h"
+#include "SCTime.h"
 #include "Engine/Assets/AssetManager.h"
 #include "Engine/Assets/GridSpriteSheet.h"
 #include "Engine/Core/StringUtils.h"
@@ -57,7 +58,7 @@ GridSpriteSheet const* SpriteSheetLookupCache::Get(AssetID sheetID, AssetManager
 //----------------------------------------------------------------------------------------------------------------------
 void SAnimation::Startup()
 {
-	AddReadDependencies<CRender>();
+	AddReadDependencies<CRender, SCTime>();
 	AddWriteDependencies<CAnimation, SCAssetManager>();
 
 	int numThreads = std::thread::hardware_concurrency();
@@ -120,6 +121,7 @@ void SAnimation::Run(SystemContext const& context) const
 {
     // Read Dependencies
 	auto& renderStorage = context.GetArrayStorageConst<CRender>();
+	SCTime const& time = context.GetSingletonConst<SCTime>();
     SCAssetManager const& scAssetManager = context.GetSingletonConst<SCAssetManager>();
     AssetManager const& assetManager = *scAssetManager.GetAssetManager();
 
@@ -174,11 +176,12 @@ void SAnimation::Run(SystemContext const& context) const
         SpriteAnimationDef const*  bestAnim = animGroup->GetBestAnimForDir(anim.m_pendingAnimRequest.m_direction, prevDir);
         ASSERT_OR_DIE(bestAnim != nullptr, StringUtils::StringF("SAnimation::Run - No animation found for dir in %s animation group.", anim.m_pendingAnimRequest.m_animGroupName.ToCStr()));
 
+        bool didStart = true;
         if (anim.m_animInstance.IsValid())
         {
             Name currentGroup = anim.m_animInstance.GetDef().GetAnimGroupName();
-            bool shouldRestart = (bestAnim->GetAnimGroupName() != currentGroup);
-            anim.m_animInstance.ChangeDef(*bestAnim, shouldRestart);
+            didStart = (bestAnim->GetAnimGroupName() != currentGroup);
+            anim.m_animInstance.ChangeDef(*bestAnim, didStart);
         }
         else
         {
@@ -188,7 +191,14 @@ void SAnimation::Run(SystemContext const& context) const
         if (anim.m_animInstance.IsValid())
         {
 			anim.m_animInstance.SetSpeedMultiplier(anim.m_pendingAnimRequest.m_animSpeedMultiplier);
-            anim.m_animInstance.Update(context.m_deltaSeconds);
+
+            float animDeltaSeconds = context.m_deltaSeconds;
+            if (didStart && anim.m_pendingAnimRequest.m_startTimeSeconds >= 0.f)
+            {
+                // Includes this frame, since the world time has already been updated
+                animDeltaSeconds = static_cast<float>(time.m_currentTimeSeconds) - anim.m_pendingAnimRequest.m_startTimeSeconds;
+            }
+            anim.m_animInstance.Update(animDeltaSeconds);
 		}
 	}
 }

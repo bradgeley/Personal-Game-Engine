@@ -4,7 +4,6 @@
 #include "AllSystems.h"
 #include "CommonNames.h"
 #include "GameCommon.h"
-#include "SaveGame.h"
 #include "SCRunData.h"
 #include "SCAreaDamage.h"
 #include "Engine/Assets/AssetManager.h"
@@ -94,14 +93,11 @@ bool TowerDefenseState::TimeDilation(NamedProperties& args)
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void TowerDefenseState::Update(float)
+void TowerDefenseState::Update(float realDeltaSeconds)
 {
     float deltaSeconds = m_clock->GetDeltaSecondsF();
 
-	SCRunData const& scRunData = g_ecs->GetSingleton<SCRunData>();
-	RunData const& runData = *scRunData.m_data;
-	SCWaves& waves = g_ecs->GetSingleton<SCWaves>();
-	if (runData.GetHealth() <= 0.f || waves.m_wavesFinished)
+	if (IsMissionOver())
 	{
         deltaSeconds = 0.f; // run paused if game is over due to loss
 	}
@@ -113,7 +109,45 @@ void TowerDefenseState::Update(float)
 
     g_ecs->RunFrame(deltaSeconds);
 
+    UpdateAutoSave(realDeltaSeconds);
     HandleSaveRequest();
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+bool TowerDefenseState::IsMissionOver() const
+{
+	RunData const& runData = *g_ecs->GetSingleton<SCRunData>().m_data;
+	return runData.GetHealth() <= 0.f || g_ecs->GetSingleton<SCWaves>().m_wavesFinished;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Checks whether the game paused this frame, so it doesn't matter what paused it
+//
+void TowerDefenseState::UpdateAutoSave(float deltaSeconds)
+{
+	bool isPaused = IsPaused();
+	bool didJustPause = isPaused && !m_wasPausedLastFrame;
+	m_wasPausedLastFrame = isPaused;
+
+	if (!SaveGame::s_isAutoSaveOn || IsMissionOver())
+	{
+		return;
+	}
+
+	if (!isPaused)
+	{
+		m_secondsUntilAutoSave -= deltaSeconds;
+	}
+
+	if (didJustPause || m_secondsUntilAutoSave <= 0.f)
+	{
+		g_ecs->GetSingleton<SCGameState>().m_requestedSaveFilepath = SaveGame::s_defaultFilepath;
+		m_secondsUntilAutoSave = SaveGame::s_secondsBetweenAutoSaves;
+	}
 }
 
 
@@ -135,8 +169,7 @@ void TowerDefenseState::HandleSaveRequest()
 	SCRenderer& scRenderer = g_ecs->GetSingleton<SCRenderer>();
 	scRenderer.m_hudMessageSecondsRemaining = 2.5f;
 
-	RunData const& runData = *g_ecs->GetSingleton<SCRunData>().m_data;
-	if (runData.GetHealth() <= 0.f || g_ecs->GetSingleton<SCWaves>().m_wavesFinished)
+	if (IsMissionOver())
 	{
 		DevConsoleUtils::LogError("Save: the mission is already over");
 		scRenderer.m_hudMessage = "Can't save, the mission is over";

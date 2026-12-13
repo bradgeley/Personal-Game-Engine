@@ -12,6 +12,29 @@ static std::string s_defaultAnimName = "idle";
 
 
 //----------------------------------------------------------------------------------------------------------------------
+bool PlayAnimationRequest::GetClearWhenFinished() const
+{
+	return (m_flags & static_cast<uint8_t>(PlayAnimationFlags::ClearWhenFinished)) != 0;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void PlayAnimationRequest::SetClearWhenFinished(bool clearWhenFinished)
+{
+	if (clearWhenFinished)
+	{
+		m_flags |= static_cast<uint8_t>(PlayAnimationFlags::ClearWhenFinished);
+	}
+	else
+	{
+		m_flags &= ~static_cast<uint8_t>(PlayAnimationFlags::ClearWhenFinished);
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 CAnimation::CAnimation(void const* xmlElement)
 {
     XmlElement const& elem = *reinterpret_cast<XmlElement const*>(xmlElement);
@@ -60,7 +83,6 @@ CAnimation& CAnimation::operator=(CAnimation const& other)
     m_defaultAnimationName = other.m_defaultAnimationName;
     m_gridSpriteSheet = AssetID::Invalid; // Not shared, see header
     m_animInstance = other.m_animInstance;
-    m_statusEffectsSpriteSheet = other.m_statusEffectsSpriteSheet; // Unused, holds no ref
     m_burnInstance = other.m_burnInstance;
     m_hasteInstance = other.m_hasteInstance;
     m_slowInstance = other.m_slowInstance;
