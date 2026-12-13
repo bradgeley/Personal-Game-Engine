@@ -58,6 +58,20 @@ BinaryArchive::BinaryArchive(std::vector<uint8_t> const& bytes) : m_isWriting(fa
 
 
 //----------------------------------------------------------------------------------------------------------------------
+void BinaryArchive::Clear()
+{
+	ASSERT_OR_DIE(m_isWriting, "BinaryArchive::Clear - Only for writing");
+
+	m_error.clear();
+	m_position = 0;
+	m_names.clear();
+	m_nameIndexToTableIndex.clear();
+	m_sections.clear();
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 std::vector<uint8_t> BinaryArchive::GetBody() const
 {
 	size_t numBytes = m_isWriting ? m_position : m_body.size();

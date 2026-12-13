@@ -75,6 +75,7 @@ public:
 	bool IsWriting() const { return m_isWriting; }
 	bool IsReading() const { return !m_isWriting; }
 
+	void Clear(); // For writing. Starts over but keeps the memory, which is faster than a new archive if they're big.
 	std::vector<uint8_t> GetBytes() const; // String table followed by everything that was serialized
 
 	// Only the first error is kept, later ones are usually caused by it

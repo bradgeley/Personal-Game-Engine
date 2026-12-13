@@ -549,6 +549,43 @@ namespace TestBinaryArchive
 
 
     //------------------------------------------------------------------------------------------------------------------
+    // An archive can be reused, and nothing from before shows up in the new one
+    //
+    TEST(BinaryArchive, ClearStartsOver)
+    {
+        constexpr int numValues = 100'000;
+        BinaryArchive reused;
+        Name oldName = Name("ClearTestOld");
+        reused.BeginSection("Old");
+        reused.Serialize(oldName);
+        for (int i = 0; i < numValues; ++i)
+        {
+            reused.Serialize(i);
+        }
+        reused.EndSection();
+        EXPECT_GT(reused.GetBody().size(), numValues * sizeof(int));
+        reused.SetError("Old error");
+
+        reused.Clear();
+        EXPECT_FALSE(reused.HasError());
+        EXPECT_TRUE(reused.GetSections().empty());
+        EXPECT_TRUE(reused.GetBody().empty());
+
+        BinaryArchive fresh;
+        Name newName = Name("ClearTestNew");
+        int value = 5;
+        reused.BeginSection("New");
+        reused.Serialize(newName, value, oldName);
+        reused.EndSection();
+        fresh.BeginSection("New");
+        fresh.Serialize(newName, value, oldName);
+        fresh.EndSection();
+        EXPECT_EQ(reused.GetBytes(), fresh.GetBytes());
+    }
+
+
+
+    //------------------------------------------------------------------------------------------------------------------
     TEST(BinaryArchive, ManyValuesRoundTrip)
     {
         constexpr int numValues = 100'000;
