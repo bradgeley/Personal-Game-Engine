@@ -7,7 +7,9 @@
 #include "Engine/Assets/AssetManager.h"
 #include "Engine/Assets/GridSpriteSheet.h"
 #include "Engine/Assets/Image.h"
+#include "Engine/Core/BinaryArchive.h"
 #include "Engine/Core/ErrorUtils.h"
+#include "Engine/Core/StringUtils.h"
 #include "Engine/ECS/AdminSystem.h"
 #include "Engine/Math/GeometryUtils.h"
 #include "Engine/Math/MathUtils.h"
@@ -948,4 +950,115 @@ Vec2 SCWorld::GetTileCenter(IntVec2 const& tileCoords)
 	Vec2 tileMins = Vec2(tileCoords) * StaticWorldSettings::s_tileWidth + Vec2(StaticWorldSettings::s_worldOffsetX, StaticWorldSettings::s_worldOffsetY);
 	Vec2 tileCenter = tileMins + tileDims * 0.5f;
 	return tileCenter;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Identical tiles in a row. Most of the world is the same few tiles, so this takes a fraction of the space.
+//
+struct SavedTileRun
+{
+	void Serialize(BinaryArchive& archive);
+
+	Name m_tileDefName = Name::Invalid; // TileIDs depend on the order of TileDefs.xml
+	Tile m_tile;
+	int m_numTiles = 0;
+};
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void SavedTileRun::Serialize(BinaryArchive& archive)
+{
+	archive.Serialize(m_tileDefName, m_tile.m_tags, m_tile.m_lightingValues, m_tile.m_staticLighting, m_numTiles);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static void GetSavedTileRuns(SCWorld const& world, std::vector<SavedTileRun>& out_runs)
+{
+	for (int tileIndex = 0; tileIndex < StaticWorldSettings::s_numTilesInWorld; ++tileIndex)
+	{
+		// Every tile gets marked dirty when loading
+		Tile tile = world.m_tiles.Get(tileIndex);
+		tile.SetLightingDirty(false);
+		tile.SetVertsDirty(false);
+
+		if (!out_runs.empty() && out_runs.back().m_tile == tile)
+		{
+			out_runs.back().m_numTiles++;
+			continue;
+		}
+
+		TileDef const* tileDef = TileDef::GetTileDef(tile.m_id);
+		SavedTileRun run;
+		run.m_tileDefName = tileDef ? tileDef->m_name : Name::Invalid;
+		run.m_tile = tile;
+		run.m_numTiles = 1;
+		out_runs.push_back(run);
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static void ApplySavedTileRuns(BinaryArchive& archive, SCWorld& world, std::vector<SavedTileRun> const& runs)
+{
+	int tileIndex = 0;
+	for (SavedTileRun const& run : runs)
+	{
+		if (TileDef::GetTileDef(run.m_tileDefName) == nullptr)
+		{
+			archive.SetError(StringUtils::StringF("Tile def %s no longer exists", run.m_tileDefName.ToCStr()));
+			return;
+		}
+		if (run.m_numTiles <= 0 || run.m_numTiles > StaticWorldSettings::s_numTilesInWorld - tileIndex)
+		{
+			archive.SetError("The world is a different size now");
+			return;
+		}
+
+		Tile tile = run.m_tile;
+		tile.m_id = TileDef::GetTileDefID(run.m_tileDefName);
+		tile.SetLightingDirty(true);
+		tile.SetVertsDirty(true);
+		for (int i = 0; i < run.m_numTiles; ++i)
+		{
+			world.m_tiles.Set(tileIndex++, tile);
+		}
+	}
+
+	if (tileIndex != StaticWorldSettings::s_numTilesInWorld)
+	{
+		archive.SetError("The world is a different size now");
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void SCWorld::Serialize(BinaryArchive& archive)
+{
+	std::vector<SavedTileRun> tileRuns;
+	if (archive.IsWriting())
+	{
+		GetSavedTileRuns(*this, tileRuns);
+	}
+
+	archive.Serialize(m_mapDefName, tileRuns);
+	if (archive.IsWriting() || archive.HasError())
+	{
+		return;
+	}
+
+	ApplySavedTileRuns(archive, *this, tileRuns);
+	RefreshWalkableTiles();
+	OnMapGenerationComplete(); // Rebuilds the cached tile lists and clears occupancy, which SaveGame fills in from the towers
+
+	m_generatedTowers.clear(); // Already placed, or removed since
+	m_isLightingDirty = true;
+	m_isVBODirty = true;
+	++m_pathSolidnessVersion;
 }

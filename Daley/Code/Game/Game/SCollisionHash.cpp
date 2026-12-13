@@ -74,10 +74,18 @@ void SCollisionHash::Run(SystemContext const& context) const
 //----------------------------------------------------------------------------------------------------------------------
 void SCollisionHash::PostRun(SystemContext const& context) const
 {
-    SCCollision& scCollision = context.GetSingleton<SCCollision>();
+    BuildEnemyBuckets(context.GetAdminSystem());
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void SCollisionHash::BuildEnemyBuckets(AdminSystem& ecs)
+{
+    SCCollision& scCollision = ecs.GetSingleton<SCCollision>();
 
     // Read Dependencies
-    auto const& collStorage = context.GetArrayStorageConst<CCollision>();
+    auto const& collStorage = ecs.GetArrayStorage<CCollision>();
 
     // Create sorted entity list
     scCollision.m_sortedEnemies.reserve(MAX_ENTITIES);
@@ -98,7 +106,7 @@ void SCollisionHash::PostRun(SystemContext const& context) const
     scCollision.m_activeEnemyBuckets.clear();
 
     // Build buckets
-    for (auto it = context.Iterate<CCollision>(); it.IsValid(); ++it)
+    for (auto it = ecs.IterateAll<CCollision>(); it.IsValid(); ++it)
     {
         CCollision const& collision = collStorage[it];
 

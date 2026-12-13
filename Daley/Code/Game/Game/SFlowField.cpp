@@ -46,14 +46,22 @@ void SFlowField::Run(SystemContext const& context) const
 	// Write Dependencies
     SCFlowField& scFlowField = context.GetSingleton<SCFlowField>();
 
+    RebuildFlowField(scFlowField.m_toGoalFlowField, world);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void SFlowField::RebuildFlowField(FlowField& flowField, SCWorld const& world)
+{
     {
         ScopedTimer timer("Reset Flow Field");
-        scFlowField.m_toGoalFlowField.Reset();
+        flowField.Reset();
     }
 
-    SeedFlowField(scFlowField.m_toGoalFlowField, world);
-    SetCostField(scFlowField.m_toGoalFlowField, world);
-    GenerateFlow(scFlowField.m_toGoalFlowField);
+    SeedFlowField(flowField, world);
+    SetCostField(flowField, world);
+    GenerateFlow(flowField);
 }
 
 

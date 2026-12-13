@@ -16,6 +16,7 @@
 
 
 
+class BinaryArchive;
 class AssetManager;
 class Chunk;
 class Renderer;
@@ -84,6 +85,10 @@ public:
 	bool SetTile(IntVec2 const& tileCoords, Tile const& tile);
 	bool SetTile(int tileIndex, Tile const& tile);
 	void RefreshWalkableTiles(); // Rebuilds m_walkableTiles from scratch. Call after writing m_tiles without SetTile (e.g. map gen filling the grid)
+
+	// Loading needs a generated map to write over, so the grids exist. It rebuilds everything cached from the tiles, and
+	// marks all of them dirty so their lighting and verts get redone.
+	void Serialize(BinaryArchive& archive);
 
     // For each func - return false means stop iterating, true means keep iterating.
     void ForEachVisibleTile(const std::function<bool(IntVec2 const&, int)>& func) const;

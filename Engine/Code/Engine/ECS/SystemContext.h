@@ -135,6 +135,7 @@ public:
     //----------------------------------------------------------------------------------------------------------------------
     // MISC
     //
+    AdminSystem& GetAdminSystem() const; // Skips the access checks above, so declare dependencies on anything used through it
     float GetRealTimeDeltaSeconds() const;
     float GetRealTimeSeconds() const;
 

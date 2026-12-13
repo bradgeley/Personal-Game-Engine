@@ -49,6 +49,14 @@ bool SystemContext::HasFullECSAccess() const
 
 
 //----------------------------------------------------------------------------------------------------------------------
+AdminSystem& SystemContext::GetAdminSystem() const
+{
+	return *g_ecs;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 float SystemContext::GetRealTimeDeltaSeconds() const
 {
 	return g_ecs->GetRealTimeDeltaSeconds();

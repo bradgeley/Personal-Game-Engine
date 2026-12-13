@@ -50,14 +50,9 @@ void SDeath::Run(SystemContext const& context) const
 			// Start death animation
 			// Animation and collision are optional: look them up instead of indexing storage the iterator didn't check
 			CAnimation* animation = context.GetComponent<CAnimation>(it.GetEntityID());
-			if (animation && death.m_deathAnimationName.IsValid())
+			if (animation)
 			{
-				// Start death animation
-				PlayAnimationRequest request;
-				request.m_animGroupName = death.m_deathAnimationName;
-				request.m_priority = 100; // High priority so it overrides other animations
-				request.m_animSpeedMultiplier = 1.f;
-				animation->PlayAnimation(request);
+				PlayDeathAnimation(*animation, death);
 			}
 
 			// Set corpse lifetime
@@ -78,4 +73,21 @@ void SDeath::Run(SystemContext const& context) const
 			death.SetDiedThisFrame(false);
 		}
 	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void SDeath::PlayDeathAnimation(CAnimation& animation, CDeath const& death)
+{
+	if (!death.m_deathAnimationName.IsValid())
+	{
+		return;
+	}
+
+	PlayAnimationRequest request;
+	request.m_animGroupName = death.m_deathAnimationName;
+	request.m_priority = 100; // High priority so it overrides other animations
+	request.m_animSpeedMultiplier = 1.f;
+	animation.PlayAnimation(request);
 }
