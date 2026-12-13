@@ -1297,7 +1297,8 @@ bool Renderer::DebugDrawVertexBuffers(NamedProperties&)
 //----------------------------------------------------------------------------------------------------------------------
 bool Renderer::ToggleVSync(NamedProperties&)
 {
-	m_userSettings.m_vsyncEnabled = !m_userSettings.m_vsyncEnabled;
+	SetVSync(!m_userSettings.m_vsyncEnabled);
+	DevConsoleUtils::LogSuccess("VSync is %s", m_userSettings.m_vsyncEnabled ? "on" : "off");
 	return false;
 }
 
@@ -1343,6 +1344,7 @@ bool Renderer::HandleSetFrameLimiterMode(NamedProperties& args)
 bool Renderer::ToggleMSAA(NamedProperties&)
 {
 	SetMSAA(!m_userSettings.m_msaaEnabled);
+	DevConsoleUtils::LogSuccess("MSAA is %s", m_userSettings.m_msaaEnabled ? "on" : "off");
 
 	return false;
 }

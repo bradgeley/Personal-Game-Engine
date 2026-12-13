@@ -2,6 +2,7 @@
 #include "Window.h"
 #include "Engine/Core/NamedProperties.h"
 #include "Engine/Debug/DevConsole.h"
+#include "Engine/Debug/DevConsoleUtils.h"
 #include "Engine/Events/EventSystem.h"
 #include "Engine/Renderer/Renderer.h"
 
@@ -19,6 +20,37 @@ Window* g_window = nullptr;
 // Set while handling window messages, see MarkFrameStalledByUser
 //
 static bool s_wasFrameStalledByUser = false;
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+char const* GetWindowModeName(WindowMode mode)
+{
+    switch (mode)
+    {
+        case WindowMode::Windowed:      return "Windowed";
+        case WindowMode::Fullscreen:    return "Fullscreen";
+        case WindowMode::Borderless:    return "Borderless";
+        default:                        return "Unknown";
+    }
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+WindowMode GetWindowModeFromName(std::string const& name, WindowMode defaultMode)
+{
+    std::string lowerCaseName = StringUtils::GetToLower(name);
+    for (int i = 0; i < static_cast<int>(WindowMode::Count); ++i)
+    {
+        WindowMode mode = static_cast<WindowMode>(i);
+        if (lowerCaseName == StringUtils::GetToLower(GetWindowModeName(mode)))
+        {
+            return mode;
+        }
+    }
+    return defaultMode;
+}
 
 
 
@@ -120,6 +152,36 @@ bool Window::IsWindowed() const
 
 
 //----------------------------------------------------------------------------------------------------------------------
+void Window::SetWindowMode(WindowMode mode)
+{
+    WindowMode previousMode = m_userSettings.m_windowMode;
+    if (mode != previousMode)
+    {
+        m_userSettings.m_windowMode = mode;
+        WindowModeChanged(previousMode);
+    }
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void Window::SetWindowedResolution(IntVec2 const& resolution)
+{
+    if (resolution == m_userSettings.m_windowedResolution)
+    {
+        return;
+    }
+
+    m_userSettings.m_windowedResolution = resolution;
+    if (IsWindowed())
+    {
+        WindowModeChanged(WindowMode::Windowed); // Sizes the window for its mode, even if the mode is the same
+    }
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 void Window::SetIsMinimized(bool isMinimized)
 {
     m_isMinimized = isMinimized;
@@ -183,19 +245,7 @@ std::string Window::GetWindowTitle() const
     IntVec2 resolution = GetActualWindowResolution();
     IntVec2 renderResolution = GetRenderResolution();
     std::string focusString = m_hasFocus ? "Focused, " : "";
-    std::string modeString;
-    switch (m_userSettings.m_windowMode)
-    {
-        case WindowMode::Borderless:
-            modeString = "Borderless";
-            break;
-        case WindowMode::Windowed:
-            modeString = "Windowed";
-            break;
-        case WindowMode::Fullscreen:
-            modeString = "Fullscreen";
-            break;
-    }
+    std::string modeString = GetWindowModeName(m_userSettings.m_windowMode);
     std::string title = StringUtils::StringF("%s (%s%i/%i, %s)", m_config.m_windowTitle.c_str(), focusString.c_str(), resolution.x, resolution.y, modeString.c_str());
     return title;
 }
@@ -273,9 +323,10 @@ void Window::RegisterEvents()
     if (g_eventSystem && g_devConsole)
     {
         g_devConsole->AddDevConsoleCommandInfo("SetWindowMode", "mode", DevConsoleArgType::String);
-        g_eventSystem->SubscribeMethod("SetWindowMode", this, &Window::SetWindowMode);
+        g_eventSystem->SubscribeMethod("SetWindowMode", this, &Window::HandleSetWindowMode);
     }
 }
+
 
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -283,7 +334,7 @@ void Window::UnregisterEvents()
 {
     if (g_eventSystem)
     {
-        g_eventSystem->UnsubscribeMethod("SetWindowMode", this, &Window::SetWindowMode);
+        g_eventSystem->UnsubscribeMethod("SetWindowMode", this, &Window::HandleSetWindowMode);
     }
 }
 
@@ -307,28 +358,16 @@ void Window::WindowSizeChanged()
 
 
 //----------------------------------------------------------------------------------------------------------------------
-bool Window::SetWindowMode(NamedProperties& args)
+bool Window::HandleSetWindowMode(NamedProperties& args)
 {
-    WindowMode previousMode = m_userSettings.m_windowMode;
-
-    std::string mode = args.Get("mode", std::string());
-    StringUtils::ToLower(mode);
-    if (strcmp(mode.c_str(), "borderless") == 0)
+    WindowMode mode = GetWindowModeFromName(args.Get("mode", std::string()), WindowMode::Count);
+    if (mode == WindowMode::Count)
     {
-        m_userSettings.m_windowMode = WindowMode::Borderless;
-    }
-    else if (strcmp(mode.c_str(), "windowed") == 0)
-    {
-        m_userSettings.m_windowMode = WindowMode::Windowed;
-    }
-    else if (strcmp(mode.c_str(), "fullscreen") == 0)
-    {
-        m_userSettings.m_windowMode = WindowMode::Fullscreen;
+        DevConsoleUtils::LogWarning("Window mode is %s. Options: Windowed, Fullscreen, Borderless", GetWindowModeName(m_userSettings.m_windowMode));
+        return false;
     }
 
-    if (m_userSettings.m_windowMode != previousMode)
-    {
-        WindowModeChanged(previousMode);
-    }
+    SetWindowMode(mode);
+    DevConsoleUtils::LogSuccess("Window mode: %s", GetWindowModeName(mode));
     return false;
 }

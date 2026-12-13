@@ -25,7 +25,11 @@ enum class WindowMode : uint8_t
     Windowed,
     Fullscreen,
     Borderless,
+    Count
 };
+
+char const* GetWindowModeName(WindowMode mode);
+WindowMode GetWindowModeFromName(std::string const& name, WindowMode defaultMode); // Case insensitive
 
 
 
@@ -77,6 +81,8 @@ public:
     bool IsFullscreen() const;
     bool IsBorderless() const;
     bool IsWindowed() const;
+    void SetWindowMode(WindowMode mode);
+    void SetWindowedResolution(IntVec2 const& resolution); // Only changes the size now if the window is windowed
     virtual void Minimize() = 0;
     void SetIsMinimized(bool isMinimized);
     bool GetIsMinimized() const;
@@ -117,7 +123,7 @@ private:
     virtual void WindowFocusChanged() = 0;
     void WindowSizeChanged();
 
-    bool SetWindowMode(NamedProperties& args);
+    bool HandleSetWindowMode(NamedProperties& args);
     
 public:
 
