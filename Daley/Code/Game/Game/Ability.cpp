@@ -2,6 +2,7 @@
 #include "Ability.h"
 #include "AbilityDef.h"
 #include "EntityDebugContext.h"
+#include "Engine/Core/BinaryArchive.h"
 #include "Engine/Core/ErrorUtils.h"
 #include "Engine/Core/StringUtils.h"
 #include "Engine/ECS/SystemContext.h"
@@ -60,4 +61,12 @@ void Ability::AddDebugVertsAtLocation(VertexBuffer&, SystemContext const&, CAbil
 void Ability::AppendDebugString(EntityDebugContext& debugContext) const
 {
     debugContext.m_debugString += StringUtils::StringF("Ability: %s\n", m_abilityDef ? m_abilityDef->m_name.ToCStr() : "Invalid");
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void Ability::SerializeRuntimeState(BinaryArchive& archive)
+{
+	archive.Serialize(m_owner, m_isSleeping);
 }

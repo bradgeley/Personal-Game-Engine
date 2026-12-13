@@ -10,6 +10,7 @@
 #include "SCCollision.h"
 #include "SCFlowField.h"
 #include "SCWorld.h"
+#include "Engine/Core/BinaryArchive.h"
 #include "Engine/Core/StringUtils.h"
 #include "Engine/ECS/SystemContext.h"
 #include "Engine/Math/MathUtils.h"
@@ -982,4 +983,36 @@ void AbilityOnHitComponent::AppendDebugString(EntityDebugContext& debugContext) 
 	m_scaling.AppendDebugString(debugContext);
     m_splashOnHit.AppendDebugString(debugContext);
     m_puddleOnHit.AppendDebugString(debugContext);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void AbilityRenderComponent::Serialize(BinaryArchive& archive)
+{
+	archive.Serialize(m_tint, m_depth, m_renderDuration, m_renderDurationRemaining);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void RolledSplashComponent::Serialize(BinaryArchive& archive)
+{
+	archive.Serialize(m_radius, m_payload);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void RolledPuddleComponent::Serialize(BinaryArchive& archive)
+{
+	archive.Serialize(m_puddleDefName, m_radius, m_durationSeconds, m_payload, m_renderComp);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void RolledOnHitComponent::Serialize(BinaryArchive& archive)
+{
+	archive.Serialize(m_payload, m_splashOnHit, m_puddleOnHit);
 }

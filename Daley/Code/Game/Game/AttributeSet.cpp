@@ -2,6 +2,7 @@
 #include "AttributeSet.h"
 #include "AttributeDef.h"
 #include "EntityDebugContext.h"
+#include "Engine/Core/BinaryArchive.h"
 #include "Engine/Core/ErrorUtils.h"
 #include "Engine/Core/StringUtils.h"
 #include "Engine/Core/XmlUtils.h"
@@ -148,4 +149,23 @@ void AttributeSet::Error(const char* message, Name attribute) const
 {
 	std::string errorMessage = StringUtils::StringF("%s: %s", message, attribute.ToCStr());
 	ERROR_AND_DIE(errorMessage.c_str());
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void AttributeSet::Serialize(BinaryArchive& archive)
+{
+    archive.Serialize(m_count);
+    if (m_count > s_maxAttributes)
+    {
+        archive.SetError(StringUtils::StringF("Attribute set has %i attributes, the max is %i", static_cast<int>(m_count), s_maxAttributes));
+        m_count = 0;
+        return;
+    }
+
+    for (int i = 0; i < m_count; ++i)
+    {
+        archive.Serialize(m_keys[i], m_values[i]);
+    }
 }

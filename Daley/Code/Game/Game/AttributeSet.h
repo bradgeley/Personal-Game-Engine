@@ -7,6 +7,7 @@
 
 
 
+class BinaryArchive;
 struct EntityDebugContext;
 
 
@@ -31,6 +32,8 @@ public:
 	T AddValue(Name attribute, T delta);
 
     void Clear();
+
+    void Serialize(BinaryArchive& archive);
 
 	void AppendDebugString(EntityDebugContext& debugContext) const;
 

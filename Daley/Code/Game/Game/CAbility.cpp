@@ -7,6 +7,8 @@
 #include "RunModifierDef.h"
 #include "SCRunData.h"
 #include "EntityDebugContext.h"
+#include "Engine/Core/BinaryArchive.h"
+#include "Engine/Core/StringUtils.h"
 #include "Engine/Core/XmlUtils.h"
 #include "Engine/Debug/DevConsoleUtils.h"
 #include "Engine/ECS/SystemContext.h"
@@ -98,14 +100,21 @@ void CAbility::RebuildAttributes(SystemContext const& context, EntityID entityID
 		return;
 	}
 
+	RebuildAttributes(*tags, *context.GetSingletonConst<SCRunData>().m_data);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void CAbility::RebuildAttributes(CTags const& tags, RunData const& runData)
+{
 	auto const& flavorDefs = FlavorDef::GetAllFlavorDefs();
-	RunData const& runData = *context.GetSingletonConst<SCRunData>().m_data;
 
 	m_attributes.Clear();
 
 	for (auto const& flavorDef : flavorDefs)
 	{
-		if (tags->HasTag(flavorDef.m_name))
+		if (tags.HasTag(flavorDef.m_name))
 		{
 			m_attributes += flavorDef.m_attributes;
 		}
@@ -113,7 +122,7 @@ void CAbility::RebuildAttributes(SystemContext const& context, EntityID entityID
 
 	for (auto const* modifier : runData.m_activeRunModifiers)
 	{
-		modifier->ApplyToAbility(*this, *tags);
+		modifier->ApplyToAbility(*this, tags);
 	}
 
 	// Range may have changed, so sleeping abilities need to check again whether anything is in range
@@ -176,4 +185,56 @@ CAbility& CAbility::operator=(CAbility&& moveFrom) noexcept
 		moveFrom.m_abilities.clear();
 	}
 	return *this;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void CAbility::Serialize(BinaryArchive& archive, CTags const* tags, RunData const& runData)
+{
+	bool hasAttributes = m_attributes.m_count > 0;
+	bool needsAttributeRebuild = m_needsAttributeRebuild;
+	uint32_t numAbilities = static_cast<uint32_t>(m_abilities.size());
+	archive.Serialize(m_globalFlags.m_flags, hasAttributes, needsAttributeRebuild, numAbilities);
+
+	if (archive.IsWriting())
+	{
+		for (Ability* ability : m_abilities)
+		{
+			Name abilityDefName = ability->m_abilityDef->m_name;
+			archive.Serialize(abilityDefName);
+			ability->SerializeRuntimeState(archive);
+		}
+		return;
+	}
+
+	for (Ability* ability : m_abilities)
+	{
+		delete ability;
+	}
+	m_abilities.clear();
+	m_attributes.Clear();
+
+	// Before the abilities are added, since rebuilding wakes them
+	if (hasAttributes && tags != nullptr)
+	{
+		RebuildAttributes(*tags, runData);
+	}
+	m_needsAttributeRebuild = needsAttributeRebuild;
+
+	for (uint32_t i = 0; i < numAbilities && !archive.HasError(); ++i)
+	{
+		Name abilityDefName = Name::Invalid;
+		archive.Serialize(abilityDefName);
+		AbilityDef const* abilityDef = AbilityDef::GetAbilityDef(abilityDefName);
+		if (!abilityDef)
+		{
+			archive.SetError(StringUtils::StringF("Ability def %s no longer exists", abilityDefName.ToCStr()));
+			return;
+		}
+
+		Ability* ability = abilityDef->MakeAbilityInstance();
+		m_abilities.push_back(ability);
+		ability->SerializeRuntimeState(archive);
+	}
 }

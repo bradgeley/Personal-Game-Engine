@@ -6,6 +6,7 @@
 #include "ProjectileHitAbilityDef.h"
 #include "SCRunData.h"
 #include "SEntityFactory.h"
+#include "Engine/Core/BinaryArchive.h"
 #include "Engine/Core/ErrorUtils.h"
 #include "Engine/Core/StringUtils.h"
 #include "Engine/ECS/SystemContext.h"
@@ -237,4 +238,13 @@ RolledOnHitComponent ProjectileHitAbility::RollDamageAndEffects(CAbility const& 
     }
 
 	return rolledHitResult;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void ProjectileHitAbility::SerializeRuntimeState(BinaryArchive& archive)
+{
+    Ability::SerializeRuntimeState(archive);
+    archive.Serialize(m_cooldownComp.m_accumulatedTime, m_cooldownComp.m_numFailedSearches);
 }

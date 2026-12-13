@@ -17,6 +17,7 @@
 
 
 
+class BinaryArchive;
 struct CAbility;
 struct CTime;
 struct AbilityPuddleComponentDef;
@@ -308,6 +309,8 @@ struct AbilityRenderComponent
 {
 public:
 
+	void Serialize(BinaryArchive& archive);
+
 	AbilityRenderComponent() = default;
 	AbilityRenderComponent(AbilityRenderComponentDef const& def);
 
@@ -327,6 +330,8 @@ public:
 struct RolledSplashComponent
 {
 public:
+
+	void Serialize(BinaryArchive& archive);
 
 	bool IsRelevant() const;
 
@@ -368,6 +373,8 @@ public:
 struct RolledPuddleComponent
 {
 public:
+
+	void Serialize(BinaryArchive& archive);
 
 	bool IsRelevant() const;
 
@@ -415,6 +422,8 @@ public:
 struct RolledOnHitComponent
 {
 public:
+
+	void Serialize(BinaryArchive& archive);
 
 	bool IsRelevant() const;
 

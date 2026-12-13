@@ -1,6 +1,7 @@
 ﻿// Bradley Christensen - 2022-2026
 #include "CProjectile.h"
 #include "EntityDebugContext.h"
+#include "Engine/Core/BinaryArchive.h"
 #include "Engine/Core/StringUtils.h"
 
 
@@ -52,4 +53,12 @@ void CProjectile::AppendDebugString(EntityDebugContext& debugContext) const
 	debugContext.m_debugString += StringUtils::StringF("Proj Speed: %.1f\n", m_projSpeed);
 
 	m_onHitComp.AppendDebugString(debugContext);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void CProjectile::Serialize(BinaryArchive& archive)
+{
+    archive.Serialize(m_currentTargetIndex, m_numChains, m_targets, m_targetPos, m_accumulatedTime, m_projSpeed, m_onHitComp);
 }

@@ -9,6 +9,7 @@
 
 
 
+class BinaryArchive;
 struct EntityDebugContext;
 
 
@@ -26,6 +27,8 @@ public:
 
 	HitPayload GetMainTargetPayload() const;
     HitPayload GetSplashPayload() const;
+
+    void Serialize(BinaryArchive& archive);
 
 	void AppendDebugString(EntityDebugContext& debugContext) const;
 

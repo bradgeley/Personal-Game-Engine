@@ -8,9 +8,12 @@
 
 
 class Ability;
+class BinaryArchive;
 struct AbilityDef;
 struct AbilityBuff;
+struct CTags;
 struct EntityDebugContext;
+struct RunData;
 struct SystemContext;
 
 
@@ -29,6 +32,11 @@ public:
     ~CAbility();
 
 	void RebuildAttributes(SystemContext const& context, EntityID entityID);
+	void RebuildAttributes(CTags const& tags, RunData const& runData);
+
+	// Abilities are saved as their def's name plus their runtime state. Attributes aren't saved, loading rebuilds them
+	// from the flavors in the tags and the run's active modifiers, so load both of those first. Tags can be null.
+	void Serialize(BinaryArchive& archive, CTags const* tags, RunData const& runData);
 
 	void AppendDebugString(EntityDebugContext& debugContext) const;
 

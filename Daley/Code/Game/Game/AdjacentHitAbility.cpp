@@ -4,6 +4,7 @@
 #include "CPlaceable.h"
 #include "CTime.h"
 #include "WorldSettings.h"
+#include "Engine/Core/BinaryArchive.h"
 #include "Engine/Core/ErrorUtils.h"
 #include "Engine/ECS/SystemContext.h"
 #include "Engine/Math/MathUtils.h"
@@ -154,4 +155,13 @@ void AdjacentHitAbility::AppendDebugString(EntityDebugContext& debugContext) con
 
 	m_cooldownComp.AppendDebugString(debugContext);
 	m_scaling.AppendDebugString(debugContext);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void AdjacentHitAbility::SerializeRuntimeState(BinaryArchive& archive)
+{
+    Ability::SerializeRuntimeState(archive);
+    archive.Serialize(m_cooldownComp.m_accumulatedTime, m_cooldownComp.m_numFailedSearches);
 }

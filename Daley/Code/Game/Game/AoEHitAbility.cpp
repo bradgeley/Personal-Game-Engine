@@ -8,6 +8,7 @@
 #include "SCRunData.h"
 #include "SCWorld.h"
 #include "SEntityFactory.h"
+#include "Engine/Core/BinaryArchive.h"
 #include "Engine/Core/ErrorUtils.h"
 #include "Engine/ECS/SystemContext.h"
 #include "Engine/Math/GeometryUtils.h"
@@ -267,4 +268,21 @@ RolledOnHitComponent AoEHitAbility::RollDamageAndEffects(CAbility const& ability
     }
 
     return result;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void AoEHitAbility::SerializeRuntimeState(BinaryArchive& archive)
+{
+	Ability::SerializeRuntimeState(archive);
+	archive.Serialize(m_cooldownComp.m_accumulatedTime, m_cooldownComp.m_numFailedSearches);
+
+	// Always written, so a splash gaining or losing its visuals in the def doesn't break existing saves
+	float splashRenderSecondsRemaining = m_splashComp.m_renderComp.has_value() ? m_splashComp.m_renderComp->m_renderDurationRemaining : 0.f;
+	archive.Serialize(splashRenderSecondsRemaining);
+	if (m_splashComp.m_renderComp.has_value())
+	{
+		m_splashComp.m_renderComp->m_renderDurationRemaining = splashRenderSecondsRemaining;
+	}
 }

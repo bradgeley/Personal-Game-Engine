@@ -5,6 +5,7 @@
 
 
 
+class BinaryArchive;
 struct AbilityDef;
 struct CAbility;
 struct CPlaceable;
@@ -42,6 +43,10 @@ public:
 	virtual void Render(SystemContext const& context, CAbility const& ability, Vec2 const& location, AbilityRenderContext& renderContext) const;
 	virtual Ability* DeepCopy() const = 0;
 	virtual void CopyTransientDataTo(Ability& other) const;
+
+	// Saves or loads what changes while the ability runs. Everything else comes from the def, and targets and cached
+	// tiles are found again. Called on abilities of the same type when loading, so overrides just list their fields.
+	virtual void SerializeRuntimeState(BinaryArchive& archive);
 	virtual void AddDebugVerts(VertexBuffer& out_vbo, SystemContext const& context, CAbility const& ability) const;
 	virtual void AddDebugVertsAtLocation(VertexBuffer& out_vbo, SystemContext const& context, CAbility const& ability, Vec2 const& location) const;
 	virtual void AppendDebugString(EntityDebugContext& debugContext) const;
