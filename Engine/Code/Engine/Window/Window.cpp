@@ -16,6 +16,13 @@ Window* g_window = nullptr;
 
 
 //----------------------------------------------------------------------------------------------------------------------
+// Set while handling window messages, see MarkFrameStalledByUser
+//
+static bool s_wasFrameStalledByUser = false;
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 Window::Window(WindowConfig const& config) : EngineSubsystem("Window"), m_config(config), m_userSettings(m_config.m_startupUserSettings)
 {
 }
@@ -238,6 +245,24 @@ void Window::ToggleUserManualResizing(bool isManuallyResizing)
 RenderTargetID Window::GetRenderTarget() const
 {
     return m_renderTargetID;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void Window::MarkFrameStalledByUser()
+{
+    s_wasFrameStalledByUser = true;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+bool Window::ConsumeFrameStalledByUser()
+{
+    bool wasStalled = s_wasFrameStalledByUser;
+    s_wasFrameStalledByUser = false;
+    return wasStalled;
 }
 
 

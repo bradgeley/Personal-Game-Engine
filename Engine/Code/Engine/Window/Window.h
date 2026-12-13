@@ -102,6 +102,11 @@ public:
 
     RenderTargetID GetRenderTarget() const;
 
+    // Windows runs its own loop while the user drags, resizes, or opens the menu of any window on this thread, which
+    // stalls the main loop. Lets frame timing ignore those frames.
+    static void MarkFrameStalledByUser();
+    static bool ConsumeFrameStalledByUser(); // Clears it
+
 private:
 
     virtual void MakeWindow() = 0;

@@ -64,6 +64,7 @@ struct PerfRollingAverage
 
     void AddSample(double time, double value);
     double GetAverage() const;
+    double GetMax() const;
 
 protected:
 
@@ -112,10 +113,17 @@ protected:
 struct PerfFrameData
 {
     int      m_frameNumber           = 0;
-    double   m_engineFrameStartTime  = 0.f;
     double   m_engineFrameEndTime    = 0.f;
-    double   m_actualDeltaSeconds    = 0.f;
-    bool     m_normalizeFrameTime    = true; // if true, the shown graph nodes will fill the available space
+};
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// One frame in the scrolling history graph
+struct PerfFrameHistorySample
+{
+    double m_frameSeconds   = 0.0;
+    double m_gpuSeconds     = 0.0;
 };
 
 
@@ -176,7 +184,21 @@ private:
     PerfRow& GetOrCreatePerfRow(PerfSection& section, Name rowName);
     int CreatePerfRow(PerfSection& section, Name rowName);
 
-    void UpdateGraphOutline(); // Once per render
+    // Scrolling graph of recent frame times, along the bottom of the window
+    void AddUntexturedVertsForFrameHistory(VertexBuffer& untexturedVerts) const;
+    void AddVertsForFrameHistoryBars(VertexBuffer& untexturedVerts, double scaleSeconds) const;
+    void AddVertsForFrameHistoryReferenceLines(VertexBuffer& untexturedVerts, double scaleSeconds) const;
+    void AddVertsForFrameHistoryGpuLine(VertexBuffer& untexturedVerts, double scaleSeconds) const;
+    void AddTextVertsForFrameHistory(VertexBuffer& textVerts) const;
+    double MeasureFrameSeconds(double now); // Once per frame. 0 if the frame shouldn't be logged.
+    void AddFrameHistorySample(double frameSeconds);
+    int GetMaxVisibleHistoryFrames() const;
+    int GetFirstVisibleHistoryFrame() const;
+    float GetFrameHistoryY(double seconds, double scaleSeconds) const;
+    float GetFrameHistoryBarMinsX(int frameIndex) const;
+    double GetFrameHistoryScaleSeconds() const; // Frame time at the top of the graph
+
+    void UpdateGraphOutline(); // Once per render. Also the frame history's outline
     void GetGraphOutline(AABB2& out_outline) const;
     AABB2 GetSectionOutline(PerfSection const& section) const;
     AABB2 GetRowOutline(PerfSection const& section, PerfRow const& row) const;
@@ -204,10 +226,14 @@ protected:
     PerfRollingAverage m_averageGraphSpan;
     PerfRollingAverage m_averageGpuFrameSeconds;
     int m_lastGpuDrawTimingsVersion = 0;
+    double m_lastFrameEndTime = 0.0;
+    double m_lastGpuFrameSeconds = 0.0;             // Latest result, which is a few frames behind
+    std::deque<PerfFrameHistorySample> m_frameHistory; // Oldest first
 
     Window* m_window = nullptr;
     Camera* m_camera = nullptr;
     AABB2 m_graphOutline;
+    AABB2 m_frameHistoryOutline;
 
     VertexBufferID m_untexturedVBO = RendererUtils::InvalidID;
     VertexBufferID m_textVBO = RendererUtils::InvalidID;

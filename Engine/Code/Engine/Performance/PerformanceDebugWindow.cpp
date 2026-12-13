@@ -29,8 +29,18 @@ constexpr float GRAPH_ROW_OUTLINE_THICKNESS = 0.25f;
 constexpr float TITLE_FONT_SIZE = 37.5f;
 constexpr float HEADER_FOOTER_FONT_SIZE = 28.f;                                         // Frame stats and x-axis labels
 constexpr float HEADER_LINE_GAP = 4.f;
+
+constexpr int   FRAME_HISTORY_SIZE = 300;                                               // Frames
+constexpr float FRAME_HISTORY_HEIGHT = 110.f;
+constexpr float FRAME_HISTORY_BOTTOM_PAD = 12.f;
+constexpr float FRAME_HISTORY_FONT_SIZE = 18.f;
+constexpr float FRAME_HISTORY_LINE_THICKNESS = 1.f;
+constexpr float FRAME_HISTORY_GPU_LINE_THICKNESS = 2.f;
+constexpr double FRAME_SECONDS_60_FPS = 1.0 / 60.0;
+constexpr double FRAME_SECONDS_30_FPS = 1.0 / 30.0;
+
 constexpr float GRAPH_TOP_PAD = TITLE_FONT_SIZE + HEADER_FOOTER_FONT_SIZE + 2.f * HEADER_LINE_GAP;   // Title, then frame stats
-constexpr float GRAPH_BOTTOM_PAD = HEADER_FOOTER_FONT_SIZE + HEADER_LINE_GAP;           // X-axis labels
+constexpr float GRAPH_BOTTOM_PAD = FRAME_HISTORY_BOTTOM_PAD + FRAME_HISTORY_HEIGHT + HEADER_FOOTER_FONT_SIZE + 2.f * HEADER_LINE_GAP; // Frame history, then x-axis labels
 constexpr float ROW_TEXT_PADDING = 5.f;
 constexpr float ROW_TEXT_HEIGHT_FRACTION = 0.8f;        // Fractions are of the row height
 constexpr float GPU_WHISKER_THICKNESS_FRACTION = 0.15f;
@@ -42,6 +52,20 @@ Rgba8 const BACKGROUND_TINT = Rgba8(24, 24, 28);         // Dark mode
 Rgba8 const TEXT_TINT = Rgba8(225, 225, 225);
 Rgba8 const ROW_LINE_TINT = Rgba8(70, 70, 78);
 Rgba8 const SECTION_LINE_TINT = Rgba8(130, 130, 140);
+Rgba8 const FRAME_HISTORY_GPU_TINT = Rgba8(90, 170, 255);
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static float GetFontSizeToFit(Font const& font, std::string const& text, float fontSize, float maxWidth)
+{
+    float textWidth = font.GetTextWidth(fontSize, text);
+    if (textWidth > maxWidth)
+    {
+        return fontSize * maxWidth / textWidth;
+    }
+    return fontSize;
+}
 
 
 
@@ -188,6 +212,8 @@ bool PerformanceDebugWindow::OpenWindow()
         g_input->m_keyUpEvent.SubscribeMethod(this, &PerformanceDebugWindow::HandleMainWindowKeyUp);
     }
 
+    m_lastGpuFrameSeconds = 0.0; // Left over from the last time it was open
+
     // Costs two GPU queries per draw, so only on while open
     if (g_renderer)
     {
@@ -270,19 +296,22 @@ void PerformanceDebugWindow::LogItem(PerfItemData const& item, Name sectionName,
 void PerformanceDebugWindow::UpdateFrameData(PerfFrameData const& info)
 {
     std::unique_lock lock(m_mutex);
+
+    double now = info.m_engineFrameEndTime;
+    double frameSeconds = MeasureFrameSeconds(now); // While frozen too, so unfreezing doesn't log the whole freeze as one frame
+
     if (!m_freezeLog)
     {
         m_perfFrameData = info;
 
-        // Once per frame, after all items are logged
-        double now = info.m_engineFrameEndTime;
-        if (info.m_actualDeltaSeconds > 0.0) // First frame has 0 delta
-        {
-            m_averageDeltaSeconds.AddSample(now, info.m_actualDeltaSeconds);
-        }
-
-        // First: whiskers are part of the graph's span
+        // Once per frame, after all items are logged. First: whiskers are part of the graph's span.
         LogGpuDraws(now);
+
+        if (frameSeconds > 0.0)
+        {
+            m_averageDeltaSeconds.AddSample(now, frameSeconds);
+            AddFrameHistorySample(frameSeconds);
+        }
 
         double graphStart = 0.0, graphEnd = 0.0;
         if (GetGraphTimeBounds(graphStart, graphEnd))
@@ -297,6 +326,37 @@ void PerformanceDebugWindow::UpdateFrameData(PerfFrameData const& info)
                 row.m_averageDuration.AddSample(now, GetRowDuration(row));
             }
         }
+    }
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+double PerformanceDebugWindow::MeasureFrameSeconds(double now)
+{
+    // Measured end to end, so a slow frame shows up together with its own rows. The engine clock's delta is the previous frame's.
+    double previousFrameEndTime = m_lastFrameEndTime;
+    m_lastFrameEndTime = now;
+
+    bool wasStalledByUser = Window::ConsumeFrameStalledByUser(); // Dragging or resizing a window, not a slow frame
+    bool isFirstFrame = previousFrameEndTime <= 0.0;
+    if (wasStalledByUser || isFirstFrame)
+    {
+        return 0.0;
+    }
+    return now - previousFrameEndTime;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void PerformanceDebugWindow::AddFrameHistorySample(double frameSeconds)
+{
+    double gpuSeconds = m_window ? m_lastGpuFrameSeconds : 0.0; // Not measured while closed
+    m_frameHistory.push_back({ frameSeconds, gpuSeconds });
+    while ((int) m_frameHistory.size() > FRAME_HISTORY_SIZE)
+    {
+        m_frameHistory.pop_front();
     }
 }
 
@@ -326,6 +386,7 @@ void PerformanceDebugWindow::LogGpuDraws(double now)
         totalSeconds += drawTiming.m_seconds;
     }
     m_averageGpuFrameSeconds.AddSample(now, totalSeconds);
+    m_lastGpuFrameSeconds = totalSeconds;
 
     // Each row's whisker: the draws labelled with its name
     for (PerfSection& section : m_perfSections)
@@ -424,6 +485,8 @@ void PerformanceDebugWindow::EngineFrameCompleted()
     GetGraphOutline(graphOutline);
     VertexUtils::AddVertsForWireBox2D(untexturedVBO, graphOutline, GRAPH_OUTLINE_THICKNESS, m_config.m_graphOutlineTint);
 
+    AddUntexturedVertsForFrameHistory(untexturedVBO);
+
     g_renderer->DrawVertexBuffer(untexturedVBO);
 
 	#if defined(_DEBUG)
@@ -444,13 +507,19 @@ void PerformanceDebugWindow::EngineFrameCompleted()
 		std::string title = StringUtils::StringF("%s Build", buildConfiguration.c_str());
         font->AddVertsForAlignedText2D(textVBO, Vec2(GRAPH_EDGE_PAD, titleY), Vec2(1.f, 1.f), TITLE_FONT_SIZE, title, TEXT_TINT);
 
-        // FPS Counter (1s average)
+        std::string frameNumberText = StringUtils::StringF("Frame:(%i)", m_perfFrameData.m_frameNumber);
+        font->AddVertsForAlignedText2D(textVBO, Vec2((float) renderResolution.x - GRAPH_EDGE_PAD, titleY), Vec2(-1.f, 1.f), HEADER_FOOTER_FONT_SIZE, frameNumberText, TEXT_TINT);
+
+        // FPS Counter (1s average, and the slowest frame in that second)
         double averageDeltaSeconds = m_averageDeltaSeconds.GetAverage();
 		std::string frameTimeString = Time::GetDisplayString(averageDeltaSeconds);
         double fps = (averageDeltaSeconds > 0.0) ? (1.0 / averageDeltaSeconds) : 0.0;
+        std::string worstTimeString = Time::GetDisplayString(m_averageDeltaSeconds.GetMax());
         std::string gpuTimeString = Time::GetDisplayString(m_averageGpuFrameSeconds.GetAverage());
-        std::string frameCounterText = StringUtils::StringF("Frame:(%i) FPS(%.2f) Time(%s) GPU(%s) Draw(%i)", m_perfFrameData.m_frameNumber, fps, frameTimeString.c_str(), gpuTimeString.c_str(), g_renderer->GetNumFrameDrawCalls());
-        font->AddVertsForAlignedText2D(textVBO, Vec2((float) renderResolution.x - GRAPH_EDGE_PAD, statsY), Vec2(-1.f, 1.f), HEADER_FOOTER_FONT_SIZE, frameCounterText, TEXT_TINT);
+        std::string frameCounterText = StringUtils::StringF("FPS(%.2f) Time(%s) Worst(%s) GPU(%s) Draw(%i)", fps, frameTimeString.c_str(), worstTimeString.c_str(), gpuTimeString.c_str(), g_renderer->GetNumFrameDrawCalls());
+        float statsMaxWidth = MathUtils::Max((float) renderResolution.x - 2.f * GRAPH_EDGE_PAD, 1.f);
+        float statsFontSize = GetFontSizeToFit(*font, frameCounterText, HEADER_FOOTER_FONT_SIZE, statsMaxWidth);
+        font->AddVertsForAlignedText2D(textVBO, Vec2((float) renderResolution.x - GRAPH_EDGE_PAD, statsY), Vec2(-1.f, 1.f), statsFontSize, frameCounterText, TEXT_TINT);
 
         // X-Axis Frame Time (1s average)
         font->AddVertsForAlignedText2D(textVBO, graphOutline.mins, Vec2(1.f, -1.f), HEADER_FOOTER_FONT_SIZE, "0", TEXT_TINT);
@@ -461,6 +530,8 @@ void PerformanceDebugWindow::EngineFrameCompleted()
         {
             AddTextVertsForSection(textVBO, section);
         }
+
+        AddTextVertsForFrameHistory(textVBO);
 
         font->SetRendererState(*g_renderer);
         g_renderer->DrawVertexBuffer(m_textVBO);
@@ -686,6 +757,152 @@ void PerformanceDebugWindow::AddTextVertsForRow(VertexBuffer& textVerts, PerfSec
 
 
 //----------------------------------------------------------------------------------------------------------------------
+int PerformanceDebugWindow::GetMaxVisibleHistoryFrames() const
+{
+    // At least a pixel per frame, otherwise a narrow window could skip over a spike
+    return MathUtils::Clamp((int) m_frameHistoryOutline.GetWidth(), 1, FRAME_HISTORY_SIZE);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+int PerformanceDebugWindow::GetFirstVisibleHistoryFrame() const
+{
+    return MathUtils::Max(0, (int) m_frameHistory.size() - GetMaxVisibleHistoryFrames());
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+double PerformanceDebugWindow::GetFrameHistoryScaleSeconds() const
+{
+    // Fits the slowest frame in view, and always the 30 FPS line
+    double scaleSeconds = FRAME_SECONDS_30_FPS;
+    for (int i = GetFirstVisibleHistoryFrame(); i < (int) m_frameHistory.size(); ++i)
+    {
+        scaleSeconds = MathUtils::Max(scaleSeconds, m_frameHistory[i].m_frameSeconds);
+    }
+    return scaleSeconds;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+float PerformanceDebugWindow::GetFrameHistoryY(double seconds, double scaleSeconds) const
+{
+    float heightFraction = MathUtils::Min((float) (seconds / scaleSeconds), 1.f);
+    return m_frameHistoryOutline.mins.y + heightFraction * m_frameHistoryOutline.GetHeight();
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+float PerformanceDebugWindow::GetFrameHistoryBarMinsX(int frameIndex) const
+{
+    // Newest frame is at the right edge. One past the newest gives the right edge itself.
+    float barWidth = m_frameHistoryOutline.GetWidth() / (float) GetMaxVisibleHistoryFrames();
+    return m_frameHistoryOutline.maxs.x - barWidth * (float) ((int) m_frameHistory.size() - frameIndex);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void PerformanceDebugWindow::AddUntexturedVertsForFrameHistory(VertexBuffer& untexturedVerts) const
+{
+    double scaleSeconds = GetFrameHistoryScaleSeconds();
+    AddVertsForFrameHistoryBars(untexturedVerts, scaleSeconds);
+    AddVertsForFrameHistoryReferenceLines(untexturedVerts, scaleSeconds);
+    AddVertsForFrameHistoryGpuLine(untexturedVerts, scaleSeconds);
+    VertexUtils::AddVertsForWireBox2D(untexturedVerts, m_frameHistoryOutline, GRAPH_OUTLINE_THICKNESS, m_config.m_graphOutlineTint);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void PerformanceDebugWindow::AddVertsForFrameHistoryBars(VertexBuffer& untexturedVerts, double scaleSeconds) const
+{
+    for (int i = GetFirstVisibleHistoryFrame(); i < (int) m_frameHistory.size(); ++i)
+    {
+        double frameSeconds = m_frameHistory[i].m_frameSeconds;
+        float slowFraction = MathUtils::RangeMapClamped((float) frameSeconds, (float) FRAME_SECONDS_60_FPS, (float) FRAME_SECONDS_30_FPS, 0.f, 1.f);
+        Rgba8 barTint = Rgba8::Lerp(ROW_TIMING_FAST_TINT, ROW_TIMING_SLOW_TINT, slowFraction);
+        AABB2 bar = AABB2(GetFrameHistoryBarMinsX(i), m_frameHistoryOutline.mins.y, GetFrameHistoryBarMinsX(i + 1), GetFrameHistoryY(frameSeconds, scaleSeconds));
+        VertexUtils::AddVertsForAABB2(untexturedVerts, bar, barTint);
+    }
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void PerformanceDebugWindow::AddVertsForFrameHistoryReferenceLines(VertexBuffer& untexturedVerts, double scaleSeconds) const
+{
+    float minX = m_frameHistoryOutline.mins.x;
+    float maxX = m_frameHistoryOutline.maxs.x;
+    float y60 = GetFrameHistoryY(FRAME_SECONDS_60_FPS, scaleSeconds);
+    float y30 = GetFrameHistoryY(FRAME_SECONDS_30_FPS, scaleSeconds);
+    VertexUtils::AddVertsForLine2D(untexturedVerts, Vec2(minX, y60), Vec2(maxX, y60), FRAME_HISTORY_LINE_THICKNESS, SECTION_LINE_TINT);
+    VertexUtils::AddVertsForLine2D(untexturedVerts, Vec2(minX, y30), Vec2(maxX, y30), FRAME_HISTORY_LINE_THICKNESS, SECTION_LINE_TINT);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void PerformanceDebugWindow::AddVertsForFrameHistoryGpuLine(VertexBuffer& untexturedVerts, double scaleSeconds) const
+{
+    // Through the middle of each bar
+    float halfBarWidth = 0.5f * (GetFrameHistoryBarMinsX(1) - GetFrameHistoryBarMinsX(0));
+    for (int i = GetFirstVisibleHistoryFrame() + 1; i < (int) m_frameHistory.size(); ++i)
+    {
+        double previousGpuSeconds = m_frameHistory[i - 1].m_gpuSeconds;
+        double gpuSeconds = m_frameHistory[i].m_gpuSeconds;
+        if (previousGpuSeconds <= 0.0 || gpuSeconds <= 0.0)
+        {
+            continue; // Not measured
+        }
+
+        Vec2 start = Vec2(GetFrameHistoryBarMinsX(i - 1) + halfBarWidth, GetFrameHistoryY(previousGpuSeconds, scaleSeconds));
+        Vec2 end = Vec2(GetFrameHistoryBarMinsX(i) + halfBarWidth, GetFrameHistoryY(gpuSeconds, scaleSeconds));
+        VertexUtils::AddVertsForLine2D(untexturedVerts, start, end, FRAME_HISTORY_GPU_LINE_THICKNESS, FRAME_HISTORY_GPU_TINT);
+    }
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void PerformanceDebugWindow::AddTextVertsForFrameHistory(VertexBuffer& textVerts) const
+{
+    Font const* font = g_renderer->GetDefaultFont();
+    if (!font)
+    {
+        return;
+    }
+
+    AABB2 const& outline = m_frameHistoryOutline;
+    double scaleSeconds = GetFrameHistoryScaleSeconds();
+
+    // Scale left of the graph
+    float leftX = outline.mins.x - ROW_TEXT_PADDING;
+    font->AddVertsForAlignedText2D(textVerts, Vec2(leftX, outline.maxs.y), Vec2(-1.f, -1.f), FRAME_HISTORY_FONT_SIZE, Time::GetDisplayString(scaleSeconds), TEXT_TINT);
+    font->AddVertsForAlignedText2D(textVerts, Vec2(leftX, outline.mins.y), Vec2(-1.f, 1.f), FRAME_HISTORY_FONT_SIZE, "0", TEXT_TINT);
+
+    // Reference lines and GPU line right of it. A long spike squashes these together, so drop any that would overlap.
+    float rightX = outline.maxs.x + ROW_TEXT_PADDING;
+    float y60 = GetFrameHistoryY(FRAME_SECONDS_60_FPS, scaleSeconds);
+    float y30 = GetFrameHistoryY(FRAME_SECONDS_30_FPS, scaleSeconds);
+    font->AddVertsForAlignedText2D(textVerts, Vec2(rightX, y30), Vec2(1.f, 0.f), FRAME_HISTORY_FONT_SIZE, "30 FPS", TEXT_TINT);
+    if (y30 - y60 >= FRAME_HISTORY_FONT_SIZE)
+    {
+        font->AddVertsForAlignedText2D(textVerts, Vec2(rightX, y60), Vec2(1.f, 0.f), FRAME_HISTORY_FONT_SIZE, "60 FPS", TEXT_TINT);
+    }
+    if (y60 - outline.mins.y >= 1.5f * FRAME_HISTORY_FONT_SIZE)
+    {
+        font->AddVertsForAlignedText2D(textVerts, Vec2(rightX, outline.mins.y), Vec2(1.f, 1.f), FRAME_HISTORY_FONT_SIZE, "GPU", FRAME_HISTORY_GPU_TINT);
+    }
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 AABB2 PerformanceDebugWindow::GetSectionOutline(PerfSection const& section) const
 {
     int numTotalRows = CountNumRows();
@@ -731,7 +948,8 @@ void PerformanceDebugWindow::UpdateGraphOutline()
     Font const* font = g_renderer->GetDefaultFont();
     if (font)
     {
-        timingTextWidth = font->GetTextWidth(textHeight, "000.0 us");
+        timingTextWidth = MathUtils::Max(font->GetTextWidth(textHeight, "000.0 us"), font->GetTextWidth(FRAME_HISTORY_FONT_SIZE, "000.0 ms"));
+        nameTextWidth = font->GetTextWidth(FRAME_HISTORY_FONT_SIZE, "60 FPS");
         for (PerfSection const& section : m_perfSections)
         {
             for (PerfRow const& row : section.m_perfRows)
@@ -744,7 +962,9 @@ void PerformanceDebugWindow::UpdateGraphOutline()
     float minX = GRAPH_EDGE_PAD + timingTextWidth + ROW_TEXT_PADDING;
     float maxX = (float) renderResolution.x - GRAPH_EDGE_PAD - nameTextWidth - ROW_TEXT_PADDING;
     maxX = MathUtils::Max(maxX, minX + 1.f); // Window too narrow
-    m_graphOutline = AABB2(minX, GRAPH_BOTTOM_PAD, maxX, (float) renderResolution.y - GRAPH_TOP_PAD);
+    float maxY = MathUtils::Max((float) renderResolution.y - GRAPH_TOP_PAD, GRAPH_BOTTOM_PAD + 1.f); // Window too short
+    m_graphOutline = AABB2(minX, GRAPH_BOTTOM_PAD, maxX, maxY);
+    m_frameHistoryOutline = AABB2(minX, FRAME_HISTORY_BOTTOM_PAD, maxX, FRAME_HISTORY_BOTTOM_PAD + FRAME_HISTORY_HEIGHT);
 }
 
 
@@ -967,4 +1187,17 @@ double PerfRollingAverage::GetAverage() const
         return 0.0;
     }
     return m_sum / (double) m_samples.size();
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+double PerfRollingAverage::GetMax() const
+{
+    double maxValue = 0.0;
+    for (PerfTimedSample const& sample : m_samples)
+    {
+        maxValue = MathUtils::Max(maxValue, sample.m_value);
+    }
+    return maxValue;
 }

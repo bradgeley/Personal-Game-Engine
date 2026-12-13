@@ -468,6 +468,12 @@ LRESULT CALLBACK WindowsMessageHandlingProcedure(Window* window, HWND windowHand
 {
     ASSERT_OR_DIE(window != nullptr, "Could not find Window corresponding to the handle sent by windows message handling procedure.");
 
+    // Windows can run its own loop inside DefWindowProc for these, until the mouse is released or the menu closes
+    if (wmMessageCode == WM_NCLBUTTONDOWN || wmMessageCode == WM_NCRBUTTONUP || wmMessageCode == WM_SYSCOMMAND)
+    {
+        Window::MarkFrameStalledByUser();
+    }
+
     if (wmMessageCode == WM_MOUSEMOVE)
     {
         return ::DefWindowProc(windowHandle, wmMessageCode, wParam, lParam);

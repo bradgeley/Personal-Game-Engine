@@ -6,12 +6,9 @@
 #include "Engine/Math/RandomNumberGenerator.h"
 #include "Engine/Performance/PerformanceDebugWindow.h"
 #include "Engine/Time/Clock.h"
+#include "Engine/Time/Time.h"
 
 #include "Game/Framework/EngineBuildPreferences.h"
-
-#if defined(PERF_WINDOW_LOG_ENGINE_FRAME_DATA)
-#include "Engine/Time/Time.h"
-#endif
 
 
 
@@ -23,9 +20,7 @@ Engine* g_engine = nullptr;
 
 
 //----------------------------------------------------------------------------------------------------------------------
-#if defined(PERF_WINDOW_LOG_ENGINE_FRAME_DATA)
 static PerfFrameData s_frameData;
-#endif
 
 
 
@@ -80,10 +75,6 @@ void Engine::BeginFrame()
 {
     m_engineClock->Update();
 
-    #if defined(PERF_WINDOW_LOG_ENGINE_FRAME_DATA)
-        s_frameData.m_engineFrameStartTime = m_engineClock->GetCurrentTimeSeconds();
-    #endif
-
     #if defined(PERF_WINDOW_DISPLAY_ENGINE_SECTION)
         PerfWindowScopedTimer scopedTimer("Engine","BeginFrame");
     #endif
@@ -103,10 +94,6 @@ void Engine::BeginFrame()
 void Engine::Update()
 {
     double deltaSeconds = m_engineClock->GetDeltaSeconds();
-
-    #if defined(PERF_WINDOW_LOG_ENGINE_FRAME_DATA)
-        s_frameData.m_actualDeltaSeconds = deltaSeconds;
-    #endif
 
     #if defined(PERF_WINDOW_DISPLAY_ENGINE_SECTION)
         PerfWindowScopedTimer scopedTimer("Engine", "Update");
@@ -158,15 +145,14 @@ void Engine::EndFrame()
         }
     }
 
-    #if defined(PERF_WINDOW_LOG_ENGINE_FRAME_DATA)
-        s_frameData.m_engineFrameEndTime = Time::GetCurrentTimeSeconds();
+    s_frameData.m_engineFrameEndTime = Time::GetCurrentTimeSeconds();
+    ++s_frameData.m_frameNumber;
 
-        if (g_performanceDebugWindow)
-        {
-            g_performanceDebugWindow->UpdateFrameData(s_frameData);
-            g_performanceDebugWindow->EngineFrameCompleted();
-        }
-    #endif
+    if (g_performanceDebugWindow)
+    {
+        g_performanceDebugWindow->UpdateFrameData(s_frameData);
+        g_performanceDebugWindow->EngineFrameCompleted();
+    }
 }
 
 
