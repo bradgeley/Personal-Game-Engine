@@ -25,6 +25,7 @@ void RunModifierPool::LoadFromXml(const char* filePath)
 			RunModifierDef const* modifierDef = RunModifierDef::MakeFromXml(*modifierElement);
 			if (modifierDef)
 			{
+				ASSERT_OR_DIE(GetRunModifierDef(modifierDef->m_name) == nullptr, StringUtils::StringF("Two run modifiers are named %s, but saves find them by name.", modifierDef->m_name.ToCStr()));
 				m_runModifierDefs.push_back(modifierDef);
 			}
 
@@ -45,4 +46,19 @@ void RunModifierPool::Shutdown()
 		delete modifierDef;
 	}
 	m_runModifierDefs.clear();
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+RunModifierDef const* RunModifierPool::GetRunModifierDef(Name name) const
+{
+	for (RunModifierDef const* modifierDef : m_runModifierDefs)
+	{
+		if (modifierDef->m_name == name)
+		{
+			return modifierDef;
+		}
+	}
+	return nullptr;
 }

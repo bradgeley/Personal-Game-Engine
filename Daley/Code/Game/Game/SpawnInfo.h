@@ -8,6 +8,7 @@
 
 
 
+class BinaryArchive;
 struct EntityDef;
 
 
@@ -21,6 +22,8 @@ constexpr int MAX_SPAWN_TAGS = 8;
 struct SpawnInfo
 {
 	bool AddSpawnTag(Name tag);
+
+    void Serialize(BinaryArchive& archive);
 
 	int m_randomSeed = 0; // Seed used for this enemy for the purposes of rolling random affixes, etc.
 

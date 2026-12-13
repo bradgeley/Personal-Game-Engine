@@ -8,11 +8,15 @@
 #include "Engine/Math/IntVec2.h"
 #include "Engine/Math/Vec2.h"
 
+class BinaryArchive;
+
 
 
 //----------------------------------------------------------------------------------------------------------------------
 struct TowerPlacementRequest
 {
+	void Serialize(BinaryArchive& archive);
+
 	Name m_towerEntityName = CommonNames::Tower2x2; // Only type of tower for now
 	Name m_flavorName = Name::Invalid;
 	bool m_isGenerated = false;
@@ -35,6 +39,8 @@ struct TowerPlacementRequest
 //----------------------------------------------------------------------------------------------------------------------
 struct TowerSwirlRequest
 {
+	void Serialize(BinaryArchive& archive);
+
 	EntityID m_towerEntityID	= EntityID::Invalid;
 	Name m_flavor				= Name::Invalid;
 	int m_placeableIndex		= -1; // Index into RunData::m_placeableTowers, -1 if not placed by the player
@@ -48,6 +54,8 @@ struct TowerSwirlRequest
 //----------------------------------------------------------------------------------------------------------------------
 struct TowerRemovalRequest
 {
+	void Serialize(BinaryArchive& archive);
+
 	EntityID m_towerEntityID = EntityID::Invalid;
 	Vec2 m_worldPos = Vec2::ZeroVector;
 	bool m_isSell = false;

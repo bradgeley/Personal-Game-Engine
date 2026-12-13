@@ -4,6 +4,7 @@
 #include "CommonNames.h"
 #include "GameCommon.h"
 #include "TowerPlacementRequest.h"
+#include "Engine/Core/BinaryArchive.h"
 #include "Engine/Core/ErrorUtils.h"
 #include "Engine/Core/StringUtils.h"
 #include "Engine/Math/MathUtils.h"
@@ -451,4 +452,88 @@ float RunData::ApplySell(float costOfPurchase)
 	float refund = costOfPurchase * m_attributes.GetValue(AttributeNames::SellRefundRatio, 0.f);
 	m_attributes.AddValue(AttributeNames::Gold, refund);
 	return refund;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void PlaceableTower::Serialize(BinaryArchive& archive)
+{
+	archive.Serialize(m_towerName, m_flavorName, m_hotkey, m_baseCost, m_cost);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void MissionGenData::Serialize(BinaryArchive& archive)
+{
+	archive.Serialize(m_biomeName, m_mapName);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static RunModifierDef const* FindSavedRunModifierDef(BinaryArchive& archive, RunModifierPool const& pool, Name modifierName)
+{
+	RunModifierDef const* modifierDef = pool.GetRunModifierDef(modifierName);
+	if (!modifierDef)
+	{
+		archive.SetError(StringUtils::StringF("Run modifier %s no longer exists", modifierName.ToCStr()));
+	}
+	return modifierDef;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void RunData::Serialize(BinaryArchive& archive)
+{
+	archive.Serialize(m_missionIndex, m_seed, m_mode, m_missionGenData);
+	archive.Serialize(m_attributes, m_baseAttributes, m_damageRules);
+	archive.Serialize(m_numModifierChoicesCompleted, m_placeableTowers, m_towerPlacementKeyBindings);
+	archive.Serialize(m_incomeIntervalSecondsRemaining, m_numActiveModifierChoices, m_currentTimeDilation);
+	archive.Serialize(m_wantsModifierChoice, m_needsModifierRecalculation);
+
+	// Active modifiers are saved as name and level. Don't call Apply when loading them, what it changed is already saved.
+	uint32_t numActiveModifiers = static_cast<uint32_t>(m_activeRunModifiers.size());
+	archive.Serialize(numActiveModifiers);
+	if (archive.IsWriting())
+	{
+		for (RunModifier* modifier : m_activeRunModifiers)
+		{
+			Name modifierName = modifier->m_def.m_name;
+			archive.Serialize(modifierName, modifier->m_level);
+		}
+	}
+	else
+	{
+		for (RunModifier* modifier : m_activeRunModifiers)
+		{
+			delete modifier;
+		}
+		m_activeRunModifiers.clear();
+
+		for (uint32_t i = 0; i < numActiveModifiers && !archive.HasError(); ++i)
+		{
+			Name modifierName = Name::Invalid;
+			int level = 1;
+			archive.Serialize(modifierName, level);
+			if (RunModifierDef const* modifierDef = FindSavedRunModifierDef(archive, m_runModifierPool, modifierName))
+			{
+				RunModifier* modifier = modifierDef->MakeModifierInstance();
+				modifier->m_level = level;
+				m_activeRunModifiers.push_back(modifier);
+			}
+		}
+	}
+
+	for (RunModifierDef const*& modifierChoice : m_modifierChoices)
+	{
+		Name modifierName = modifierChoice ? modifierChoice->m_name : Name::Invalid;
+		archive.Serialize(modifierName);
+		if (archive.IsReading())
+		{
+			modifierChoice = modifierName.IsValid() ? FindSavedRunModifierDef(archive, m_runModifierPool, modifierName) : nullptr;
+		}
+	}
 }

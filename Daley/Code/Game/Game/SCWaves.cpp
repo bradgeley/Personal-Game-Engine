@@ -1,5 +1,6 @@
 // Bradley Christensen - 2022-2026
 #include "SCWaves.h"
+#include "Engine/Core/BinaryArchive.h"
 #include "Engine/Core/StringUtils.h"
 #include "Engine/Math/MathUtils.h"
 
@@ -84,4 +85,85 @@ float LevelWaveGenDef::GetRareEnemyChance(int waveIndex) const
 	float waveIndexForScaling = static_cast<float>(waveIndex);
 	float multiplyAdditiveRareEnemyChance = (waveIndexForScaling * m_waveGenModifiers.m_rareEnemyChanceIncreasePerWave);
 	return m_waveGenModifiers.m_rareEnemyChance * (1.f + multiplyAdditiveRareEnemyChance);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void WaveStream::Serialize(BinaryArchive& archive)
+{
+	archive.Serialize(m_id, m_entityName, m_numEntities, m_overTimeSeconds);
+	archive.Serialize(m_healthMultiplier, m_speedMultiplier, m_magicEnemyChance, m_rareEnemyChance);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void ActiveWaveStream::Serialize(BinaryArchive& archive)
+{
+	archive.Serialize(m_entityStream, m_numSpawned, m_spawnTimer);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void Wave::Serialize(BinaryArchive& archive)
+{
+	archive.Serialize(m_waveStreams);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void WaveStreamDef::Serialize(BinaryArchive& archive)
+{
+	archive.Serialize(m_overTimeSeconds);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void RandomWaveStreamDef::Serialize(BinaryArchive& archive)
+{
+	WaveStreamDef::Serialize(archive);
+	archive.Serialize(m_minNumEntities, m_maxNumEntities, m_enemyTags, m_weight);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void FixedWaveStreamDef::Serialize(BinaryArchive& archive)
+{
+	WaveStreamDef::Serialize(archive);
+	archive.Serialize(m_waveIndex, m_recurAfterNumWaves, m_entityName, m_numEntities, m_isGuaranteedLastWave);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void LevelWaveGenModifiers::Serialize(BinaryArchive& archive)
+{
+	archive.Serialize(m_numEntitiesMultiplier, m_entityMultiplierIncreasePerWave, m_waveSpawnRateMultiplier);
+	archive.Serialize(m_healthMultiplier, m_healthMultiplierIncreasePerWave, m_healthExponentialScalingPerWave, m_speedMultiplierIncreasePerWave);
+	archive.Serialize(m_magicEnemyChance, m_magicEnemyChanceIncreasePerWave, m_rareEnemyChance, m_rareEnemyChanceIncreasePerWave);
+	archive.Serialize(m_canBossesHaveRarity);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void LevelWaveGenDef::Serialize(BinaryArchive& archive)
+{
+	archive.Serialize(m_randomWaves, m_fixedWaves, m_waveGenModifiers);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// The waves are saved instead of being generated again, so changes to wave generation don't change a mission in progress
+//
+void SCWaves::Serialize(BinaryArchive& archive)
+{
+	archive.Serialize(m_wavesStarted, m_wavesFinished, m_waveTimer, m_currentWaveIndex, m_remainingEnemies, m_totalEnemiesSpawned);
+	archive.Serialize(m_activeStreams, m_waveGenDef, m_secondsBetweenWaves, m_waves);
 }

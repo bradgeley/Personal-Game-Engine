@@ -9,6 +9,7 @@
 
 
 
+class BinaryArchive;
 struct TowerPlacementRequest;
 struct TowerSwirlRequest;
 
@@ -30,6 +31,8 @@ enum class GameMode
 //----------------------------------------------------------------------------------------------------------------------
 struct PlaceableTower
 {
+	void Serialize(BinaryArchive& archive);
+
 	Name  m_towerName = Name::Invalid;
 	Name  m_flavorName = Name::Invalid;
 	char  m_hotkey = '0';
@@ -42,6 +45,8 @@ struct PlaceableTower
 //----------------------------------------------------------------------------------------------------------------------
 struct MissionGenData
 {
+	void Serialize(BinaryArchive& archive);
+
 	Name m_biomeName = Name::Invalid;
 	Name m_mapName = Name::Invalid;
 };
@@ -69,6 +74,7 @@ public:
 
 	void InitAttributes();
 	void Shutdown();
+	void Serialize(BinaryArchive& archive); // Load the modifier pool first, active modifiers and choices are looked up in it
 
 	static ExperienceLevelData GetLevelData(double experience);
 	ExperienceLevelData GetCurrentLevelData() const;

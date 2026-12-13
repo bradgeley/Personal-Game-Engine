@@ -13,6 +13,8 @@ public:
 	void LoadFromXml(const char* filePath);
 	void Shutdown();
 
+	RunModifierDef const* GetRunModifierDef(Name name) const; // null if there isn't one
+
 public:
 
 	std::vector<RunModifierDef const*> m_runModifierDefs;

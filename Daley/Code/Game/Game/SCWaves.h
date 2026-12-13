@@ -5,6 +5,8 @@
 #include "Engine/Time/Timer.h"
 #include <vector>
 
+class BinaryArchive;
+
 
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -13,6 +15,7 @@ struct WaveStream
 public:
 
 	bool IsValid() const { return m_entityName.IsValid() && m_numEntities > 0; }
+	void Serialize(BinaryArchive& archive);
 
 public:
 
@@ -35,6 +38,7 @@ struct ActiveWaveStream
 public:
 
 	bool IsComplete() const { return m_numSpawned >= m_entityStream.m_numEntities; }
+	void Serialize(BinaryArchive& archive);
 
 public:
 
@@ -48,6 +52,8 @@ public:
 //----------------------------------------------------------------------------------------------------------------------
 struct Wave
 {
+	void Serialize(BinaryArchive& archive);
+
 	std::vector<WaveStream> m_waveStreams;
 };
 
@@ -56,6 +62,8 @@ struct Wave
 //----------------------------------------------------------------------------------------------------------------------
 struct WaveStreamDef
 {
+	void Serialize(BinaryArchive& archive);
+
 	float m_overTimeSeconds = 10.f;
 };
 
@@ -65,6 +73,8 @@ struct WaveStreamDef
 // e.g. 20% chance for a wave to have "ant" "small" enemies, between 5 and 10 of them, spawning over 30 seconds
 struct RandomWaveStreamDef : public WaveStreamDef
 {
+	void Serialize(BinaryArchive& archive);
+
 	int m_minNumEntities = 5;
 	int m_maxNumEntities = 10;
 	std::vector<Name> m_enemyTags;				// Enemy type will be picked randomly from those matching these tags.
@@ -78,6 +88,8 @@ struct RandomWaveStreamDef : public WaveStreamDef
 // or Guaranteed "AntQueen" every 10 waves, starting on wave 30
 struct FixedWaveStreamDef : public WaveStreamDef
 {
+	void Serialize(BinaryArchive& archive);
+
 	int		m_waveIndex					= 0;		// if -1, this will be ignored unless m_isGuaranteedLastWave is true, in which case this will only be the last wave.
 	int		m_recurAfterNumWaves		= -1;		// -1, not recurring. Otherwise, recur every this many waves.
 	Name	m_entityName;
@@ -91,6 +103,8 @@ struct FixedWaveStreamDef : public WaveStreamDef
 // Wave gen modifiers are applied to waves to change how they are generated.
 struct LevelWaveGenModifiers
 {
+	void Serialize(BinaryArchive& archive);
+
 	float m_numEntitiesMultiplier = 1.f;					// Multiplies the number of entities spawned in the wave by this amount.
 	float m_entityMultiplierIncreasePerWave = 0.2f;	// Increase numEntitiesMultiplier by this amount per wave
 	float m_waveSpawnRateMultiplier = 1.f;					// Multiplies the spawn rate (both time between waves and stream spawn rate) of waves by this amount (2.0 means twice as fast)
@@ -135,6 +149,8 @@ struct LevelWaveGenDef
 	float GetMagicEnemyChance(int waveIndex) const;
 	float GetRareEnemyChance(int waveIndex) const;
 
+	void Serialize(BinaryArchive& archive);
+
 	std::vector<RandomWaveStreamDef> m_randomWaves;
 	std::vector<FixedWaveStreamDef> m_fixedWaves;
 	LevelWaveGenModifiers m_waveGenModifiers;
@@ -146,6 +162,8 @@ struct LevelWaveGenDef
 class SCWaves
 {
 public:
+
+	void Serialize(BinaryArchive& archive);
 
 	bool m_wavesStarted = false;
 	bool m_wavesFinished = false;
