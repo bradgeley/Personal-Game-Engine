@@ -94,6 +94,9 @@
     <ClCompile Include="Input\InputSystem.cpp">
       <Filter>Input</Filter>
     </ClCompile>
+    <ClCompile Include="Input\InputEvent.cpp">
+      <Filter>Input</Filter>
+    </ClCompile>
     <ClCompile Include="Input\InputUtils.cpp">
       <Filter>Input</Filter>
     </ClCompile>
@@ -414,6 +417,9 @@
       <Filter>Math</Filter>
     </ClInclude>
     <ClInclude Include="Input\InputSystem.h">
+      <Filter>Input</Filter>
+    </ClInclude>
+    <ClInclude Include="Input\InputEvent.h">
       <Filter>Input</Filter>
     </ClInclude>
     <ClInclude Include="Input\InputUtils.h">

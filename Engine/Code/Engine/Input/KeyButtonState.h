@@ -4,6 +4,8 @@
 
 
 //----------------------------------------------------------------------------------------------------------------------
+// A quick tap can be both just pressed and just released in the same frame
+//
 struct KeyButtonState
 {
 public:
@@ -23,5 +25,6 @@ public:
 protected:
 
 	bool m_isPressed = false;
-	bool m_wasPressedLastFrame = false;
+	bool m_wasJustPressed = false;
+	bool m_wasJustReleased = false;
 };

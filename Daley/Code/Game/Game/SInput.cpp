@@ -52,31 +52,257 @@ void SInput::Startup()
 
 
 //----------------------------------------------------------------------------------------------------------------------
+static bool IsGameOver(SCWaves const& waves, RunData const& runData)
+{
+	bool isVictory = waves.m_wavesFinished;
+	bool isDefeat = runData.GetHealth() <= 0.f;
+	return isVictory || isDefeat;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static TowerPlacementRequest MakePlayerPlacementRequest(int placeableIndex, Vec2 const& worldPos, SCWorld const& world, RunData const& runData)
+{
+	PlaceableTower const& tower = runData.m_placeableTowers[placeableIndex];
+	bool canAfford = SInput::CanAffordTower(tower, runData);
+	TowerPlacementRequest request = SInput::MakeTowerPlacementRequest(tower.m_towerName, tower.m_flavorName, worldPos, world, false, tower.m_cost, canAfford);
+	request.m_placeableIndex = placeableIndex;
+	return request;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static TowerSwirlRequest MakePlayerSwirlRequest(int placeableIndex, EntityID towerEntityID, Vec2 const& worldPos, RunData const& runData)
+{
+	PlaceableTower const& tower = runData.m_placeableTowers[placeableIndex];
+	bool canAfford = SInput::CanAffordSwirl(tower, runData);
+	TowerSwirlRequest request = SInput::MakeTowerSwirlRequest(towerEntityID, tower.m_flavorName, worldPos, tower.m_cost, canAfford);
+	request.m_placeableIndex = placeableIndex;
+	return request;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static EntityID GetTowerAtWorldPos(SystemContext const& context, Vec2 const& worldPos)
+{
+	auto& placeableStorage = context.GetMapStorageConst<CPlaceable>();
+	auto& transformStorage = context.GetArrayStorageConst<CTransform>();
+
+	for (auto it = context.Iterate<CPlaceable, CTransform>(); it.IsValid(); ++it)
+	{
+		CPlaceable const& placeable = placeableStorage[it];
+		CTransform const& transform = transformStorage[it];
+		AABB2 towerBounds = AABB2(transform.m_pos,static_cast<float>(placeable.m_dims.x) * 0.5f, static_cast<float>(placeable.m_dims.y) * 0.5f);
+		if (towerBounds.IsPointInside(worldPos))
+		{
+			return it.GetEntityID();
+		}
+	}
+	return EntityID::Invalid;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Handles one key or button press/release. Called for each one in order, so on a slow frame where several happened, each
+// sees the changes made by the ones before it. Returns false if the player left the mission, to ignore the rest.
+//
+static bool HandleInputEvent(InputEvent const& event, bool wasPausedAtFrameStart, SystemContext const& context)
+{
+	// Read Dependencies
+	SCWorld const& world = context.GetSingletonConst<SCWorld>();
+	SCWaves const& waves = context.GetSingletonConst<SCWaves>();
+	SCCamera const& camera = context.GetSingletonConst<SCCamera>();
+
+	// Write Dependencies
+	SCInputSystem& scInput = context.GetSingleton<SCInputSystem>();
+	SCEntityFactory& factory = context.GetSingleton<SCEntityFactory>();
+	RunData& runData = *context.GetSingleton<SCRunData>().m_data;
+	GameState& gameState = *context.GetSingleton<SCGameState>().m_gameState;
+
+	// Game speed up/slow down
+	if (event.WasKeyJustPressed(KeyCode::Plus))
+	{
+		runData.m_currentTimeDilation *= 2.f;
+		if (runData.m_currentTimeDilation > StaticGameSettings::s_maxTimeDilation)
+		{
+			runData.m_currentTimeDilation = StaticGameSettings::s_maxTimeDilation;
+		}
+	}
+	else if (event.WasKeyJustPressed(KeyCode::Minus))
+	{
+		runData.m_currentTimeDilation *= 0.5f;
+		if (runData.m_currentTimeDilation < StaticGameSettings::s_minTimeDilation)
+		{
+			runData.m_currentTimeDilation = StaticGameSettings::s_minTimeDilation;
+		}
+	}
+
+	bool wantedModifierChoice = runData.m_wantsModifierChoice;
+	if ((event.WasKeyJustPressed('M') && runData.GetIntAttribute(AttributeNames::ModifierChoices) > 0) // M to toggle mod selection
+		|| (runData.m_wantsModifierChoice && event.WasKeyJustPressed(KeyCode::Escape))) // Esc to cancel mod selection
+	{
+		runData.m_wantsModifierChoice = !runData.m_wantsModifierChoice;
+		if (runData.m_wantsModifierChoice && !gameState.IsPaused())
+		{
+			gameState.TogglePaused();
+		}
+		if (!runData.m_wantsModifierChoice && gameState.IsPaused())
+		{
+			gameState.TogglePaused();
+		}
+	}
+
+	// Run Modifier input
+	if (wantedModifierChoice)
+	{
+		if (scInput.m_modifierChoice != -1)
+		{
+			// Already picked this frame
+		}
+		else if (event.WasKeyJustPressed('1'))
+		{
+			scInput.m_modifierChoice = 0;
+		}
+		else if (event.WasKeyJustPressed('2'))
+		{
+			scInput.m_modifierChoice = 1;
+		}
+		else if (event.WasKeyJustPressed('3'))
+		{
+			scInput.m_modifierChoice = 2;
+		}
+
+		// Don't allow most input, to force player to choose an option.
+		return true;
+	}
+
+	// HUD Toggle
+	if (event.WasKeyJustPressed('H'))
+	{
+		SCRenderer& scRenderer = context.GetSingleton<SCRenderer>();
+		scRenderer.m_isHudEnabled = !scRenderer.m_isHudEnabled;
+	}
+
+	if (IsGameOver(waves, runData))
+	{
+		if (event.WasKeyJustPressed(KeyCode::Space))
+		{
+			NamedProperties changeStateProps;
+			context.GetSingleton<SCEventSystem>().GetEventSystem()->FireEvent("MissionOver", changeStateProps);
+			return false;
+		}
+		return true;
+	}
+
+	// Tower Selection
+	for (int towerIndex = 0; towerIndex < static_cast<int>(runData.m_placeableTowers.size()); ++towerIndex)
+	{
+		PlaceableTower const& towerInfo = runData.m_placeableTowers[towerIndex];
+		if (towerInfo.m_towerName == Name::Invalid)
+		{
+			continue;
+		}
+
+		if (event.WasKeyJustPressed(towerInfo.m_hotkey))
+		{
+			if (scInput.m_towerPlacementIndex != towerIndex)
+			{
+				scInput.m_towerPlacementIndex = towerIndex;
+			}
+			else
+			{
+				scInput.m_towerPlacementIndex = -1;
+			}
+			break;
+		}
+	}
+
+	// Where the mouse was for this event, which on a slow frame isn't where it is now
+	Vec2 mouseWorldLocation = camera.m_worldCamera.ScreenToWorldOrtho(event.GetMouseClientRelativePosition());
+
+	// Tower Placement
+	if (scInput.m_towerPlacementIndex != -1)
+	{
+		if (event.WasMouseButtonJustPressed(0))
+		{
+			EntityID clickedTower = GetTowerAtWorldPos(context, mouseWorldLocation);
+			if (clickedTower == EntityID::Invalid)
+			{
+				factory.m_towerPlacements.push_back(MakePlayerPlacementRequest(scInput.m_towerPlacementIndex, mouseWorldLocation, world, runData));
+			}
+			else
+			{
+				factory.m_towerSwirls.push_back(MakePlayerSwirlRequest(scInput.m_towerPlacementIndex, clickedTower, mouseWorldLocation, runData));
+			}
+			if (!event.IsKeyDown(KeyCode::Shift))
+			{
+				scInput.m_towerPlacementIndex = -1;
+			}
+		}
+		else if (event.WasMouseButtonJustPressed(1) || event.WasKeyJustPressed(KeyCode::Escape) || event.WasKeyJustReleased(KeyCode::Shift))
+		{
+			scInput.m_towerPlacementIndex = -1;
+		}
+	}
+	else if (event.WasKeyJustPressed(KeyCode::Escape))
+	{
+		if (!gameState.IsPaused())
+		{
+			gameState.TogglePaused();
+		}
+		else if (wasPausedAtFrameStart) // Otherwise pressing Escape twice during a hitch would quit before the pause is ever seen
+		{
+			gameState.RequestStateChange("MainMenu", true);
+			return false;
+		}
+	}
+
+	// Pause
+	if (event.WasKeyJustPressed(KeyCode::Space))
+	{
+		gameState.TogglePaused();
+	}
+
+	// Sell
+	if (event.WasKeyJustPressed('Z'))
+	{
+		EntityID tower = GetTowerAtWorldPos(context, mouseWorldLocation);
+		if (tower != EntityID::Invalid)
+		{
+			factory.m_towerRemovals.push_back(TowerRemovalRequest{ tower, mouseWorldLocation, true });
+		}
+	}
+	return true;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 void SInput::Run(SystemContext const& context) const
 {
 	// Read Dependencies
 	SCWindow const& scWindow = context.GetSingletonConst<SCWindow>();
 	SCWorld const& world = context.GetSingletonConst<SCWorld>();
 	SCWaves const& waves = context.GetSingletonConst<SCWaves>();
-	auto& placeableStorage = context.GetMapStorageConst<CPlaceable>();
-	auto& transformStorage = context.GetArrayStorageConst<CTransform>();
 
 	// Write Dependencies
 	SCCamera& camera = context.GetSingleton<SCCamera>();
-	SCEventSystem& scEventSystem = context.GetSingleton<SCEventSystem>();
 	SCInputSystem& scInput = context.GetSingleton<SCInputSystem>();
-	SCEntityFactory& factory = context.GetSingleton<SCEntityFactory>();
 	SCRunData& scRunData = context.GetSingleton<SCRunData>();
 	RunData& runData = *scRunData.m_data;
 	SCGameState& game = context.GetSingleton<SCGameState>();
 	GameState& gameState = *game.m_gameState;
 
 	Window const& window = *scWindow.GetWindow();
-	EventSystem& eventSystem = *scEventSystem.GetEventSystem();
 	InputSystem const& inputSystem = *scInput.GetInputSystem();
 
 	scInput.m_towerSwirlRequest = TowerSwirlRequest();
 	scInput.m_towerPlacementRequest = TowerPlacementRequest();
+	scInput.m_modifierChoice = -1;
 
 	if (!window.HasFocus())
 	{
@@ -111,183 +337,44 @@ void SInput::Run(SystemContext const& context) const
 	scInput.m_mouseTileCoords = world.GetTileCoordsAtWorldPosClamped(scInput.m_mouseWorldLocation);
 	scInput.m_mouseIntersectionCoords = world.GetTileIntersectionCoordsAtWorldPos(scInput.m_mouseWorldLocation);
 
-	// Game speed up/slow down
-	if (inputSystem.WasKeyJustPressed(KeyCode::Plus))
+	bool wasPausedAtFrameStart = gameState.IsPaused();
+	for (InputEvent const& event : inputSystem.GetFrameEvents())
 	{
-		runData.m_currentTimeDilation *= 2.f;
-		if (runData.m_currentTimeDilation > StaticGameSettings::s_maxTimeDilation)
+		if (!HandleInputEvent(event, wasPausedAtFrameStart, context))
 		{
-			runData.m_currentTimeDilation = StaticGameSettings::s_maxTimeDilation;
-		}
-	}
-	else if (inputSystem.WasKeyJustPressed(KeyCode::Minus))
-	{
-		runData.m_currentTimeDilation *= 0.5f;
-		if (runData.m_currentTimeDilation < StaticGameSettings::s_minTimeDilation)
-		{
-			runData.m_currentTimeDilation = StaticGameSettings::s_minTimeDilation;
+			return;
 		}
 	}
 
-	bool wantedModifierChoice = runData.m_wantsModifierChoice;
-	if ((inputSystem.WasKeyJustPressed('M') && runData.GetIntAttribute(AttributeNames::ModifierChoices) > 0) // M to toggle mod selection
-		|| (runData.m_wantsModifierChoice && inputSystem.WasKeyJustPressed(KeyCode::Escape))) // Esc to cancel mod selection
+	if (runData.m_wantsModifierChoice)
 	{
-		runData.m_wantsModifierChoice = !runData.m_wantsModifierChoice;
-		if (runData.m_wantsModifierChoice && !gameState.IsPaused())
-		{
-			gameState.TogglePaused();
-		}
-		if (!runData.m_wantsModifierChoice && gameState.IsPaused())
-		{
-			gameState.TogglePaused();
-		}
-	}
-
-	// Run Modifier input
-	if (wantedModifierChoice)
-	{
-		// Don't allow most input, to force player to choose an option.
 		return;
 	}
 
-	// HUD Toggle
-	if (inputSystem.WasKeyJustPressed('H'))
-	{
-		SCRenderer& scRenderer = context.GetSingleton<SCRenderer>();
-		scRenderer.m_isHudEnabled = !scRenderer.m_isHudEnabled;
-	}
-
-	// Game Over?
-	bool isVictory = waves.m_wavesFinished;
-	bool isDefeat = runData.GetHealth() <= 0.f;
-	bool gameOver = isVictory || isDefeat;
-	if (gameOver)
+	if (IsGameOver(waves, runData))
 	{
 		scInput.m_towerPlacementIndex = -1;
-
-		if (inputSystem.WasKeyJustPressed(KeyCode::Space))
-		{
-			NamedProperties changeStateProps;
-			eventSystem.FireEvent("MissionOver", changeStateProps);
-		}
 		return;
 	}
 
-	bool isPaused = gameState.IsPaused();
-	if (!isPaused)
+	if (!gameState.IsPaused())
 	{
 		gameState.m_clock->SetLocalTimeDilation(runData.m_currentTimeDilation);
 	}
 
-	// Tower Placement
-	for (int towerIndex = 0; towerIndex < static_cast<int>(runData.m_placeableTowers.size()); ++towerIndex)
-	{
-		PlaceableTower const& towerInfo = runData.m_placeableTowers[towerIndex];
-		if (towerInfo.m_towerName == Name::Invalid)
-		{
-			continue;
-		}
+	scInput.m_towerUnderCursor = GetTowerAtWorldPos(context, scInput.m_mouseWorldLocation);
 
-		if (inputSystem.WasKeyJustPressed(towerInfo.m_hotkey))
-		{
-			if (scInput.m_towerPlacementIndex != towerIndex)
-			{
-				scInput.m_towerPlacementIndex = towerIndex;
-			}
-			else
-			{
-				scInput.m_towerPlacementIndex = -1;
-			}
-			break;
-		}
-	}
-
+	// Placement or swirl preview
 	if (scInput.m_towerPlacementIndex != -1)
 	{
-		PlaceableTower const& placeableTower = runData.m_placeableTowers[scInput.m_towerPlacementIndex];
-
 		if (scInput.m_towerUnderCursor == EntityID::Invalid)
 		{
-			bool canAfford = SInput::CanAffordTower(placeableTower, runData);
-			scInput.m_towerPlacementRequest = SInput::MakeTowerPlacementRequest(placeableTower.m_towerName, placeableTower.m_flavorName, scInput.m_mouseWorldLocation, world, false, placeableTower.m_cost, canAfford);
+			scInput.m_towerPlacementRequest = MakePlayerPlacementRequest(scInput.m_towerPlacementIndex, scInput.m_mouseWorldLocation, world, runData);
 		}
 		else // Swirl if possible
 		{
-			bool canAfford = SInput::CanAffordSwirl(placeableTower, runData);
-			scInput.m_towerSwirlRequest = SInput::MakeTowerSwirlRequest(scInput.m_towerUnderCursor, placeableTower.m_flavorName, scInput.m_mouseWorldLocation, placeableTower.m_cost, canAfford);
+			scInput.m_towerSwirlRequest = MakePlayerSwirlRequest(scInput.m_towerPlacementIndex, scInput.m_towerUnderCursor, scInput.m_mouseWorldLocation, runData);
 		}
-	}
-
-	if (scInput.m_towerPlacementIndex != -1)
-	{
-		if (inputSystem.WasMouseButtonJustPressed(0))
-		{
-			if (scInput.m_towerUnderCursor == EntityID::Invalid)
-			{
-				factory.m_towerPlacements.push_back(scInput.m_towerPlacementRequest);
-			}
-			else
-			{
-				factory.m_towerSwirls.push_back(scInput.m_towerSwirlRequest);
-			}
-			if (!inputSystem.IsKeyDown(KeyCode::Shift))
-			{
-				scInput.m_towerPlacementIndex = -1;
-			}
-		}
-		else if (inputSystem.WasMouseButtonJustPressed(1))
-		{
-			scInput.m_towerPlacementIndex = -1;
-		}
-		else if (inputSystem.WasKeyJustPressed(KeyCode::Escape))
-		{
-			scInput.m_towerPlacementIndex = -1;
-		}
-		else if (inputSystem.WasKeyJustReleased(KeyCode::Shift))
-		{
-			scInput.m_towerPlacementIndex = -1;
-		}
-	}
-	else
-	{
-		if (inputSystem.WasKeyJustPressed(KeyCode::Escape))
-		{
-			if (!gameState.IsPaused())
-			{
-				gameState.TogglePaused();
-			}
-			else
-			{
-				gameState.RequestStateChange("MainMenu", true);
-			}
-		}
-	}
-
-	// Pause
-	if (inputSystem.WasKeyJustPressed(KeyCode::Space))
-	{
-		gameState.TogglePaused();
-	}
-
-	// Update tower under cursor
-	scInput.m_towerUnderCursor = EntityID::Invalid;
-	for (auto it = context.Iterate<CPlaceable, CTransform>(); it.IsValid(); ++it)
-	{
-		CPlaceable const& placeable = placeableStorage[it];
-		CTransform const& transform = transformStorage[it];
-		AABB2 towerBounds = AABB2(transform.m_pos,static_cast<float>(placeable.m_dims.x) * 0.5f, static_cast<float>(placeable.m_dims.y) * 0.5f);
-		if (towerBounds.IsPointInside(scInput.m_mouseWorldLocation))
-		{
-			scInput.m_towerUnderCursor = it.GetEntityID();
-			break;
-		}
-	}
-
-	// Sell
-	if (inputSystem.WasKeyJustPressed('Z') && scInput.m_towerUnderCursor != EntityID::Invalid)
-	{
-		factory.m_towerRemovals.push_back(TowerRemovalRequest{ scInput.m_towerUnderCursor, scInput.m_mouseWorldLocation, true });
 	}
 }
 

@@ -4,6 +4,12 @@
 
 
 //-------------------------------------------------------------------------------------
+constexpr int MAX_INPUT_KEYS = 256;
+constexpr int MAX_INPUT_MOUSE_BUTTONS = 3; // Left, right, middle
+
+
+
+//-------------------------------------------------------------------------------------
 // SUPPORTED KEY CODES -- based on windows VKs
 //
 enum class KeyCode : int

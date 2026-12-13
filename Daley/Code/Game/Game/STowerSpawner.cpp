@@ -48,9 +48,43 @@ void STowerSpawner::Shutdown() const
 
 
 //----------------------------------------------------------------------------------------------------------------------
+// The player can place several towers in one frame, and each one spends gold and can raise the cost of the next. So check
+// the cost again right before each one is placed.
+//
+static void UpdatePlacementCost(TowerPlacementRequest& request, RunData const& runData)
+{
+	if (request.m_placeableIndex == -1)
+	{
+		return;
+	}
+
+	PlaceableTower const& tower = runData.m_placeableTowers[request.m_placeableIndex];
+	request.m_cost = tower.m_cost;
+	request.m_canAfford = SInput::CanAffordTower(tower, runData);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static void UpdateSwirlCost(TowerSwirlRequest& request, RunData const& runData)
+{
+	if (request.m_placeableIndex == -1)
+	{
+		return;
+	}
+
+	PlaceableTower const& tower = runData.m_placeableTowers[request.m_placeableIndex];
+	request.m_cost = StaticGameSettings::s_baseSwirlCost + tower.m_cost;
+	request.m_canAfford = SInput::CanAffordSwirl(tower, runData);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 void STowerSpawner::Run(SystemContext const& context) const
 {
 	// Read Dependencies
+	RunData const& runData = *context.GetSingletonConst<SCRunData>().m_data;
 
 	// Write Dependencies
 	SCEntityFactory& factory = context.GetSingleton<SCEntityFactory>();
@@ -66,8 +100,9 @@ void STowerSpawner::Run(SystemContext const& context) const
 
     // Swirls
 
-    for (TowerSwirlRequest const& swirlRequest : factory.m_towerSwirls)
+    for (TowerSwirlRequest& swirlRequest : factory.m_towerSwirls)
     {
+		UpdateSwirlCost(swirlRequest, runData);
 		ProcessTowerSwirlRequest(swirlRequest, context);
     }
 
@@ -76,8 +111,9 @@ void STowerSpawner::Run(SystemContext const& context) const
 
     // Tower Placement
 
-    for (TowerPlacementRequest const& placementInfo : factory.m_towerPlacements)
+    for (TowerPlacementRequest& placementInfo : factory.m_towerPlacements)
     {
+		UpdatePlacementCost(placementInfo, runData);
 		ProcessTowerPlacementRequest(placementInfo, context);
     }
 

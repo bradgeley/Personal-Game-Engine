@@ -296,6 +296,7 @@
     <ClCompile Include="Events\EventSystem.cpp" />
     <ClCompile Include="Events\EventUtils.cpp" />
     <ClCompile Include="Input\InputSystem.cpp" />
+    <ClCompile Include="Input\InputEvent.cpp" />
     <ClCompile Include="Input\InputUtils.cpp" />
     <ClCompile Include="Input\KeyButtonState.cpp" />
     <ClCompile Include="Math\AABB2.cpp" />
@@ -414,6 +415,7 @@
     <ClInclude Include="Events\EventSystem.h" />
     <ClInclude Include="Events\EventUtils.h" />
     <ClInclude Include="Input\InputSystem.h" />
+    <ClInclude Include="Input\InputEvent.h" />
     <ClInclude Include="Input\InputUtils.h" />
     <ClInclude Include="Input\KeyButtonState.h" />
     <ClInclude Include="Math\AABB2.h" />

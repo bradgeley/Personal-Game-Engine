@@ -25,6 +25,7 @@ struct TowerPlacementRequest
 	TagQuery m_tileTagQuery;
 
 	// Cost info
+	int m_placeableIndex = -1; // Index into RunData::m_placeableTowers, -1 if not placed by the player
 	float m_cost = 0.f;
 	bool m_canAfford = true;
 };
@@ -36,6 +37,7 @@ struct TowerSwirlRequest
 {
 	EntityID m_towerEntityID	= EntityID::Invalid;
 	Name m_flavor				= Name::Invalid;
+	int m_placeableIndex		= -1; // Index into RunData::m_placeableTowers, -1 if not placed by the player
 	float m_cost				= StaticGameSettings::s_baseSwirlCost;
 	bool m_canAfford			= true;
 	Vec2 m_worldPos				= Vec2::ZeroVector;

@@ -14,7 +14,7 @@ bool KeyButtonState::IsPressed() const
 //----------------------------------------------------------------------------------------------------------------------
 bool KeyButtonState::WasJustPressed() const
 {
-	return (m_isPressed && !m_wasPressedLastFrame);
+	return m_wasJustPressed;
 }
 
 
@@ -22,7 +22,7 @@ bool KeyButtonState::WasJustPressed() const
 //----------------------------------------------------------------------------------------------------------------------
 bool KeyButtonState::WasJustReleased() const
 {
-	return (!m_isPressed && m_wasPressedLastFrame);
+	return m_wasJustReleased;
 }
 
 
@@ -31,7 +31,8 @@ bool KeyButtonState::WasJustReleased() const
 void KeyButtonState::Reset()
 {
 	m_isPressed = false;
-	m_wasPressedLastFrame = false;
+	m_wasJustPressed = false;
+	m_wasJustReleased = false;
 }
 
 
@@ -39,6 +40,10 @@ void KeyButtonState::Reset()
 //----------------------------------------------------------------------------------------------------------------------
 void KeyButtonState::Press()
 {
+	if (!m_isPressed) // Holding a key sends repeated presses
+	{
+		m_wasJustPressed = true;
+	}
 	m_isPressed = true;
 }
 
@@ -47,6 +52,10 @@ void KeyButtonState::Press()
 //----------------------------------------------------------------------------------------------------------------------
 void KeyButtonState::Release()
 {
+	if (m_isPressed)
+	{
+		m_wasJustReleased = true;
+	}
 	m_isPressed = false;
 }
 
@@ -55,5 +64,6 @@ void KeyButtonState::Release()
 //----------------------------------------------------------------------------------------------------------------------
 void KeyButtonState::OnNextFrame()
 {
-	m_wasPressedLastFrame = m_isPressed;
+	m_wasJustPressed = false;
+	m_wasJustReleased = false;
 }

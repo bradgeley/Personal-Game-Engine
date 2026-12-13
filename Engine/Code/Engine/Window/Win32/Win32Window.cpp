@@ -22,6 +22,7 @@ static Name charName = "Char";
 static Name keyName = "Key";
 static Name mouseButtonName = "MouseButton";
 static Name wheelChangeName = "WheelChange";
+static Name mousePositionName = "MousePosition";
 
 
 
@@ -121,12 +122,39 @@ IntVec2 Win32Window::GetDesiredWindowResolution() const
 //----------------------------------------------------------------------------------------------------------------------
 IntVec2 Win32Window::GetMouseClientPosition(bool originBottomLeft) const
 {
-    POINT origin = { 0, 0 };
-    ::ClientToScreen((HWND) m_windowHandle, &origin);
-    
     POINT mousePos;
     ::GetCursorPos(&mousePos);
-    IntVec2 result = IntVec2(mousePos.x - origin.x, mousePos.y - origin.y);
+    return ScreenToClientPosition(IntVec2(mousePos.x, mousePos.y), originBottomLeft);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+Vec2 Win32Window::GetMouseClientRelativePosition(bool originBottomLeft) const
+{
+    return GetRelativeClientPosition(GetMouseClientPosition(originBottomLeft));
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+Vec2 Win32Window::GetMessageMouseClientRelativePosition() const
+{
+    // Signed: monitors left of or above the main one have negative coordinates
+    DWORD messagePos = ::GetMessagePos();
+    IntVec2 screenPosition = IntVec2(static_cast<short>(LOWORD(messagePos)), static_cast<short>(HIWORD(messagePos)));
+    return GetRelativeClientPosition(ScreenToClientPosition(screenPosition, true));
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+IntVec2 Win32Window::ScreenToClientPosition(IntVec2 const& screenPosition, bool originBottomLeft) const
+{
+    POINT origin = { 0, 0 };
+    ::ClientToScreen((HWND) m_windowHandle, &origin);
+
+    IntVec2 result = IntVec2(screenPosition.x - origin.x, screenPosition.y - origin.y);
     if (originBottomLeft)
     {
         RECT clientRect;
@@ -139,9 +167,9 @@ IntVec2 Win32Window::GetMouseClientPosition(bool originBottomLeft) const
 
 
 //----------------------------------------------------------------------------------------------------------------------
-Vec2 Win32Window::GetMouseClientRelativePosition(bool originBottomLeft) const
+Vec2 Win32Window::GetRelativeClientPosition(IntVec2 const& clientPosition) const
 {
-    Vec2 relativePosition = Vec2(GetMouseClientPosition(originBottomLeft));
+    Vec2 relativePosition = Vec2(clientPosition);
     RECT clientRect;
     ::GetClientRect((HWND) m_windowHandle, &clientRect);
     if (clientRect.right <= 0 || clientRect.bottom <= 0)
@@ -464,6 +492,14 @@ void Win32Window::WindowFocusChanged()
 
 
 //----------------------------------------------------------------------------------------------------------------------
+static Vec2 GetMessageMousePosition(Window const* window)
+{
+    return static_cast<Win32Window const*>(window)->GetMessageMouseClientRelativePosition();
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 LRESULT CALLBACK WindowsMessageHandlingProcedure(Window* window, HWND windowHandle, UINT wmMessageCode, WPARAM wParam, LPARAM lParam)
 {
     ASSERT_OR_DIE(window != nullptr, "Could not find Window corresponding to the handle sent by windows message handling procedure.");
@@ -556,6 +592,7 @@ LRESULT CALLBACK WindowsMessageHandlingProcedure(Window* window, HWND windowHand
             NamedProperties args;
             int keyCode = (int) wParam;
             args.Set(keyName, keyCode);
+            args.Set(mousePositionName, GetMessageMousePosition(window));
             window->m_keyDownEvent.Broadcast(args);
             break;
         }
@@ -565,6 +602,7 @@ LRESULT CALLBACK WindowsMessageHandlingProcedure(Window* window, HWND windowHand
             NamedProperties args;
             int keyCode = (int) wParam;
             args.Set(keyName, keyCode);
+            args.Set(mousePositionName, GetMessageMousePosition(window));
             window->m_keyUpEvent.Broadcast(args);
             break;
         }
@@ -575,6 +613,7 @@ LRESULT CALLBACK WindowsMessageHandlingProcedure(Window* window, HWND windowHand
             {
                 NamedProperties args;
                 args.Set(mouseButtonName, 0);
+                args.Set(mousePositionName, GetMessageMousePosition(window));
                 window->m_mouseButtonDownEvent.Broadcast(args);
             }
             break;
@@ -586,6 +625,7 @@ LRESULT CALLBACK WindowsMessageHandlingProcedure(Window* window, HWND windowHand
             {
                 NamedProperties args;
                 args.Set(mouseButtonName, 0);
+                args.Set(mousePositionName, GetMessageMousePosition(window));
                 window->m_mouseButtonUpEvent.Broadcast(args);
             }
             break;
@@ -597,6 +637,7 @@ LRESULT CALLBACK WindowsMessageHandlingProcedure(Window* window, HWND windowHand
             {
                 NamedProperties args;
                 args.Set(mouseButtonName, 1);
+                args.Set(mousePositionName, GetMessageMousePosition(window));
                 window->m_mouseButtonDownEvent.Broadcast(args);
             }
             break;
@@ -608,6 +649,7 @@ LRESULT CALLBACK WindowsMessageHandlingProcedure(Window* window, HWND windowHand
             {
                 NamedProperties args;
                 args.Set(mouseButtonName, 1);
+                args.Set(mousePositionName, GetMessageMousePosition(window));
                 window->m_mouseButtonUpEvent.Broadcast(args);
             }
             break;
@@ -619,6 +661,7 @@ LRESULT CALLBACK WindowsMessageHandlingProcedure(Window* window, HWND windowHand
             {
                 NamedProperties args;
                 args.Set(mouseButtonName, 2);
+                args.Set(mousePositionName, GetMessageMousePosition(window));
                 window->m_mouseButtonDownEvent.Broadcast(args);
             }
             break;
@@ -630,6 +673,7 @@ LRESULT CALLBACK WindowsMessageHandlingProcedure(Window* window, HWND windowHand
             {
                 NamedProperties args;
                 args.Set(mouseButtonName, 2);
+                args.Set(mousePositionName, GetMessageMousePosition(window));
                 window->m_mouseButtonUpEvent.Broadcast(args);
             }
             break;

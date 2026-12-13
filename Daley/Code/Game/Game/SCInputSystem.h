@@ -32,6 +32,8 @@ public:
 	TowerPlacementRequest m_towerPlacementRequest;
 	TowerSwirlRequest m_towerSwirlRequest;
 
+	int m_modifierChoice = -1; // Picked this frame while the modifier choice screen was open, -1 if none. Updated by SInput
+
 private:
 
 	InputSystem* m_inputSystem = nullptr;

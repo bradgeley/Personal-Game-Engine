@@ -1,11 +1,13 @@
 ﻿// Bradley Christensen - 2022-2026
 #pragma once
+#include "InputEvent.h"
 #include "InputUtils.h"
 #include "KeyButtonState.h"
 #include "Engine/Core/EngineSubsystem.h"
 #include "Engine/Events/EventDelegate.h"
 #include "Engine/Math/IntVec2.h"
 #include "Engine/Math/Vec2.h"
+#include <vector>
 
 
 
@@ -44,6 +46,10 @@ public:
     void EndFrame() override;
     void Shutdown() override;
 
+    // Every press and release this frame, in order. Loop over these instead of using the functions below when the order,
+    // repeats, or the mouse position of each one matters. On a slow frame there can be several.
+    std::vector<InputEvent> const& GetFrameEvents() const;
+
     bool IsValidKey(int key) const;
     bool IsKeyDown(int keyCode) const;
     bool WasKeyJustPressed(int keyCode) const;
@@ -74,6 +80,12 @@ private:
     bool HandleMouseWheel(NamedProperties& args);
     bool HandleFocusChanged(NamedProperties& args);
 
+    void PressKey(int key, Vec2 const& mousePosition);
+    void ReleaseKey(int key, Vec2 const& mousePosition);
+    void PressMouseButton(int mouseButton, Vec2 const& mousePosition);
+    void ReleaseMouseButton(int mouseButton, Vec2 const& mousePosition);
+    void AddFrameEvent(InputEventType type, int code, Vec2 const& mousePosition);
+
     void CacheMouseClientPosition();
     void CacheMouseClientRelativePosition();
 
@@ -91,16 +103,15 @@ public:
 
 private:
 
-    static constexpr int MAX_KEYS                   = 256;
-    static constexpr int MAX_MOUSE_BUTTONS          = 3;
-    
     InputSystemConfig const m_config;
 
+    std::vector<InputEvent> m_frameEvents;
+
     // Keys
-    KeyButtonState m_keyStates[MAX_KEYS];
+    KeyButtonState m_keyStates[MAX_INPUT_KEYS];
 
     // Mouse
-    KeyButtonState m_mouseButtonStates[MAX_MOUSE_BUTTONS];
+    KeyButtonState m_mouseButtonStates[MAX_INPUT_MOUSE_BUTTONS];
     int m_frameMouseWheelChange                     = 0;
 	float m_timeOfLastMouseClick                    = -1.f;
 	IntVec2 m_cachedMouseClientPosition             = IntVec2::ZeroVector;

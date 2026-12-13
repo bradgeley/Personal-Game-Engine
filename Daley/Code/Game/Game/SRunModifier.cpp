@@ -6,7 +6,6 @@
 #include "SCRunData.h"
 #include "SCInputSystem.h"
 #include "Engine/ECS/SystemContext.h"
-#include "Engine/Input/InputSystem.h"
 
 
 
@@ -28,8 +27,7 @@ void SRunModifier::Run(SystemContext const& context) const
 	GameState& gameState = *scGameState.m_gameState;
 
 	// Read Dependencies
-	SCInputSystem const	& scInput = context.GetSingletonConst<SCInputSystem>();
-	InputSystem const& input = *scInput.GetInputSystem();
+	SCInputSystem const& scInput = context.GetSingletonConst<SCInputSystem>();
 
 	if (runData.m_needsModifierRecalculation)
 	{
@@ -56,20 +54,7 @@ void SRunModifier::Run(SystemContext const& context) const
 		return;
 	}
 
-	int choice = -1;
-	if (input.WasKeyJustPressed('1'))
-	{
-		choice = 0;
-	}
-	else if (input.WasKeyJustPressed('2'))
-	{
-		choice = 1;
-	}
-	else if (input.WasKeyJustPressed('3'))
-	{
-		choice = 2;
-	}
-
+	int choice = scInput.m_modifierChoice;
 	if (choice == -1)
 	{
 		return;

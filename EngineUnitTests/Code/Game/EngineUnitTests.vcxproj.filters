@@ -53,6 +53,12 @@
     <ClCompile Include="Tests\Events\TestEvents.cpp">
       <Filter>Tests\Events</Filter>
     </ClCompile>
+    <ClCompile Include="Tests\Input\TestInputSystem.cpp">
+      <Filter>Tests\Input</Filter>
+    </ClCompile>
+    <ClCompile Include="Tests\Input\TestKeyButtonState.cpp">
+      <Filter>Tests\Input</Filter>
+    </ClCompile>
     <ClCompile Include="Tests\Time\TestClock.cpp">
       <Filter>Tests\Time</Filter>
     </ClCompile>
@@ -134,6 +140,9 @@
     </Filter>
     <Filter Include="Tests\Events">
       <UniqueIdentifier>{49b4aafa-b678-4fe1-b250-52cc40dbfbc3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Tests\Input">
+      <UniqueIdentifier>{3c1f0a52-7d0e-4b6c-9a41-5e8b2f6d9c17}</UniqueIdentifier>
     </Filter>
     <Filter Include="Tests\Time">
       <UniqueIdentifier>{6d8f395d-dcde-4565-a822-9cb3483eeff5}</UniqueIdentifier>

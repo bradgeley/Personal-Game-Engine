@@ -30,6 +30,8 @@ public:
     IntVec2 GetMouseClientPosition(bool originBottomLeft = true) const;
     Vec2 GetMouseClientRelativePosition(bool originBottomLeft = true) const;
 
+    Vec2 GetMessageMouseClientRelativePosition() const; // Where the mouse was when the message being handled was sent
+
     bool GiveFocus();
 
     void RefreshWindowSize();
@@ -44,6 +46,8 @@ private:
 
     void MakeWindow();
     void RunMessagePump();
+    IntVec2 ScreenToClientPosition(IntVec2 const& screenPosition, bool originBottomLeft) const;
+    Vec2 GetRelativeClientPosition(IntVec2 const& clientPosition) const;
 
     void WindowModeChanged(WindowMode previousMode);
     void WindowFocusChanged();

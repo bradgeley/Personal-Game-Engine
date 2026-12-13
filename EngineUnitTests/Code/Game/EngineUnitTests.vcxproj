@@ -140,6 +140,8 @@
     <ClCompile Include="Tests\Math\TestVec2.cpp" />
     <ClCompile Include="Tests\Math\TestVec3.cpp" />
     <ClCompile Include="Tests\TestTemplate.cpp" />
+    <ClCompile Include="Tests\Input\TestInputSystem.cpp" />
+    <ClCompile Include="Tests\Input\TestKeyButtonState.cpp" />
     <ClCompile Include="Tests\Time\TestClock.cpp" />
     <ClCompile Include="Tests\Time\TestFrameLimiter.cpp" />
     <ClCompile Include="Tests\Time\TestTimer.cpp" />

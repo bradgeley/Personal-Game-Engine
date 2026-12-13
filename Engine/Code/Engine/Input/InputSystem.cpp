@@ -15,6 +15,11 @@ InputSystem* g_input = nullptr;
 
 
 //----------------------------------------------------------------------------------------------------------------------
+static Name s_mousePositionName = "MousePosition";
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 InputSystem::InputSystem(InputSystemConfig const& config) : EngineSubsystem("InputSystem"), m_config(config)
 {
 }
@@ -74,6 +79,7 @@ void InputSystem::EndFrame()
         mouseBtn.OnNextFrame();
     }
     m_frameMouseWheelChange = 0;
+    m_frameEvents.clear();
 }
 
 
@@ -102,19 +108,13 @@ bool InputSystem::HandleFocusChanged(NamedProperties& args)
     bool hasFocus = args.Get(s_hasFocusName, true);
     if (!hasFocus)
     {
-        for (auto& key : m_keyStates)
+        for (int key = 0; key < MAX_INPUT_KEYS; ++key)
         {
-            if (key.IsPressed())
-            {
-                key.Release();
-            }
+            ReleaseKey(key, m_cachedMouseClientRelativePosition);
         }
-        for (auto& mouseBtn : m_mouseButtonStates)
+        for (int mouseButton = 0; mouseButton < MAX_INPUT_MOUSE_BUTTONS; ++mouseButton)
         {
-            if (mouseBtn.IsPressed())
-            {
-                mouseBtn.Release();
-            }
+            ReleaseMouseButton(mouseButton, m_cachedMouseClientRelativePosition);
         }
     }
     return false;
@@ -123,9 +123,89 @@ bool InputSystem::HandleFocusChanged(NamedProperties& args)
 
 
 //----------------------------------------------------------------------------------------------------------------------
+void InputSystem::PressKey(int key, Vec2 const& mousePosition)
+{
+    bool isRepeat = m_keyStates[key].IsPressed(); // Holding a key sends repeated presses
+    m_keyStates[key].Press();
+    if (!isRepeat)
+    {
+        AddFrameEvent(InputEventType::KeyPressed, key, mousePosition);
+    }
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void InputSystem::ReleaseKey(int key, Vec2 const& mousePosition)
+{
+    bool wasDown = m_keyStates[key].IsPressed();
+    m_keyStates[key].Release();
+    if (wasDown)
+    {
+        AddFrameEvent(InputEventType::KeyReleased, key, mousePosition);
+    }
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void InputSystem::PressMouseButton(int mouseButton, Vec2 const& mousePosition)
+{
+    bool wasDown = m_mouseButtonStates[mouseButton].IsPressed();
+    m_mouseButtonStates[mouseButton].Press();
+    if (!wasDown)
+    {
+        AddFrameEvent(InputEventType::MouseButtonPressed, mouseButton, mousePosition);
+    }
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void InputSystem::ReleaseMouseButton(int mouseButton, Vec2 const& mousePosition)
+{
+    bool wasDown = m_mouseButtonStates[mouseButton].IsPressed();
+    m_mouseButtonStates[mouseButton].Release();
+    if (wasDown)
+    {
+        AddFrameEvent(InputEventType::MouseButtonReleased, mouseButton, mousePosition);
+    }
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void InputSystem::AddFrameEvent(InputEventType type, int code, Vec2 const& mousePosition)
+{
+    std::bitset<MAX_INPUT_KEYS> keysDown;
+    for (int key = 0; key < MAX_INPUT_KEYS; ++key)
+    {
+        keysDown[key] = m_keyStates[key].IsPressed();
+    }
+
+    std::bitset<MAX_INPUT_MOUSE_BUTTONS> mouseButtonsDown;
+    for (int mouseButton = 0; mouseButton < MAX_INPUT_MOUSE_BUTTONS; ++mouseButton)
+    {
+        mouseButtonsDown[mouseButton] = m_mouseButtonStates[mouseButton].IsPressed();
+    }
+
+    m_frameEvents.emplace_back(type, code, keysDown, mouseButtonsDown, mousePosition);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+std::vector<InputEvent> const& InputSystem::GetFrameEvents() const
+{
+    return m_frameEvents;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 bool InputSystem::IsValidKey(int key) const
 {
-    return (key >= 0 && key < MAX_KEYS);
+    return (key >= 0 && key < MAX_INPUT_KEYS);
 }
 
 
@@ -193,7 +273,7 @@ bool InputSystem::WasKeyJustReleased(KeyCode keyCode) const
 //----------------------------------------------------------------------------------------------------------------------
 bool InputSystem::IsValidMouseButton(int mouseButton) const
 {
-    return (mouseButton >= 0 && mouseButton < MAX_MOUSE_BUTTONS);
+    return (mouseButton >= 0 && mouseButton < MAX_INPUT_MOUSE_BUTTONS);
 }
 
 
@@ -344,7 +424,7 @@ bool InputSystem::HandleKeyDown(NamedProperties& args)
     int key = args.Get(s_keyName, -1);
     if (IsValidKey(key))
     {
-        m_keyStates[key].Press();
+        PressKey(key, args.Get(s_mousePositionName, m_cachedMouseClientRelativePosition));
         m_keyDownEvent.Broadcast(args);
         return true; 
     }
@@ -366,7 +446,7 @@ bool InputSystem::HandleKeyUp(NamedProperties& args)
     int key = args.Get(s_keyName, -1);
     if (IsValidKey(key))
     {
-        m_keyStates[key].Release();
+        ReleaseKey(key, args.Get(s_mousePositionName, m_cachedMouseClientRelativePosition));
         m_keyUpEvent.Broadcast(args);
         return true; 
     }
@@ -388,7 +468,7 @@ bool InputSystem::HandleMouseButtonDown(NamedProperties& args)
     int mouseButton = args.Get(s_mouseButtonName, -1);
     if (IsValidMouseButton(mouseButton))
     {
-        m_mouseButtonStates[mouseButton].Press();    
+        PressMouseButton(mouseButton, args.Get(s_mousePositionName, m_cachedMouseClientRelativePosition));
         m_mouseButtonDownEvent.Broadcast(args);
     }
     return true;
@@ -409,7 +489,7 @@ bool InputSystem::HandleMouseButtonUp(NamedProperties& args)
     int mouseButton = args.Get(s_mouseButtonName, -1);
     if (IsValidMouseButton(mouseButton))
     {
-        m_mouseButtonStates[mouseButton].Release();
+        ReleaseMouseButton(mouseButton, args.Get(s_mousePositionName, m_cachedMouseClientRelativePosition));
         m_mouseButtonUpEvent.Broadcast(args);
     }
     return true;
