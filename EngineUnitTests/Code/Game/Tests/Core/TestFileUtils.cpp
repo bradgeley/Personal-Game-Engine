@@ -103,4 +103,41 @@ namespace TestFileUtils
         EXPECT_FALSE(FileUtils::FileMakeDirsInPath(PathFor("x/y/file.txt"))) << "Nothing new to make the second time";
         EXPECT_FALSE(FileUtils::FileMakeDirsInPath("file.txt")) << "No directory part, nothing to make";
     }
+
+
+
+    //----------------------------------------------------------------------------------------------------------------------
+    TEST_F(FileUtilsTest, Replace_WritesNewFileThenReplacesIt)
+    {
+        std::string path = PathFor("saves/settings.xml");
+        std::string const first = "first, which is longer";
+        std::string const second = "second";
+        std::string readBack;
+
+        EXPECT_TRUE(FileUtils::FileReplace(path, reinterpret_cast<uint8_t const*>(first.data()), first.size()));
+        FileUtils::FileReadToString(path, readBack);
+        EXPECT_EQ(readBack, first);
+
+        EXPECT_TRUE(FileUtils::FileReplace(path, reinterpret_cast<uint8_t const*>(second.data()), second.size()));
+        FileUtils::FileReadToString(path, readBack);
+        EXPECT_EQ(readBack, second);
+        EXPECT_FALSE(fs::exists(path + ".tmp"));
+    }
+
+
+
+    //----------------------------------------------------------------------------------------------------------------------
+    TEST_F(FileUtilsTest, Replace_FailureLeavesExistingFileAlone)
+    {
+        std::string path = PathFor("save.dat");
+        std::string const data = "new";
+        FileUtils::FileWriteFromString(path, "old");
+        fs::create_directories(path + ".tmp"); // So the temp file can't be opened
+
+        EXPECT_FALSE(FileUtils::FileReplace(path, reinterpret_cast<uint8_t const*>(data.data()), data.size()));
+
+        std::string readBack;
+        FileUtils::FileReadToString(path, readBack);
+        EXPECT_EQ(readBack, "old");
+    }
 }

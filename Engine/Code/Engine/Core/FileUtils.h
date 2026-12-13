@@ -22,6 +22,10 @@ namespace FileUtils
 	int FileWriteFromBuffer(const std::string& filepath, const std::vector<uint8_t>& buffer, bool makeDirs = true);
 	int FileWriteFromString(const std::string& filepath, const std::string& string, bool makeDirs = true);
 
+	// Writes to filepath + ".tmp" then swaps it in, so a crash or failure partway through leaves the existing file alone.
+	// Returns false if it failed.
+	bool FileReplace(const std::string& filepath, const uint8_t* bufferData, size_t bufferSize);
+
 
 
 	//----------------------------------------------------------------------------------------------------------------------

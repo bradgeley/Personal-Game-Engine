@@ -28,7 +28,6 @@
 #include "Engine/Multithreading/JobSystem.h"
 #include "Engine/Time/Time.h"
 #include <cstring>
-#include <filesystem>
 #include <memory>
 #include <optional>
 #include <vector>
@@ -105,20 +104,9 @@ void WriteSaveFileJob::Execute()
 	fileBytes.insert(fileBytes.end(), archiveBytes.begin(), archiveBytes.end());
 	m_numBytes = fileBytes.size();
 
-	// Write to another file then swap them, so a crash partway through can't destroy the existing save
-	std::string tempFilepath = m_filepath + ".tmp";
-	int numBytesWritten = FileUtils::FileWriteFromBuffer(tempFilepath, fileBytes, true);
-	if (numBytesWritten != static_cast<int>(fileBytes.size()))
+	if (!FileUtils::FileReplace(m_filepath, fileBytes.data(), fileBytes.size()))
 	{
-		m_error = StringUtils::StringF("could not write %s", tempFilepath.c_str());
-		return;
-	}
-
-	std::error_code error; // The overload without one throws, and exceptions are disabled
-	std::filesystem::rename(tempFilepath, m_filepath, error);
-	if (error)
-	{
-		m_error = StringUtils::StringF("could not replace %s", m_filepath.c_str());
+		m_error = StringUtils::StringF("could not write %s", m_filepath.c_str());
 		return;
 	}
 

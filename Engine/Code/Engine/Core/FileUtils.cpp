@@ -50,6 +50,22 @@ int FileUtils::FileWriteFromString(const std::string& filepath, const std::strin
 
 
 //----------------------------------------------------------------------------------------------------------------------
+bool FileUtils::FileReplace(const std::string& filepath, const uint8_t* bufferData, size_t bufferSize)
+{
+    std::string tempFilepath = filepath + ".tmp";
+    if (FileWriteFromBuffer(tempFilepath, bufferData, bufferSize, true) != static_cast<int>(bufferSize))
+    {
+        return false;
+    }
+
+    std::error_code error; // The overload without one throws, and exceptions are disabled
+    std::filesystem::rename(tempFilepath, filepath, error);
+    return !error;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 int FileUtils::FileReadToBuffer(const std::string& filepath, uint8_t* bufferData, size_t bufferSize)
 {
     FILE* file = fopen(filepath.c_str(), "rb");
