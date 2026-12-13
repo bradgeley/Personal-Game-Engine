@@ -100,6 +100,7 @@ public:
     virtual void MSAAChanged() = 0;
     void SetVSync(bool vsyncEnabled);
     void SetMaxFPS(int maxFPS); // 0 or less means no cap
+    void SetFrameLimiterMode(FrameLimiterMode mode);
 
     virtual void ClearDepth(float depth) = 0;
 
@@ -267,6 +268,7 @@ protected:
     bool DebugDrawVertexBuffers(NamedProperties& args);
     bool ToggleVSync(NamedProperties& args);
     bool HandleSetMaxFPS(NamedProperties& args);
+    bool HandleSetFrameLimiterMode(NamedProperties& args);
     virtual bool ToggleMSAA(NamedProperties& args);
 
 protected:

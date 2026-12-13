@@ -23,18 +23,22 @@ namespace TestFrameLimiter
 
 
     //----------------------------------------------------------------------------------------------------------------------
-    TEST(FrameLimiter, CapsFrameRate)
+    TEST(FrameLimiter, CapsFrameRateInEveryMode)
     {
-        FrameLimiter limiter;
-        BusyWaitSeconds(0.02);
-        limiter.WaitForNextFrame(100); // Late, so starts from here
-
-        double startTime = Time::GetCurrentTimeSeconds();
-        for (int i = 0; i < 20; ++i)
+        FrameLimiter limiter; // Shared, so this also covers swapping modes
+        for (int i = 0; i < (int) FrameLimiterMode::Count; ++i)
         {
-            limiter.WaitForNextFrame(100);
+            FrameLimiterMode mode = (FrameLimiterMode) i;
+            BusyWaitSeconds(0.02);
+            limiter.WaitForNextFrame(100, mode); // Late, so starts from here
+
+            double startTime = Time::GetCurrentTimeSeconds();
+            for (int frame = 0; frame < 20; ++frame)
+            {
+                limiter.WaitForNextFrame(100, mode);
+            }
+            EXPECT_GE(Time::GetCurrentTimeSeconds() - startTime, 0.198) << GetFrameLimiterModeName(mode);
         }
-        EXPECT_GE(Time::GetCurrentTimeSeconds() - startTime, 0.198);
     }
 
 

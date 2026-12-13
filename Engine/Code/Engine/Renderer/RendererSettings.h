@@ -2,6 +2,7 @@
 #pragma once
 #include "EngineConstantBuffers.h"
 #include "RendererUtils.h"
+#include "Engine/Time/FrameLimiter.h"
 #include <array>
 #include <cstdint>
 
@@ -124,6 +125,7 @@ struct RendererUserSettings
 {
     bool m_vsyncEnabled = false;
     int m_maxFPS = 60; // 0 or less means no cap
+    FrameLimiterMode m_frameLimiterMode = FrameLimiterMode::Timer1ms;
     bool m_msaaEnabled = true; // We just render at the highest msaa sample count possible for the machine
 };
 

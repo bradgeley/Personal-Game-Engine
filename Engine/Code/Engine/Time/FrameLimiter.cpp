@@ -7,7 +7,42 @@
 #if defined(_WIN32)
 #define WIN32_LEAN_AND_MEAN
 #include "Windows.h"
+#include <timeapi.h>
+#pragma comment(lib, "winmm.lib")
 #endif
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+constexpr double SPIN_SECONDS = 0.002; // SleepThenSpin: a 1 ms sleep can take almost 2 ms
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+char const* GetFrameLimiterModeName(FrameLimiterMode mode)
+{
+	switch (mode)
+	{
+		case FrameLimiterMode::Timer:			return "Timer";
+		case FrameLimiterMode::Timer1ms:		return "Timer1ms";
+		case FrameLimiterMode::SleepThenSpin:	return "SleepThenSpin";
+		case FrameLimiterMode::Spin:			return "Spin";
+		default:								return "Unknown";
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static void SpinUntil(double time)
+{
+	while (Time::GetCurrentTimeSeconds() < time)
+	{
+		#if defined(_WIN32)
+			YieldProcessor();
+		#endif
+	}
+}
 
 
 
@@ -25,6 +60,8 @@ FrameLimiter::FrameLimiter()
 //----------------------------------------------------------------------------------------------------------------------
 FrameLimiter::~FrameLimiter()
 {
+	SetUses1msTicks(false);
+
 	#if defined(_WIN32)
 		if (m_timerHandle)
 		{
@@ -36,8 +73,10 @@ FrameLimiter::~FrameLimiter()
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void FrameLimiter::WaitForNextFrame(int maxFPS)
+void FrameLimiter::WaitForNextFrame(int maxFPS, FrameLimiterMode mode)
 {
+	SetUses1msTicks(mode == FrameLimiterMode::Timer1ms || mode == FrameLimiterMode::SleepThenSpin);
+
 	if (maxFPS <= 0)
 	{
 		return;
@@ -52,13 +91,58 @@ void FrameLimiter::WaitForNextFrame(int maxFPS)
 		m_nextFrameTime = now; // Running late: start over from here, rather than rushing the next frames to catch up
 		return;
 	}
-	WaitSeconds(m_nextFrameTime - now);
+
+	switch (mode)
+	{
+		case FrameLimiterMode::SleepThenSpin:
+		{
+			while (m_nextFrameTime - Time::GetCurrentTimeSeconds() > SPIN_SECONDS)
+			{
+				std::this_thread::sleep_for(std::chrono::milliseconds(1));
+			}
+			SpinUntil(m_nextFrameTime);
+			break;
+		}
+		case FrameLimiterMode::Spin:
+		{
+			SpinUntil(m_nextFrameTime);
+			break;
+		}
+		default:
+		{
+			WaitOnTimer(m_nextFrameTime - now);
+			break;
+		}
+	}
 }
 
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void FrameLimiter::WaitSeconds(double seconds)
+void FrameLimiter::SetUses1msTicks(bool uses1msTicks)
+{
+	if (m_uses1msTicks == uses1msTicks)
+	{
+		return;
+	}
+	m_uses1msTicks = uses1msTicks;
+
+	#if defined(_WIN32)
+		if (uses1msTicks)
+		{
+			::timeBeginPeriod(1);
+		}
+		else
+		{
+			::timeEndPeriod(1);
+		}
+	#endif
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void FrameLimiter::WaitOnTimer(double seconds)
 {
 	#if defined(_WIN32)
 		if (m_timerHandle)

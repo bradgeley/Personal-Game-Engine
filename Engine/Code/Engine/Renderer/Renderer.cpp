@@ -126,7 +126,7 @@ void Renderer::EndFrame()
 		UnbindRenderTarget(m_currentRenderTarget);
 	}
 
-	m_frameLimiter.WaitForNextFrame(m_userSettings.m_maxFPS);
+	m_frameLimiter.WaitForNextFrame(m_userSettings.m_maxFPS, m_userSettings.m_frameLimiterMode);
 }
 
 
@@ -317,6 +317,14 @@ void Renderer::SetVSync(bool vsyncEnabled)
 void Renderer::SetMaxFPS(int maxFPS)
 {
 	m_userSettings.m_maxFPS = maxFPS;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void Renderer::SetFrameLimiterMode(FrameLimiterMode mode)
+{
+	m_userSettings.m_frameLimiterMode = mode;
 }
 
 
@@ -1248,6 +1256,8 @@ void Renderer::AddDevConsoleCommands()
 		g_eventSystem->SubscribeMethod("ToggleMSAA", this, &Renderer::ToggleMSAA);
 		g_eventSystem->SubscribeMethod("SetMaxFPS", this, &Renderer::HandleSetMaxFPS);
 		DevConsoleUtils::AddCommandInfo("SetMaxFPS", "fps", DevConsoleArgType::Int);
+		g_eventSystem->SubscribeMethod("SetFrameLimiterMode", this, &Renderer::HandleSetFrameLimiterMode);
+		DevConsoleUtils::AddCommandInfo("SetFrameLimiterMode", "mode", DevConsoleArgType::String);
 	}
 }
 
@@ -1263,6 +1273,8 @@ void Renderer::RemoveDevConsoleCommands()
 		g_eventSystem->UnsubscribeMethod("ToggleMSAA", this, &Renderer::ToggleMSAA);
 		g_eventSystem->UnsubscribeMethod("SetMaxFPS", this, &Renderer::HandleSetMaxFPS);
 		DevConsoleUtils::RemoveCommandInfo("SetMaxFPS");
+		g_eventSystem->UnsubscribeMethod("SetFrameLimiterMode", this, &Renderer::HandleSetFrameLimiterMode);
+		DevConsoleUtils::RemoveCommandInfo("SetFrameLimiterMode");
 	}
 }
 
@@ -1296,6 +1308,32 @@ bool Renderer::HandleSetMaxFPS(NamedProperties& args)
 {
 	SetMaxFPS(args.Get("fps", m_userSettings.m_maxFPS));
 	DevConsoleUtils::LogSuccess("Max FPS: %d (0 means no cap)", m_userSettings.m_maxFPS);
+	return false;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+bool Renderer::HandleSetFrameLimiterMode(NamedProperties& args)
+{
+	std::string requestedMode = StringUtils::GetToLower(args.Get("mode", std::string()));
+	std::string modeNames;
+
+	for (int i = 0; i < (int) FrameLimiterMode::Count; ++i)
+	{
+		FrameLimiterMode mode = (FrameLimiterMode) i;
+		char const* modeName = GetFrameLimiterModeName(mode);
+		if (requestedMode == StringUtils::GetToLower(modeName))
+		{
+			SetFrameLimiterMode(mode);
+			DevConsoleUtils::LogSuccess("Frame limiter mode: %s", modeName);
+			return false;
+		}
+		modeNames += (i == 0) ? "" : ", ";
+		modeNames += modeName;
+	}
+
+	DevConsoleUtils::LogWarning("Frame limiter mode is %s. Options: %s", GetFrameLimiterModeName(m_userSettings.m_frameLimiterMode), modeNames.c_str());
 	return false;
 }
 
