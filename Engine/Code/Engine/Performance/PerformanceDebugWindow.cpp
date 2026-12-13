@@ -417,15 +417,6 @@ double PerformanceDebugWindow::GetGpuSecondsForLabel(std::vector<GpuDrawTiming> 
 
 
 //----------------------------------------------------------------------------------------------------------------------
-int PerformanceDebugWindow::GetFrameNumber()
-{
-    std::unique_lock lock(m_mutex);
-    return m_perfFrameData.m_frameNumber;
-}
-
-
-
-//----------------------------------------------------------------------------------------------------------------------
 int PerformanceDebugWindow::GetOrCreateSectionID(Name sectionName)
 {
     std::unique_lock lock(m_mutex);

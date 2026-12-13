@@ -148,7 +148,6 @@ public:
     void LogItem(PerfItemData const& item, int sectionID, int rowID);
     void LogItem(PerfItemData const& item, Name sectionName, Name rowName);
     void UpdateFrameData(PerfFrameData const& info);
-    int GetFrameNumber();
 
     int GetOrCreateSectionID(Name sectionName);
     int GetOrCreateRowID(int sectionID, Name rowName);
