@@ -87,6 +87,13 @@ void Window::Shutdown()
         UnregisterEvents();
     }
 
+    if (m_renderTargetID != RendererUtils::InvalidID)
+    {
+        // A swap chain can't be released while it's fullscreen. Do it now, since this can resize the render target. It does
+        // nothing if the window isn't fullscreen.
+        g_renderer->SetFullscreenState(m_renderTargetID, false);
+    }
+
     g_renderer->ReleaseRenderTarget(m_renderTargetID);
     m_renderTargetID = RendererUtils::InvalidID;
 }
