@@ -461,17 +461,23 @@ void RunData::ApplyPlayerIncome()
 
 
 //----------------------------------------------------------------------------------------------------------------------
-float RunData::GetSellRefund(float costOfPurchase) const
+// Ghost towers sell for everything they cost
+//
+float RunData::GetSellRefund(float costOfPurchase, bool isGhost) const
 {
+	if (isGhost)
+	{
+		return costOfPurchase;
+	}
 	return costOfPurchase * m_attributes.GetValue(AttributeNames::SellRefundRatio, 0.f);
 }
 
 
 
 //----------------------------------------------------------------------------------------------------------------------
-float RunData::ApplySell(float costOfPurchase)
+float RunData::ApplySell(float costOfPurchase, bool isGhost)
 {
-	float refund = GetSellRefund(costOfPurchase);
+	float refund = GetSellRefund(costOfPurchase, isGhost);
 	m_attributes.AddValue(AttributeNames::Gold, refund);
 	return refund;
 }

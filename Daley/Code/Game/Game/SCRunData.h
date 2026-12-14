@@ -101,8 +101,8 @@ public:
 	void ApplyPlayerDamage(float damage);
 	void ApplyPlayerHealthRegen(float deltaSeconds);
 	void ApplyPlayerIncome();
-	float GetSellRefund(float costOfPurchase) const;
-	float ApplySell(float costOfPurchase);
+	float GetSellRefund(float costOfPurchase, bool isGhost) const;
+	float ApplySell(float costOfPurchase, bool isGhost);
 
 public:
 

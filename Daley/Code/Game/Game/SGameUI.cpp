@@ -19,6 +19,7 @@
 #include "SCUserInterface.h"
 #include "SCWaves.h"
 #include "SCWindow.h"
+#include "SCWorld.h"
 #include "SettingsMenu.h"
 #include "SInput.h"
 #include "Engine/Assets/AssetManager.h"
@@ -366,6 +367,10 @@ static void AddTowerCard(SystemContext const& context, SCUserInterface& userInte
 	int const numSellsLeft = MathUtils::Max(runData.GetIntAttribute(AttributeNames::SellLimit, 0) - runData.GetIntAttribute(AttributeNames::SellsUsed, 0), 0);
 
 	float cardHeight = HUD_PADDING * 2.f + titleHeight + sectionGap + rowHeight * 2.f; // With the 2 rows about selling
+	if (placeable->m_isGhost)
+	{
+		cardHeight += rowHeight;
+	}
 	if (numSwirls > 0)
 	{
 		cardHeight += static_cast<float>(numSwirls + 1) * swirlHeight;
@@ -391,6 +396,14 @@ static void AddTowerCard(SystemContext const& context, SCUserInterface& userInte
 		ui.Label(titleRow, entityName->m_defName.ToString(), Font::AlignLeftCenter, titleTextSize, ui.m_style.m_textTint);
 	}
 
+	if (placeable->m_isGhost)
+	{
+		bool const blocksPath = placeable->m_blockedPathVersion == context.GetSingletonConst<SCWorld>().m_pathSolidnessVersion;
+		AABB2 const ghostRow = UILayout::CutTop(card, rowHeight);
+		ui.Label(ghostRow, "Ghost", Font::AlignLeftCenter);
+		ui.Label(ghostRow, blocksPath ? "Would block path" : "Enemies in the way", Font::AlignRightCenter);
+	}
+
 	if (numSwirls > 0)
 	{
 		ui.Label(UILayout::CutTop(card, swirlHeight), "Swirls", Font::AlignLeftCenter, swirlTextSize, ui.m_style.m_textTint);
@@ -414,14 +427,15 @@ static void AddTowerCard(SystemContext const& context, SCUserInterface& userInte
 		UILayout::CutTop(card, sectionGap);
 	}
 
-	Rgba8 const sellTint = numSellsLeft > 0 ? ui.m_style.m_textTint : ui.m_style.m_disabledTextTint;
+	Rgba8 const sellsLeftTint = numSellsLeft > 0 ? ui.m_style.m_textTint : ui.m_style.m_disabledTextTint;
+	Rgba8 const sellTint = placeable->m_isGhost ? ui.m_style.m_textTint : sellsLeftTint; // Selling a ghost doesn't use one
 	AABB2 const sellRow = UILayout::CutTop(card, rowHeight);
 	ui.Label(sellRow, "Sell (Z)", Font::AlignLeftCenter, ui.m_style.m_textSize, sellTint);
-	ui.Label(sellRow, StringUtils::StringF("+%s gold", AttributeSet::FormatAttribute(AttributeNames::Gold, runData.GetSellRefund(placeable->m_costOfPurchase)).c_str()), Font::AlignRightCenter, ui.m_style.m_textSize, sellTint);
+	ui.Label(sellRow, StringUtils::StringF("+%s gold", AttributeSet::FormatAttribute(AttributeNames::Gold, runData.GetSellRefund(placeable->m_costOfPurchase, placeable->m_isGhost)).c_str()), Font::AlignRightCenter, ui.m_style.m_textSize, sellTint);
 
 	AABB2 const sellsLeftRow = UILayout::CutTop(card, rowHeight);
-	ui.Label(sellsLeftRow, "Sells Left", Font::AlignLeftCenter, ui.m_style.m_textSize, sellTint);
-	ui.Label(sellsLeftRow, StringUtils::StringF("%i", numSellsLeft), Font::AlignRightCenter, ui.m_style.m_textSize, sellTint);
+	ui.Label(sellsLeftRow, "Sells Left", Font::AlignLeftCenter, ui.m_style.m_textSize, sellsLeftTint);
+	ui.Label(sellsLeftRow, StringUtils::StringF("%i", numSellsLeft), Font::AlignRightCenter, ui.m_style.m_textSize, sellsLeftTint);
 }
 
 

@@ -249,7 +249,7 @@ float4 PixelMain(VSOutput input) : SV_Target0
     float4 surfaceColor = SurfaceColorTexture.Sample(SurfaceSampler, texCoord);
     
     float4 finalColor = (input.tint * surfaceColor);
-    if (finalColor.r == 0.f && finalColor.g == 0.f && finalColor.b == 0.f && finalColor.a == 1.f)
+    if (finalColor.r == 0.f && finalColor.g == 0.f && finalColor.b == 0.f && surfaceColor.a == 1.f)
     {
         return finalColor; // Don't change black outlines
     }

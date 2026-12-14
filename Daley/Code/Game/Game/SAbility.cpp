@@ -3,6 +3,7 @@
 #include "Ability.h"
 #include "CAbility.h"
 #include "CHealth.h"
+#include "CPlaceable.h"
 #include "CTime.h"
 #include "CTransform.h"
 #include "Engine/ECS/SystemContext.h"
@@ -74,6 +75,12 @@ void SAbility::Run(SystemContext const& context) const
 		}
 
 		if (!abilitiesUpdateThisFrame)
+		{
+			continue;
+		}
+
+		CPlaceable const* placeable = context.GetComponentConst<CPlaceable>(it.GetEntityID()); // Enemies don't have one
+		if (placeable && placeable->m_isGhost)
 		{
 			continue;
 		}

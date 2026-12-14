@@ -24,6 +24,8 @@
 
 
 //----------------------------------------------------------------------------------------------------------------------
+static constexpr uint8_t s_ghostAlpha = 110;
+
 Name GetRandomFlavor(RandomNumberGenerator& rng, CTags const* excludedFlavors);
 bool AddFlavorToTower(EntityID entity, Name flavorName, bool isBaseFlavor, SystemContext const& context);
 
@@ -98,6 +100,10 @@ void STowerSpawner::Run(SystemContext const& context) const
 
 	factory.m_towerRemovals.clear();
 
+    // Ghosts. Before new placements, so the ones that were there first get the space
+
+	UpdateGhostTowers(context);
+
     // Swirls
 
     for (TowerSwirlRequest& swirlRequest : factory.m_towerSwirls)
@@ -155,9 +161,18 @@ TowerPlacementResult STowerSpawner::CanPlaceTower(TowerPlacementRequest const& r
         return TowerPlacementResult::Success;
     }
 
-    // The tower would make a path tile solid, so check the paths still work with it placed. This used to copy the
-    // whole world's tile grids (~0.5 MB) for every placement; instead, write the occupied tiles straight into the grid
-    // (not through SetTile, so no dirty flags or other side effects), test, then put the original tiles back.
+    return TestPathsWithTowerPlaced(request, world);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// For a tower that would make a path tile solid: checks the paths still work with it placed. This used to copy the whole
+// world's tile grids (~0.5 MB) for every placement; instead, write the occupied tiles straight into the grid (not through
+// SetTile, so no dirty flags or other side effects), test, then put the original tiles back.
+//
+TowerPlacementResult STowerSpawner::TestPathsWithTowerPlaced(TowerPlacementRequest const& request, SCWorld& world) const
+{
     std::vector<std::pair<int, Tile>> originalTiles;
     world.ForEachPlayableTileInRegion(request.m_botLeftTileCoords, request.m_topRightTileCoords, [&](IntVec2 const& worldCoords)
     {
@@ -277,60 +292,72 @@ static bool AreTowerNeighborsStillConnected(TowerPlacementRequest const& request
 
 
 //----------------------------------------------------------------------------------------------------------------------
-// Full check, for when the local one can't show the tower is safe: flood fill from the goal over every walkable tile,
-// then make sure every edge path tile (where enemies spawn) and every tile with an enemy in it was reached.
-//
-static bool IsEverythingStillReachable(TowerPlacementRequest const& request, SCWorld const& world)
+static bool AreEnemiesInRegion(IntVec2 const& botLeftTileCoords, IntVec2 const& topRightTileCoords, SCWorld const& world)
 {
-    thread_local std::vector<uint8_t> s_reached;
-    world.FloodFillWalkableTilesFromGoal(s_reached);
-
-    bool allReachable = true;
-    world.ForEachCachedEdgePathTile([&](IntVec2 const& tileCoords)
+    bool foundEnemy = false;
+    world.ForEachPlayableTileInRegion(botLeftTileCoords, topRightTileCoords, [&](IntVec2 const& tileCoords)
     {
-        if (world.m_tiles.Get(tileCoords).IsPath() && !s_reached[world.m_tiles.GetIndexForCoords(tileCoords)])
-        {
-            allReachable = false;
-            return false; // stop iterating
-        }
-        return true;
+        foundEnemy = world.m_numEnemiesInTile.Get(tileCoords) > 0;
+        return !foundEnemy; // stop iterating once there's one
     });
-    if (!allReachable || request.m_isGenerated)
-    {
-        return allReachable;
-    }
-
-    world.ForEachPlayableTile([&](IntVec2 const& tileCoords)
-    {
-        if (world.IsTileOnPath(tileCoords) && world.m_numEnemiesInTile.Get(tileCoords) > 0 && !s_reached[world.m_tiles.GetIndexForCoords(tileCoords)])
-        {
-            allReachable = false;
-            return false; // stop iterating
-        }
-        return true;
-    });
-    return allReachable;
+    return foundEnemy;
 }
 
 
 
 //----------------------------------------------------------------------------------------------------------------------
-// Called by CanPlaceTower with the tower's tiles already marked solid in the world. Fails if the tower would cut off an
-// edge path tile (where enemies spawn) or an enemy from the goal.
+// Full check, for when the local one can't show the tower is safe: flood fill from the goal over every walkable tile,
+// then make sure every edge path tile (where enemies spawn) and every tile with an enemy in it was reached.
 //
-TowerPlacementResult STowerSpawner::CheckPathsWithTowerPlaced(TowerPlacementRequest const& request, SCWorld const& world) const
+static TowerPlacementResult CheckEverythingStillReachable(TowerPlacementRequest const& request, SCWorld const& world)
 {
-    // The tower's own tiles are now solid, so anything on them is cut off: an enemy standing there, or an edge path tile
-    bool blocksOwnTiles = false;
-    world.ForEachPlayableTileInRegion(request.m_botLeftTileCoords, request.m_topRightTileCoords, [&](IntVec2 const& tileCoords)
+    thread_local std::vector<uint8_t> s_reached;
+    world.FloodFillWalkableTilesFromGoal(s_reached);
+
+    bool allEdgesReachable = true;
+    world.ForEachCachedEdgePathTile([&](IntVec2 const& tileCoords)
     {
-        if (!request.m_isGenerated && world.m_numEnemiesInTile.Get(tileCoords) > 0)
+        if (world.m_tiles.Get(tileCoords).IsPath() && !s_reached[world.m_tiles.GetIndexForCoords(tileCoords)])
         {
-            blocksOwnTiles = true;
+            allEdgesReachable = false;
             return false; // stop iterating
         }
         return true;
     });
+    if (!allEdgesReachable)
+    {
+        return TowerPlacementResult::BlocksPath;
+    }
+    if (request.m_isGenerated)
+    {
+        return TowerPlacementResult::Success;
+    }
+
+    bool allEnemiesReachable = true;
+
+    world.ForEachPlayableTile([&](IntVec2 const& tileCoords)
+    {
+        if (world.IsTileOnPath(tileCoords) && world.m_numEnemiesInTile.Get(tileCoords) > 0 && !s_reached[world.m_tiles.GetIndexForCoords(tileCoords)])
+        {
+            allEnemiesReachable = false;
+            return false; // stop iterating
+        }
+        return true;
+    });
+    return allEnemiesReachable ? TowerPlacementResult::Success : TowerPlacementResult::BlockedByEnemies;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Called by TestPathsWithTowerPlaced with the tower's tiles already marked solid in the world. Fails if the tower would cut
+// off an edge path tile (where enemies spawn) or an enemy from the goal. BlocksPath wins if it's both, because then the
+// enemies aren't the only reason.
+//
+TowerPlacementResult STowerSpawner::CheckPathsWithTowerPlaced(TowerPlacementRequest const& request, SCWorld const& world) const
+{
+    // The tower's own tiles are now solid, so anything on them is cut off: an edge path tile, or an enemy standing there
+    bool blocksOwnTiles = false;
     world.ForEachCachedEdgePathTile([&](IntVec2 const& tileCoords)
     {
         bool isInTower = tileCoords.x >= request.m_botLeftTileCoords.x && tileCoords.x <= request.m_topRightTileCoords.x
@@ -349,10 +376,11 @@ TowerPlacementResult STowerSpawner::CheckPathsWithTowerPlaced(TowerPlacementRequ
 
     if (AreTowerNeighborsStillConnected(request, world))
     {
-        return TowerPlacementResult::Success;
+        bool isBlockedByEnemies = !request.m_isGenerated && AreEnemiesInRegion(request.m_botLeftTileCoords, request.m_topRightTileCoords, world);
+        return isBlockedByEnemies ? TowerPlacementResult::BlockedByEnemies : TowerPlacementResult::Success;
     }
 
-    return IsEverythingStillReachable(request, world) ? TowerPlacementResult::Success : TowerPlacementResult::BlocksPath;
+    return CheckEverythingStillReachable(request, world); // Includes enemies on the tower's own tiles, which can't be reached
 }
 
 
@@ -421,14 +449,16 @@ TowerSwirlResult STowerSpawner::CanSwirl(TowerSwirlRequest const& request, Syste
 
 
 //----------------------------------------------------------------------------------------------------------------------
-bool STowerSpawner::OccupyTilesInWorld(TowerPlacementRequest const& request, SCWorld& world) const
+// A ghost's tiles aren't solid, so enemies can still walk through them
+//
+bool STowerSpawner::OccupyTilesInWorld(TowerPlacementRequest const& request, SCWorld& world, bool isGhost) const
 {
     if (world.DoTilesInRegionMatchQuery(request.m_botLeftTileCoords, request.m_topRightTileCoords, request.m_tileTagQuery))
     {
         world.ForEachPlayableTileInRegion(request.m_botLeftTileCoords, request.m_topRightTileCoords, [&](IntVec2 const& worldCoords)
         {
             Tile tile = world.m_tiles.Get(worldCoords);
-			tile.SetIsSolid(true);
+			tile.SetIsSolid(!isGhost);
             tile.SetIsOccupied(true);
 			world.SetTile(worldCoords, tile);
             return true; // keep iterating
@@ -474,6 +504,60 @@ bool STowerSpawner::WillChangePath(TowerPlacementRequest const& request, SCWorld
 
 
 //----------------------------------------------------------------------------------------------------------------------
+// Makes each ghost a real tower as soon as nothing is in the way. SWorld has already counted the enemies in each tile this
+// frame, and SFlowField runs after this, so enemies path around the new tower right away.
+//
+void STowerSpawner::UpdateGhostTowers(SystemContext const& context) const
+{
+    // Write Dependencies
+    SCWorld& world = context.GetSingleton<SCWorld>();
+    auto& placeableStorage = context.GetMapStorage<CPlaceable>();
+
+    for (auto it = context.Iterate<CPlaceable>(); it.IsValid(); ++it)
+    {
+        CPlaceable& placeable = placeableStorage[it];
+        if (!placeable.m_isGhost || placeable.m_blockedPathVersion == world.m_pathSolidnessVersion)
+        {
+            continue; // A ghost that blocks the path keeps blocking it until some path tile changes
+        }
+
+        TowerPlacementRequest request;
+        request.m_botLeftTileCoords = placeable.m_botLeftTile;
+        request.m_topRightTileCoords = placeable.m_botLeftTile + placeable.m_dims - IntVec2::OneVector;
+        if (AreEnemiesInRegion(request.m_botLeftTileCoords, request.m_topRightTileCoords, world))
+        {
+            continue;
+        }
+
+        TowerPlacementResult result = TestPathsWithTowerPlaced(request, world);
+        if (result == TowerPlacementResult::BlocksPath)
+        {
+            placeable.m_blockedPathVersion = world.m_pathSolidnessVersion;
+        }
+        if (result != TowerPlacementResult::Success)
+        {
+            continue;
+        }
+
+        world.ForEachPlayableTileInRegion(request.m_botLeftTileCoords, request.m_topRightTileCoords, [&](IntVec2 const& worldCoords)
+        {
+            Tile tile = world.m_tiles.Get(worldCoords);
+            tile.SetIsSolid(true);
+            world.SetTile(worldCoords, tile);
+            return true; // keep iterating
+        });
+
+        placeable.m_isGhost = false;
+        if (CRender* render = context.GetComponent<CRender>(it.GetEntityID()))
+        {
+            render->m_tint = render->m_baseTint;
+        }
+    }
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 bool STowerSpawner::ProcessTowerPlacementRequest(TowerPlacementRequest const& request, SystemContext const& context) const
 {
     SCWorld& world = context.GetSingleton<SCWorld>();
@@ -498,7 +582,8 @@ bool STowerSpawner::ProcessTowerPlacementRequest(TowerPlacementRequest const& re
     }
 
     TowerPlacementResult result = CanPlaceTower(request, world);
-    if (result == TowerPlacementResult::Success)
+    bool isGhost = result == TowerPlacementResult::BlockedByEnemies;
+    if (result == TowerPlacementResult::Success || isGhost)
     {
         // Saved so the tiles can be put back if the tower fails to spawn
         std::vector<std::pair<IntVec2, Tile>> originalTiles;
@@ -508,7 +593,7 @@ bool STowerSpawner::ProcessTowerPlacementRequest(TowerPlacementRequest const& re
             return true; // keep iterating
         });
 
-        if (!OccupyTilesInWorld(request, world))
+        if (!OccupyTilesInWorld(request, world, isGhost))
         {
             return false;
         }
@@ -546,6 +631,15 @@ bool STowerSpawner::ProcessTowerPlacementRequest(TowerPlacementRequest const& re
         CPlaceable& placeableComp = *context.GetComponent<CPlaceable>(tower);
         placeableComp.m_botLeftTile = request.m_botLeftTileCoords;
         placeableComp.m_costOfPurchase = request.m_cost;
+        placeableComp.m_isGhost = isGhost;
+
+        if (isGhost)
+        {
+            if (CRender* render = context.GetComponent<CRender>(tower)) // After adding the flavor, which sets the tint
+            {
+                render->m_tint.a = s_ghostAlpha;
+            }
+        }
 
         runData.OnTowerPlacementSuccess(request);
     }
@@ -681,10 +775,12 @@ bool STowerSpawner::ProcessTowerRemovalRequest(TowerRemovalRequest const& reques
         }
     }
 
-	// The sell limit only applies to player sells, not other removals (e.g. Restart clearing every tower)
+	// The sell limit only applies to player sells, not other removals (e.g. Restart clearing every tower). Selling a ghost is
+	// more like canceling it, so that doesn't count either.
+	bool usesSell = request.m_isSell && !placeable.m_isGhost;
 	int sellsUsed = runData.GetIntAttribute(AttributeNames::SellsUsed, 0);
 	int sellLimit = runData.GetIntAttribute(AttributeNames::SellLimit, 0);
-    if (request.m_isSell && sellsUsed >= sellLimit)
+    if (usesSell && sellsUsed >= sellLimit)
     {
         FloatingTextInstance floatingTextInstance;
         floatingTextInstance.m_lifetimeSeconds = 2.f;
@@ -696,7 +792,7 @@ bool STowerSpawner::ProcessTowerRemovalRequest(TowerRemovalRequest const& reques
         return false;
     }
 
-	if (request.m_isSell)
+	if (usesSell)
 	{
 		runData.m_attributes.AddValue(AttributeNames::SellsUsed, 1.f);
 	}
@@ -716,7 +812,7 @@ bool STowerSpawner::ProcessTowerRemovalRequest(TowerRemovalRequest const& reques
 
     if (request.m_isSell)
     {
-        float refund = runData.ApplySell(placeable.m_costOfPurchase);
+        float refund = runData.ApplySell(placeable.m_costOfPurchase, placeable.m_isGhost);
 		sellsUsed = runData.GetIntAttribute(AttributeNames::SellsUsed, 0);
 		sellLimit = runData.GetIntAttribute(AttributeNames::SellLimit, 0);
 
@@ -724,7 +820,7 @@ bool STowerSpawner::ProcessTowerRemovalRequest(TowerRemovalRequest const& reques
         floatingTextInstance.m_lifetimeSeconds = 2.f;
         floatingTextInstance.m_pos = transform.m_pos;
         floatingTextInstance.m_velocity = Vec2(0.f, 1.f);
-        floatingTextInstance.m_text = StringUtils::StringF("+$%.1f (%i remaining)", refund, sellLimit - sellsUsed);
+        floatingTextInstance.m_text = usesSell ? StringUtils::StringF("+$%.1f (%i remaining)", refund, sellLimit - sellsUsed) : StringUtils::StringF("+$%.1f", refund);
         floatingTextInstance.m_tint = Rgba8::Green;
         floatingTextInstance.m_scale = 1.5f;
         scFloatingText.m_floatingTextInstances.push_back(floatingTextInstance);

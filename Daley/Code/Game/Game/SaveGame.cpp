@@ -347,13 +347,17 @@ static void CheckFutureEntityDefsExist(BinaryArchive& archive, AdminSystem& ecs)
 // Which tower is on each tile. Sets the grid directly because SetTileOccupant asserts if two towers overlap, which could
 // happen if a tower's dimensions got bigger in its def since the save.
 //
+// Also works out which towers are ghosts: theirs are the only occupied tiles that aren't solid.
+//
 static void RebuildTileOccupancy(AdminSystem& ecs, SCWorld& world)
 {
-	MapStorage<CPlaceable> const& placeableStorage = ecs.GetMapStorage<CPlaceable>();
+	MapStorage<CPlaceable>& placeableStorage = ecs.GetMapStorage<CPlaceable>();
 
 	for (GroupIter it = ecs.IterateAll<CPlaceable>(); it.IsValid(); ++it)
 	{
-		CPlaceable const& placeable = placeableStorage[it];
+		CPlaceable& placeable = placeableStorage[it];
+		Tile const& botLeftTile = world.m_tiles.Get(placeable.m_botLeftTile);
+		placeable.m_isGhost = botLeftTile.IsOccupied() && !botLeftTile.IsSolid();
 		EntityID tower = it.GetEntityID();
 		IntVec2 topRightTile = placeable.m_botLeftTile + placeable.m_dims - IntVec2::OneVector;
 

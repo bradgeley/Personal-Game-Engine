@@ -3,6 +3,7 @@
 #include "Ability.h"
 #include "CTransform.h"
 #include "CAbility.h"
+#include "CPlaceable.h"
 #include "SCCamera.h"
 #include "SCRenderer.h"
 #include "Engine/ECS/AdminSystem.h"
@@ -63,6 +64,12 @@ void SRenderAbilities::Run(SystemContext const& context) const
 	{
 		CAbility& ability = abilityStorage[it];
 		CTransform const& transform = transStorage[it];
+
+		CPlaceable const* placeable = context.GetComponentConst<CPlaceable>(it.GetEntityID()); // Enemies don't have one
+		if (placeable && placeable->m_isGhost)
+		{
+			continue;
+		}
 
 		for (Ability* abilityInstance : ability.m_abilities)
 		{
