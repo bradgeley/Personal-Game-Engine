@@ -1,23 +1,52 @@
 // Bradley Christensen - 2022-2026
 #include "MainMenuState.h"
 #include "SaveGame.h"
+#include "SettingsMenu.h"
+#include "UserSettings.h"
 #include "Engine/Assets/Font.h"
-#include "Engine/Assets/AssetManager.h"
-#include "Engine/Core/ErrorUtils.h"
-#include "Engine/Core/StringUtils.h"
 #include "Engine/Core/NamedProperties.h"
 #include "Engine/Debug/DevConsoleUtils.h"
 #include "Engine/Events/EventSystem.h"
 #include "Engine/Input/InputSystem.h"
 #include "Engine/Renderer/Renderer.h"
-#include "Engine/Renderer/VertexBuffer.h"
-#include "Engine/Renderer/VertexUtils.h"
-#include "Engine/Renderer/Vertex_PCU.h"
+#include "Engine/UI/UILayout.h"
 #include "Engine/Window/Window.h"
 
 
 
-static constexpr char const* MAIN_MENU_FONT_NAME = "Data/Fonts/Gypsy.fnt";
+//----------------------------------------------------------------------------------------------------------------------
+enum class MainMenuChoice
+{
+	None,
+	Continue,
+	StartJourney,
+	StartEndless,
+	OpenSettings,
+	Quit,
+};
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static void StartRun(Name mode)
+{
+	NamedProperties props;
+	props.Set<Name>("mode", mode);
+	props.Set<Name>("state", "Run");
+	g_eventSystem->FireEvent("ChangeState", props);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Adds one button to the top of what's left of the column
+//
+static bool MainMenuButton(UIContext& ui, AABB2& column, char const* text, KeyCode hotkey)
+{
+	UIButtonParams params;
+	params.m_hotkey = static_cast<int>(hotkey);
+	return ui.Button(text, UILayout::CutTop(column, 80.f, 20.f), text, params);
+}
 
 
 
@@ -60,33 +89,7 @@ void MainMenuState::Enter(NamedProperties const& props)
 	DevConsoleUtils::AddDevConsoleCommand("StartSeededRun", &MainMenuState::StartSeededRun, "seed", DevConsoleArgType::UInt);
 	DevConsoleUtils::AddDevConsoleCommand("load", &SaveGame::LoadCommand, "filepath", DevConsoleArgType::String);
 
-	m_untexturedVerts = g_renderer->MakeVertexBuffer<Vertex_PCU>();
-	m_textVerts = g_renderer->MakeVertexBuffer<Vertex_PCU>();
-
-	IntVec2 windowDims = g_window->GetActualWindowResolution();
-	m_camera.SetOrthoDims2D(Vec2(windowDims));
-	AABB2 cameraBounds = m_camera.GetOrthoBounds2D();
-
-	VertexBuffer& textVBO = *g_renderer->GetVertexBuffer(m_textVerts);
-	VertexBuffer& untexturedVBO = *g_renderer->GetVertexBuffer(m_untexturedVerts);
-
-	VertexUtils::AddVertsForAABB2(untexturedVBO, cameraBounds, Rgba8::Gray);
-
-	m_fontID = g_assetManager->LoadSynchronous<Font>(MAIN_MENU_FONT_NAME);
-	Font const* font = g_assetManager->Get<Font>(m_fontID);
-	ASSERT_OR_DIE(font != nullptr, StringUtils::StringF("Failed to load %s for MainMenu!", MAIN_MENU_FONT_NAME));
-
-	if (font)
-	{
-		constexpr float bottomTextPadding = 50.f;
-		std::string instructionText = "Press Space to Start Journey\nPress Enter to Start Endless Mode\nPress ESC to quit";
-		if (SaveGame::DoesSaveExist(SaveGame::s_defaultFilepath))
-		{
-			instructionText = "Press C to Continue\n" + instructionText;
-		}
-		font->AddVertsForAlignedText2D(textVBO, cameraBounds.GetCenter(), Vec2::ZeroVector, 100.f, "Main Menu", Rgba8::AliceBlue);
-		font->AddVertsForAlignedText2D(textVBO, cameraBounds.GetBottomCenter() + Vec2(0.f, bottomTextPadding), Vec2(0.f, 1.f), 50.f, instructionText, Rgba8::Yellow);
-	}
+	m_hasSave = SaveGame::DoesSaveExist(SaveGame::s_defaultFilepath);
 }
 
 
@@ -100,9 +103,7 @@ void MainMenuState::Exit(NamedProperties const& props)
 	DevConsoleUtils::RemoveDevConsoleCommand("StartSeededRun", &MainMenuState::StartSeededRun);
 	DevConsoleUtils::RemoveDevConsoleCommand("load", &SaveGame::LoadCommand);
 
-	g_renderer->ReleaseVertexBuffer(m_untexturedVerts);
-	g_renderer->ReleaseVertexBuffer(m_textVerts);
-	g_assetManager->Release(m_fontID);
+	m_ui.ReleaseResources(*g_renderer);
 }
 
 
@@ -110,27 +111,100 @@ void MainMenuState::Exit(NamedProperties const& props)
 //----------------------------------------------------------------------------------------------------------------------
 void MainMenuState::Update(float)
 {
-	if (g_input->WasKeyJustPressed(KeyCode::Escape))
+	m_ui.BeginFrame(*g_input, *g_window, g_renderer->GetDefaultFont());
+	m_ui.Panel(m_ui.GetBounds(), Rgba8::Gray);
+
+	if (m_isSettingsOpen)
 	{
-		g_eventSystem->FireEvent("Quit");
+		UpdateSettings();
 	}
-	else if (g_input->WasKeyJustPressed('C') && SaveGame::DoesSaveExist(SaveGame::s_defaultFilepath))
+	else
 	{
-		SaveGame::RequestLoad(SaveGame::s_defaultFilepath);
+		UpdateMenu();
 	}
-	else if (g_input->WasKeyJustPressed(KeyCode::Space))
+
+	m_ui.EndFrame();
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void MainMenuState::UpdateMenu()
+{
+	MainMenuChoice choice = MainMenuChoice::None;
+
+	AABB2 column = UILayout::Anchor(m_ui.GetBounds(), Vec2(600.f, 800.f), Font::AlignCentered);
+	m_ui.Label(UILayout::CutTop(column, 200.f, 60.f), "Project Daley", Font::AlignCentered, 100.f, Rgba8::AliceBlue);
+
+	if (m_hasSave && MainMenuButton(m_ui, column, "Continue (C)", static_cast<KeyCode>('C')))
 	{
-		NamedProperties props;
-		props.Set<Name>("mode", "Journey");
-		props.Set<Name>("state", "Run");
-		g_eventSystem->FireEvent("ChangeState", props);
+		choice = MainMenuChoice::Continue;
 	}
-	else if (g_input->WasKeyJustPressed(KeyCode::Enter))
+	if (MainMenuButton(m_ui, column, "Start Journey (Space)", KeyCode::Space))
 	{
-		NamedProperties props;
-		props.Set<Name>("mode", "Endless");
-		props.Set<Name>("state", "Run");
-		g_eventSystem->FireEvent("ChangeState", props);
+		choice = MainMenuChoice::StartJourney;
+	}
+	if (MainMenuButton(m_ui, column, "Start Endless (Enter)", KeyCode::Enter))
+	{
+		choice = MainMenuChoice::StartEndless;
+	}
+	if (MainMenuButton(m_ui, column, "Settings (S)", static_cast<KeyCode>('S')))
+	{
+		choice = MainMenuChoice::OpenSettings;
+	}
+	if (MainMenuButton(m_ui, column, "Quit (Esc)", KeyCode::Escape))
+	{
+		choice = MainMenuChoice::Quit;
+	}
+
+	// After the whole menu, so only one thing happens even if several buttons were clicked in one slow frame
+	switch (choice)
+	{
+		case MainMenuChoice::Continue:
+		{
+			SaveGame::RequestLoad(SaveGame::s_defaultFilepath);
+			break;
+		}
+		case MainMenuChoice::StartJourney:
+		{
+			StartRun("Journey");
+			break;
+		}
+		case MainMenuChoice::StartEndless:
+		{
+			StartRun("Endless");
+			break;
+		}
+		case MainMenuChoice::OpenSettings:
+		{
+			m_isSettingsOpen = true;
+			break;
+		}
+		case MainMenuChoice::Quit:
+		{
+			g_eventSystem->FireEvent("Quit");
+			break;
+		}
+		default:
+		{
+			break;
+		}
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void MainMenuState::UpdateSettings()
+{
+	SettingsMenuResult const result = SettingsMenu::Update(m_ui, g_userSettings);
+	if (result.m_didChange)
+	{
+		g_userSettings.Apply();
+	}
+	if (result.m_didClose)
+	{
+		m_isSettingsOpen = false;
 	}
 }
 
@@ -139,15 +213,8 @@ void MainMenuState::Update(float)
 //----------------------------------------------------------------------------------------------------------------------
 void MainMenuState::Render() const
 {
-	g_renderer->BeginCameraAndWindow(&m_camera, g_window);
-
-	g_renderer->BindTexture();
-	g_renderer->BindShader();
-	g_renderer->DrawVertexBuffer(m_untexturedVerts);
-
-	Font const* font = g_assetManager->Get<Font>(m_fontID);
-	font->SetRendererState(*g_renderer);
-	g_renderer->DrawVertexBuffer(m_textVerts);
+	g_renderer->BeginWindow(g_window);
+	m_ui.Render(*g_renderer);
 }
 
 

@@ -103,7 +103,8 @@ void TowerDefenseState::Update(float realDeltaSeconds)
         deltaSeconds = 0.f; // run paused if game is over due to loss
 	}
 
-    if (deltaSeconds == 0.f && g_input->WasKeyJustPressed(KeyCode::Enter))
+	bool const isPauseMenuOpen = g_ecs->GetSingleton<SCUserInterface>().m_isPauseMenuOpen;
+    if (deltaSeconds == 0.f && !isPauseMenuOpen && g_input->WasKeyJustPressed(KeyCode::Enter))
     {
 		deltaSeconds = 0.0166f; // force a single frame update while paused
     }
@@ -113,6 +114,7 @@ void TowerDefenseState::Update(float realDeltaSeconds)
     UpdateAutoSave(realDeltaSeconds);
     HandleSaveRequest();
     UpdateSaveMessage();
+    ApplyChangedSettings();
 }
 
 
@@ -207,6 +209,22 @@ void TowerDefenseState::UpdateSaveMessage()
 	else if (status == SaveFileStatus::Failed)
 	{
 		ShowHudMessage("Could not save the game", Rgba8::Red);
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// From the pause menu. See SCUserInterface::m_changedSettings for why it waits until now
+//
+void TowerDefenseState::ApplyChangedSettings()
+{
+	SCUserInterface& userInterface = g_ecs->GetSingleton<SCUserInterface>();
+	if (userInterface.m_changedSettings.has_value())
+	{
+		g_userSettings = userInterface.m_changedSettings.value();
+		g_userSettings.Apply();
+		userInterface.m_changedSettings.reset();
 	}
 }
 
@@ -349,6 +367,7 @@ void TowerDefenseState::ConfigureECS()
     g_ecs->RegisterComponentSingleton<SCLighting>();
     g_ecs->RegisterComponentSingleton<SCAreaDamage>();
     g_ecs->RegisterComponentSingleton<SCTime>();
+    g_ecs->RegisterComponentSingleton<SCUserInterface>();
     g_ecs->RegisterComponentSingleton<SCWorld>();
     g_ecs->RegisterComponentSingleton<SCWaves>();
 
@@ -390,6 +409,7 @@ void TowerDefenseState::ConfigureECS()
     g_ecs->RegisterSystem<SBackgroundMusic>((int) FramePhase::PrePhysics);
     g_ecs->RegisterSystem<SAbility>((int) FramePhase::PrePhysics);
     g_ecs->RegisterSystem<SEntityFactory>((int) FramePhase::PrePhysics);
+    g_ecs->RegisterSystem<SGameUI>((int) FramePhase::PrePhysics);
     g_ecs->RegisterSystem<SInput>((int) FramePhase::PrePhysics);
     g_ecs->RegisterSystem<SDebugInput>((int) FramePhase::PrePhysics);
     g_ecs->RegisterSystem<SWorld>((int) FramePhase::PrePhysics);
@@ -431,9 +451,7 @@ void TowerDefenseState::ConfigureECS()
     g_ecs->RegisterSystem<SRenderHealthBars>((int) FramePhase::Render);
     g_ecs->RegisterSystem<SFloatingText>((int) FramePhase::Render);
     g_ecs->RegisterSystem<SRenderUI>((int) FramePhase::Render);
-    g_ecs->RegisterSystem<SRenderHUD>((int) FramePhase::Render);
-    g_ecs->RegisterSystem<SRenderPopupOverlay>((int) FramePhase::Render);
-    g_ecs->RegisterSystem<SRenderModSelection>((int) FramePhase::Render);
+    g_ecs->RegisterSystem<SRenderGameUI>((int) FramePhase::Render);
     g_ecs->RegisterSystem<SDebugRender>((int) FramePhase::Render);
     g_ecs->RegisterSystem<SDebugOverlay>((int) FramePhase::Render);
 

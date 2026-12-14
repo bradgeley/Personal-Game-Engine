@@ -1,21 +1,10 @@
 // Bradley Christensen - 2022-2026
 #include "GameOverState.h"
 #include "Engine/Assets/Font.h"
-#include "Engine/Assets/AssetManager.h"
-#include "Engine/Core/ErrorUtils.h"
-#include "Engine/Core/StringUtils.h"
-#include "Engine/Core/NamedProperties.h"
-#include "Engine/Events/EventSystem.h"
 #include "Engine/Input/InputSystem.h"
 #include "Engine/Renderer/Renderer.h"
-#include "Engine/Renderer/VertexBuffer.h"
-#include "Engine/Renderer/VertexUtils.h"
-#include "Engine/Renderer/Vertex_PCU.h"
+#include "Engine/UI/UILayout.h"
 #include "Engine/Window/Window.h"
-
-
-
-static constexpr char const* MAIN_MENU_FONT_NAME = "Data/Fonts/Gypsy.fnt";
 
 
 
@@ -28,42 +17,11 @@ GameOverState::GameOverState()
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void GameOverState::Enter(NamedProperties const& props)
-{
-	GameState::Enter(props);
-
-	m_untexturedVerts = g_renderer->MakeVertexBuffer<Vertex_PCU>();
-	m_textVerts = g_renderer->MakeVertexBuffer<Vertex_PCU>();
-
-	IntVec2 windowDims = g_window->GetActualWindowResolution();
-	m_camera.SetOrthoDims2D(Vec2(windowDims));
-
-	VertexBuffer& textVBO = *g_renderer->GetVertexBuffer(m_textVerts);
-	VertexBuffer& untexturedVBO = *g_renderer->GetVertexBuffer(m_untexturedVerts);
-
-	VertexUtils::AddVertsForAABB2(untexturedVBO, m_camera.GetOrthoBounds2D(), Rgba8::DarkGreen);
-
-	m_fontID = g_assetManager->LoadSynchronous<Font>(MAIN_MENU_FONT_NAME);
-	Font const* font = g_assetManager->Get<Font>(m_fontID);
-	ASSERT_OR_DIE(font != nullptr, StringUtils::StringF("Failed to load %s for MainMenu!", MAIN_MENU_FONT_NAME));
-
-	if (font)
-	{
-		font->AddVertsForAlignedText2D(textVBO, Vec2::ZeroVector, Vec2::ZeroVector, 100.f, "Congratulations!", Rgba8::AliceBlue);
-		font->AddVertsForAlignedText2D(textVBO, Vec2(0.f, -500.f), Vec2::ZeroVector, 50.f, "Press ESC to return to Main Menu", Rgba8::Yellow);
-	}
-}
-
-
-
-//----------------------------------------------------------------------------------------------------------------------
 void GameOverState::Exit(NamedProperties const& props)
 {
 	GameState::Exit(props);
 
-	g_renderer->ReleaseVertexBuffer(m_untexturedVerts);
-	g_renderer->ReleaseVertexBuffer(m_textVerts);
-	g_assetManager->Release(m_fontID);
+	m_ui.ReleaseResources(*g_renderer);
 }
 
 
@@ -71,15 +29,20 @@ void GameOverState::Exit(NamedProperties const& props)
 //----------------------------------------------------------------------------------------------------------------------
 void GameOverState::Update(float)
 {
-	
+	m_ui.BeginFrame(*g_input, *g_window, g_renderer->GetDefaultFont());
+	m_ui.Panel(m_ui.GetBounds(), Rgba8::DarkGreen);
 
-	if (g_input->WasKeyJustPressed(KeyCode::Escape))
+	AABB2 column = UILayout::Anchor(m_ui.GetBounds(), Vec2(600.f, 340.f), Font::AlignCentered);
+	m_ui.Label(UILayout::CutTop(column, 200.f, 60.f), "Congratulations!", Font::AlignCentered, 100.f, Rgba8::AliceBlue);
+
+	UIButtonParams params;
+	params.m_hotkey = static_cast<int>(KeyCode::Escape);
+	if (m_ui.Button("MainMenu", column, "Main Menu (Esc)", params))
 	{
-		NamedProperties props;
-		props.Set<Name>("state", "MainMenu");
-		props.Set<bool>("wipe", true);
-		g_eventSystem->FireEvent("ChangeState", props);
+		RequestStateChange("MainMenu", true);
 	}
+
+	m_ui.EndFrame();
 }
 
 
@@ -87,13 +50,6 @@ void GameOverState::Update(float)
 //----------------------------------------------------------------------------------------------------------------------
 void GameOverState::Render() const
 {
-	g_renderer->BeginCameraAndWindow(&m_camera, g_window);
-
-	g_renderer->BindTexture();
-	g_renderer->BindShader();
-	g_renderer->DrawVertexBuffer(m_untexturedVerts);
-
-	Font const* font = g_assetManager->Get<Font>(m_fontID);
-	font->SetRendererState(*g_renderer);
-	g_renderer->DrawVertexBuffer(m_textVerts);
+	g_renderer->BeginWindow(g_window);
+	m_ui.Render(*g_renderer);
 }

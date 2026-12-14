@@ -15,6 +15,7 @@
 #include "SCLighting.h"
 #include "SCRunData.h"
 #include "SCTime.h"
+#include "SCUserInterface.h"
 #include "SCWaves.h"
 #include "SCWorld.h"
 

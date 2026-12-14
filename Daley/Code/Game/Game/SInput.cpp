@@ -12,6 +12,7 @@
 #include "SCGameState.h"
 #include "SCInputSystem.h"
 #include "SCRunData.h"
+#include "SCUserInterface.h"
 #include "SCWaves.h"
 #include "SCWindow.h"
 #include "SCWorld.h"
@@ -54,7 +55,7 @@ void SInput::Startup()
 
 
 //----------------------------------------------------------------------------------------------------------------------
-static bool IsGameOver(SCWaves const& waves, RunData const& runData)
+bool SInput::IsGameOver(SCWaves const& waves, RunData const& runData)
 {
 	bool isVictory = waves.m_wavesFinished;
 	bool isDefeat = runData.GetHealth() <= 0.f;
@@ -109,15 +110,136 @@ static EntityID GetTowerAtWorldPos(SystemContext const& context, Vec2 const& wor
 
 
 //----------------------------------------------------------------------------------------------------------------------
-// Handles one key or button press/release. Called for each one in order, so on a slow frame where several happened, each
-// sees the changes made by the ones before it. Returns false if the player left the mission, to ignore the rest.
+static void MultiplyGameSpeed(RunData& runData, float multiplier)
+{
+	runData.m_currentTimeDilation = MathUtils::Clamp(runData.m_currentTimeDilation * multiplier, StaticGameSettings::s_minTimeDilation, StaticGameSettings::s_maxTimeDilation);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// The game is paused while choosing
 //
-static bool HandleInputEvent(InputEvent const& event, bool wasPausedAtFrameStart, SystemContext const& context)
+static void ToggleModifierChoice(RunData& runData, GameState& gameState)
+{
+	runData.m_wantsModifierChoice = !runData.m_wantsModifierChoice;
+	if (runData.m_wantsModifierChoice != gameState.IsPaused())
+	{
+		gameState.TogglePaused();
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Picks a tower to place, or puts it back if it's already picked
+//
+static void ToggleSelectedTower(SCInputSystem& scInput, int towerIndex)
+{
+	scInput.m_towerPlacementIndex = scInput.m_towerPlacementIndex == towerIndex ? -1 : towerIndex;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// The game is paused while it's open
+//
+static void OpenPauseMenu(SCUserInterface& userInterface, GameState& gameState)
+{
+	userInterface.m_isPauseMenuOpen = true;
+	userInterface.m_isSettingsOpen = false;
+	userInterface.m_wasPausedBeforeMenu = gameState.IsPaused();
+	if (!gameState.IsPaused())
+	{
+		gameState.TogglePaused();
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static void ClosePauseMenu(SCUserInterface& userInterface, GameState& gameState)
+{
+	userInterface.m_isPauseMenuOpen = false;
+	if (gameState.IsPaused() != userInterface.m_wasPausedBeforeMenu)
+	{
+		gameState.TogglePaused();
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Does what was clicked in the UI this frame, see SGameUI
+//
+static void HandleUIRequests(SystemContext const& context)
+{
+	// Write Dependencies
+	SCInputSystem& scInput = context.GetSingleton<SCInputSystem>();
+	RunData& runData = *context.GetSingleton<SCRunData>().m_data;
+	SCGameState& scGameState = context.GetSingleton<SCGameState>();
+	GameState& gameState = *scGameState.m_gameState;
+	SCUserInterface& userInterface = context.GetSingleton<SCUserInterface>();
+	UserInterfaceRequests const& requests = userInterface.m_requests;
+
+	if (requests.m_towerIndex != -1)
+	{
+		ToggleSelectedTower(scInput, requests.m_towerIndex);
+	}
+	if (requests.m_modifierChoice != -1)
+	{
+		scInput.m_modifierChoice = requests.m_modifierChoice;
+	}
+	if (requests.m_speedUp)
+	{
+		MultiplyGameSpeed(runData, 2.f);
+	}
+	if (requests.m_slowDown)
+	{
+		MultiplyGameSpeed(runData, 0.5f);
+	}
+	if (requests.m_toggleModifierChoice)
+	{
+		ToggleModifierChoice(runData, gameState);
+	}
+	if (requests.m_resume)
+	{
+		ClosePauseMenu(userInterface, gameState);
+	}
+	if (requests.m_save)
+	{
+		scGameState.m_requestedSaveFilepath = SaveGame::s_defaultFilepath;
+	}
+	if (requests.m_exitToMainMenu)
+	{
+		// Pausing already saved, but this catches anything done while paused. The state doesn't change until the next frame
+		// starts, so this frame's save still happens.
+		if (g_userSettings.m_isAutoSaveOn)
+		{
+			scGameState.m_requestedSaveFilepath = SaveGame::s_defaultFilepath;
+		}
+		gameState.RequestStateChange("MainMenu", true);
+	}
+	if (requests.m_leaveFinishedMission)
+	{
+		NamedProperties missionOverProps;
+		context.GetSingleton<SCEventSystem>().GetEventSystem()->FireEvent("MissionOver", missionOverProps);
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Handles one key or button press/release. Called for each one in order, so on a slow frame where several happened, each
+// sees the changes made by the ones before it. Returns false to ignore the rest, if the player opened the pause menu.
+//
+static bool HandleInputEvent(InputEvent const& event, SystemContext const& context)
 {
 	// Read Dependencies
 	SCWorld const& world = context.GetSingletonConst<SCWorld>();
 	SCWaves const& waves = context.GetSingletonConst<SCWaves>();
 	SCCamera const& camera = context.GetSingletonConst<SCCamera>();
+	UIContext const& ui = context.GetSingletonConst<SCUserInterface>().m_ui;
 
 	// Write Dependencies
 	SCInputSystem& scInput = context.GetSingleton<SCInputSystem>();
@@ -135,34 +257,18 @@ static bool HandleInputEvent(InputEvent const& event, bool wasPausedAtFrameStart
 	// Game speed up/slow down
 	if (event.WasKeyJustPressed(KeyCode::Plus))
 	{
-		runData.m_currentTimeDilation *= 2.f;
-		if (runData.m_currentTimeDilation > StaticGameSettings::s_maxTimeDilation)
-		{
-			runData.m_currentTimeDilation = StaticGameSettings::s_maxTimeDilation;
-		}
+		MultiplyGameSpeed(runData, 2.f);
 	}
 	else if (event.WasKeyJustPressed(KeyCode::Minus))
 	{
-		runData.m_currentTimeDilation *= 0.5f;
-		if (runData.m_currentTimeDilation < StaticGameSettings::s_minTimeDilation)
-		{
-			runData.m_currentTimeDilation = StaticGameSettings::s_minTimeDilation;
-		}
+		MultiplyGameSpeed(runData, 0.5f);
 	}
 
 	bool wantedModifierChoice = runData.m_wantsModifierChoice;
 	if ((event.WasKeyJustPressed('M') && runData.GetIntAttribute(AttributeNames::ModifierChoices) > 0) // M to toggle mod selection
 		|| (runData.m_wantsModifierChoice && event.WasKeyJustPressed(KeyCode::Escape))) // Esc to cancel mod selection
 	{
-		runData.m_wantsModifierChoice = !runData.m_wantsModifierChoice;
-		if (runData.m_wantsModifierChoice && !gameState.IsPaused())
-		{
-			gameState.TogglePaused();
-		}
-		if (!runData.m_wantsModifierChoice && gameState.IsPaused())
-		{
-			gameState.TogglePaused();
-		}
+		ToggleModifierChoice(runData, gameState);
 	}
 
 	// Run Modifier input
@@ -196,15 +302,9 @@ static bool HandleInputEvent(InputEvent const& event, bool wasPausedAtFrameStart
 		scRenderer.m_isHudEnabled = !scRenderer.m_isHudEnabled;
 	}
 
-	if (IsGameOver(waves, runData))
+	if (SInput::IsGameOver(waves, runData))
 	{
-		if (event.WasKeyJustPressed(KeyCode::Space))
-		{
-			NamedProperties changeStateProps;
-			context.GetSingleton<SCEventSystem>().GetEventSystem()->FireEvent("MissionOver", changeStateProps);
-			return false;
-		}
-		return true;
+		return true; // Leaving the mission goes through the UI
 	}
 
 	// Tower Selection
@@ -218,25 +318,19 @@ static bool HandleInputEvent(InputEvent const& event, bool wasPausedAtFrameStart
 
 		if (event.WasKeyJustPressed(towerInfo.m_hotkey))
 		{
-			if (scInput.m_towerPlacementIndex != towerIndex)
-			{
-				scInput.m_towerPlacementIndex = towerIndex;
-			}
-			else
-			{
-				scInput.m_towerPlacementIndex = -1;
-			}
+			ToggleSelectedTower(scInput, towerIndex);
 			break;
 		}
 	}
 
 	// Where the mouse was for this event, which on a slow frame isn't where it is now
 	Vec2 mouseWorldLocation = camera.m_worldCamera.ScreenToWorldOrtho(event.GetMouseClientRelativePosition());
+	bool isMouseOverUI = ui.IsPointOverUI(event.GetMouseClientRelativePosition()); // Then it isn't pointing at the world behind it
 
 	// Tower Placement
 	if (scInput.m_towerPlacementIndex != -1)
 	{
-		if (event.WasMouseButtonJustPressed(0))
+		if (event.WasMouseButtonJustPressed(0) && !isMouseOverUI)
 		{
 			EntityID clickedTower = GetTowerAtWorldPos(context, mouseWorldLocation);
 			if (clickedTower == EntityID::Invalid)
@@ -259,21 +353,8 @@ static bool HandleInputEvent(InputEvent const& event, bool wasPausedAtFrameStart
 	}
 	else if (event.WasKeyJustPressed(KeyCode::Escape))
 	{
-		if (!gameState.IsPaused())
-		{
-			gameState.TogglePaused();
-		}
-		else if (wasPausedAtFrameStart) // Otherwise pressing Escape twice during a hitch would quit before the pause is ever seen
-		{
-			// Pausing already saved, but this catches anything done while paused. The state doesn't change until the next frame
-			// starts, so this frame's save still happens.
-			if (g_userSettings.m_isAutoSaveOn)
-			{
-				context.GetSingleton<SCGameState>().m_requestedSaveFilepath = SaveGame::s_defaultFilepath;
-			}
-			gameState.RequestStateChange("MainMenu", true);
-			return false;
-		}
+		OpenPauseMenu(context.GetSingleton<SCUserInterface>(), gameState);
+		return false;
 	}
 
 	// Pause
@@ -283,7 +364,7 @@ static bool HandleInputEvent(InputEvent const& event, bool wasPausedAtFrameStart
 	}
 
 	// Sell
-	if (event.WasKeyJustPressed('Z'))
+	if (event.WasKeyJustPressed('Z') && !isMouseOverUI)
 	{
 		EntityID tower = GetTowerAtWorldPos(context, mouseWorldLocation);
 		if (tower != EntityID::Invalid)
@@ -303,6 +384,7 @@ void SInput::Run(SystemContext const& context) const
 	SCWindow const& scWindow = context.GetSingletonConst<SCWindow>();
 	SCWorld const& world = context.GetSingletonConst<SCWorld>();
 	SCWaves const& waves = context.GetSingletonConst<SCWaves>();
+	SCUserInterface const& userInterface = context.GetSingletonConst<SCUserInterface>();
 
 	// Write Dependencies
 	SCCamera& camera = context.GetSingleton<SCCamera>();
@@ -324,38 +406,51 @@ void SInput::Run(SystemContext const& context) const
 		return;
 	}
 
-	// Update Camera Location
-	camera.m_frameZoomDelta = inputSystem.GetMouseWheelChange();
+	// Everything in the pause menu goes through the UI, even its keys. Checked before handling the requests, so the Escape that
+	// closes it doesn't also open it again.
+	bool wasPauseMenuOpen = userInterface.m_isPauseMenuOpen;
+	HandleUIRequests(context);
+	if (wasPauseMenuOpen)
+	{
+		scInput.m_towerUnderCursor = EntityID::Invalid;
+		return;
+	}
+
+	Vec2 relMousePos = inputSystem.GetMouseClientRelativePosition();
+	bool isMouseOverUI = userInterface.m_ui.IsPointOverUI(relMousePos);
+
+	// Update Camera Location. Over the UI, the mouse has to be right at the edge of the screen to pan, so that using a button
+	// in the corner doesn't move the camera.
+	float edgePanSize = isMouseOverUI ? 0.005f : 0.05f;
+	camera.m_frameZoomDelta = isMouseOverUI ? 0 : inputSystem.GetMouseWheelChange();
 	camera.m_framePanDirection = Vec2::ZeroVector;
-	camera.m_relativeZoomFocusPoint = inputSystem.GetMouseClientRelativePosition();
-	if (inputSystem.GetMouseClientRelativePosition().x < 0.05f || inputSystem.IsKeyDown(KeyCode::Left) || (inputSystem.IsKeyDown('A') && !inputSystem.IsKeyDown(KeyCode::Ctrl)))
+	camera.m_relativeZoomFocusPoint = relMousePos;
+	if (relMousePos.x < edgePanSize || inputSystem.IsKeyDown(KeyCode::Left) || (inputSystem.IsKeyDown('A') && !inputSystem.IsKeyDown(KeyCode::Ctrl)))
 	{
 		camera.m_framePanDirection.x = -1.f;
 	}
-	if (inputSystem.GetMouseClientRelativePosition().x > 0.95f || inputSystem.IsKeyDown(KeyCode::Right) || (inputSystem.IsKeyDown('D') && !inputSystem.IsKeyDown(KeyCode::Ctrl)))
+	if (relMousePos.x > 1.f - edgePanSize || inputSystem.IsKeyDown(KeyCode::Right) || (inputSystem.IsKeyDown('D') && !inputSystem.IsKeyDown(KeyCode::Ctrl)))
 	{
 		camera.m_framePanDirection.x = 1.f;
 	}
-	if (inputSystem.GetMouseClientRelativePosition().y < 0.05f || inputSystem.IsKeyDown(KeyCode::Down) || (inputSystem.IsKeyDown('S') && !inputSystem.IsKeyDown(KeyCode::Ctrl)))
+	if (relMousePos.y < edgePanSize || inputSystem.IsKeyDown(KeyCode::Down) || (inputSystem.IsKeyDown('S') && !inputSystem.IsKeyDown(KeyCode::Ctrl)))
 	{
 		camera.m_framePanDirection.y = -1.f;
 	}
-	if (inputSystem.GetMouseClientRelativePosition().y > 0.95f || inputSystem.IsKeyDown(KeyCode::Up) || (inputSystem.IsKeyDown('W') && !inputSystem.IsKeyDown(KeyCode::Ctrl)))
+	if (relMousePos.y > 1.f - edgePanSize || inputSystem.IsKeyDown(KeyCode::Up) || (inputSystem.IsKeyDown('W') && !inputSystem.IsKeyDown(KeyCode::Ctrl)))
 	{
 		camera.m_framePanDirection.y = 1.f;
 	}
 
 	// Update mouse position
-	Vec2 relMousePos = inputSystem.GetMouseClientRelativePosition();
 	scInput.m_mouseViewportRelativePos = relMousePos;
 	scInput.m_mouseWorldLocation = camera.m_worldCamera.ScreenToWorldOrtho(relMousePos);
 	scInput.m_mouseTileCoords = world.GetTileCoordsAtWorldPosClamped(scInput.m_mouseWorldLocation);
 	scInput.m_mouseIntersectionCoords = world.GetTileIntersectionCoordsAtWorldPos(scInput.m_mouseWorldLocation);
 
-	bool wasPausedAtFrameStart = gameState.IsPaused();
 	for (InputEvent const& event : inputSystem.GetFrameEvents())
 	{
-		if (!HandleInputEvent(event, wasPausedAtFrameStart, context))
+		if (!HandleInputEvent(event, context))
 		{
 			return;
 		}
@@ -375,6 +470,12 @@ void SInput::Run(SystemContext const& context) const
 	if (!gameState.IsPaused())
 	{
 		gameState.m_clock->SetLocalTimeDilation(runData.m_currentTimeDilation);
+	}
+
+	if (isMouseOverUI)
+	{
+		scInput.m_towerUnderCursor = EntityID::Invalid;
+		return;
 	}
 
 	scInput.m_towerUnderCursor = GetTowerAtWorldPos(context, scInput.m_mouseWorldLocation);

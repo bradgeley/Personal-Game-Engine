@@ -30,6 +30,7 @@ protected:
 	void UpdateAutoSave(float deltaSeconds);
 	void HandleSaveRequest();
 	void UpdateSaveMessage();
+	void ApplyChangedSettings();
 	bool IsMissionOver() const;
 	void ShutdownGame();
 	void ConfigureECS();

@@ -232,6 +232,9 @@
     <ClCompile Include="Game\SaveGame.cpp">
       <Filter>ECS\Systems\SaveLoad</Filter>
     </ClCompile>
+    <ClCompile Include="Game\SettingsMenu.cpp">
+      <Filter>Game\UI</Filter>
+    </ClCompile>
     <ClCompile Include="Game\MainMenuState.cpp">
       <Filter>Game\UI</Filter>
     </ClCompile>
@@ -259,10 +262,10 @@
     <ClCompile Include="Game\SRenderHealthBars.cpp">
       <Filter>ECS\Systems\UI</Filter>
     </ClCompile>
-    <ClCompile Include="Game\SRenderHUD.cpp">
+    <ClCompile Include="Game\SGameUI.cpp">
       <Filter>ECS\Systems\UI</Filter>
     </ClCompile>
-    <ClCompile Include="Game\SRenderPopupOverlay.cpp">
+    <ClCompile Include="Game\SRenderGameUI.cpp">
       <Filter>ECS\Systems\UI</Filter>
     </ClCompile>
     <ClCompile Include="Game\SRenderUI.cpp">
@@ -285,9 +288,6 @@
     </ClCompile>
     <ClCompile Include="Game\SRunModifier.cpp">
       <Filter>ECS\Systems\Gameplay</Filter>
-    </ClCompile>
-    <ClCompile Include="Game\SRenderModSelection.cpp">
-      <Filter>ECS\Systems\UI</Filter>
     </ClCompile>
     <ClCompile Include="Game\FlavorDef.cpp">
       <Filter>Definitions</Filter>
@@ -654,6 +654,9 @@
     <ClInclude Include="Game\SCRandomNumberGenerator.h">
       <Filter>ECS\Singletons\EngineSingletonProxies</Filter>
     </ClInclude>
+    <ClInclude Include="Game\SCUserInterface.h">
+      <Filter>ECS\Singletons</Filter>
+    </ClInclude>
     <ClInclude Include="Game\SCGameState.h">
       <Filter>ECS\Singletons</Filter>
     </ClInclude>
@@ -696,6 +699,9 @@
     <ClInclude Include="Game\SaveGame.h">
       <Filter>ECS\Systems\SaveLoad</Filter>
     </ClInclude>
+    <ClInclude Include="Game\SettingsMenu.h">
+      <Filter>Game\UI</Filter>
+    </ClInclude>
     <ClInclude Include="Game\MainMenuState.h">
       <Filter>Game\UI</Filter>
     </ClInclude>
@@ -723,10 +729,10 @@
     <ClInclude Include="Game\SRenderHealthBars.h">
       <Filter>ECS\Systems\UI</Filter>
     </ClInclude>
-    <ClInclude Include="Game\SRenderHUD.h">
+    <ClInclude Include="Game\SGameUI.h">
       <Filter>ECS\Systems\UI</Filter>
     </ClInclude>
-    <ClInclude Include="Game\SRenderPopupOverlay.h">
+    <ClInclude Include="Game\SRenderGameUI.h">
       <Filter>ECS\Systems\UI</Filter>
     </ClInclude>
     <ClInclude Include="Game\SRenderUI.h">
@@ -749,9 +755,6 @@
     </ClInclude>
     <ClInclude Include="Game\SRunModifier.h">
       <Filter>ECS\Systems\Gameplay</Filter>
-    </ClInclude>
-    <ClInclude Include="Game\SRenderModSelection.h">
-      <Filter>ECS\Systems\UI</Filter>
     </ClInclude>
     <ClInclude Include="Game\FlavorDef.h">
       <Filter>Definitions</Filter>

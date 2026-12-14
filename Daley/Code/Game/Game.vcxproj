@@ -345,6 +345,7 @@
     <ClCompile Include="Game\LaserAbility.cpp" />
     <ClCompile Include="Game\LaserAbilityDef.cpp" />
     <ClCompile Include="Game\MainMenuState.cpp" />
+    <ClCompile Include="Game\SettingsMenu.cpp" />
     <ClCompile Include="Game\MapGenerator.cpp" />
     <ClCompile Include="Game\MapGeneratorComponent.cpp" />
     <ClCompile Include="Game\MapGeneratorComponentDef.cpp" />
@@ -378,6 +379,7 @@
     <ClCompile Include="Game\SEntityTime.cpp" />
     <ClCompile Include="Game\SExperience.cpp" />
     <ClCompile Include="Game\SFloatingText.cpp" />
+    <ClCompile Include="Game\SGameUI.cpp" />
     <ClCompile Include="Game\SGoal.cpp" />
     <ClCompile Include="Game\SLifetime.cpp" />
     <ClCompile Include="Game\SLighting.cpp" />
@@ -389,9 +391,7 @@
     <ClCompile Include="Game\SRenderAbilities.cpp" />
     <ClCompile Include="Game\SRenderPuddles.cpp" />
     <ClCompile Include="Game\SRenderDiscs.cpp" />
-    <ClCompile Include="Game\SRenderHUD.cpp" />
-    <ClCompile Include="Game\SRenderModSelection.cpp" />
-    <ClCompile Include="Game\SRenderPopupOverlay.cpp" />
+    <ClCompile Include="Game\SRenderGameUI.cpp" />
     <ClCompile Include="Game\SRenderSwirls.cpp" />
     <ClCompile Include="Game\SRenderUI.cpp" />
     <ClCompile Include="Game\SRunModifier.cpp" />
@@ -474,6 +474,7 @@
     <ClInclude Include="Game\LaserAbility.h" />
     <ClInclude Include="Game\LaserAbilityDef.h" />
     <ClInclude Include="Game\MainMenuState.h" />
+    <ClInclude Include="Game\SettingsMenu.h" />
     <ClInclude Include="Game\MapGenerator.h" />
     <ClInclude Include="Game\MapGeneratorComponent.h" />
     <ClInclude Include="Game\MapGeneratorComponentDef.h" />
@@ -510,6 +511,7 @@
     <ClInclude Include="Game\SCEventSystem.h" />
     <ClInclude Include="Game\SCFloatingText.h" />
     <ClInclude Include="Game\SCGameState.h" />
+    <ClInclude Include="Game\SCUserInterface.h" />
     <ClInclude Include="Game\SCInputSystem.h" />
     <ClInclude Include="Game\SCLighting.h" />
     <ClInclude Include="Game\SCAreaDamage.h" />
@@ -533,6 +535,7 @@
     <ClInclude Include="Game\SEntityTime.h" />
     <ClInclude Include="Game\SExperience.h" />
     <ClInclude Include="Game\SFloatingText.h" />
+    <ClInclude Include="Game\SGameUI.h" />
     <ClInclude Include="Game\SGoal.h" />
     <ClInclude Include="Game\SLifetime.h" />
     <ClInclude Include="Game\SLighting.h" />
@@ -541,9 +544,7 @@
     <ClInclude Include="Game\SRenderAbilities.h" />
     <ClInclude Include="Game\SRenderPuddles.h" />
     <ClInclude Include="Game\SRenderDiscs.h" />
-    <ClInclude Include="Game\SRenderHUD.h" />
-    <ClInclude Include="Game\SRenderModSelection.h" />
-    <ClInclude Include="Game\SRenderPopupOverlay.h" />
+    <ClInclude Include="Game\SRenderGameUI.h" />
     <ClInclude Include="Game\SRenderSwirls.h" />
     <ClInclude Include="Game\SRenderUI.h" />
     <ClInclude Include="Game\SRunModifier.h" />

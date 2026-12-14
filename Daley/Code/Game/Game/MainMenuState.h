@@ -1,9 +1,7 @@
 // Bradley Christensen - 2022-2026
 #pragma once
 #include "GameState.h"
-#include "Engine/Renderer/Camera.h"
-#include "Engine/Renderer/RendererUtils.h"
-#include "Engine/Assets/AssetID.h"
+#include "Engine/UI/UIContext.h"
 
 
 
@@ -23,8 +21,14 @@ public:
 	static bool StartSeededEndless(NamedProperties& args);
 	static bool StartSeededRun(NamedProperties& args); // Journey (mission based)
 
-	Camera m_camera;
-	VertexBufferID m_untexturedVerts = RendererUtils::InvalidID;
-	VertexBufferID m_textVerts = RendererUtils::InvalidID;
-	AssetID m_fontID = AssetID::Invalid;
+private:
+
+	void UpdateMenu();
+	void UpdateSettings();
+
+private:
+
+	UIContext m_ui;
+	bool m_hasSave = false;
+	bool m_isSettingsOpen = false;
 };
