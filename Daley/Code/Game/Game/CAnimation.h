@@ -66,6 +66,7 @@ public:
 public:
 
 	SpriteRenderStyle m_renderStyle = SpriteRenderStyle::Sprite;
+	Vec2 m_swirlOffset;									// Moves the center of the swirl away from the center of the sprite, as a fraction of the sprite size. +x is the sprite's right, before rotation
 
 	PlayAnimationRequest m_pendingAnimRequest;			// Queued animation
 

@@ -149,6 +149,7 @@ void SRenderSwirls::Run(SystemContext const& context) const
 		instance.m_indoorLight = 255; // todo:
 		instance.m_outdoorLight = 255; // todo:
         instance.m_spriteIndex = anim.m_animInstance.GetCurrentSpriteIndex();
+        instance.m_swirlOffset = anim.m_swirlOffset;
 
         instance.m_numFlavors = static_cast<uint8_t>(MathUtils::Min(tags.GetNumFlavorTags(), StaticGameSettings::s_absoluteSwirlLimit)); // Shader only reads s_absoluteSwirlLimit flavor indices
         if (instance.m_numFlavors == 2)

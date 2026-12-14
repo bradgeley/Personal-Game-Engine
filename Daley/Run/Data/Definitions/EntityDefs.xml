@@ -248,7 +248,7 @@
   </EntityDef>
 
   <EntityDef name = "TowerProj">
-    <Animation spriteSheet="Data/SpriteSheets/Towers.xml" defaultAnim="iceCreamProj"></Animation>
+    <Animation spriteSheet="Data/SpriteSheets/Towers.xml" defaultAnim="iceCreamProj" swirlOffset="0.25,0"></Animation>
     <Projectile></Projectile>
     <Render scale="1" rotateSprite="true" layer="projectile"></Render>
     <Tags tags="projectile"></Tags>

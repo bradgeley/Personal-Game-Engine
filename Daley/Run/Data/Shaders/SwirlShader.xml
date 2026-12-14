@@ -17,6 +17,7 @@
     <InputLayoutAttribute semantic="NUMFLAVORS" semanticIndex="0" format="R8_UINT" inputSlot="0" isPerInstance="true"></InputLayoutAttribute>
     <InputLayoutAttribute semantic="NUMSWIRLS" semanticIndex="0" format="R8_UINT" inputSlot="0" isPerInstance="true"></InputLayoutAttribute>
     <InputLayoutAttribute semantic="SWIRLROTATION" semanticIndex="0" format="float1" inputSlot="0" isPerInstance="true"></InputLayoutAttribute>
+    <InputLayoutAttribute semantic="SWIRLOFFSET" semanticIndex="0" format="float2" inputSlot="0" isPerInstance="true"></InputLayoutAttribute>
     <InputLayoutAttribute semantic="FLAVORINDICES" semanticIndex="0" format="R8G8B8A8_UINT" inputSlot="0" isPerInstance="true"></InputLayoutAttribute>
   </InputLayout>
 </Shader>

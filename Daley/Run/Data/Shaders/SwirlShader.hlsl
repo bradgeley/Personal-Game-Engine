@@ -23,6 +23,7 @@ struct VSInput
     uint    numSwirls           : NUMSWIRLS;        // 4 bytes
     float   swirlRotation       : SWIRLROTATION;    // 4 bytes
 	//------------------------------------------------------
+    float2  swirlOffset         : SWIRLOFFSET;      // 8 bytes
     uint4   flavorIndices       : FLAVORINDICES;    // 16 bytes
     //------------------------------------------------------
 };
@@ -40,6 +41,7 @@ struct VSOutput
     float   indoorLight         : INDOORLIGHT;
     float   outdoorLight        : OUTDOORLIGHT;
     float   swirlRotation       : SWIRLROTATION;
+    float2  swirlOffset         : SWIRLOFFSET;
     uint    numFlavors          : NUMFLAVORS;
     uint    numSwirls           : NUMSWIRLS;
     uint4   flavorIndices       : FLAVORINDICES;
@@ -207,6 +209,7 @@ VSOutput VertexMain(VSInput vin, uint vertexID : SV_VertexID, uint instanceID : 
     output.indoorLight = vin.indoorLight;
     output.outdoorLight = vin.outdoorLight;
     output.swirlRotation = vin.swirlRotation;
+    output.swirlOffset = vin.swirlOffset;
     output.numFlavors = vin.numFlavors;
     output.numSwirls = vin.numSwirls;
     output.flavorIndices = vin.flavorIndices;
@@ -296,9 +299,9 @@ float4 PixelMain(VSOutput input) : SV_Target0
     uint numRegions = input.numFlavors * input.numSwirls;
     float internalAnglePerRegion = 360.f / float(numRegions);
     
-    // Convert UVs to a range of -1 to 1, with (0,0) at the center of the sprite
+    // Convert UVs to a range of -1 to 1, with (0,0) at the center of the swirl (the center of the sprite, plus the swirl offset)
     float2 uvDims = input.spriteUVs.ba - input.spriteUVs.rg;
-    float2 uvCenter = input.spriteUVs.rg + (uvDims * 0.5f);
+    float2 uvCenter = input.spriteUVs.rg + (uvDims * 0.5f) + (uvDims * input.swirlOffset);
     float2 centeredUVs = (input.uvs - uvCenter);
     float2 normalizedUVs = centeredUVs / (uvDims * 0.5f); // Normalize to -1 to 1 range
     float distToCenter = length(normalizedUVs);

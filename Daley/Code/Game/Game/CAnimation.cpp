@@ -40,6 +40,7 @@ CAnimation::CAnimation(void const* xmlElement)
     XmlElement const& elem = *reinterpret_cast<XmlElement const*>(xmlElement);
 	m_spriteSheetName = XmlUtils::ParseXmlAttribute(elem, "spriteSheet", Name::Invalid);
     m_defaultAnimationName = XmlUtils::ParseXmlAttribute(elem, "defaultAnim", Name(s_defaultAnimName));
+    m_swirlOffset = XmlUtils::ParseXmlAttribute(elem, "swirlOffset", m_swirlOffset);
 }
 
 
@@ -78,6 +79,7 @@ CAnimation& CAnimation::operator=(CAnimation const& other)
     }
 
     m_renderStyle = other.m_renderStyle;
+    m_swirlOffset = other.m_swirlOffset;
     m_pendingAnimRequest = other.m_pendingAnimRequest;
     m_spriteSheetName = other.m_spriteSheetName;
     m_defaultAnimationName = other.m_defaultAnimationName;
@@ -107,7 +109,7 @@ bool CAnimation::PlayAnimation(PlayAnimationRequest const& request, bool force /
 
 
 //----------------------------------------------------------------------------------------------------------------------
-// Only what picks the animation. What's playing isn't saved, SAnimation starts it again.
+// Only what picks the animation. What's playing isn't saved, SAnimation starts it again. The swirl offset comes from the def.
 //
 void CAnimation::Serialize(BinaryArchive& archive)
 {
