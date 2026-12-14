@@ -118,7 +118,7 @@ void RunState::InitNewRun(NamedProperties const& props)
 	RunDef const* runDef = RunDef::GetRunDef(mode);
 	ASSERT_OR_DIE(runDef != nullptr, StringUtils::StringF("No RunDef named %s in RunDefs.xml", mode.ToCStr()));
 	m_runData.m_mode = runDef->m_mode;
-	m_runData.m_missionGenData = runDef->m_missions;
+	m_runData.m_missionGenData = runDef->GenerateMissions(m_runData.m_seed);
 
 	m_runData.InitAttributes();
 }

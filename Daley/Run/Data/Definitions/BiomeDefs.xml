@@ -43,7 +43,7 @@
       <RandomWaveStream time="60" min="50" max="50" tags="ant,medium" weight="0.5"></RandomWaveStream>
       <RandomWaveStream time="60" min="25"  max="25" tags="ant,large"  weight="0.25"></RandomWaveStream>
       <RandomWaveStream time="120" min="200"  max="200" tags="ant,small"  weight="0.25"></RandomWaveStream>
-      <FixedWaveStream time="1" num="1" entity="bossAnt" waveIndex="-1" guaranteedLastWave="true"></FixedWaveStream>
+      <FixedWaveStream time="1" num="1" entity="bossAnt" waveIndex="-1" bossMapLastWave="true"></FixedWaveStream>
     </WaveGenerator>
     
   </BiomeDef>
@@ -81,7 +81,7 @@
       <RandomWaveStream time="60" min="50" max="50" tags="scorpion,medium" weight="0.5"></RandomWaveStream>
       <RandomWaveStream time="60" min="25"  max="25" tags="scorpion,large"  weight="0.25"></RandomWaveStream>
       <RandomWaveStream time="60" min="200"  max="200" tags="scorpion,small"  weight="0.1"></RandomWaveStream>
-      <FixedWaveStream time="1" num="1" entity="bossScorpion" waveIndex="-1" guaranteedLastWave="true"></FixedWaveStream>
+      <FixedWaveStream time="1" num="1" entity="bossScorpion" waveIndex="-1" bossMapLastWave="true"></FixedWaveStream>
     </WaveGenerator>
 
   </BiomeDef>
@@ -119,7 +119,7 @@
       <RandomWaveStream time="60" min="50" max="50" tags="waterBug,medium" weight="0.5"></RandomWaveStream>
       <RandomWaveStream time="60" min="25"  max="25" tags="waterBug,large"  weight="0.25"></RandomWaveStream>
       <RandomWaveStream time="60" min="200"  max="200" tags="waterBug,small"  weight="0.1"></RandomWaveStream>
-      <FixedWaveStream time="1" num="1" entity="bossWaterBug" waveIndex="-1" guaranteedLastWave="true"></FixedWaveStream>
+      <FixedWaveStream time="1" num="1" entity="bossWaterBug" waveIndex="-1" bossMapLastWave="true"></FixedWaveStream>
     </WaveGenerator>
 
   </BiomeDef>

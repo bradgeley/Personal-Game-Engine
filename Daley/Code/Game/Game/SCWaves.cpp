@@ -38,7 +38,7 @@ void LevelWaveGenDef::LoadFromXml(XmlElement const* xmlElement)
 		fixedWaveStreamDef.m_recurAfterNumWaves = XmlUtils::ParseXmlAttribute(*fixedWaveStreamElement, "recurAfter", fixedWaveStreamDef.m_recurAfterNumWaves);
 		fixedWaveStreamDef.m_numEntities = XmlUtils::ParseXmlAttribute(*fixedWaveStreamElement, "num", fixedWaveStreamDef.m_numEntities);
 		fixedWaveStreamDef.m_entityName = XmlUtils::ParseXmlAttribute(*fixedWaveStreamElement, "entity", Name::Invalid);
-		fixedWaveStreamDef.m_isGuaranteedLastWave = XmlUtils::ParseXmlAttribute(*fixedWaveStreamElement, "guaranteedLastWave", fixedWaveStreamDef.m_isGuaranteedLastWave);
+		fixedWaveStreamDef.m_isBossMapLastWave = XmlUtils::ParseXmlAttribute(*fixedWaveStreamElement, "bossMapLastWave", fixedWaveStreamDef.m_isBossMapLastWave);
 		m_fixedWaves.push_back(fixedWaveStreamDef);
 		fixedWaveStreamElement = fixedWaveStreamElement->NextSiblingElement("FixedWaveStream");
 	}
@@ -135,7 +135,7 @@ void RandomWaveStreamDef::Serialize(BinaryArchive& archive)
 void FixedWaveStreamDef::Serialize(BinaryArchive& archive)
 {
 	WaveStreamDef::Serialize(archive);
-	archive.Serialize(m_waveIndex, m_recurAfterNumWaves, m_entityName, m_numEntities, m_isGuaranteedLastWave);
+	archive.Serialize(m_waveIndex, m_recurAfterNumWaves, m_entityName, m_numEntities, m_isBossMapLastWave);
 }
 
 

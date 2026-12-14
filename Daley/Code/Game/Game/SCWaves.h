@@ -90,11 +90,11 @@ struct FixedWaveStreamDef : public WaveStreamDef
 {
 	void Serialize(BinaryArchive& archive);
 
-	int		m_waveIndex					= 0;		// if -1, this will be ignored unless m_isGuaranteedLastWave is true, in which case this will only be the last wave.
+	int		m_waveIndex					= 0;		// if -1, this will be ignored unless m_isBossMapLastWave is true, in which case this will only be the last wave of a boss map.
 	int		m_recurAfterNumWaves		= -1;		// -1, not recurring. Otherwise, recur every this many waves.
 	Name	m_entityName;
 	int		m_numEntities				= 0;
-	bool	m_isGuaranteedLastWave		= false;	// If true, this will also be placed into the last wave slot guaranteed
+	bool	m_isBossMapLastWave		= false;	// If true, this is also the last wave of the boss map, the last map in each biome
 };
 
 

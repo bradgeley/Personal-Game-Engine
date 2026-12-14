@@ -2,26 +2,35 @@
 
 
 
-<!-- A run is a list of biomes, each with the maps to play in it, in order. Each map is one mission.       -->
-<!-- Biome names come from BiomeDefs.xml, map names from MapGeneratorDefs.xml.                             -->
-<!-- The main menu starts "Journey" or "Endless" by name. endless="true" uses endless waves, not the biome's. -->
+<!-- A run plays through biomes, with a few maps in each. Each map is one mission.                            -->
+<!-- Biome names come from BiomeDefs.xml, map names from MapGeneratorDefs.xml.                                -->
+<!--                                                                                                          -->
+<!-- numBiomes: picks this many of the listed biomes, in random order. Leave out to play them all, in order.  -->
+<!-- mapsPerBiome: the same, for the maps listed in each biome. Doesn't count the boss map.                   -->
+<!-- bossMap: always played last in each biome. Optional.                                                     -->
+<!-- endless: "true" uses endless waves, not the biome's.                                                     -->
+<!--                                                                                                          -->
+<!-- The same run seed always picks the same biomes and maps. The main menu starts "Journey" or "Endless".    -->
 <RunDefs>
 
-  <RunDef name="Journey">
+  <RunDef name="Journey" numBiomes="3" mapsPerBiome="2" bossMap="hatch">
     <Biome name="forest">
       <Map name="simple"/>
       <Map name="open"/>
-      <Map name="hatch"/>
+      <Map name="double"/>
+      <Map name="cross"/>
     </Biome>
     <Biome name="desert">
       <Map name="simple"/>
       <Map name="open"/>
-      <Map name="hatch"/>
+      <Map name="double"/>
+      <Map name="cross"/>
     </Biome>
     <Biome name="river">
       <Map name="simple"/>
+      <Map name="open"/>
       <Map name="double"/>
-      <Map name="hatch"/>
+      <Map name="cross"/>
     </Biome>
   </RunDef>
 

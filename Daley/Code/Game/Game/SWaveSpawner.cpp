@@ -359,6 +359,7 @@ void SWaveSpawner::GenerateWaves(SCWaves& waves, LevelWaveGenDef const& def, Run
 	float numEntitiesMultiplier = waves.m_waveGenDef.m_waveGenModifiers.m_numEntitiesMultiplier;
 
 	int waveStreamsPushed = 0;
+	bool isBossMission = runData.IsBossMission();
 
 	// Waves
 	for (int waveIndex = 0; waveIndex < numWaves; ++waveIndex)
@@ -372,9 +373,9 @@ void SWaveSpawner::GenerateWaves(SCWaves& waves, LevelWaveGenDef const& def, Run
 
 			bool isMatchingWave = fixedDef.m_waveIndex == waveIndex;
 			bool isRecurringWave = fixedDef.m_recurAfterNumWaves > 0 && waveIndex >= fixedDef.m_waveIndex && (waveIndex - fixedDef.m_waveIndex) % fixedDef.m_recurAfterNumWaves == 0;
-			bool isGuaranteedLastWave = fixedDef.m_isGuaranteedLastWave && waveIndex == numWaves - 1;
+			bool isBossMapLastWave = fixedDef.m_isBossMapLastWave && isBossMission && waveIndex == numWaves - 1;
 
-			if (isMatchingWave || isRecurringWave || isGuaranteedLastWave)
+			if (isMatchingWave || isRecurringWave || isBossMapLastWave)
 			{
 				WaveStream stream;
 				stream.m_id = waveStreamsPushed++;

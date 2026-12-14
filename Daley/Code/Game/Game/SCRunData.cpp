@@ -128,6 +128,20 @@ int RunData::GetCurrentLevel() const
 
 
 //----------------------------------------------------------------------------------------------------------------------
+bool RunData::IsBossMission() const
+{
+	size_t missionIndex = static_cast<size_t>(m_missionIndex);
+	size_t nextMissionIndex = missionIndex + 1;
+	if (nextMissionIndex >= m_missionGenData.size())
+	{
+		return true;
+	}
+	return m_missionGenData[nextMissionIndex].m_biomeName != m_missionGenData[missionIndex].m_biomeName;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 void RunData::RecalculateModifiedAttributes()
 {
 	ResetModifiableAttributes();

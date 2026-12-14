@@ -80,6 +80,7 @@ public:
 	static ExperienceLevelData GetLevelData(double experience);
 	ExperienceLevelData GetCurrentLevelData() const;
 	int GetCurrentLevel() const;
+	bool IsBossMission() const; // The last mission in each biome is its boss
 
 	void RecalculateModifiedAttributes();
 	void PostModifiersApplied();
@@ -113,7 +114,7 @@ public:
 	// Generated Run Data
 	uint32_t	m_seed = 0; // Mission seed = seed + missionIndex
 	GameMode    m_mode = GameMode::Journey;
-	std::vector<MissionGenData> m_missionGenData; // Copied from the RunDef
+	std::vector<MissionGenData> m_missionGenData; // Picked by the RunDef
 
 	// Attributes
 	AttributeSet m_attributes;
