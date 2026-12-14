@@ -305,12 +305,32 @@ static void GetTowerStats(std::vector<TowerStat>& out_stats, AttributeSet const&
 
 
 //----------------------------------------------------------------------------------------------------------------------
-// Bottom right, for the tower under the mouse: its flavors, stats, and what it sells for. SInput handles the Z key
+static void AddFlavorRow(SCUserInterface& userInterface, AssetManager& assetManager, AABB2 const& bounds, FlavorDef const& flavorDef, float textSize)
+{
+	UIContext& ui = userInterface.m_ui;
+
+	AABB2 row = bounds;
+	AABB2 icon = UILayout::CutLeft(row, row.GetHeight(), 10.f);
+	icon.Squeeze(3.f);
+	AddIcon(userInterface, assetManager, icon, flavorDef.m_spriteSheetName, flavorDef.m_animName, flavorDef.m_tint);
+	ui.Label(row, flavorDef.m_displayName.ToString(), Font::AlignLeftCenter, textSize, ui.m_style.m_textTint);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Bottom right, for the tower under the mouse: its base flavor as the title, then its swirls, stats, and what it sells for.
+// SInput handles the Z key
 //
 static void AddTowerCard(SystemContext const& context, SCUserInterface& userInterface, AssetManager& assetManager, RunData const& runData, EntityID tower)
 {
 	constexpr float cardWidth = 380.f;
 	constexpr float rowHeight = 36.f;
+	constexpr float titleHeight = 50.f;
+	constexpr float titleTextSize = 40.f;
+	constexpr float swirlHeight = 30.f; // The Swirls label is the same size
+	constexpr float swirlTextSize = 24.f;
+	constexpr float swirlIndent = 30.f;
 	constexpr float sectionGap = 14.f;
 
 	if (!context.IsValid(tower)) // May have been sold since SInput found it last frame
@@ -332,13 +352,28 @@ static void AddTowerCard(SystemContext const& context, SCUserInterface& userInte
 		GetTowerStats(stats, ability->m_attributes);
 	}
 
-	int const numFlavors = tags->GetNumFlavorTags();
+	// The base flavor is always first, it's added when the tower is placed. Walls have none
+	std::array<FlavorDef const*, StaticGameSettings::s_absoluteSwirlLimit> const flavorDefs = tags->GetFlavorDefs();
+	int numSwirls = 0;
+	for (size_t flavorIndex = 1; flavorIndex < flavorDefs.size(); ++flavorIndex)
+	{
+		if (flavorDefs[flavorIndex])
+		{
+			++numSwirls;
+		}
+	}
+
 	int const numSellsLeft = MathUtils::Max(runData.GetIntAttribute(AttributeNames::SellLimit, 0) - runData.GetIntAttribute(AttributeNames::SellsUsed, 0), 0);
 
-	// Title, flavors, stats, then 2 rows about selling
-	int const numRows = 1 + numFlavors + static_cast<int>(stats.size()) + 2;
-	int const numGaps = stats.empty() ? 1 : 2;
-	float const cardHeight = static_cast<float>(numRows) * rowHeight + static_cast<float>(numGaps) * sectionGap + HUD_PADDING * 2.f;
+	float cardHeight = HUD_PADDING * 2.f + titleHeight + sectionGap + rowHeight * 2.f; // With the 2 rows about selling
+	if (numSwirls > 0)
+	{
+		cardHeight += static_cast<float>(numSwirls + 1) * swirlHeight;
+	}
+	if (!stats.empty())
+	{
+		cardHeight += static_cast<float>(stats.size()) * rowHeight + sectionGap;
+	}
 
 	// The mouse goes through it. Otherwise a tower behind the card would stop being hovered as soon as the card appeared
 	UIContext& ui = userInterface.m_ui;
@@ -346,28 +381,25 @@ static void AddTowerCard(SystemContext const& context, SCUserInterface& userInte
 	ui.BackgroundPanel(card);
 	card.Squeeze(HUD_PADDING);
 
-	AABB2 const titleRow = UILayout::CutTop(card, rowHeight);
-	if (numFlavors > 0)
+	AABB2 const titleRow = UILayout::CutTop(card, titleHeight);
+	if (flavorDefs[0])
 	{
-		ui.Label(titleRow, "Flavors", Font::AlignLeftCenter);
-		ui.Label(titleRow, StringUtils::StringF("%i/%i", numFlavors, runData.GetIntAttribute(AttributeNames::SwirlLimit, 0)), Font::AlignRightCenter);
+		AddFlavorRow(userInterface, assetManager, titleRow, *flavorDefs[0], titleTextSize);
 	}
 	else
 	{
-		ui.Label(titleRow, entityName->m_defName.ToString(), Font::AlignLeftCenter);
+		ui.Label(titleRow, entityName->m_defName.ToString(), Font::AlignLeftCenter, titleTextSize, ui.m_style.m_textTint);
 	}
 
-	for (FlavorDef const* flavorDef : tags->GetFlavorDefs())
+	if (numSwirls > 0)
 	{
-		if (!flavorDef)
+		ui.Label(UILayout::CutTop(card, swirlHeight), "Swirls", Font::AlignLeftCenter, swirlTextSize, ui.m_style.m_textTint);
+		for (int swirlIndex = 0; swirlIndex < numSwirls; ++swirlIndex)
 		{
-			continue;
+			AABB2 row = UILayout::CutTop(card, swirlHeight);
+			UILayout::CutLeft(row, swirlIndent);
+			AddFlavorRow(userInterface, assetManager, row, *flavorDefs[swirlIndex + 1], swirlTextSize);
 		}
-		AABB2 row = UILayout::CutTop(card, rowHeight);
-		AABB2 icon = UILayout::CutLeft(row, rowHeight, 10.f);
-		icon.Squeeze(3.f);
-		AddIcon(userInterface, assetManager, icon, flavorDef->m_spriteSheetName, flavorDef->m_animName, flavorDef->m_tint);
-		ui.Label(row, flavorDef->m_displayName.ToString(), Font::AlignLeftCenter);
 	}
 	UILayout::CutTop(card, sectionGap);
 
