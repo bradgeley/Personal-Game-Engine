@@ -381,7 +381,8 @@ void SWaveSpawner::GenerateWaves(SCWaves& waves, LevelWaveGenDef const& def, Run
 				stream.m_id = waveStreamsPushed++;
 				stream.m_entityName = fixedDef.m_entityName;
 				ASSERT_OR_DIE(EntityDef::GetEntityDef(stream.m_entityName) != nullptr, StringUtils::StringF("Invalid entity name in fixed wave def: %s", stream.m_entityName.ToCStr()).c_str());
-				stream.m_numEntities = static_cast<int>(static_cast<float>(fixedDef.m_numEntities) * numEntitiesMultiplier);
+				float streamEntitiesMultiplier = isBossMapLastWave ? 1.f : numEntitiesMultiplier; // Otherwise later maps would get several bosses
+				stream.m_numEntities = static_cast<int>(static_cast<float>(fixedDef.m_numEntities) * streamEntitiesMultiplier);
 				stream.m_numEntities = MathUtils::Max(1, stream.m_numEntities);
 				stream.m_overTimeSeconds = fixedDef.m_overTimeSeconds * oneOverSpawnRateMultiplier;
 				stream.m_overTimeSeconds = MathUtils::Max(0.f, stream.m_overTimeSeconds);

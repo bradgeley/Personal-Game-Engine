@@ -151,7 +151,7 @@ void SDebugOverlay::Run(SystemContext const& context) const
 		addDebugOverlayLine(StringUtils::StringF("Current Wave: %d/%d", waves.m_currentWaveIndex, (int) waves.m_waves.size()));
 		if (!waves.m_waves.empty() && !waves.m_waves.back().m_waveStreams.empty())
 		{
-			addDebugOverlayLine(StringUtils::StringF("Last Wave: %s", waves.m_waves.back().m_waveStreams[0].m_entityName.ToCStr()));
+			addDebugOverlayLine(StringUtils::StringF("Last Wave: %s x%d", waves.m_waves.back().m_waveStreams[0].m_entityName.ToCStr(), waves.m_waves.back().m_waveStreams[0].m_numEntities));
 		}
 		addDebugOverlayLine(StringUtils::StringF("Time Until Next Wave: %.1f", waves.m_waveTimer.GetRemainingSeconds()), Rgba8::Yellow);
 		for (ActiveWaveStream const& activeStream : waves.m_activeStreams)

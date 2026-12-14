@@ -94,7 +94,7 @@ struct FixedWaveStreamDef : public WaveStreamDef
 	int		m_recurAfterNumWaves		= -1;		// -1, not recurring. Otherwise, recur every this many waves.
 	Name	m_entityName;
 	int		m_numEntities				= 0;
-	bool	m_isBossMapLastWave		= false;	// If true, this is also the last wave of the boss map, the last map in each biome
+	bool	m_isBossMapLastWave		= false;	// If true, this is also the last wave of the boss map, the last map in each biome. Ignores the entity multiplier.
 };
 
 

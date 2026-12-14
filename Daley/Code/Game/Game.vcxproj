@@ -611,6 +611,7 @@
     <Xml Include="..\..\Run\Data\Shaders\WorldShader.xml" />
     <Xml Include="..\..\Run\Data\SpriteSheets\Ant.xml" />
     <Xml Include="..\..\Run\Data\SpriteSheets\DarkAnt.xml" />
+    <Xml Include="..\..\Run\Data\SpriteSheets\DeadTree1.xml" />
     <Xml Include="..\..\Run\Data\SpriteSheets\Scorpion.xml" />
     <Xml Include="..\..\Run\Data\SpriteSheets\StatusEffects.xml" />
     <Xml Include="..\..\Run\Data\SpriteSheets\Towers.xml" />

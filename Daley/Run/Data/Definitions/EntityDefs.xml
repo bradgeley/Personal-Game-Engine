@@ -177,13 +177,55 @@
   <EntityDef name = "pig">
     <AIController isWiggly="true"></AIController>
     <Animation spriteSheet="Data/SpriteSheets/Pig.xml"></Animation>
+    <Collision radius="0.5" singleHash="true" type="enemy"></Collision>
+    <Death baseExpReward="1" corpseDurationSeconds="1.5"></Death>
+    <Health maxHealth="180" healthRegen="1"></Health>
+    <Lifetime></Lifetime>
+    <Movement moveSpeed="2.4" pathOnly="true"></Movement>
+    <Render scale="1"></Render>
+    <Tags tags="small,enemy,pig"></Tags>
+    <Time></Time>
+    <Transform></Transform>
+  </EntityDef>
+
+  <EntityDef name = "mediumPig">
+    <AIController isWiggly="true"></AIController>
+    <Animation spriteSheet="Data/SpriteSheets/Pig.xml"></Animation>
     <Collision radius="0.75" singleHash="true" type="enemy"></Collision>
     <Death baseExpReward="2" corpseDurationSeconds="1.5"></Death>
-    <Health maxHealth="300" healthRegen="1"></Health>
+    <Health maxHealth="820" healthRegen="1"></Health>
     <Lifetime></Lifetime>
-    <Movement moveSpeed="1" pathOnly="true"></Movement>
+    <Movement moveSpeed="1.28" pathOnly="true"></Movement>
     <Render scale="1.5"></Render>
     <Tags tags="medium,enemy,pig"></Tags>
+    <Time></Time>
+    <Transform></Transform>
+  </EntityDef>
+
+  <EntityDef name = "largePig">
+    <AIController isWiggly="true"></AIController>
+    <Animation spriteSheet="Data/SpriteSheets/Pig.xml"></Animation>
+    <Collision radius="1" singleHash="true" type="enemy"></Collision>
+    <Death baseExpReward="5" corpseDurationSeconds="1.5"></Death>
+    <Health maxHealth="1800" healthRegen="1"></Health>
+    <Lifetime></Lifetime>
+    <Movement moveSpeed="0.85" pathOnly="true"></Movement>
+    <Render scale="2"></Render>
+    <Tags tags="large,enemy,pig"></Tags>
+    <Time></Time>
+    <Transform></Transform>
+  </EntityDef>
+
+  <EntityDef name = "bossPig">
+    <AIController isWiggly="true"></AIController>
+    <Animation spriteSheet="Data/SpriteSheets/Pig.xml"></Animation>
+    <Collision radius="3" singleHash="true" type="enemy"></Collision>
+    <Death baseExpReward="100" corpseDurationSeconds="1.5"></Death>
+    <Health maxHealth="9200" healthRegen="1"></Health>
+    <Lifetime></Lifetime>
+    <Movement moveSpeed="0.64" pathOnly="true"></Movement>
+    <Render scale="6"></Render>
+    <Tags tags="boss,enemy,pig"></Tags>
     <Time></Time>
     <Transform></Transform>
   </EntityDef>
@@ -231,6 +273,24 @@
     <Animation spriteSheet="Data/SpriteSheets/Towers.xml" defaultAnim="cactus"></Animation>
     <Placeable dims="2,2" onPath="true"></Placeable>
     <Render scale="2" tint="0,140,0"></Render>
+    <Tags tags="obstacle"></Tags>
+    <Time></Time>
+    <Transform></Transform>
+  </EntityDef>
+
+  <EntityDef name = "SnowyTree2x2">
+    <Animation spriteSheet="Data/SpriteSheets/Towers.xml" defaultAnim="tree"></Animation>
+    <Placeable dims="2,2" onPath="true"></Placeable>
+    <Render scale="2" tint="200,225,255"></Render>
+    <Tags tags="obstacle"></Tags>
+    <Time></Time>
+    <Transform></Transform>
+  </EntityDef>
+
+  <EntityDef name = "DeadTree2x2">
+    <Animation spriteSheet="Data/SpriteSheets/DeadTree1.xml"></Animation>
+    <Placeable dims="2,2" onPath="true"></Placeable>
+    <Render scale="2"></Render>
     <Tags tags="obstacle"></Tags>
     <Time></Time>
     <Transform></Transform>

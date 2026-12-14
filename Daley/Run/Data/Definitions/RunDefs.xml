@@ -32,6 +32,12 @@
       <Map name="double"/>
       <Map name="cross"/>
     </Biome>
+    <Biome name="snow">
+      <Map name="simple"/>
+      <Map name="open"/>
+      <Map name="double"/>
+      <Map name="cross"/>
+    </Biome>
   </RunDef>
 
   <RunDef name="Endless" endless="true">

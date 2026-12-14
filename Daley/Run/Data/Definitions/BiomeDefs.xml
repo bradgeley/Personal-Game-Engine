@@ -123,5 +123,44 @@
     </WaveGenerator>
 
   </BiomeDef>
-  
+
+  <!-- ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ -->
+  <!-- Snow -->
+  <BiomeDef name="snow" baseTile="snow" goalTile="islandWater" pathTile="frozenRiver">
+
+    <MapGeneratorComponents>
+      <NoiseRangeSelector name="ice" range="0.65,1">
+        <NoiseParams outputRange="0,1" scale="10" numOctaves="2" octavePersistence="0.5f" octaveScale="2.f" renormalize="true" seedOffset="1"></NoiseParams>
+      </NoiseRangeSelector>
+
+      <NoiseRangeSelector name="mountain" range="0.75,1">
+        <NoiseParams outputRange="0,1" scale="10" numOctaves="2" octavePersistence="0.5f" octaveScale="2.f" renormalize="true" seedOffset="2"></NoiseParams>
+      </NoiseRangeSelector>
+
+      <NoisePeakSelector name="deadTrees">
+        <TagQuery doesNotHaveAny="path"></TagQuery>
+        <NoiseParams outputRange="0,1" scale="10" numOctaves="1" octavePersistence="0.5f" octaveScale="2.f" renormalize="true" seedOffset="5"></NoiseParams>
+      </NoisePeakSelector>
+
+      <DistanceFieldSelector name="snowyTrees" range="15,80" chance="0.1">
+        <TagQuery hasAny="path,goal"></TagQuery>
+      </DistanceFieldSelector>
+
+      <TileGenerator runOrder="0" tile="ice" selector="ice"></TileGenerator>
+      <TileGenerator runOrder="1" tile="stone" selector="mountain"></TileGenerator>
+      <EntityGenerator runOrder="99" entity="deadTree2x2" selector="deadTrees"></EntityGenerator>
+      <EntityGenerator runOrder="100" entity="snowyTree2x2" selector="snowyTrees"></EntityGenerator>
+    </MapGeneratorComponents>
+
+    <WaveGenerator>
+      <FixedWaveStream time="60" num="60" entity="pig" waveIndex="0"></FixedWaveStream>
+      <RandomWaveStream time="60" min="100" max="100" tags="pig,small"  weight="1"></RandomWaveStream>
+      <RandomWaveStream time="60" min="50" max="50" tags="pig,medium" weight="0.5"></RandomWaveStream>
+      <RandomWaveStream time="60" min="25"  max="25" tags="pig,large"  weight="0.25"></RandomWaveStream>
+      <RandomWaveStream time="60" min="200"  max="200" tags="pig,small"  weight="0.1"></RandomWaveStream>
+      <FixedWaveStream time="1" num="1" entity="bossPig" waveIndex="-1" bossMapLastWave="true"></FixedWaveStream>
+    </WaveGenerator>
+
+  </BiomeDef>
+
 </BiomeDefs>
