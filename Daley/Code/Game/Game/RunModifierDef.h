@@ -25,7 +25,7 @@ struct RunModifierDisplayData
 	RunModifierDisplayData() = default;
 	RunModifierDisplayData(XmlElement const& element);
 
-	Name m_displayName = "Invalid RunModifier";
+	std::string m_displayName = "Invalid RunModifier"; // Not a Name, those keep whichever capitalization was used first
 	Name m_spriteSheet = Name::Invalid;
 	Name m_anim = Name::Invalid;
 	Rgba8 m_tint = Rgba8::White;
@@ -72,7 +72,8 @@ public:
 	virtual void ApplyToAbility(CAbility& ability, CTags const& tags) const;
 	virtual void ApplyToRunData(RunData& runData) const;
 
-	virtual void GetDescription(std::string& outStr) const = 0;
+	virtual void GetDescription(std::string& outStr) const = 0; // What the next level would change, for choosing it
+	virtual void GetCurrentDescription(std::string& outStr) const; // What it does at its current level
 
 public:
 
@@ -155,6 +156,7 @@ public:
 	virtual void ApplyToAbility(CAbility& ability, CTags const& tags) const override;
 
 	virtual void GetDescription(std::string& outStr) const override;
+	virtual void GetCurrentDescription(std::string& outStr) const override;
 
 	FlavorAbilityRunModifierDef const& GetDef() const;
 };
@@ -214,6 +216,7 @@ public:
 
 	AttributeSet m_modifiers;
 	AttributeSet m_modifiersPerLevel;
+	std::string m_description; // Optional, shown instead of the attributes
 };
 
 
@@ -231,6 +234,7 @@ public:
 	virtual void ApplyToRunData(RunData& runData) const override;
 
 	virtual void GetDescription(std::string& outStr) const override;
+	virtual void GetCurrentDescription(std::string& outStr) const override;
 
 	MetaRunModifierDef const& GetDef() const;
 };

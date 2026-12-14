@@ -167,6 +167,37 @@ void RunModifier::ApplyToRunData(RunData&) const
 
 
 //----------------------------------------------------------------------------------------------------------------------
+// For modifiers that don't change with their level
+//
+void RunModifier::GetCurrentDescription(std::string& outStr) const
+{
+	m_def.GetDescription(outStr);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// One line per attribute, e.g. "Burn: +15%"
+//
+static void AppendAttributes(std::string& outStr, AttributeSet const& attributes)
+{
+	for (int i = 0; i < attributes.m_count; ++i)
+	{
+		if (attributes.m_values[i] == 0.0)
+		{
+			continue;
+		}
+
+		Name const& key = attributes.m_keys[i];
+		AttributeDef const* attributeDef = AttributeDef::GetAttributeDef(key);
+		char const* displayName = attributeDef ? attributeDef->m_displayInfo.m_displayName.ToCStr() : key.ToCStr();
+		outStr += StringUtils::StringF("%s: %s\n", displayName, AttributeSet::FormatAttribute(key, attributes.m_values[i]).c_str());
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 FlavorUnlockRunModifierDef::FlavorUnlockRunModifierDef(XmlElement const& modElement) : RunModifierDef(modElement)
 {
 	m_flavorName = XmlUtils::ParseXmlAttribute(modElement, "name", Name::Invalid);
@@ -451,6 +482,14 @@ void FlavorAbilityRunModifier::GetDescription(std::string& outStr) const
 
 
 //----------------------------------------------------------------------------------------------------------------------
+void FlavorAbilityRunModifier::GetCurrentDescription(std::string& outStr) const
+{
+	AppendAttributes(outStr, GetValue());
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 FlavorAbilityRunModifierDef const& FlavorAbilityRunModifier::GetDef() const
 {
 	return static_cast<FlavorAbilityRunModifierDef const&>(m_def);
@@ -531,6 +570,8 @@ CapabilityRunModifierDef const& CapabilityRunModifier::GetDef() const
 //----------------------------------------------------------------------------------------------------------------------
 MetaRunModifierDef::MetaRunModifierDef(XmlElement const& modElement) : RunModifierDef(modElement)
 {
+	m_description = XmlUtils::ParseXmlAttribute(modElement, "desc", m_description);
+
 	if (XmlElement const* baseAttributesElem = modElement.FirstChildElement("Attributes"))
 	{
 		m_modifiers = AttributeSet(baseAttributesElem);
@@ -554,6 +595,12 @@ RunModifier* MetaRunModifierDef::MakeModifierInstance() const
 //----------------------------------------------------------------------------------------------------------------------
 void MetaRunModifierDef::GetDescription(std::string& outStr) const
 {
+	if (!m_description.empty())
+	{
+		outStr += m_description + "\n";
+		return;
+	}
+
 	for (int i = 0; i < m_modifiers.m_count; ++i)
 	{
 		Name const& key = m_modifiers.m_keys[i];
@@ -656,22 +703,21 @@ void MetaRunModifier::GetDescription(std::string& outStr) const
 	}
 	else
 	{
-		for (int i = 0; i < currentValues.m_count; ++i)
-		{
-			if (currentValues.m_values[i] == 0.f)
-			{
-				continue;
-			}
-
-			Name const& key = currentValues.m_keys[i];
-
-			AttributeDef const* attributeDef = AttributeDef::GetAttributeDef(key);
-			char const* displayName = attributeDef ? attributeDef->m_displayInfo.m_displayName.ToCStr() : key.ToCStr();
-
-			std::string const formatted = AttributeSet::FormatAttribute(key, currentValues.GetValue(key, 0.0));
-			outStr += StringUtils::StringF("%s: %s\n", displayName, formatted.c_str());
-		}
+		AppendAttributes(outStr, currentValues);
 	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void MetaRunModifier::GetCurrentDescription(std::string& outStr) const
+{
+	if (!GetDef().m_description.empty())
+	{
+		outStr += GetDef().m_description + "\n";
+		return;
+	}
+	AppendAttributes(outStr, GetValue());
 }
 
 

@@ -32,6 +32,11 @@
 
 static constexpr float HUD_PADDING = 20.f;
 
+// The pause menu's list of modifiers
+static constexpr float MODIFIER_ROW_HEIGHT = 40.f;
+static constexpr float MODIFIER_LIST_PADDING = 20.f;
+static constexpr float MODIFIER_LIST_TITLE_HEIGHT = 60.f;
+
 
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -234,6 +239,21 @@ static void AddTowerBar(SCUserInterface& userInterface, AssetManager& assetManag
 
 
 //----------------------------------------------------------------------------------------------------------------------
+// Some have a second icon, which goes in the top right quarter. E.g. coffee with attack speed
+//
+static void AddModifierIcons(SCUserInterface& userInterface, AssetManager& assetManager, AABB2 const& bounds, RunModifierDef const& modifierDef)
+{
+	RunModifierDisplayData const& mainIcon = modifierDef.m_displayData;
+	RunModifierDisplayData const& cornerIcon = modifierDef.m_secondaryDisplayData;
+	AABB2 cornerIconBounds = AABB2(Vec2(0.f, 0.f), bounds.GetDimensions() * 0.5f);
+	cornerIconBounds.SetCenter(bounds.maxs - bounds.GetDimensions() * 0.25f);
+	AddIcon(userInterface, assetManager, bounds, mainIcon.m_spriteSheet, mainIcon.m_anim, mainIcon.m_tint);
+	AddIcon(userInterface, assetManager, cornerIconBounds, cornerIcon.m_spriteSheet, cornerIcon.m_anim, cornerIcon.m_tint);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 static void AddModifierCard(SCUserInterface& userInterface, AssetManager& assetManager, Font const& font, RunData const& runData, int choiceIndex, AABB2 const& bounds)
 {
 	UIContext& ui = userInterface.m_ui;
@@ -273,15 +293,10 @@ static void AddModifierCard(SCUserInterface& userInterface, AssetManager& assetM
 
 	AABB2 contents = bounds;
 	contents.Squeeze(20.f);
-	ui.FittedLabel(UILayout::CutTop(contents, 60.f, 20.f), modifierDef->m_displayData.m_displayName.ToString());
+	ui.FittedLabel(UILayout::CutTop(contents, 60.f, 20.f), modifierDef->m_displayData.m_displayName);
 
-	RunModifierDisplayData const& mainIcon = modifierDef->m_displayData;
-	RunModifierDisplayData const& cornerIcon = modifierDef->m_secondaryDisplayData; // Not every modifier has one
 	AABB2 const mainIconBounds = UILayout::Anchor(UILayout::CutTop(contents, 180.f, 30.f), Vec2(180.f, 180.f), Font::AlignCentered);
-	AABB2 cornerIconBounds = AABB2(Vec2(0.f, 0.f), mainIconBounds.GetDimensions() * 0.5f);
-	cornerIconBounds.SetCenter(mainIconBounds.maxs - mainIconBounds.GetDimensions() * 0.25f);
-	AddIcon(userInterface, assetManager, mainIconBounds, mainIcon.m_spriteSheet, mainIcon.m_anim, mainIcon.m_tint);
-	AddIcon(userInterface, assetManager, cornerIconBounds, cornerIcon.m_spriteSheet, cornerIcon.m_anim, cornerIcon.m_tint);
+	AddModifierIcons(userInterface, assetManager, mainIconBounds, *modifierDef);
 
 	ui.Label(UILayout::CutBottom(contents, 40.f, 10.f), StringUtils::StringF("Select (%i)", choiceIndex + 1), Font::AlignCentered);
 	ui.Label(contents, font.WrapText(ui.m_style.m_textSize, contents.GetWidth(), description), Font::AlignTopCenter);
@@ -415,9 +430,87 @@ static void AddPausedBanner(UIContext& ui)
 
 
 //----------------------------------------------------------------------------------------------------------------------
+// Leaves out the name and level, because the row being hovered already shows them
+//
+static std::string GetModifierTooltip(RunModifier const& modifier)
+{
+	std::string text;
+	modifier.GetCurrentDescription(text);
+
+	while (!text.empty() && text.back() == '\n')
+	{
+		text.pop_back();
+	}
+	return text;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Every modifier the player has, in the order they were picked. Fills each column before starting the next. The rows get
+// shorter if there are too many to fit.
+//
+static void AddModifierList(SCUserInterface& userInterface, AssetManager& assetManager, Font const& font, RunData const& runData, AABB2 const& bounds, int numColumns)
+{
+	constexpr float columnGap = 15.f;
+
+	UIContext& ui = userInterface.m_ui;
+	ui.Panel(bounds);
+	AABB2 contents = bounds;
+	contents.Squeeze(MODIFIER_LIST_PADDING);
+	ui.Label(UILayout::CutTop(contents, MODIFIER_LIST_TITLE_HEIGHT), "Modifiers", Font::AlignCentered, 40.f, Rgba8::AliceBlue);
+
+	int const numModifiers = static_cast<int>(runData.m_activeRunModifiers.size());
+	int const rowsPerColumn = MathUtils::Max((numModifiers + numColumns - 1) / numColumns, static_cast<int>(contents.GetHeight() / MODIFIER_ROW_HEIGHT));
+	float const rowHeight = MathUtils::Min(MODIFIER_ROW_HEIGHT, contents.GetHeight() / static_cast<float>(rowsPerColumn));
+
+	RunModifier const* hoveredModifier = nullptr;
+	AABB2 hoveredRow;
+	for (int modifierIndex = 0; modifierIndex < numModifiers; ++modifierIndex)
+	{
+		RunModifier const& modifier = *runData.m_activeRunModifiers[modifierIndex];
+		AABB2 row = UILayout::GetColumn(contents, modifierIndex / rowsPerColumn, numColumns, columnGap);
+		row.maxs.y -= static_cast<float>(modifierIndex % rowsPerColumn) * rowHeight;
+		row.mins.y = row.maxs.y - rowHeight;
+		bool const isHovered = row.IsPointInside(ui.GetMousePosition()); // Including the gap, so the tooltip doesn't flicker between rows
+		row.mins.y += rowHeight * 0.1f;
+		if (isHovered)
+		{
+			hoveredModifier = &modifier;
+			hoveredRow = row;
+		}
+		ui.Panel(row, isHovered ? ui.m_style.m_buttonHoveredTint : ui.m_style.m_buttonTint);
+
+		AABB2 rowContents = row;
+		rowContents.Squeeze(rowHeight * 0.08f);
+		AddModifierIcons(userInterface, assetManager, UILayout::CutLeft(rowContents, rowContents.GetHeight(), 10.f), modifier.m_def);
+
+		float const textSize = rowHeight * 0.6f;
+		if (modifier.m_def.m_maxLevel > 1)
+		{
+			std::string const levelText = StringUtils::StringF("%i/%i", modifier.m_level, modifier.m_def.m_maxLevel);
+			AABB2 const levelBounds = UILayout::CutRight(rowContents, font.GetTextWidth(textSize, levelText) + 5.f, 10.f);
+			ui.Label(levelBounds, levelText, Font::AlignLeftCenter, textSize, ui.m_style.m_textTint);
+		}
+
+		std::string const name = modifier.m_def.m_displayData.m_displayName;
+		float const nameWidth = font.GetTextWidth(textSize, name);
+		float const nameScale = nameWidth > rowContents.GetWidth() ? rowContents.GetWidth() / nameWidth : 1.f;
+		ui.Label(rowContents, name, Font::AlignLeftCenter, textSize * nameScale, ui.m_style.m_textTint);
+	}
+
+	if (hoveredModifier) // After every row, so it's on top of them
+	{
+		ui.Tooltip(hoveredRow, GetModifierTooltip(*hoveredModifier));
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 // Middle of the screen, over everything else
 //
-static void AddPauseMenu(SCUserInterface& userInterface)
+static void AddPauseMenu(SCUserInterface& userInterface, AssetManager& assetManager, Font const& font, RunData const& runData)
 {
 	constexpr float buttonHeight = 70.f;
 	constexpr float buttonGap = 20.f;
@@ -441,7 +534,31 @@ static void AddPauseMenu(SCUserInterface& userInterface)
 		return;
 	}
 
-	AABB2 column = UILayout::Anchor(ui.GetBounds(), Vec2(500.f, 530.f), Font::AlignCentered);
+	constexpr float menuWidth = 500.f;
+	constexpr float menuHeight = 530.f;
+
+	// The modifiers go to the right of the buttons, with both together in the middle of the screen. Enough columns to keep the
+	// list as short as the menu, or if there's no room for that many, the list gets taller.
+	AABB2 column = UILayout::Anchor(ui.GetBounds(), Vec2(menuWidth, menuHeight), Font::AlignCentered);
+	int const numModifiers = static_cast<int>(runData.m_activeRunModifiers.size());
+	if (numModifiers > 0)
+	{
+		constexpr float listColumnWidth = 400.f;
+		constexpr float listPaddings = MODIFIER_LIST_PADDING * 2.f + MODIFIER_LIST_TITLE_HEIGHT;
+		AABB2 screen = ui.GetBounds();
+		screen.Squeeze(HUD_PADDING);
+
+		int const rowsPerColumn = static_cast<int>((menuHeight - listPaddings) / MODIFIER_ROW_HEIGHT);
+		int const maxColumns = static_cast<int>((screen.GetWidth() - menuWidth - buttonGap) / listColumnWidth);
+		int const numColumns = MathUtils::Clamp((numModifiers + rowsPerColumn - 1) / rowsPerColumn, 1, maxColumns);
+		int const numRows = (numModifiers + numColumns - 1) / numColumns;
+
+		float const listWidth = static_cast<float>(numColumns) * listColumnWidth;
+		float const listHeight = MathUtils::Clamp(static_cast<float>(numRows) * MODIFIER_ROW_HEIGHT + listPaddings, menuHeight, screen.GetHeight());
+		AABB2 area = UILayout::Anchor(screen, Vec2(menuWidth + buttonGap + listWidth, listHeight), Font::AlignCentered);
+		column = UILayout::Anchor(UILayout::CutLeft(area, menuWidth, buttonGap), Vec2(menuWidth, menuHeight), Font::AlignCentered);
+		AddModifierList(userInterface, assetManager, font, runData, area, numColumns);
+	}
 	ui.Panel(column);
 	column.Squeeze(40.f);
 	ui.Label(UILayout::CutTop(column, 80.f, 30.f), "Paused", Font::AlignCentered, 60.f, Rgba8::AliceBlue);
@@ -549,7 +666,7 @@ void SGameUI::Run(SystemContext const& context) const
 		if (isPauseMenuOpen)
 		{
 			ui.SetIsInteractive(true);
-			AddPauseMenu(userInterface);
+			AddPauseMenu(userInterface, assetManager, *font, runData);
 			AddMessage(ui, *font, scRenderer); // On top, to see whether saving worked
 		}
 	}
