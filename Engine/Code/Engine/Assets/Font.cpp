@@ -443,6 +443,39 @@ Vec2 Font::GetTextDims(float cellHeight, float lineSpacing, std::string const& t
 
 
 //----------------------------------------------------------------------------------------------------------------------
+// A word that's too long by itself is left sticking out
+//
+std::string Font::WrapText(float cellHeight, float maxWidth, std::string const& text) const
+{
+	std::string wrapped;
+	size_t lineStart = 0;
+	size_t lastSpace = std::string::npos; // On this line
+
+	for (char const character : text)
+	{
+		wrapped.push_back(character);
+		if (character == '\n')
+		{
+			lineStart = wrapped.size();
+			lastSpace = std::string::npos;
+		}
+		else if (character == ' ')
+		{
+			lastSpace = wrapped.size() - 1;
+		}
+		else if (lastSpace != std::string::npos && GetLineWidth(cellHeight, std::string_view(wrapped).substr(lineStart)) > maxWidth)
+		{
+			wrapped[lastSpace] = '\n';
+			lineStart = lastSpace + 1;
+			lastSpace = std::string::npos;
+		}
+	}
+	return wrapped;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 GlyphData const& Font::GetGlyphData(uint8_t glyph) const
 {
 	return m_glyphData[glyph];

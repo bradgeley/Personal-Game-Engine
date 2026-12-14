@@ -83,6 +83,7 @@ public:
     float GetTextWidth(float cellHeight, std::string const& text) const;
     float GetTextHeight(float cellHeight, float lineSpacing, std::string const& text) const;
     Vec2 GetTextDims(float cellHeight, float lineSpacing, std::string const& text) const;
+    std::string WrapText(float cellHeight, float maxWidth, std::string const& text) const; // Splits long lines at spaces
     GlyphData const& GetGlyphData(uint8_t glyph) const;
     float GetKerning(uint8_t lhs, uint8_t rhs) const;
     float GetOffsetXOfCharIndex(std::string const& line, int index, float cellHeight, float aspectMultiplier = 1.f) const;

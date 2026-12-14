@@ -345,6 +345,10 @@
     <ClCompile Include="Renderer\VertexBuffer.cpp" />
     <ClCompile Include="Renderer\VertexUtils.cpp" />
     <ClCompile Include="Renderer\Vertex_PCU.cpp" />
+    <ClCompile Include="UI\UIContext.cpp" />
+    <ClCompile Include="UI\UIDrawList.cpp" />
+    <ClCompile Include="UI\UIID.cpp" />
+    <ClCompile Include="UI\UILayout.cpp" />
     <ClCompile Include="Time\Clock.cpp" />
     <ClCompile Include="Time\FrameLimiter.cpp" />
     <ClCompile Include="Time\IndependentClock.cpp" />
@@ -470,6 +474,11 @@
     <ClInclude Include="Renderer\VertexBuffer.h" />
     <ClInclude Include="Renderer\VertexUtils.h" />
     <ClInclude Include="Renderer\Vertex_PCU.h" />
+    <ClInclude Include="UI\UIContext.h" />
+    <ClInclude Include="UI\UIDrawList.h" />
+    <ClInclude Include="UI\UIID.h" />
+    <ClInclude Include="UI\UILayout.h" />
+    <ClInclude Include="UI\UIStyle.h" />
     <ClInclude Include="Time\Clock.h" />
     <ClInclude Include="Time\FrameLimiter.h" />
     <ClInclude Include="Time\IndependentClock.h" />
