@@ -1,10 +1,12 @@
 // Bradley Christensen - 2022-2026
 #pragma once
 #include <cstdint>
+#include <optional>
 #include <string>
 
 class AdminSystem;
 class BinaryArchive;
+enum class GameMode;
 struct NamedProperties;
 struct RunData;
 
@@ -46,6 +48,9 @@ namespace SaveGame
 	// Saving and loading
 	//
 	bool DoesSaveExist(std::string const& filepath);
+
+	// What kind of run it is, for the main menu. Empty if there's no save, or it can't be used (this logs why).
+	std::optional<GameMode> GetSavedGameMode(std::string const& filepath);
 
 	// Copies everything into an archive, then writes the file on another thread. Only call this between frames. Returns
 	// false if it couldn't start.

@@ -38,7 +38,6 @@ public:
 	std::unordered_map<Name, AssetID> m_spriteSheets;		// Owned by SGameUI: one ref per sheet, released on Shutdown
 
 	bool m_isPauseMenuOpen = false;							// Updated by SInput
-	bool m_wasPausedBeforeMenu = false;						// Updated by SInput. Closing the menu goes back to this
 	bool m_isSettingsOpen = false;							// Updated by SGameUI. In place of the pause menu's buttons
 
 	// Set by SGameUI. TowerDefenseState applies them once the frame is over, then clears it. Systems can't, because they run on

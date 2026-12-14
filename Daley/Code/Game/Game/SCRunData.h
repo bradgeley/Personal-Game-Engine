@@ -74,6 +74,7 @@ public:
 
 	void InitAttributes();
 	void Shutdown();
+	void SerializeSummary(BinaryArchive& archive); // The start of Serialize, for reading what kind of run a save is without loading it
 	void Serialize(BinaryArchive& archive); // Load the modifier pool first, active modifiers and choices are looked up in it
 
 	static ExperienceLevelData GetLevelData(double experience);

@@ -2,6 +2,11 @@
 #pragma once
 #include "GameState.h"
 #include "Engine/UI/UIContext.h"
+#include <optional>
+
+
+
+enum class GameMode;
 
 
 
@@ -24,11 +29,14 @@ public:
 private:
 
 	void UpdateMenu();
+	void UpdateConfirmNewRun();
+	void StartOrConfirmNewRun(GameMode mode);
 	void UpdateSettings();
 
 private:
 
 	UIContext m_ui;
-	bool m_hasSave = false;
+	std::optional<GameMode> m_savedGameMode; // Empty if there's nothing to continue
+	std::optional<GameMode> m_newRunToConfirm; // While asking whether to overwrite the save with a new run in this mode
 	bool m_isSettingsOpen = false;
 };

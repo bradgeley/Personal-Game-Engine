@@ -1,6 +1,7 @@
 // Bradley Christensen - 2022-2026
 #include "MainMenuState.h"
 #include "SaveGame.h"
+#include "SCRunData.h"
 #include "SettingsMenu.h"
 #include "UserSettings.h"
 #include "Engine/Assets/Font.h"
@@ -11,6 +12,13 @@
 #include "Engine/Renderer/Renderer.h"
 #include "Engine/UI/UILayout.h"
 #include "Engine/Window/Window.h"
+
+
+
+// In UI units, see UIContext
+constexpr float MENU_MARGIN = 60.f;
+constexpr float MENU_BUTTON_HEIGHT = 60.f;
+constexpr float MENU_BUTTON_GAP = 18.f;
 
 
 
@@ -28,10 +36,10 @@ enum class MainMenuChoice
 
 
 //----------------------------------------------------------------------------------------------------------------------
-static void StartRun(Name mode)
+static void StartRun(GameMode mode)
 {
 	NamedProperties props;
-	props.Set<Name>("mode", mode);
+	props.Set<Name>("mode", mode == GameMode::Endless ? "Endless" : "Journey");
 	props.Set<Name>("state", "Run");
 	g_eventSystem->FireEvent("ChangeState", props);
 }
@@ -39,13 +47,14 @@ static void StartRun(Name mode)
 
 
 //----------------------------------------------------------------------------------------------------------------------
-// Adds one button to the top of what's left of the column
+// Adds one button to the top of what's left of the column. Only Quit's text says its hotkey. 0 means none
 //
-static bool MainMenuButton(UIContext& ui, AABB2& column, char const* text, KeyCode hotkey)
+static bool MainMenuButton(UIContext& ui, AABB2& column, char const* text, int hotkey = 0)
 {
 	UIButtonParams params;
-	params.m_hotkey = static_cast<int>(hotkey);
-	return ui.Button(text, UILayout::CutTop(column, 80.f, 20.f), text, params);
+	params.m_hotkey = hotkey;
+	params.m_textAlignment = Font::AlignLeftCenter;
+	return ui.Button(text, UILayout::CutTop(column, MENU_BUTTON_HEIGHT, MENU_BUTTON_GAP), text, params);
 }
 
 
@@ -89,7 +98,7 @@ void MainMenuState::Enter(NamedProperties const& props)
 	DevConsoleUtils::AddDevConsoleCommand("StartSeededRun", &MainMenuState::StartSeededRun, "seed", DevConsoleArgType::UInt);
 	DevConsoleUtils::AddDevConsoleCommand("load", &SaveGame::LoadCommand, "filepath", DevConsoleArgType::String);
 
-	m_hasSave = SaveGame::DoesSaveExist(SaveGame::s_defaultFilepath);
+	m_savedGameMode = SaveGame::GetSavedGameMode(SaveGame::s_defaultFilepath);
 }
 
 
@@ -118,6 +127,13 @@ void MainMenuState::Update(float)
 	{
 		UpdateSettings();
 	}
+	else if (m_newRunToConfirm.has_value())
+	{
+		m_ui.SetIsInteractive(false);
+		UpdateMenu();
+		m_ui.SetIsInteractive(true);
+		UpdateConfirmNewRun();
+	}
 	else
 	{
 		UpdateMenu();
@@ -133,26 +149,40 @@ void MainMenuState::UpdateMenu()
 {
 	MainMenuChoice choice = MainMenuChoice::None;
 
-	AABB2 column = UILayout::Anchor(m_ui.GetBounds(), Vec2(600.f, 800.f), Font::AlignCentered);
-	m_ui.Label(UILayout::CutTop(column, 200.f, 60.f), "Project Daley", Font::AlignCentered, 100.f, Rgba8::AliceBlue);
+	// Title in the top left
+	AABB2 const titleBounds = UILayout::Anchor(m_ui.GetBounds(), Vec2(800.f, 200.f), Font::AlignTopLeft, MENU_MARGIN);
+	m_ui.Label(titleBounds, "Project Daley", Font::AlignLeftCenter, 100.f, Rgba8::AliceBlue);
 
-	if (m_hasSave && MainMenuButton(m_ui, column, "Continue (C)", static_cast<KeyCode>('C')))
+	// Continue at the bottom center
+	if (m_savedGameMode.has_value())
 	{
-		choice = MainMenuChoice::Continue;
+		UIButtonParams continueParams;
+		continueParams.m_hotkey = static_cast<int>(KeyCode::Enter);
+		AABB2 const continueBounds = UILayout::Anchor(m_ui.GetBounds(), Vec2(400.f, 100.f), Font::AlignBottomCenter, MENU_MARGIN);
+		if (m_ui.Button("Continue", continueBounds, m_savedGameMode == GameMode::Endless ? "Continue Endless" : "Continue Run", continueParams))
+		{
+			choice = MainMenuChoice::Continue;
+		}
 	}
-	if (MainMenuButton(m_ui, column, "Start Journey (Space)", KeyCode::Space))
+
+	// Everything else in the bottom left
+	constexpr float numButtons = 4.f;
+	constexpr float columnHeight = numButtons * MENU_BUTTON_HEIGHT + (numButtons - 1.f) * MENU_BUTTON_GAP;
+	AABB2 column = UILayout::Anchor(m_ui.GetBounds(), Vec2(300.f, columnHeight), Font::AlignBottomLeft, MENU_MARGIN);
+	int const defaultHotkey = m_savedGameMode.has_value() ? 0 : static_cast<int>(KeyCode::Enter); // Enter continues if it can
+	if (MainMenuButton(m_ui, column, "New Run", defaultHotkey))
 	{
 		choice = MainMenuChoice::StartJourney;
 	}
-	if (MainMenuButton(m_ui, column, "Start Endless (Enter)", KeyCode::Enter))
+	if (MainMenuButton(m_ui, column, "New Endless"))
 	{
 		choice = MainMenuChoice::StartEndless;
 	}
-	if (MainMenuButton(m_ui, column, "Settings (S)", static_cast<KeyCode>('S')))
+	if (MainMenuButton(m_ui, column, "Settings", 'S'))
 	{
 		choice = MainMenuChoice::OpenSettings;
 	}
-	if (MainMenuButton(m_ui, column, "Quit (Esc)", KeyCode::Escape))
+	if (MainMenuButton(m_ui, column, "Quit (Esc)", static_cast<int>(KeyCode::Escape)))
 	{
 		choice = MainMenuChoice::Quit;
 	}
@@ -167,12 +197,12 @@ void MainMenuState::UpdateMenu()
 		}
 		case MainMenuChoice::StartJourney:
 		{
-			StartRun("Journey");
+			StartOrConfirmNewRun(GameMode::Journey);
 			break;
 		}
 		case MainMenuChoice::StartEndless:
 		{
-			StartRun("Endless");
+			StartOrConfirmNewRun(GameMode::Endless);
 			break;
 		}
 		case MainMenuChoice::OpenSettings:
@@ -189,6 +219,62 @@ void MainMenuState::UpdateMenu()
 		{
 			break;
 		}
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// There's only one save, so playing a new run overwrites it
+//
+void MainMenuState::StartOrConfirmNewRun(GameMode mode)
+{
+	if (m_savedGameMode.has_value())
+	{
+		m_newRunToConfirm = mode;
+	}
+	else
+	{
+		StartRun(mode);
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Enter does nothing here, because on the menu behind it, it means continuing the saved run
+//
+void MainMenuState::UpdateConfirmNewRun()
+{
+	constexpr float buttonGap = 20.f;
+
+	m_ui.Panel(m_ui.GetBounds(), Rgba8(0, 0, 0, 120));
+
+	AABB2 column = UILayout::Anchor(m_ui.GetBounds(), Vec2(800.f, 330.f), Font::AlignCentered);
+	m_ui.Panel(column);
+	column.Squeeze(40.f);
+
+	bool const isNewRunEndless = m_newRunToConfirm == GameMode::Endless;
+	bool const isSavedRunEndless = m_savedGameMode == GameMode::Endless;
+	m_ui.Label(UILayout::CutTop(column, 70.f, 10.f), isNewRunEndless ? "Start a New Endless?" : "Start a New Run?", Font::AlignCentered, 60.f, Rgba8::AliceBlue);
+	m_ui.FittedLabel(UILayout::CutTop(column, 60.f, 40.f), isSavedRunEndless ? "Your saved endless will be overwritten." : "Your saved run will be overwritten.");
+
+	UIButtonParams overwriteParams;
+	overwriteParams.m_hotkey = 'Y';
+	UIButtonParams cancelParams;
+	cancelParams.m_hotkey = static_cast<int>(KeyCode::Escape);
+
+	AABB2 const overwriteBounds = UILayout::CutLeft(column, (column.GetWidth() - buttonGap) * 0.5f, buttonGap);
+	bool const didOverwrite = m_ui.Button("OverwriteSave", overwriteBounds, "Overwrite (Y)", overwriteParams);
+	bool const didCancel = m_ui.Button("CancelNewRun", column, "Cancel (Esc)", cancelParams);
+	if (didCancel)
+	{
+		m_newRunToConfirm.reset();
+	}
+	else if (didOverwrite)
+	{
+		StartRun(m_newRunToConfirm.value());
+		m_newRunToConfirm.reset();
 	}
 }
 

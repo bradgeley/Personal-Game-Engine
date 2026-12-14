@@ -486,9 +486,18 @@ static RunModifierDef const* FindSavedRunModifierDef(BinaryArchive& archive, Run
 
 
 //----------------------------------------------------------------------------------------------------------------------
+void RunData::SerializeSummary(BinaryArchive& archive)
+{
+	archive.Serialize(m_missionIndex, m_seed, m_mode);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 void RunData::Serialize(BinaryArchive& archive)
 {
-	archive.Serialize(m_missionIndex, m_seed, m_mode, m_missionGenData);
+	SerializeSummary(archive);
+	archive.Serialize(m_missionGenData);
 	archive.Serialize(m_attributes, m_baseAttributes, m_damageRules);
 	archive.Serialize(m_numModifierChoicesCompleted, m_placeableTowers, m_towerPlacementKeyBindings);
 	archive.Serialize(m_incomeIntervalSecondsRemaining, m_numActiveModifierChoices, m_currentTimeDilation);

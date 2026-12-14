@@ -406,6 +406,33 @@ bool SaveGame::DoesSaveExist(std::string const& filepath)
 
 
 //----------------------------------------------------------------------------------------------------------------------
+std::optional<GameMode> SaveGame::GetSavedGameMode(std::string const& filepath)
+{
+	if (!DoesSaveExist(filepath))
+	{
+		return std::nullopt;
+	}
+
+	std::shared_ptr<BinaryArchive> archive = ReadSaveFile(filepath);
+	if (!archive)
+	{
+		return std::nullopt;
+	}
+
+	RunData runData;
+	archive->BeginSection("Run");
+	runData.SerializeSummary(*archive);
+	if (archive->HasError())
+	{
+		DevConsoleUtils::LogError("Load: %s could not be read: %s", filepath.c_str(), archive->GetError().c_str());
+		return std::nullopt;
+	}
+	return runData.m_mode;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 bool SaveGame::StartSave(std::string const& filepath, AdminSystem& ecs)
 {
 	UpdateSave(true); // One at a time, they could be to the same file

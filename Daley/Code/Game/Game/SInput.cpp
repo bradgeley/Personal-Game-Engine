@@ -16,7 +16,6 @@
 #include "SCWaves.h"
 #include "SCWindow.h"
 #include "SCWorld.h"
-#include "UserSettings.h"
 #include "Engine/Core/NamedProperties.h"
 #include "Engine/ECS/SystemContext.h"
 #include "Engine/Events/EventSystem.h"
@@ -148,7 +147,6 @@ static void OpenPauseMenu(SCUserInterface& userInterface, GameState& gameState)
 {
 	userInterface.m_isPauseMenuOpen = true;
 	userInterface.m_isSettingsOpen = false;
-	userInterface.m_wasPausedBeforeMenu = gameState.IsPaused();
 	if (!gameState.IsPaused())
 	{
 		gameState.TogglePaused();
@@ -158,10 +156,12 @@ static void OpenPauseMenu(SCUserInterface& userInterface, GameState& gameState)
 
 
 //----------------------------------------------------------------------------------------------------------------------
+// Always unpauses, even if the game was already paused when it opened
+//
 static void ClosePauseMenu(SCUserInterface& userInterface, GameState& gameState)
 {
 	userInterface.m_isPauseMenuOpen = false;
-	if (gameState.IsPaused() != userInterface.m_wasPausedBeforeMenu)
+	if (gameState.IsPaused())
 	{
 		gameState.TogglePaused();
 	}
@@ -212,12 +212,9 @@ static void HandleUIRequests(SystemContext const& context)
 	}
 	if (requests.m_exitToMainMenu)
 	{
-		// Pausing already saved, but this catches anything done while paused. The state doesn't change until the next frame
-		// starts, so this frame's save still happens.
-		if (g_userSettings.m_isAutoSaveOn)
-		{
-			scGameState.m_requestedSaveFilepath = SaveGame::s_defaultFilepath;
-		}
+		// Even with auto save off, so that leaving never loses anything. The state doesn't change until the next frame starts,
+		// so this frame's save still happens.
+		scGameState.m_requestedSaveFilepath = SaveGame::s_defaultFilepath;
 		gameState.RequestStateChange("MainMenu", true);
 	}
 	if (requests.m_leaveFinishedMission)
@@ -407,7 +404,7 @@ void SInput::Run(SystemContext const& context) const
 	}
 
 	// Everything in the pause menu goes through the UI, even its keys. Checked before handling the requests, so the Escape that
-	// closes it doesn't also open it again.
+	// leaves it doesn't also open it again.
 	bool wasPauseMenuOpen = userInterface.m_isPauseMenuOpen;
 	HandleUIRequests(context);
 	if (wasPauseMenuOpen)

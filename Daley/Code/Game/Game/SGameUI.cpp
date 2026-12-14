@@ -1,6 +1,7 @@
 // Bradley Christensen - 2022-2026
 #include "SGameUI.h"
 #include "CommonNames.h"
+#include "EntityDef.h"
 #include "FlavorDef.h"
 #include "GameCommon.h"
 #include "GameState.h"
@@ -210,6 +211,17 @@ static void AddTowerBar(SCUserInterface& userInterface, AssetManager& assetManag
 			Rgba8 iconTint = flavorDef->m_tint;
 			iconTint.a = canAfford ? iconTint.a : ui.m_style.m_disabledTextTint.a;
 			AddIcon(userInterface, assetManager, icon, flavorDef->m_spriteSheetName, flavorDef->m_animName, iconTint);
+		}
+		else
+		{
+			// Walls have no flavor, so use what they look like in the world
+			EntityDef const* entityDef = EntityDef::GetEntityDef(tower.m_towerName);
+			if (entityDef && entityDef->m_animation.has_value())
+			{
+				Rgba8 iconTint = Rgba8::White;
+				iconTint.a = canAfford ? iconTint.a : ui.m_style.m_disabledTextTint.a;
+				AddIcon(userInterface, assetManager, icon, entityDef->m_animation->m_spriteSheetName, entityDef->m_animation->m_defaultAnimationName, iconTint);
+			}
 		}
 
 		Name const displayName = flavorDef ? flavorDef->m_displayName : tower.m_towerName;
@@ -435,8 +447,8 @@ static void AddPauseMenu(SCUserInterface& userInterface)
 	ui.Label(UILayout::CutTop(column, 80.f, 30.f), "Paused", Font::AlignCentered, 60.f, Rgba8::AliceBlue);
 
 	UIButtonParams resumeParams;
-	resumeParams.m_hotkey = static_cast<int>(KeyCode::Escape);
-	requests.m_resume = ui.Button("Resume", UILayout::CutTop(column, buttonHeight, buttonGap), "Resume (Esc)", resumeParams);
+	resumeParams.m_hotkey = static_cast<int>(KeyCode::Space);
+	requests.m_resume = ui.Button("Resume", UILayout::CutTop(column, buttonHeight, buttonGap), "Resume (Space)", resumeParams);
 
 	if (ui.Button("OpenSettings", UILayout::CutTop(column, buttonHeight, buttonGap), "Settings"))
 	{
@@ -445,8 +457,11 @@ static void AddPauseMenu(SCUserInterface& userInterface)
 
 	requests.m_save = ui.Button("Save", UILayout::CutTop(column, buttonHeight, buttonGap), "Save");
 
-	std::string const exitText = g_userSettings.m_isAutoSaveOn ? "Save and Exit to Menu" : "Exit to Menu Without Saving";
-	requests.m_exitToMainMenu = ui.Button("ExitToMainMenu", UILayout::CutTop(column, buttonHeight, buttonGap), exitText);
+	// Escape opens this menu, leaves for the main menu from here, and quits from there. So pressing it three times always
+	// gets to the desktop, with the game saved.
+	UIButtonParams exitParams;
+	exitParams.m_hotkey = static_cast<int>(KeyCode::Escape);
+	requests.m_exitToMainMenu = ui.Button("ExitToMainMenu", UILayout::CutTop(column, buttonHeight, buttonGap), "Save and Exit to Menu (Esc)", exitParams);
 }
 
 
