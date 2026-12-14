@@ -3,6 +3,8 @@
 #include "CollisionChannel.h"
 #include <cstdint>
 
+
+
 class BinaryArchive;
 
 
@@ -34,8 +36,8 @@ public:
     
 public:
 
-    float				m_radius				= 0.f;
-	CollisionChannel	m_collisionChannel		= CollisionChannel::NoCollision;
-    uint8_t				m_collisionFlags		= 1;
+    float				m_radius					= 0.f;
+	CollisionChannel	m_collisionChannel			= CollisionChannel::NoCollision;
+    uint8_t				m_collisionFlags			= 1;
 	int					m_spatialPartitionTileIndex	= -1; // Which tile this entity is standing in
 };

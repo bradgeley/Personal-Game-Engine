@@ -61,6 +61,7 @@ public:
 	// Widgets
 	void Panel(AABB2 const& bounds);
 	void Panel(AABB2 const& bounds, Rgba8 const& tint);
+	void BackgroundPanel(AABB2 const& bounds); // The mouse goes through it, so it doesn't count for IsPointOverUI
 	void Label(AABB2 const& bounds, std::string const& text, Vec2 const& alignment = Vec2(0.f, 0.f)); // See Font::AlignTopLeft etc
 	void Label(AABB2 const& bounds, std::string const& text, Vec2 const& alignment, float textSize, Rgba8 const& tint);
 	void FittedLabel(AABB2 const& bounds, std::string const& text); // Centered, and smaller if it's too wide

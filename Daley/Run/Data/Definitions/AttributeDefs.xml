@@ -13,8 +13,8 @@
   <Attribute name="Burn"                displayName="Burn"                      displayType="Decimal"/>
   <Attribute name="Poison"              displayName="Poison"                    displayType="Decimal"/>
   <Attribute name="Vulnerability"       displayName="Vulnerability"             displayType="Decimal"/>
-  <Attribute name="Slow"                displayName="Slow Duration"             displayType="Decimal"/>
-  <Attribute name="Haste"               displayName="Haste Duration"            displayType="Decimal"/>
+  <Attribute name="Slow"                displayName="Slow Duration"             displayType="Seconds"/>
+  <Attribute name="Haste"               displayName="Haste Duration"            displayType="Seconds"/>
 
   <!-- Base Ability Values -->
   <Attribute name="CritChance"          displayName="Critical Chance"           displayType="PercentSigned"/>

@@ -63,7 +63,7 @@ void SFloatingText::Run(SystemContext const& context) const
 
 	for (FloatingTextInstance& instance : floatingText.m_floatingTextInstances)
 	{
-		float lineWidth =defaultFont->GetLineWidth(instance.m_scale, instance.m_text);
+		float lineWidth = defaultFont->GetLineWidth(instance.m_scale, instance.m_text);
 		Vec2 renderPos = instance.m_pos;
 		Vec2 renderDims = Vec2(lineWidth, instance.m_scale);
 		AABB2 textBounds = AABB2(renderPos - (renderDims * 0.5f), renderPos + (renderDims * 0.5f));

@@ -98,6 +98,14 @@ void UIContext::Panel(AABB2 const& bounds, Rgba8 const& tint)
 
 
 //----------------------------------------------------------------------------------------------------------------------
+void UIContext::BackgroundPanel(AABB2 const& bounds)
+{
+	m_drawList.AddQuad(bounds, m_style.m_panelTint);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 void UIContext::Label(AABB2 const& bounds, std::string const& text, Vec2 const& alignment /*= Vec2(0.f, 0.f)*/)
 {
 	Label(bounds, text, alignment, m_style.m_textSize, m_style.m_textTint);

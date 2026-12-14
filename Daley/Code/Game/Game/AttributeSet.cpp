@@ -106,6 +106,22 @@ AttributeSet AttributeSet::operator*(double value) const
 
 
 //----------------------------------------------------------------------------------------------------------------------
+// Up to 2 decimals, without trailing zeros, e.g. "100" or "7.5"
+//
+static std::string FormatDecimal(char const* format, double value)
+{
+	std::string text = StringUtils::StringF(format, value);
+	text.erase(text.find_last_not_of('0') + 1);
+	if (text.back() == '.')
+	{
+		text.pop_back();
+	}
+	return text;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 std::string AttributeSet::FormatAttribute(Name attr, double value)
 {
 	AttributeDef const* def = AttributeDef::GetAttributeDef(attr);
@@ -123,10 +139,10 @@ std::string AttributeSet::FormatAttribute(Name attr, double value)
 			return StringUtils::StringF("%+.0f", value);
 
 		case AttributeDisplayType::Decimal:
-			return StringUtils::StringF("%.2f", value);
+			return FormatDecimal("%.2f", value);
 
 		case AttributeDisplayType::DecimalSigned:
-			return StringUtils::StringF("%+.2f", value);
+			return FormatDecimal("%+.2f", value);
 
 		case AttributeDisplayType::Percent:
 			return StringUtils::StringF("%.0f%%", value * 100.0);

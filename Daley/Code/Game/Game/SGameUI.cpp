@@ -1,6 +1,11 @@
 // Bradley Christensen - 2022-2026
 #include "SGameUI.h"
+#include "AttributeSet.h"
+#include "CAbility.h"
+#include "CEntityName.h"
 #include "CommonNames.h"
+#include "CPlaceable.h"
+#include "CTags.h"
 #include "EntityDef.h"
 #include "FlavorDef.h"
 #include "GameCommon.h"
@@ -36,6 +41,15 @@ static constexpr float HUD_PADDING = 20.f;
 static constexpr float MODIFIER_ROW_HEIGHT = 40.f;
 static constexpr float MODIFIER_LIST_PADDING = 20.f;
 static constexpr float MODIFIER_LIST_TITLE_HEIGHT = 60.f;
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+struct TowerStat
+{
+	std::string m_label;
+	std::string m_value;
+};
 
 
 
@@ -234,6 +248,148 @@ static void AddTowerBar(SCUserInterface& userInterface, AssetManager& assetManag
 		ui.Label(contents, StringUtils::StringF("%.0f", tower.m_cost), Font::AlignRightCenter, ui.m_style.m_textSize, textTint);
 		ui.Tooltip(row, GetTowerTooltip(tower, flavorDef, canAfford));
 	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// With the tower's percent multiplier included. Left out if the tower has none.
+//
+static void AddTowerPayloadStat(std::vector<TowerStat>& out_stats, AttributeSet const& attributes, std::string const& label, Name attribute, Name multiplierAttribute)
+{
+	float const value = attributes.GetValue(attribute, 0.f) * (1.f + attributes.GetValue(multiplierAttribute, 0.f));
+	if (value > 0.f)
+	{
+		out_stats.push_back({ label, AttributeSet::FormatAttribute(attribute, value) });
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static void AddTowerCountStat(std::vector<TowerStat>& out_stats, AttributeSet const& attributes, std::string const& label, Name attribute)
+{
+	int const value = attributes.GetValue(attribute, 0);
+	if (value > 0)
+	{
+		out_stats.push_back({ label, StringUtils::StringF("+%s", AttributeSet::FormatAttribute(attribute, value).c_str()) });
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// What the tower has after run modifiers, before each of its attacks scales it
+//
+static void GetTowerStats(std::vector<TowerStat>& out_stats, AttributeSet const& attributes)
+{
+	AddTowerPayloadStat(out_stats, attributes, "Physical", AttributeNames::Physical, AttributeNames::PhysicalMulti);
+	AddTowerPayloadStat(out_stats, attributes, "Burn", AttributeNames::Burn, AttributeNames::BurnMulti);
+	AddTowerPayloadStat(out_stats, attributes, "Poison", AttributeNames::Poison, AttributeNames::PoisonMulti);
+	AddTowerPayloadStat(out_stats, attributes, "Vulnerability", AttributeNames::Vulnerability, AttributeNames::VulnerabilityMulti);
+	AddTowerPayloadStat(out_stats, attributes, "Slow", AttributeNames::Slow, AttributeNames::SlowMulti);
+	AddTowerPayloadStat(out_stats, attributes, "Haste", AttributeNames::Haste, AttributeNames::HasteMulti);
+
+	float const critChance = attributes.GetValue(AttributeNames::CritChance, 0.f);
+	if (critChance > 0.f)
+	{
+		float const critMultiplier = 1.f + StaticGameSettings::s_baseCritMultiplier + attributes.GetValue(AttributeNames::CritMulti, 0.f);
+		out_stats.push_back({ "Crit Chance", AttributeSet::FormatAttribute(AttributeNames::CritChance, critChance) });
+		out_stats.push_back({ "Crit Multiplier", StringUtils::StringF("x%.2f", critMultiplier) });
+	}
+
+	AddTowerCountStat(out_stats, attributes, "Multishot", AttributeNames::Multishot);
+	AddTowerCountStat(out_stats, attributes, "Chains", AttributeNames::ChainCount);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Bottom right, for the tower under the mouse: its flavors, stats, and what it sells for. SInput handles the Z key
+//
+static void AddTowerCard(SystemContext const& context, SCUserInterface& userInterface, AssetManager& assetManager, RunData const& runData, EntityID tower)
+{
+	constexpr float cardWidth = 380.f;
+	constexpr float rowHeight = 36.f;
+	constexpr float sectionGap = 14.f;
+
+	if (!context.IsValid(tower)) // May have been sold since SInput found it last frame
+	{
+		return;
+	}
+
+	CPlaceable const* placeable = context.GetComponentConst<CPlaceable>(tower);
+	CTags const* tags = context.GetComponentConst<CTags>(tower);
+	CEntityName const* entityName = context.GetComponentConst<CEntityName>(tower);
+	if (!placeable || !tags || !entityName || tags->HasTag(CommonNames::Obstacle))
+	{
+		return;
+	}
+
+	std::vector<TowerStat> stats;
+	if (CAbility const* ability = context.GetComponentConst<CAbility>(tower)) // Walls don't have one
+	{
+		GetTowerStats(stats, ability->m_attributes);
+	}
+
+	int const numFlavors = tags->GetNumFlavorTags();
+	int const numSellsLeft = MathUtils::Max(runData.GetIntAttribute(AttributeNames::SellLimit, 0) - runData.GetIntAttribute(AttributeNames::SellsUsed, 0), 0);
+
+	// Title, flavors, stats, then 2 rows about selling
+	int const numRows = 1 + numFlavors + static_cast<int>(stats.size()) + 2;
+	int const numGaps = stats.empty() ? 1 : 2;
+	float const cardHeight = static_cast<float>(numRows) * rowHeight + static_cast<float>(numGaps) * sectionGap + HUD_PADDING * 2.f;
+
+	// The mouse goes through it. Otherwise a tower behind the card would stop being hovered as soon as the card appeared
+	UIContext& ui = userInterface.m_ui;
+	AABB2 card = UILayout::Anchor(ui.GetBounds(), Vec2(cardWidth, cardHeight), Font::AlignBottomRight);
+	ui.BackgroundPanel(card);
+	card.Squeeze(HUD_PADDING);
+
+	AABB2 const titleRow = UILayout::CutTop(card, rowHeight);
+	if (numFlavors > 0)
+	{
+		ui.Label(titleRow, "Flavors", Font::AlignLeftCenter);
+		ui.Label(titleRow, StringUtils::StringF("%i/%i", numFlavors, runData.GetIntAttribute(AttributeNames::SwirlLimit, 0)), Font::AlignRightCenter);
+	}
+	else
+	{
+		ui.Label(titleRow, entityName->m_defName.ToString(), Font::AlignLeftCenter);
+	}
+
+	for (FlavorDef const* flavorDef : tags->GetFlavorDefs())
+	{
+		if (!flavorDef)
+		{
+			continue;
+		}
+		AABB2 row = UILayout::CutTop(card, rowHeight);
+		AABB2 icon = UILayout::CutLeft(row, rowHeight, 10.f);
+		icon.Squeeze(3.f);
+		AddIcon(userInterface, assetManager, icon, flavorDef->m_spriteSheetName, flavorDef->m_animName, flavorDef->m_tint);
+		ui.Label(row, flavorDef->m_displayName.ToString(), Font::AlignLeftCenter);
+	}
+	UILayout::CutTop(card, sectionGap);
+
+	for (TowerStat const& stat : stats)
+	{
+		AABB2 const row = UILayout::CutTop(card, rowHeight);
+		ui.Label(row, stat.m_label, Font::AlignLeftCenter);
+		ui.Label(row, stat.m_value, Font::AlignRightCenter);
+	}
+	if (!stats.empty())
+	{
+		UILayout::CutTop(card, sectionGap);
+	}
+
+	Rgba8 const sellTint = numSellsLeft > 0 ? ui.m_style.m_textTint : ui.m_style.m_disabledTextTint;
+	AABB2 const sellRow = UILayout::CutTop(card, rowHeight);
+	ui.Label(sellRow, "Sell (Z)", Font::AlignLeftCenter, ui.m_style.m_textSize, sellTint);
+	ui.Label(sellRow, StringUtils::StringF("+%s gold", AttributeSet::FormatAttribute(AttributeNames::Gold, runData.GetSellRefund(placeable->m_costOfPurchase)).c_str()), Font::AlignRightCenter, ui.m_style.m_textSize, sellTint);
+
+	AABB2 const sellsLeftRow = UILayout::CutTop(card, rowHeight);
+	ui.Label(sellsLeftRow, "Sells Left", Font::AlignLeftCenter, ui.m_style.m_textSize, sellTint);
+	ui.Label(sellsLeftRow, StringUtils::StringF("%i", numSellsLeft), Font::AlignRightCenter, ui.m_style.m_textSize, sellTint);
 }
 
 
@@ -644,6 +800,10 @@ void SGameUI::Run(SystemContext const& context) const
 
 			ui.SetIsInteractive(canPlay); // The cards can cover it
 			AddTowerBar(userInterface, assetManager, runData, scInput.m_towerPlacementIndex);
+			if (canPlay)
+			{
+				AddTowerCard(context, userInterface, assetManager, runData, scInput.m_towerUnderCursor);
+			}
 		}
 
 		ui.SetIsInteractive(!isPauseMenuOpen);

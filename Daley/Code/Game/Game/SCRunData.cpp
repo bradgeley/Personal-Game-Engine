@@ -461,9 +461,17 @@ void RunData::ApplyPlayerIncome()
 
 
 //----------------------------------------------------------------------------------------------------------------------
+float RunData::GetSellRefund(float costOfPurchase) const
+{
+	return costOfPurchase * m_attributes.GetValue(AttributeNames::SellRefundRatio, 0.f);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 float RunData::ApplySell(float costOfPurchase)
 {
-	float refund = costOfPurchase * m_attributes.GetValue(AttributeNames::SellRefundRatio, 0.f);
+	float refund = GetSellRefund(costOfPurchase);
 	m_attributes.AddValue(AttributeNames::Gold, refund);
 	return refund;
 }
