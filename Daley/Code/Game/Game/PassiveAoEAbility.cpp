@@ -8,6 +8,7 @@
 #include "SCWorld.h"
 #include "DiscShaderCPU.h"
 #include "PassiveAoEAbilityDef.h"
+#include "RenderDepth.h"
 #include "Engine/ECS/SystemContext.h"
 #include "Engine/Math/GeometryUtils.h"
 #include "Engine/Renderer/Renderer.h"
@@ -70,7 +71,7 @@ void PassiveAoEAbility::Render(SystemContext const& context, CAbility const& abi
 	Rgba8 flavorTint = ownerTags.GetFlavorTint();
 
     DiscRenderInstance discInstance;
-    discInstance.m_position = Vec3(location, m_puddleComp.m_renderComp.m_depth);
+    discInstance.m_position = Vec3(location, RenderDepth::s_groundEffects);
     discInstance.m_radius = radius;
 	discInstance.m_tint = flavorTint;
     discInstance.m_tint.a = 25;

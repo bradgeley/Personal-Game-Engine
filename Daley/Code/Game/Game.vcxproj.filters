@@ -13,6 +13,9 @@
     <ClCompile Include="Game\CRender.cpp">
       <Filter>ECS\Components</Filter>
     </ClCompile>
+    <ClCompile Include="Game\RenderDepth.cpp">
+      <Filter>ECS\Components</Filter>
+    </ClCompile>
     <ClCompile Include="Game\SEntityFactory.cpp">
       <Filter>ECS\Systems</Filter>
     </ClCompile>
@@ -206,6 +209,9 @@
       <Filter>Game\Gameplay</Filter>
     </ClCompile>
     <ClCompile Include="Game\SRenderDiscs.cpp">
+      <Filter>ECS\Systems\Rendering</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\SRenderLasers.cpp">
       <Filter>ECS\Systems\Rendering</Filter>
     </ClCompile>
     <ClCompile Include="Game\STowerSpawner.cpp">
@@ -406,6 +412,9 @@
       <Filter>ECS\Components</Filter>
     </ClInclude>
     <ClInclude Include="Game\CRender.h">
+      <Filter>ECS\Components</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\RenderDepth.h">
       <Filter>ECS\Components</Filter>
     </ClInclude>
     <ClInclude Include="Game\CTransform.h">
@@ -676,6 +685,9 @@
       <Filter>Data\Shaders</Filter>
     </ClInclude>
     <ClInclude Include="Game\SRenderDiscs.h">
+      <Filter>ECS\Systems\Rendering</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\SRenderLasers.h">
       <Filter>ECS\Systems\Rendering</Filter>
     </ClInclude>
     <ClInclude Include="Game\STowerSpawner.h">

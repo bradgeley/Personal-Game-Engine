@@ -30,5 +30,4 @@ public:
 
 	// Rendering (uses radius and position from Collision Component)
 	Rgba8 m_tint				= Rgba8::TransparentWhite;
-	float m_depth				= 0.f;
 };

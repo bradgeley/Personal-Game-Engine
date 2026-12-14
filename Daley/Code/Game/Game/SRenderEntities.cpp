@@ -3,7 +3,6 @@
 #include "CAnimation.h"
 #include "CRender.h"
 #include "SCAssetManager.h"
-#include "SCCamera.h"
 #include "SCRenderer.h"
 #include "SCWorld.h"
 #include "SpriteShaderCPU.h"
@@ -23,7 +22,7 @@
 //----------------------------------------------------------------------------------------------------------------------
 void SRenderEntities::Startup()
 {
-    AddReadDependencies<CAnimation, CRender, SCCamera>();
+    AddReadDependencies<CAnimation, CRender>();
     AddWriteDependencies<SCAssetManager, SCRenderer>();
 
 	SCAssetManager& scAssetManager = g_ecs->GetSingleton<SCAssetManager>();
@@ -107,7 +106,6 @@ void SRenderEntities::Run(SystemContext const& context) const
     // Read Dependencies
     auto& animStorage = context.GetArrayStorageConst<CAnimation>();
     auto& renderStorage = context.GetArrayStorageConst<CRender>();
-    SCCamera const& scCamera = context.GetSingletonConst<SCCamera>();
 
 	// Write Dependencies
     SCRenderer& scRenderer = context.GetSingleton<SCRenderer>();
@@ -123,13 +121,6 @@ void SRenderEntities::Run(SystemContext const& context) const
     }
 
     ShaderID spriteShaderID = spriteShaderAsset->GetShaderID();
-    AABB2 cameraBounds = scCamera.m_worldCamera.GetTranslatedOrthoBounds2D();
-
-    // Default depth comes from how high up the screen a sprite's base is: higher up = further back. It's a linear map that
-    // only depends on the camera, so work out its scale and offset once: depth = baseY * depthPerY + depthAtZeroY
-    float minExpectedSpriteBaseY = cameraBounds.mins.y - RenderConstants::s_maxExpectedSpriteHeight;
-    float depthPerY = (RenderConstants::s_maxSpriteRenderDepth - RenderConstants::s_minSpriteRenderDepth) / (cameraBounds.maxs.y - minExpectedSpriteBaseY);
-    float depthAtZeroY = RenderConstants::s_minSpriteRenderDepth - minExpectedSpriteBaseY * depthPerY;
 
     // Sprite sheets used this frame, each looked up once
     scRenderer.m_spriteSheetBatchesThisFrame.clear();
@@ -157,17 +148,8 @@ void SRenderEntities::Run(SystemContext const& context) const
         }
         GridSpriteSheet const* spriteSheet = batch.m_spriteSheet;
 
-        Vec2 renderPos = render.GetRenderPosition();
-		float renderDepth = render.m_depthOverride;
-        if (renderDepth == RenderConstants::s_invalidSpriteRenderDepth)
-        {
-            // If not overriden, do depth based on y location on the screen, so things get farther back the higher up on the screen they are rendered.
-            float baseY = renderPos.y - render.m_renderRadius;
-            renderDepth = baseY * depthPerY + depthAtZeroY;
-		}
-
         SpriteInstance instance;
-        instance.m_position = Vec3(renderPos, renderDepth);
+        instance.m_position = Vec3(render.GetRenderPosition(), render.GetRenderDepth());
         instance.m_orientation = render.GetRenderOrientation();
         instance.m_rgba = render.m_tint;
 		instance.m_outlineRgba = render.m_outlineTint;

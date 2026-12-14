@@ -13,7 +13,9 @@ CRender::CRender(void const* xmlElement)
     m_renderOffset = XmlUtils::ParseXmlAttribute(elem, "offset", m_renderOffset);
 	m_baseTint = XmlUtils::ParseXmlAttribute(elem, "tint", m_baseTint);
 	m_tint = m_baseTint;
-	m_depthOverride = XmlUtils::ParseXmlAttribute(elem, "depth", m_depthOverride);
+
+	std::string layerName = XmlUtils::ParseXmlAttribute(elem, "layer", "unit");
+	m_renderLayer = RenderDepth::GetRenderLayerByName(layerName.c_str());
 
 	bool rotateSprite = XmlUtils::ParseXmlAttribute(elem, "rotateSprite", false);
 	SetRotateSprite(rotateSprite);
@@ -69,6 +71,7 @@ void CRender::SetIsHidden(bool isHidden)
 //----------------------------------------------------------------------------------------------------------------------
 void CRender::Serialize(BinaryArchive& archive)
 {
-    archive.Serialize(m_renderFlags, m_depthOverride, m_pos, m_renderOffset, m_orientation, m_renderRadius);
+    archive.Serialize(m_renderLayer);
+    archive.Serialize(m_renderFlags, m_pos, m_renderOffset, m_orientation, m_renderRadius);
     archive.Serialize(m_tint, m_outlineTint, m_baseTint, m_baseOutlineTint);
 }

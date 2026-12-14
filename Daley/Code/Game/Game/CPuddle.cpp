@@ -10,7 +10,6 @@ void CPuddle::Initialize(RolledPuddleComponent const& puddleComp)
 {
 	m_payloadPerSecond = puddleComp.m_payload;
 	m_tint = puddleComp.m_renderComp.m_tint;
-	m_depth = puddleComp.m_renderComp.m_depth;
 }
 
 
@@ -28,5 +27,5 @@ HitPayload CPuddle::GetWhileOverlappingPayload(float deltaSeconds) const
 //----------------------------------------------------------------------------------------------------------------------
 void CPuddle::Serialize(BinaryArchive& archive)
 {
-    archive.Serialize(m_payloadPerSecond, m_tint, m_depth);
+    archive.Serialize(m_payloadPerSecond, m_tint);
 }

@@ -1,26 +1,10 @@
 ﻿// Bradley Christensen - 2022-2026
 #pragma once
+#include "RenderDepth.h"
 #include "Engine/Renderer/Rgba8.h"
 #include "Engine/Math/Vec2.h"
 
 class BinaryArchive;
-
-
-
-//----------------------------------------------------------------------------------------------------------------------
-namespace RenderConstants
-{
-    // Higher depth = deeper into screen = background
-	// Lower depth = closer to camera = foreground
-    constexpr float s_hasteSpriteRenderDepth    = 0.06f;
-    constexpr float s_slowSpriteRenderDepth     = 0.06f;
-    constexpr float s_minSpriteRenderDepth      = 0.1f;
-    constexpr float s_defaultSpriteRenderDepth  = 0.5f;
-    constexpr float s_maxSpriteRenderDepth      = 0.9f;
-    constexpr float s_burnSpriteRenderDepth     = 0.95f;
-	constexpr float s_invalidSpriteRenderDepth  = -1.f;
-	constexpr float s_maxExpectedSpriteHeight   = 10.f;
-}
 
 
 
@@ -45,6 +29,7 @@ public:
     // Defined here so they can be inlined: they run for every rendered entity every frame
     inline Vec2 GetRenderPosition() const       { return m_pos + (m_renderOffset * m_renderRadius); }
     inline float GetRenderOrientation() const   { return GetRotateSprite() ? m_orientation : 0.f; }
+    inline float GetRenderDepth() const         { return RenderDepth::GetDepthForRow(m_renderLayer, m_depthRow); }
 
     inline bool GetRotateSprite() const         { return (m_renderFlags & static_cast<uint8_t>(RenderFlags::RotateSprite)) != 0; }
 	inline bool GetIsInCameraView() const       { return !GetIsHidden() && (m_renderFlags & static_cast<uint8_t>(RenderFlags::IsInCameraView)) != 0; }
@@ -59,7 +44,8 @@ public:
 public:
     
 	uint8_t m_renderFlags           = 0;
-    float m_depthOverride           = RenderConstants::s_invalidSpriteRenderDepth;
+    RenderLayer m_renderLayer       = RenderLayer::Unit;
+    int16_t m_depthRow              = RenderDepth::s_invalidRow; // Tile row m_pos is in, set by SCopyTransform. Not saved.
     Vec2 m_pos                      = Vec2::ZeroVector;
     Vec2 m_renderOffset			    = Vec2::ZeroVector;
     float m_orientation             = 0.f;

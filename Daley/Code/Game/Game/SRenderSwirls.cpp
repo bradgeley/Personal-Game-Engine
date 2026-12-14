@@ -6,7 +6,6 @@
 #include "FlavorDef.h"
 #include "GameCommon.h"
 #include "SCAssetManager.h"
-#include "SCCamera.h"
 #include "SCRenderer.h"
 #include "SCWorld.h"
 #include "SpriteShaderCPU.h"
@@ -28,7 +27,7 @@
 //----------------------------------------------------------------------------------------------------------------------
 void SRenderSwirls::Startup()
 {
-    AddReadDependencies<CAnimation, CRender, CTags, SCCamera>();
+    AddReadDependencies<CAnimation, CRender, CTags>();
     AddWriteDependencies<SCAssetManager, SCRenderer>();
 
 	SCAssetManager& scAssetManager = g_ecs->GetSingleton<SCAssetManager>();
@@ -91,7 +90,6 @@ void SRenderSwirls::Run(SystemContext const& context) const
     auto& animStorage = context.GetArrayStorageConst<CAnimation>();
     auto& tagsStorage = context.GetArrayStorageConst<CTags>();
     auto& renderStorage = context.GetArrayStorageConst<CRender>();
-    SCCamera const& scCamera = context.GetSingletonConst<SCCamera>();
 
 	// Write Dependencies
     SCRenderer& scRenderer = context.GetSingleton<SCRenderer>();
@@ -107,7 +105,6 @@ void SRenderSwirls::Run(SystemContext const& context) const
     }
 
     ShaderID swirlShaderID = swirlShaderAsset->GetShaderID();
-    AABB2 cameraBounds = scCamera.m_worldCamera.GetTranslatedOrthoBounds2D();
 
     GridSpriteSheet const* iceCreamSpriteSheet = nullptr;
 
@@ -143,17 +140,8 @@ void SRenderSwirls::Run(SystemContext const& context) const
 
         ASSERT_OR_DIE(ibo != nullptr, "SRenderSwirls::Run - Invalid instance buffer.");
 
-		float renderDepth = render.m_depthOverride;
-        if (renderDepth == RenderConstants::s_invalidSpriteRenderDepth)
-        {
-            // If not overriden, do depth based on y location on the screen, so things get farther back the higher up on the screen they are rendered.
-            float baseY = render.GetRenderPosition().y - (render.m_renderRadius);
-			float minExpectedSpriteBaseY = cameraBounds.mins.y - RenderConstants::s_maxExpectedSpriteHeight;
-            renderDepth = MathUtils::RangeMap(baseY, minExpectedSpriteBaseY, cameraBounds.maxs.y, RenderConstants::s_minSpriteRenderDepth, RenderConstants::s_maxSpriteRenderDepth);
-		}
-
         SwirlInstance instance;
-        instance.m_position = Vec3(render.GetRenderPosition(), renderDepth);
+        instance.m_position = Vec3(render.GetRenderPosition(), render.GetRenderDepth());
         instance.m_orientation = render.GetRenderOrientation();
         instance.m_rgba = render.m_tint;
 		instance.m_outlineRgba = render.m_outlineTint;

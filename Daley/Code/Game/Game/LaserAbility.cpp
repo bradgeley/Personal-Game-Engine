@@ -3,6 +3,7 @@
 #include "CTime.h"
 #include "EntityDef.h"
 #include "LaserAbilityDef.h"
+#include "RenderDepth.h"
 #include "SCAreaDamage.h"
 #include "SCRunData.h"
 #include "SEntityFactory.h"
@@ -108,7 +109,7 @@ void LaserAbility::Update(SystemContext const& context, CAbility const& ability,
 //----------------------------------------------------------------------------------------------------------------------
 void LaserAbility::Render(SystemContext const& context, CAbility const&, Vec2 const& location, AbilityRenderContext& renderContext) const
 {
-    // Adds to the shared laser vbo, which SRenderAbilities draws once after every ability has rendered
+    // Adds to the shared laser vbo, which SRenderLasers draws once after everything the lasers go over
     constexpr float laserThickness = 0.25f;
     VertexBuffer& vbo = *renderContext.m_laserVBO;
 
@@ -129,7 +130,7 @@ void LaserAbility::Render(SystemContext const& context, CAbility const&, Vec2 co
                 bool isOnScreen = GeometryUtils::DoesLineIntersectAABB2(currentChainStartLocation, transform->m_pos, renderContext.m_cameraBounds);
                 if (isOnScreen)
                 {
-                    VertexUtils::AddVertsForLine2D(vbo, currentChainStartLocation, transform->m_pos, laserThickness, m_renderComp.m_tint, m_renderComp.m_depth);
+                    VertexUtils::AddVertsForLine2D(vbo, currentChainStartLocation, transform->m_pos, laserThickness, m_renderComp.m_tint, RenderDepth::s_lasers);
                 }
                 currentChainStartLocation = transform->m_pos; // The next link starts here even if this one was off screen
             }

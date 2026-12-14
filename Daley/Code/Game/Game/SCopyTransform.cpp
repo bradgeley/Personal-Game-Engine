@@ -31,5 +31,6 @@ void SCopyTransform::Run(SystemContext const& context) const
 
         render.m_pos = transform.m_pos;
         render.m_orientation = transform.m_orientation;
+        render.m_depthRow = static_cast<int16_t>(RenderDepth::GetUpdatedRow(render.m_depthRow, render.m_pos.y));
     }
 }

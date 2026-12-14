@@ -104,7 +104,7 @@ void SVisualEffects::Run(SystemContext const& context) const
 
                 SpriteInstance burnInstance;
                 burnInstance.m_dims = Vec2(render.m_renderRadius * 2.f, render.m_renderRadius * 2.f) * burnSaturation;
-                burnInstance.m_position = Vec3(render.GetRenderPosition(), RenderConstants::s_burnSpriteRenderDepth);
+                burnInstance.m_position = Vec3(render.GetRenderPosition(), RenderDepth::s_groundEffects);
                 burnInstance.m_spriteIndex = anim.m_burnInstance.GetCurrentSpriteIndex();
                 burnInstance.m_outlineRgba = Rgba8::TransparentBlack;
                 burnInstance.m_indoorLight = 255;
@@ -148,7 +148,7 @@ void SVisualEffects::Run(SystemContext const& context) const
 
                 SpriteInstance hasteInstance;
                 hasteInstance.m_dims = Vec2(render.m_renderRadius * 2.f, render.m_renderRadius * 2.f);
-                hasteInstance.m_position = Vec3(render.GetRenderPosition(), RenderConstants::s_hasteSpriteRenderDepth);
+                hasteInstance.m_position = Vec3(render.GetRenderPosition(), RenderDepth::s_statusOverlay);
                 hasteInstance.m_spriteIndex = anim.m_hasteInstance.GetCurrentSpriteIndex();
                 hasteInstance.m_outlineRgba = Rgba8::TransparentBlack;
                 hasteInstance.m_indoorLight = 255;
@@ -172,7 +172,7 @@ void SVisualEffects::Run(SystemContext const& context) const
 
                 SpriteInstance slowInstance;
                 slowInstance.m_dims = Vec2(render.m_renderRadius * 2.f, render.m_renderRadius * 2.f);
-                slowInstance.m_position = Vec3(render.GetRenderPosition(), RenderConstants::s_slowSpriteRenderDepth);
+                slowInstance.m_position = Vec3(render.GetRenderPosition(), RenderDepth::s_statusOverlay);
                 slowInstance.m_spriteIndex = anim.m_slowInstance.GetCurrentSpriteIndex();
                 slowInstance.m_outlineRgba = Rgba8::TransparentBlack;
                 slowInstance.m_indoorLight = 255;

@@ -48,6 +48,7 @@
 #include "SRenderDiscs.h"
 #include "SRenderEntities.h"
 #include "SRenderHealthBars.h"
+#include "SRenderLasers.h"
 #include "SRenderGameUI.h"
 #include "SRenderPuddles.h"
 #include "SRenderSwirls.h"

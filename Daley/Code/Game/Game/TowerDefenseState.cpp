@@ -443,11 +443,13 @@ void TowerDefenseState::ConfigureECS()
     g_ecs->RegisterSystem<SLighting>((int) FramePhase::Render);
     g_ecs->RegisterSystem<SRenderWorld>((int) FramePhase::Render);
     g_ecs->RegisterSystem<SVisualEffects>((int) FramePhase::Render);
-    g_ecs->RegisterSystem<SRenderEntities>((int) FramePhase::Render);
-    g_ecs->RegisterSystem<SRenderSwirls>((int) FramePhase::Render);
+    // Drawn back to front, same order as the layers in RenderDepth.h, so see-through things blend with what's behind them
     g_ecs->RegisterSystem<SRenderAbilities>((int) FramePhase::Render);
     g_ecs->RegisterSystem<SRenderPuddles>((int) FramePhase::Render);
     g_ecs->RegisterSystem<SRenderDiscs>((int) FramePhase::Render);
+    g_ecs->RegisterSystem<SRenderSwirls>((int) FramePhase::Render);
+    g_ecs->RegisterSystem<SRenderEntities>((int) FramePhase::Render);
+    g_ecs->RegisterSystem<SRenderLasers>((int) FramePhase::Render);
     g_ecs->RegisterSystem<SRenderHealthBars>((int) FramePhase::Render);
     g_ecs->RegisterSystem<SFloatingText>((int) FramePhase::Render);
     g_ecs->RegisterSystem<SRenderUI>((int) FramePhase::Render);

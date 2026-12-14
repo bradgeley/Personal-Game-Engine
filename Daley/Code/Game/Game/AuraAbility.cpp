@@ -6,6 +6,7 @@
 #include "CHealth.h"
 #include "CTime.h"
 #include "CTransform.h"
+#include "RenderDepth.h"
 #include "SCCollision.h"
 #include "SCRenderer.h"
 #include "SCWorld.h"
@@ -155,7 +156,7 @@ void AuraAbility::Render(SystemContext const& context, CAbility const& ability, 
     }
 
     DiscRenderInstance discInstance;
-    discInstance.m_position = Vec3(location, m_renderComp.m_depth);
+    discInstance.m_position = Vec3(location, RenderDepth::s_groundEffects);
     discInstance.m_radius = radius;
 	discInstance.m_tint = m_renderComp.m_tint;
     renderContext.m_discIBO->AddInstance(discInstance);

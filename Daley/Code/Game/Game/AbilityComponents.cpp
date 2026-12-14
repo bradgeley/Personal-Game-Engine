@@ -706,7 +706,6 @@ void AbilityMultishotComponent::AppendDebugString(EntityDebugContext& debugConte
 AbilityRenderComponent::AbilityRenderComponent(AbilityRenderComponentDef const& def)
 {
     m_tint = def.m_tint;
-	m_depth = def.m_depth;
 	m_renderDuration = def.m_renderDuration;
 }
 
@@ -990,7 +989,7 @@ void AbilityOnHitComponent::AppendDebugString(EntityDebugContext& debugContext) 
 //----------------------------------------------------------------------------------------------------------------------
 void AbilityRenderComponent::Serialize(BinaryArchive& archive)
 {
-	archive.Serialize(m_tint, m_depth, m_renderDuration, m_renderDurationRemaining);
+	archive.Serialize(m_tint, m_renderDuration, m_renderDurationRemaining);
 }
 
 

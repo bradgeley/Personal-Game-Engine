@@ -47,14 +47,14 @@
 
   <LaserAbilityDef name="Rainbow_LaserAbility">
     <Targeting maxRange="15"/>
-    <Render tint="255,0,255, 100" depth="0.05"/>
+    <Render tint="255,0,255, 100"/>
     <Chain maxChains="3" chainDistance="2" chainPayloadMulti="0.5"/>
     <Multishot additionalTargets="3"/>
     <OnHit>
       <Scaling physical="1" burn="1" poison="1" vulnerability="1" slow="1" haste="1"/>
       <Splash radius="0.5">
         <Scaling physical="1" burn="1" poison="1" vulnerability="1" slow="1" haste="1"/>
-        <Render tint="255,0,255, 100" depth="0.95"/>
+        <Render tint="255,0,255, 100"/>
       </Splash>
     </OnHit>
   </LaserAbilityDef>
@@ -72,7 +72,7 @@
       </Splash>
       <Puddle radius="0.5" duration="0.5">
         <Scaling physical="0.25" burn="0.125" poison="0.075" vulnerability="0.125" slow="0.25"/>
-        <Render depth="0.95"/>
+        <Render/>
       </Puddle>
     </OnHit>
   </ProjectileHitAbilityDef>
@@ -87,7 +87,7 @@
       </Splash>
       <Puddle radius="2" duration="0.5">
         <Scaling physical="1" burn="0.5" poison="0.25" vulnerability="0.5" slow="0.5"/>
-        <Render depth="0.95"/>
+        <Render/>
       </Puddle>
     </OnHit>
   </ProjectileHitAbilityDef>
@@ -102,7 +102,7 @@
       </Splash>
       <Puddle radius="1" duration="0.5">
         <Scaling physical="0.25" burn="0.125" poison="0.075" vulnerability="0.25" slow="0.25"/>
-        <Render depth="0.95"/>
+        <Render/>
       </Puddle>
     </OnHit>
   </ProjectileHitAbilityDef>
@@ -117,7 +117,7 @@
       </Splash>
       <Puddle radius="1.5" duration="0.5">
         <Scaling physical="0.5" burn="0.25" poison="0.125" vulnerability="0.5" slow="0.25"/>
-        <Render depth="0.95"/>
+        <Render/>
       </Puddle>
     </OnHit>
   </ProjectileHitAbilityDef>
@@ -131,11 +131,11 @@
     <Crit critChance="0.1" critMulti="0.5"/>
     <Splash radius="4">
       <Scaling physical="0.66" burn=".25" poison=".125" vulnerability="0.5" slow="0.25"/>
-      <Render depth="0.95" duration="0.2"/>
+      <Render duration="0.2"/>
     </Splash>
     <Puddle radius="2" duration="2">
       <Scaling physical="0.66" burn="0.25" poison="0.125" vulnerability="0.5" slow="0.25"/>
-      <Render depth="0.95"/>
+      <Render/>
     </Puddle>
   </AoEHitAbilityDef>
 
@@ -145,11 +145,11 @@
     <Crit critChance="0" critMulti="0"/>
     <Splash radius="4">
       <Scaling physical="0.5" burn="0.33" poison="0.125" vulnerability="0.5" slow="0.25"/>
-      <Render depth="0.95" duration="0.2"/>
+      <Render duration="0.2"/>
     </Splash>
     <Puddle radius="2" duration="0.5">
       <Scaling physical="0.5" burn="0.33" poison="0.125" vulnerability="0.5" slow="0.25"/>
-      <Render depth="0.95"/>
+      <Render/>
     </Puddle>
   </AoEHitAbilityDef>
 
@@ -168,7 +168,7 @@
     <Targeting maxRange="4"/>
     <Puddle radius="4">
       <Scaling physical="0.25" burn="0.125" poison="0.0625" vulnerability="0.0625" slow="1"/>
-      <Render depth="0.95"/>
+      <Render/>
     </Puddle>
   </PassiveAoEAbilityDef>
 
@@ -176,7 +176,7 @@
     <Targeting maxRange="4"/>
     <Puddle radius="4">
       <Scaling physical="0.25" burn="0.125" poison="0.0625" vulnerability="0.0625" slow="1"/>
-      <Render depth="0.95"/>
+      <Render/>
     </Puddle>
   </PassiveAoEAbilityDef>
 
@@ -185,13 +185,13 @@
 
   <LaserAbilityDef name="UbeAttack">
     <Targeting maxRange="8"/>
-    <Render tint="174,153,245,100" depth="0.05"/>
+    <Render tint="174,153,245,100"/>
     <Chain maxChains="1" chainDistance="2" chainPayloadMulti="0.5"/>
     <OnHit>
       <Scaling physical="2" burn="1" poison="0.5" vulnerability="2" slow="1"/>
       <Splash radius="1">
         <Scaling physical="1" burn="0.5" poison="0.25" vulnerability="1" slow="1"/>
-        <Render depth="0.95"/>
+        <Render/>
       </Splash>
     </OnHit>
   </LaserAbilityDef>
@@ -201,32 +201,32 @@
 
   <AuraAbilityDef name="ProtectionAura" type="Protection">
     <Targeting maxRange="2"/>
-    <Render tint="255,255,255,25" depth="0.92"/>
+    <Render tint="255,255,255,25"/>
   </AuraAbilityDef>
 
   <AuraAbilityDef name="HasteAura" type="Haste">
     <Targeting maxRange="5"/>
-    <Render tint="255,255,0,25" depth="0.92"/>
+    <Render tint="255,255,0,25"/>
   </AuraAbilityDef>
 
   <AuraAbilityDef name="SlowAura" type="Slow">
     <Targeting maxRange="4"/>
-    <Render tint="0,0,0,25" depth="0.92"/>
+    <Render tint="0,0,0,25"/>
   </AuraAbilityDef>
 
   <AuraAbilityDef name="BurnSuppressionAura" type="BurnSuppression">
     <Targeting maxRange="4"/>
-    <Render tint="255,0,0,25" depth="0.92"/>
+    <Render tint="255,0,0,25"/>
   </AuraAbilityDef>
 
   <AuraAbilityDef name="PoisonSuppressionAura" type="PoisonSuppression">
     <Targeting maxRange="4"/>
-    <Render tint="0,100,0,25" depth="0.92"/>
+    <Render tint="0,100,0,25"/>
   </AuraAbilityDef>
 
   <AuraAbilityDef name="HealingAura" type="Healing">
     <Targeting maxRange="3"/>
-    <Render tint="0,255,0,25" depth="0.92"/>
+    <Render tint="0,255,0,25"/>
   </AuraAbilityDef>
   
   <!-- ==================================================================================================================== -->
@@ -238,9 +238,9 @@
     <Targeting maxRange="3"/>
     <Splash radius="3">
       <Scaling burn="-1.0" scalingType="RatioOfMaxHealth" ignoreResistances="true"/>
-      <Render depth="0.95" duration="0.2"/>
+      <Render duration="0.2"/>
     </Splash>
-    <Render tint="255,0,0,25" depth="0.92"/>
+    <Render tint="255,0,0,25"/>
   </AoEHitAbilityDef>
 
   <AoEHitAbilityDef name="HealPoison">
@@ -249,9 +249,9 @@
     <Targeting maxRange="3"/>
     <Splash radius="3">
       <Scaling poison="-1.0" scalingType="RatioOfMaxHealth" ignoreResistances="true"/>
-      <Render depth="0.95" duration="0.2"/>
+      <Render duration="0.2"/>
     </Splash>
-    <Render tint="0,255,0,25" depth="0.92"/>
+    <Render tint="0,255,0,25"/>
   </AoEHitAbilityDef>
 
   <AoEHitAbilityDef name="HealVulnerability">
@@ -260,9 +260,9 @@
     <Targeting maxRange="3"/>
     <Splash radius="3">
       <Scaling vulnerability="-1.0" scalingType="RatioOfMaxHealth" ignoreResistances="true"/>
-      <Render depth="0.95" duration="0.2"/>
+      <Render duration="0.2"/>
     </Splash>
-    <Render tint="255,0,0,25" depth="0.92"/>
+    <Render tint="255,0,0,25"/>
   </AoEHitAbilityDef>
 
 </AbilityDefs>

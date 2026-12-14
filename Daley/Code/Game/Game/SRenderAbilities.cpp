@@ -69,12 +69,4 @@ void SRenderAbilities::Run(SystemContext const& context) const
 			abilityInstance->Render(context, ability, transform.m_pos, renderContext);
 		}
 	}
-
-	// Every laser in one draw
-	if (!renderContext.m_laserVBO->IsEmpty())
-	{
-		renderer.BindShader();
-		renderer.BindTexture();
-		renderer.DrawVertexBuffer(*renderContext.m_laserVBO);
-	}
 }

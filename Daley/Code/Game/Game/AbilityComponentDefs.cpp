@@ -97,7 +97,6 @@ AbilityRenderComponentDef::AbilityRenderComponentDef(void const* xmlElement)
 {
 	XmlElement const& elem = *reinterpret_cast<XmlElement const*>(xmlElement);
 	m_tint = XmlUtils::ParseXmlAttribute(elem, "tint", m_tint);
-	m_depth = XmlUtils::ParseXmlAttribute(elem, "depth", StaticGameSettings::s_defaultPuddleRenderDepth);
 	m_renderDuration = XmlUtils::ParseXmlAttribute(elem, "duration", m_renderDuration);
 }
 

@@ -40,7 +40,7 @@
 struct SaveFileHeader
 {
 	static constexpr uint32_t s_magicNumber = 0x53594C44; // "DLYS"
-	static constexpr uint32_t s_currentVersion = 3;
+	static constexpr uint32_t s_currentVersion = 4;
 
 	uint32_t m_magicNumber = s_magicNumber;
 	uint32_t m_version = s_currentVersion;

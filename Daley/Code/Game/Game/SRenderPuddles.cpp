@@ -4,6 +4,7 @@
 #include "CPuddle.h"
 #include "DiscShaderCPU.h"
 #include "CTransform.h"
+#include "RenderDepth.h"
 #include "SCRenderer.h"
 #include "Engine/ECS/SystemContext.h"
 #include "Engine/Renderer/Renderer.h"
@@ -57,7 +58,7 @@ void SRenderPuddles::Run(SystemContext const& context) const
         Vec2 collisionPos = transform.m_pos;
 
 		DiscRenderInstance discInstance;
-		discInstance.m_position = Vec3(collisionPos, puddle.m_depth);
+		discInstance.m_position = Vec3(collisionPos, RenderDepth::s_groundEffects);
 		discInstance.m_radius = collision.m_radius;
 		discInstance.m_tint = puddle.m_tint;
 		discIBO.AddInstance(discInstance);

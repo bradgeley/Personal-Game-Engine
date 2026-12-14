@@ -51,7 +51,6 @@ enum class AbilityScalingType : uint8_t
 namespace StaticGameSettings
 {
 	// Rendering
-	static constexpr float s_defaultPuddleRenderDepth		= 0.95f;
 	static Rgba8		   s_magicEnemyOutlineTint			= Rgba8(0, 0, 255, 255);
 	static Rgba8		   s_rareEnemyOutlineTint			= Rgba8(255, 255, 0, 255);
 	static constexpr float s_minHealthBarIconSize			= 0.25f; // Tiles. Icons are a third of the health bar's width, which scales with the enemy's size,

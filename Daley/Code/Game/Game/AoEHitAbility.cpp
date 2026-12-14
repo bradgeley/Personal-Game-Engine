@@ -4,6 +4,7 @@
 #include "CTime.h"
 #include "DiscShaderCPU.h"
 #include "EntityDef.h"
+#include "RenderDepth.h"
 #include "SCAreaDamage.h"
 #include "SCRunData.h"
 #include "SCWorld.h"
@@ -171,7 +172,7 @@ void AoEHitAbility::Render(SystemContext const& context, CAbility const& ability
     }
 
     DiscRenderInstance discInstance;
-    discInstance.m_position = Vec3(location, m_splashComp.m_renderComp->m_depth);
+    discInstance.m_position = Vec3(location, RenderDepth::s_groundEffects);
 	discInstance.m_radius = radius;
     discInstance.m_tint = flavorTint;
     discInstance.m_tint.a = static_cast<uint8_t>(alpha);

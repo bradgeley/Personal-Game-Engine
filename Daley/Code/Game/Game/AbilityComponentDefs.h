@@ -90,7 +90,6 @@ struct AbilityRenderComponentDef
 	explicit AbilityRenderComponentDef(void const* xmlElement);
 
 	Rgba8 m_tint = Rgba8::White;
-	float m_depth = 0.f;
 	float m_renderDuration = -1.f;
 };
 

@@ -319,7 +319,6 @@ public:
 public:
 
 	Rgba8 m_tint = Rgba8::White;
-	float m_depth = 0.f;
 	float m_renderDuration = -1.f;
 	float m_renderDurationRemaining = -1.f;
 };

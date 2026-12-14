@@ -1,6 +1,7 @@
 // Bradley Christensen - 2022-2026
 #include "SCWorld.h"
 #include "EntityDef.h"
+#include "RenderDepth.h"
 #include "SCRenderer.h"
 #include "TileDef.h"
 #include "WorldShaderCPU.h"
@@ -89,7 +90,7 @@ void SCWorld::GenerateVBO(Renderer& renderer, AssetManager& assetManager)
 		float staticLighting01 = static_cast<float>(tile.m_staticLighting) / 255.f;
 		Rgba8 tint = tileDef->m_tint * staticLighting01;
 
-		float z = 1.f;
+		float z = RenderDepth::s_world;
 		Vec3 bottomRightPoint = Vec3(maxs.x, mins.y, z);
 		Vec3 topRightPoint = Vec3(maxs.x, maxs.y, z);
 		Vec3 bottomLeftPoint = Vec3(mins.x, mins.y, z);
