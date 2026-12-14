@@ -19,6 +19,7 @@
 constexpr float MENU_MARGIN = 60.f;
 constexpr float MENU_BUTTON_HEIGHT = 60.f;
 constexpr float MENU_BUTTON_GAP = 18.f;
+constexpr float MENU_BUTTON_TEXT_PADDING = 20.f; // About the same as the space above and below the text
 
 
 
@@ -47,13 +48,14 @@ static void StartRun(GameMode mode)
 
 
 //----------------------------------------------------------------------------------------------------------------------
-// Adds one button to the top of what's left of the column. Only Quit's text says its hotkey. 0 means none
+// Adds one button to the top of what's left of the column. A hotkey of 0 means none
 //
 static bool MainMenuButton(UIContext& ui, AABB2& column, char const* text, int hotkey = 0)
 {
 	UIButtonParams params;
 	params.m_hotkey = hotkey;
 	params.m_textAlignment = Font::AlignLeftCenter;
+	params.m_textPadding = MENU_BUTTON_TEXT_PADDING;
 	return ui.Button(text, UILayout::CutTop(column, MENU_BUTTON_HEIGHT, MENU_BUTTON_GAP), text, params);
 }
 
@@ -159,7 +161,7 @@ void MainMenuState::UpdateMenu()
 		UIButtonParams continueParams;
 		continueParams.m_hotkey = static_cast<int>(KeyCode::Enter);
 		AABB2 const continueBounds = UILayout::Anchor(m_ui.GetBounds(), Vec2(400.f, 100.f), Font::AlignBottomCenter, MENU_MARGIN);
-		if (m_ui.Button("Continue", continueBounds, m_savedGameMode == GameMode::Endless ? "Continue Endless" : "Continue Run", continueParams))
+		if (m_ui.Button("Continue", continueBounds, m_savedGameMode == GameMode::Endless ? "Continue Endless (Enter)" : "Continue Run (Enter)", continueParams))
 		{
 			choice = MainMenuChoice::Continue;
 		}
@@ -178,7 +180,7 @@ void MainMenuState::UpdateMenu()
 	{
 		choice = MainMenuChoice::StartEndless;
 	}
-	if (MainMenuButton(m_ui, column, "Settings", 'S'))
+	if (MainMenuButton(m_ui, column, "Settings (S)", 'S'))
 	{
 		choice = MainMenuChoice::OpenSettings;
 	}
