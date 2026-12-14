@@ -25,6 +25,7 @@ struct UIButtonParams
 	int m_hotkey = 0; // Key code that does the same as clicking it. 0 means none
 	bool m_isEnabled = true;
 	bool m_isSelected = false; // Highlighted
+	Vec2 m_textAlignment = Vec2(0.f, 0.f); // See Font::AlignLeftCenter etc
 };
 
 
@@ -96,7 +97,7 @@ private:
 	int AddButton(UIID const& id, AABB2 const& bounds, std::string const& text, Rgba8 const& normalTint, UIButtonParams const& params);
 	int CountClicks(UIID const& id, AABB2 const& bounds, int hotkey);
 	bool UpdateSlider(UIID const& id, AABB2 const& bounds, float& out_mouseX);
-	void FittedLabel(AABB2 const& bounds, std::string const& text, Rgba8 const& tint);
+	void FittedLabel(AABB2 const& bounds, std::string const& text, Vec2 const& alignment, Rgba8 const& tint);
 	Vec2 GetUIPosition(Vec2 const& mouseClientRelativePosition) const;
 
 private:
