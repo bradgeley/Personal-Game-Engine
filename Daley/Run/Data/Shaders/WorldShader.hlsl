@@ -51,6 +51,11 @@ SamplerState SurfaceSampler : register(s0);
 
 
 //----------------------------------------------------------------------------------------------------------------------
+static const float MAX_TERRAIN_MIP_LEVEL = 1.f;
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 cbuffer CameraConstants : register(b2)
 {
 	float4x4 gameToRender;
@@ -125,7 +130,10 @@ VSOutput VertexMain(VSInput vin)
 float4 PixelMain(PSInput input) : SV_Target0
 {
 	float2 texCoord = input.uvs;
-	float4 surfaceColor = SurfaceColorTexture.Sample(SurfaceSampler, texCoord);
+
+    // Sprites in the terrain sheet are 18 texels wide, so mip 1 (9 texels) is the last one where they don't blend into their neighbors
+    float mipLevel = min(SurfaceColorTexture.CalculateLevelOfDetail(SurfaceSampler, texCoord), MAX_TERRAIN_MIP_LEVEL);
+    float4 surfaceColor = SurfaceColorTexture.SampleLevel(SurfaceSampler, texCoord, mipLevel);
     float4 lightmapValue = WorldLightmapTexture.Sample(SurfaceSampler, input.lightmapUVs);
 	
 	float4 tint = input.tint;
