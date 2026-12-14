@@ -22,7 +22,7 @@ struct VSOutput
 {
 	float4 position			: SV_Position;
 	float4 tint				: TINT;
-	float2 uvs				: UVS;
+	centroid float2 uvs		: UVS;
 	float2 lightmapUVs		: LIGHTMAPUVS;
 };
 
@@ -33,7 +33,7 @@ struct PSInput
 {
     float4 position         : SV_Position;
     float4 tint             : TINT;
-    float2 uvs              : UVS;
+    centroid float2 uvs     : UVS;
     float2 lightmapUVs      : LIGHTMAPUVS;
 };
 
