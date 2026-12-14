@@ -151,6 +151,9 @@
     <ClCompile Include="Game\SCAreaDamage.cpp">
       <Filter>ECS\Singletons</Filter>
     </ClCompile>
+    <ClCompile Include="Game\SCCombatText.cpp">
+      <Filter>ECS\Singletons</Filter>
+    </ClCompile>
     <ClCompile Include="Game\CEntityName.cpp">
       <Filter>ECS\Components</Filter>
     </ClCompile>
@@ -218,6 +221,9 @@
       <Filter>ECS\Systems\Gameplay</Filter>
     </ClCompile>
     <ClCompile Include="Game\SFloatingText.cpp">
+      <Filter>ECS\Systems\UI</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\SCombatText.cpp">
       <Filter>ECS\Systems\UI</Filter>
     </ClCompile>
     <ClCompile Include="Game\BiomeDef.cpp">
@@ -698,6 +704,12 @@
     </ClInclude>
     <ClInclude Include="Game\SCFloatingText.h">
       <Filter>ECS\Singletons</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\SCCombatText.h">
+      <Filter>ECS\Singletons</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\SCombatText.h">
+      <Filter>ECS\Systems\UI</Filter>
     </ClInclude>
     <ClInclude Include="Game\FloatingTextInstance.h">
       <Filter>Game\UI</Filter>

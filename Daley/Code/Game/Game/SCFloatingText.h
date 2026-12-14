@@ -9,4 +9,5 @@
 struct SCFloatingText
 {
 	std::vector<FloatingTextInstance> m_floatingTextInstances;
+	std::vector<FloatingTextInstance> m_combatTextInstances; // Damage numbers, from SCombatText. Drawn under the others
 };

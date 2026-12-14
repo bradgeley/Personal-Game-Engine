@@ -93,4 +93,9 @@ public:
     uint8_t m_healthFlags           = 0;
 
 	uint32_t m_affixIconMask        = 0; // HealthBarIconBits for this enemy's affixes, set when they're applied. Bits instead of tags, which are slow to check.
+
+	// Damage taken so far this frame, for combat text. SAbility clears these before anything deals damage. Not saved.
+	float m_physicalThisFrame       = 0.f;
+	float m_poisonThisFrame         = 0.f;
+	float m_burnThisFrame           = 0.f;
 };

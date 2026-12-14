@@ -8,6 +8,7 @@
 //
 #include "SCCamera.h"
 #include "SCCollision.h"
+#include "SCCombatText.h"
 #include "SCDebug.h"
 #include "SCEntityFactory.h"
 #include "SCFlowField.h"

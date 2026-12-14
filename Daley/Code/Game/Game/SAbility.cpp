@@ -38,7 +38,7 @@ void SAbility::Run(SystemContext const& context) const
 	auto& timeStorage = context.GetArrayStorage<CTime>();
 	// Spawning, anything else that abilities use
 
-	// Only auras set these, and they only update when time moves. While paused, keep last frame's state so the
+	// Only auras set these flags, and they only update when time moves. While paused, keep last frame's state so the
 	// effects still show, instead of clearing them with nothing to set them again.
 	bool abilitiesUpdateThisFrame = context.m_deltaSeconds > 0.f;
 	if (abilitiesUpdateThisFrame)
@@ -49,6 +49,9 @@ void SAbility::Run(SystemContext const& context) const
 			health.SetIsProtectedThisFrame(false);
 			health.SetIsSuppressingBurnThisFrame(false);
 			health.SetIsSuppressingPoisonThisFrame(false);
+			health.m_physicalThisFrame = 0.f;
+			health.m_poisonThisFrame = 0.f;
+			health.m_burnThisFrame = 0.f;
 		}
 
 		for (auto it = context.Iterate<CTime>(); it.IsValid(); ++it)

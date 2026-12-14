@@ -25,6 +25,12 @@ CHealth::CHealth(void const* xmlElement)
 //----------------------------------------------------------------------------------------------------------------------
 void CHealth::TakeDamage(float damage)
 {
+	// Corpses can still be hit
+	if (damage > 0.f && !GetHealthReachedZero())
+	{
+		m_physicalThisFrame += damage;
+	}
+
 	m_currentHealth -= damage;
 
 	m_currentHealth = MathUtils::Clamp(m_currentHealth, 0.0, m_maxHealth);

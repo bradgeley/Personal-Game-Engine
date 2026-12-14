@@ -389,6 +389,7 @@
     <ClCompile Include="Game\SProjectile.cpp" />
     <ClCompile Include="Game\SAreaDamage.cpp" />
     <ClCompile Include="Game\SCAreaDamage.cpp" />
+    <ClCompile Include="Game\SCCombatText.cpp" />
     <ClCompile Include="Game\SRenderAbilities.cpp" />
     <ClCompile Include="Game\SRenderPuddles.cpp" />
     <ClCompile Include="Game\SRenderDiscs.cpp" />
@@ -407,6 +408,7 @@
     <ClCompile Include="Game\SEntityFactory.cpp" />
     <ClCompile Include="Game\SFlowField.cpp" />
     <ClCompile Include="Game\SHealth.cpp" />
+    <ClCompile Include="Game\SCombatText.cpp" />
     <ClCompile Include="Game\SInitView.cpp" />
     <ClCompile Include="Game\SInput.cpp" />
     <ClCompile Include="Game\SMovement.cpp" />
@@ -513,6 +515,7 @@
     <ClInclude Include="Game\SCCollision.h" />
     <ClInclude Include="Game\SCEventSystem.h" />
     <ClInclude Include="Game\SCFloatingText.h" />
+    <ClInclude Include="Game\SCCombatText.h" />
     <ClInclude Include="Game\SCGameState.h" />
     <ClInclude Include="Game\SCUserInterface.h" />
     <ClInclude Include="Game\SCInputSystem.h" />
@@ -561,6 +564,7 @@
     <ClInclude Include="Game\SEntityFactory.h" />
     <ClInclude Include="Game\SFlowField.h" />
     <ClInclude Include="Game\SHealth.h" />
+    <ClInclude Include="Game\SCombatText.h" />
     <ClInclude Include="Game\SInitView.h" />
     <ClInclude Include="Game\SInput.h" />
     <ClInclude Include="Game\SMovement.h" />

@@ -89,6 +89,7 @@ static void ReadSettingsFile(UserSettings& settings)
 	if (XmlElement const* game = root->FirstChildElement("Game"))
 	{
 		game->QueryBoolAttribute("autoSave", &settings.m_isAutoSaveOn);
+		game->QueryBoolAttribute("combatText", &settings.m_isCombatTextOn);
 	}
 
 	// The file can be edited by hand
@@ -125,6 +126,7 @@ static void WriteSettingsFile(UserSettings const& settings)
 	XmlElement* game = document.NewElement("Game");
 	root->InsertEndChild(game);
 	game->SetAttribute("autoSave", settings.m_isAutoSaveOn);
+	game->SetAttribute("combatText", settings.m_isCombatTextOn);
 
 	tinyxml2::XMLPrinter printer;
 	document.Print(&printer);
@@ -187,6 +189,16 @@ static bool ToggleAutoSaveCommand(NamedProperties&)
 
 
 //----------------------------------------------------------------------------------------------------------------------
+static bool ToggleCombatTextCommand(NamedProperties&)
+{
+	g_userSettings.m_isCombatTextOn = !g_userSettings.m_isCombatTextOn;
+	DevConsoleUtils::LogSuccess("Combat text is %s", GetOnOffString(g_userSettings.m_isCombatTextOn));
+	return false;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 static bool PrintUserSettingsCommand(NamedProperties&)
 {
 	UserSettings const& settings = g_userSettings;
@@ -197,6 +209,7 @@ static bool PrintUserSettingsCommand(NamedProperties&)
 	DevConsoleUtils::Log(Rgba8::AliceBlue, "Music: %s (ToggleBGM)", GetOnOffString(settings.m_isMusicOn));
 	DevConsoleUtils::Log(Rgba8::AliceBlue, "Music volume: %.2f (SetVolume_BGM)", settings.m_musicVolume);
 	DevConsoleUtils::Log(Rgba8::AliceBlue, "Auto save: %s (ToggleAutoSave)", GetOnOffString(settings.m_isAutoSaveOn));
+	DevConsoleUtils::Log(Rgba8::AliceBlue, "Combat text: %s (ToggleCombatText)", GetOnOffString(settings.m_isCombatTextOn));
 	return false;
 }
 
@@ -209,6 +222,7 @@ void UserSettings::Startup()
 	DevConsoleUtils::AddDevConsoleCommand("ToggleBGM", &ToggleMusicCommand);
 	DevConsoleUtils::AddDevConsoleCommand("SetVolume_BGM", &SetMusicVolumeCommand, "volume", DevConsoleArgType::Float);
 	DevConsoleUtils::AddDevConsoleCommand("ToggleAutoSave", &ToggleAutoSaveCommand);
+	DevConsoleUtils::AddDevConsoleCommand("ToggleCombatText", &ToggleCombatTextCommand);
 
 	ReadSettingsFile(*this);
 	Apply();
@@ -248,6 +262,7 @@ void UserSettings::Shutdown()
 	DevConsoleUtils::RemoveDevConsoleCommand("ToggleBGM", &ToggleMusicCommand);
 	DevConsoleUtils::RemoveDevConsoleCommand("SetVolume_BGM", &SetMusicVolumeCommand);
 	DevConsoleUtils::RemoveDevConsoleCommand("ToggleAutoSave", &ToggleAutoSaveCommand);
+	DevConsoleUtils::RemoveDevConsoleCommand("ToggleCombatText", &ToggleCombatTextCommand);
 }
 
 
@@ -277,5 +292,6 @@ bool UserSettings::IsSameAs(UserSettings const& other) const
 		&& m_windowedResolution == other.m_windowedResolution
 		&& m_isMusicOn == other.m_isMusicOn
 		&& m_musicVolume == other.m_musicVolume
-		&& m_isAutoSaveOn == other.m_isAutoSaveOn;
+		&& m_isAutoSaveOn == other.m_isAutoSaveOn
+		&& m_isCombatTextOn == other.m_isCombatTextOn;
 }

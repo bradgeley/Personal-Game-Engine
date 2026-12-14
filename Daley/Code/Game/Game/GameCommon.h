@@ -136,6 +136,19 @@ namespace StaticGameSettings
 	static constexpr float s_minTimeDilation				= 0.125f / 16.f;
 	static constexpr float s_maxTimeDilation				= 32.f;
 
+	// Combat Text. Sizes are fractions of the camera height, so it looks the same at any zoom
+	static constexpr float s_combatTextInterval				= 0.625f; // Real seconds between numbers of the same type in the same cell
+	static constexpr float s_combatTextLifetime				= 0.75f; // Barely longer than the interval, so a number is nearly gone when the next one replaces it
+	static constexpr float s_combatTextFadeOutSeconds		= 0.375f;
+	static constexpr float s_combatTextForgetSeconds		= 2.f;	 // Damage that didn't make it onto the screen is dropped this long after the cell was last hit
+	static constexpr int   s_maxCombatTexts					= 60;	 // On screen at once
+	static constexpr float s_combatTextMinCellSize			= 0.1f;
+	static constexpr float s_combatTextCameraMargin			= 2.f;	 // World units. Enemies can be partly on screen when their center is not
+	static constexpr float s_combatTextHeight				= 0.024f;
+	static constexpr float s_combatTextMaxSizeMultiplier	= 1.5f;	 // For the biggest numbers
+	static constexpr float s_combatTextRowHeight			= 0.034f; // Each damage type has its own row
+	static constexpr float s_combatTextRiseSpeed			= 0.045f;
+
 	// Camera
 	static constexpr float s_minCameraHeight				= 10.f;
 	static constexpr float s_maxCameraHeight				= 1000.f;

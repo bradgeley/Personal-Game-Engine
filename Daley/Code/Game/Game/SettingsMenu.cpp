@@ -86,7 +86,7 @@ SettingsMenuResult SettingsMenu::Update(UIContext& ui, UserSettings& settings)
 {
 	SettingsMenuResult result;
 
-	AABB2 column = UILayout::Anchor(ui.GetBounds(), Vec2(900.f, 900.f), Font::AlignCentered);
+	AABB2 column = UILayout::Anchor(ui.GetBounds(), Vec2(900.f, 975.f), Font::AlignCentered);
 	ui.Panel(column);
 	column.Squeeze(50.f);
 
@@ -102,6 +102,7 @@ SettingsMenuResult SettingsMenu::Update(UIContext& ui, UserSettings& settings)
 	result.m_didChange |= ui.Slider("MusicVolume", AddRow(ui, column, volumeName), settings.m_musicVolume, 0.f, 1.f);
 
 	result.m_didChange |= ui.Toggle("AutoSave", AddRow(ui, column, "Auto Save"), settings.m_isAutoSaveOn);
+	result.m_didChange |= ui.Toggle("CombatText", AddRow(ui, column, "Combat Text"), settings.m_isCombatTextOn);
 
 	UIButtonParams backParams;
 	backParams.m_hotkey = static_cast<int>(KeyCode::Escape);

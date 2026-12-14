@@ -50,6 +50,7 @@ void SHealth::Run(SystemContext const& context) const
 		float healthPerSecond = regenAmount - poisonAmount;
 
 		health.m_currentHealth += healthPerSecond * context.m_deltaSeconds;
+		health.m_poisonThisFrame += poisonAmount * context.m_deltaSeconds;
 
 		// Burn
 		if (health.m_currentBurn > 0.f)
@@ -60,6 +61,7 @@ void SHealth::Run(SystemContext const& context) const
 			float damageTakenFromBurn = (oldBurn * StaticGameSettings::s_oneOverBurnDecayK) * (1.f - decayFactor);
 			health.m_currentHealth -= damageTakenFromBurn;
 			health.m_currentBurn = newBurn;
+			health.m_burnThisFrame += damageTakenFromBurn;
 		}
 
 		if (health.m_currentHealth <= 0.0)

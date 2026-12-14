@@ -358,6 +358,7 @@ void TowerDefenseState::ConfigureECS()
     // Singleton components
     g_ecs->RegisterComponentSingleton<SCCamera>();
     g_ecs->RegisterComponentSingleton<SCCollision>();
+    g_ecs->RegisterComponentSingleton<SCCombatText>();
     g_ecs->RegisterComponentSingleton<SCDebug>();
     g_ecs->RegisterComponentSingleton<SCEntityFactory>();
     g_ecs->RegisterComponentSingleton<SCFloatingText>();
@@ -429,6 +430,7 @@ void TowerDefenseState::ConfigureECS()
     g_ecs->RegisterSystem<SProjectile>((int) FramePhase::PostPhysics);
     g_ecs->RegisterSystem<SAreaDamage>((int) FramePhase::PostPhysics);
     g_ecs->RegisterSystem<SHealth>((int) FramePhase::PostPhysics);
+    g_ecs->RegisterSystem<SCombatText>((int) FramePhase::PostPhysics); // After everything that deals damage
     g_ecs->RegisterSystem<SGoal>((int) FramePhase::PostPhysics);
     g_ecs->RegisterSystem<SCurrency>((int) FramePhase::PostPhysics);
     g_ecs->RegisterSystem<SExperience>((int) FramePhase::PostPhysics);

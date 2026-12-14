@@ -20,6 +20,7 @@
 #include "SCamera.h"
 #include "SPuddle.h"
 #include "SCollisionHash.h"
+#include "SCombatText.h"
 #include "SCopyTransform.h" 
 #include "SCurrency.h" 
 #include "SDeath.h" 
