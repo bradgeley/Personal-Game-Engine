@@ -136,7 +136,7 @@ void UIContext::Label(AABB2 const& bounds, std::string const& text, Vec2 const& 
 //----------------------------------------------------------------------------------------------------------------------
 void UIContext::FittedLabel(AABB2 const& bounds, std::string const& text)
 {
-	FittedLabel(bounds, text, Font::AlignCentered, m_style.m_textTint);
+	FittedLabel(bounds, text, Font::AlignCentered, m_style.m_textPadding, m_style.m_textTint);
 }
 
 
@@ -160,7 +160,7 @@ void UIContext::ProgressBar(AABB2 const& bounds, float fraction, std::string con
 
 	Panel(bounds, m_style.m_sliderTrackTint);
 	m_drawList.AddQuad(fillBounds, m_style.m_sliderFillTint);
-	FittedLabel(bounds, text, Font::AlignCentered, m_style.m_textTint);
+	FittedLabel(bounds, text, Font::AlignCentered, m_style.m_textPadding, m_style.m_textTint);
 }
 
 
@@ -252,7 +252,7 @@ bool UIContext::Selector(UIID const& id, AABB2 const& bounds, std::vector<std::s
 	}
 
 	Panel(textBounds, m_style.m_sliderTrackTint);
-	FittedLabel(textBounds, options[selectedIndex], Font::AlignCentered, m_style.m_textTint);
+	FittedLabel(textBounds, options[selectedIndex], Font::AlignCentered, m_style.m_textPadding, m_style.m_textTint);
 
 	return selectedIndex != previousIndex;
 }
@@ -395,7 +395,8 @@ int UIContext::AddButton(UIID const& id, AABB2 const& bounds, std::string const&
 
 	Panel(bounds, tint);
 	m_drawList.AddBorder(bounds, m_style.m_borderThickness, isHovered ? m_style.m_borderHoveredTint : m_style.m_borderTint);
-	FittedLabel(bounds, text, params.m_textAlignment, params.m_isEnabled ? m_style.m_textTint : m_style.m_disabledTextTint);
+	float const textPadding = params.m_textPadding > 0.f ? params.m_textPadding : m_style.m_textPadding;
+	FittedLabel(bounds, text, params.m_textAlignment, textPadding, params.m_isEnabled ? m_style.m_textTint : m_style.m_disabledTextTint);
 
 	return numClicks;
 }
@@ -479,11 +480,11 @@ bool UIContext::UpdateSlider(UIID const& id, AABB2 const& bounds, float& out_mou
 //----------------------------------------------------------------------------------------------------------------------
 // Centered, and smaller if it doesn't fit
 //
-void UIContext::FittedLabel(AABB2 const& bounds, std::string const& text, Vec2 const& alignment, Rgba8 const& tint)
+void UIContext::FittedLabel(AABB2 const& bounds, std::string const& text, Vec2 const& alignment, float padding, Rgba8 const& tint)
 {
 	AABB2 textBounds = bounds;
-	textBounds.mins.x += m_style.m_textPadding;
-	textBounds.maxs.x = MathUtils::Max(textBounds.mins.x, bounds.maxs.x - m_style.m_textPadding);
+	textBounds.mins.x += padding;
+	textBounds.maxs.x = MathUtils::Max(textBounds.mins.x, bounds.maxs.x - padding);
 
 	float textSize = m_style.m_textSize;
 	if (m_font)

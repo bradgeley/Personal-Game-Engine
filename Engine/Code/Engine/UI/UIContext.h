@@ -26,6 +26,7 @@ struct UIButtonParams
 	bool m_isEnabled = true;
 	bool m_isSelected = false; // Highlighted
 	Vec2 m_textAlignment = Vec2(0.f, 0.f); // See Font::AlignLeftCenter etc
+	float m_textPadding = 0.f; // Between the text and the sides. 0 means the same as UIStyle::m_textPadding
 };
 
 
@@ -97,7 +98,7 @@ private:
 	int AddButton(UIID const& id, AABB2 const& bounds, std::string const& text, Rgba8 const& normalTint, UIButtonParams const& params);
 	int CountClicks(UIID const& id, AABB2 const& bounds, int hotkey);
 	bool UpdateSlider(UIID const& id, AABB2 const& bounds, float& out_mouseX);
-	void FittedLabel(AABB2 const& bounds, std::string const& text, Vec2 const& alignment, Rgba8 const& tint);
+	void FittedLabel(AABB2 const& bounds, std::string const& text, Vec2 const& alignment, float padding, Rgba8 const& tint);
 	Vec2 GetUIPosition(Vec2 const& mouseClientRelativePosition) const;
 
 private:
