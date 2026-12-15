@@ -64,6 +64,10 @@ namespace SaveGame
 	// why, and nothing changes.
 	bool RequestLoad(std::string const& filepath);
 
+	// Waits for any save in progress first, so it can't write the file back afterwards. For when a run ends in defeat
+	// and can't be continued.
+	void DeleteSave(std::string const& filepath);
+
 	//------------------------------------------------------
 	// Save contents, for the game states to call while a save is loading
 	//

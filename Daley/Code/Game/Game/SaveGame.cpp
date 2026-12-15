@@ -28,6 +28,7 @@
 #include "Engine/Multithreading/JobSystem.h"
 #include "Engine/Time/Time.h"
 #include <cstring>
+#include <filesystem>
 #include <memory>
 #include <optional>
 #include <vector>
@@ -512,6 +513,25 @@ bool SaveGame::RequestLoad(std::string const& filepath)
 	props.Set<std::shared_ptr<BinaryArchive>>("saveArchive", archive);
 	g_eventSystem->FireEvent("ChangeState", props);
 	return true;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void SaveGame::DeleteSave(std::string const& filepath)
+{
+	UpdateSave(true); // Otherwise a save still being written would put the file back
+
+	std::error_code error;
+	bool const wasDeleted = std::filesystem::remove(filepath, error);
+	if (error)
+	{
+		DevConsoleUtils::LogError("Could not delete %s: %s", filepath.c_str(), error.message().c_str());
+	}
+	else if (wasDeleted)
+	{
+		DevConsoleUtils::LogSuccess("Deleted %s", filepath.c_str());
+	}
 }
 
 

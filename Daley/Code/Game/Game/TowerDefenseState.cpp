@@ -37,6 +37,8 @@ void TowerDefenseState::Enter(NamedProperties const& props)
 {
     GameState::Enter(props);
 
+	m_deletedSaveAfterDefeat = false;
+
 	DevConsoleUtils::AddDevConsoleCommand("Win", &TowerDefenseState::Win);
 	DevConsoleUtils::AddDevConsoleCommand("Lose", &TowerDefenseState::Lose);
 	DevConsoleUtils::AddDevConsoleCommand("Restart", &TowerDefenseState::Restart);
@@ -111,6 +113,7 @@ void TowerDefenseState::Update(float realDeltaSeconds)
 
     g_ecs->RunFrame(deltaSeconds);
 
+    DeleteSaveAfterDefeat();
     UpdateAutoSave(realDeltaSeconds);
     HandleSaveRequest();
     UpdateSaveMessage();
@@ -124,6 +127,29 @@ bool TowerDefenseState::IsMissionOver() const
 {
 	RunData const& runData = *g_ecs->GetSingleton<SCRunData>().m_data;
 	return runData.GetHealth() <= 0.f || g_ecs->GetSingleton<SCWaves>().m_wavesFinished;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// As soon as the run is lost, so it can't be continued from the main menu, even if the game is closed on the defeat
+// screen. Nothing saves once the mission is over, so it stays gone.
+//
+void TowerDefenseState::DeleteSaveAfterDefeat()
+{
+	RunData const& runData = *g_ecs->GetSingleton<SCRunData>().m_data;
+	if (runData.GetHealth() > 0.f)
+	{
+		m_deletedSaveAfterDefeat = false; // The Restart console command can bring it back
+		return;
+	}
+	if (m_deletedSaveAfterDefeat)
+	{
+		return;
+	}
+
+	SaveGame::DeleteSave(SaveGame::s_defaultFilepath);
+	m_deletedSaveAfterDefeat = true;
 }
 
 

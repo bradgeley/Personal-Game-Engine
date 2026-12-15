@@ -32,6 +32,7 @@ protected:
 	void UpdateSaveMessage();
 	void ApplyChangedSettings();
 	bool IsMissionOver() const;
+	void DeleteSaveAfterDefeat();
 	void ShutdownGame();
 	void ConfigureECS();
 
@@ -45,6 +46,7 @@ protected:
 private:
 
 	bool m_isGameOver = false;
+	bool m_deletedSaveAfterDefeat = false;
 	bool m_wasPausedLastFrame = true; // Starts true so a mission that starts paused doesn't auto save
 	float m_secondsUntilAutoSave = SaveGame::s_secondsBetweenAutoSaves;
 };
