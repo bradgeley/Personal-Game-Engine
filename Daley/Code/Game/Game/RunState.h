@@ -28,7 +28,7 @@ public:
 
 private:
 
-	void InitNewRun(NamedProperties const& props);
+	bool InitNewRun(NamedProperties const& props); // False if the run can't start, which logs why
 
 public:
 
@@ -37,4 +37,4 @@ public:
 	VertexBufferID m_textVerts = RendererUtils::InvalidID;
 	AssetID m_fontID = AssetID::Invalid;
 	RunData m_runData;
-};
+};

@@ -89,9 +89,10 @@ void RunState::Enter(NamedProperties const& props)
 		}
 		transitionProps.Set<std::shared_ptr<BinaryArchive>>("saveArchive", saveArchive); // TowerDefenseState loads the rest
 	}
-	else
+	else if (!InitNewRun(props))
 	{
-		InitNewRun(props);
+		RequestStateChange("MainMenu", true);
+		return;
 	}
 
 	transitionProps.Set<Name>("state", "TowerDefense");
@@ -102,7 +103,39 @@ void RunState::Enter(NamedProperties const& props)
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void RunState::InitNewRun(NamedProperties const& props)
+// The StartSeededMap console command picks the first mission's biome and map. False if either name is wrong.
+//
+static bool OverrideFirstMission(RunData& runData, NamedProperties const& props)
+{
+	if (!props.Contains("biome") && !props.Contains("map"))
+	{
+		return true;
+	}
+
+	Name biomeName = props.Get<Name>("biome", Name::Invalid);
+	if (BiomeDef::GetBiomeDef(biomeName) == nullptr)
+	{
+		DevConsoleUtils::LogError("No biome named %s in BiomeDefs.xml", biomeName.ToCStr());
+		return false;
+	}
+
+	Name mapName = props.Get<Name>("map", Name::Invalid);
+	if (MapGeneratorDef::GetMapGeneratorDef(mapName) == nullptr)
+	{
+		DevConsoleUtils::LogError("No map named %s in MapGeneratorDefs.xml", mapName.ToCStr());
+		return false;
+	}
+
+	MissionGenData& firstMission = runData.m_missionGenData.front();
+	firstMission.m_biomeName = biomeName;
+	firstMission.m_mapName = mapName;
+	return true;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+bool RunState::InitNewRun(NamedProperties const& props)
 {
 	// A seed can be passed in (e.g. the main menu's StartSeeded console commands) to replay the same run
 	if (props.Contains("seed"))
@@ -119,8 +152,13 @@ void RunState::InitNewRun(NamedProperties const& props)
 	ASSERT_OR_DIE(runDef != nullptr, StringUtils::StringF("No RunDef named %s in RunDefs.xml", mode.ToCStr()));
 	m_runData.m_mode = runDef->m_mode;
 	m_runData.m_missionGenData = runDef->GenerateMissions(m_runData.m_seed);
+	if (!OverrideFirstMission(m_runData, props))
+	{
+		return false;
+	}
 
 	m_runData.InitAttributes();
+	return true;
 }
 
 

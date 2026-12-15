@@ -23,9 +23,10 @@ public:
 	virtual void Update(float deltaSeconds) override;
 	virtual void Render() const override;
 
-	// Dev console commands, only available on the main menu. Both take a seed and start a run with it.
+	// Dev console commands, only available on the main menu. Each takes a seed and starts a run with it.
 	static bool StartSeededEndless(NamedProperties& args);
 	static bool StartSeededRun(NamedProperties& args); // Journey (mission based)
+	static bool StartSeededMap(NamedProperties& args); // Endless, on a picked biome and map
 
 private:
 

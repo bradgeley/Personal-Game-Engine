@@ -95,7 +95,13 @@
         <NoiseParams outputRange="0,1" scale="10" numOctaves="2" octavePersistence="0.5f" octaveScale="2.f" renormalize="true" seedOffset="1"></NoiseParams>
       </NoiseRangeSelector>
 
-      <NoisePeakSelector name="bigTrees">
+      <NoiseRangeSelector name="smallTrees" range="0.75,1" chance="0.5">
+        <TagQuery doesNotHaveAny="path"></TagQuery>
+        <NoiseParams outputRange="0,1" scale="10" numOctaves="3" octavePersistence="0.5f" octaveScale="2.f" renormalize="true" seedOffset="4"></NoiseParams>
+      </NoiseRangeSelector>
+
+      <NoisePeakSelector name="bigTrees" chance="1">
+        <TagQuery doesNotHaveAny="path"></TagQuery>
         <NoiseParams outputRange="0,1" scale="10" numOctaves="1" octavePersistence="0.5f" octaveScale="2.f" renormalize="true" seedOffset="5"></NoiseParams>
       </NoisePeakSelector>
 
@@ -103,14 +109,15 @@
         <TagQuery hasAny="path,goal"></TagQuery>
       </DistanceFieldSelector>
 
-      <DistanceFieldSelector name="trees" range="12,30">
+      <DistanceFieldSelector name="treesDistanceField" range="12,80" chance="0.25">
         <TagQuery hasAny="path,goal"></TagQuery>
       </DistanceFieldSelector>
 
       <TileGenerator runOrder="0" tile="forestGrass" selector="forest"></TileGenerator>
       <TileGenerator runOrder="97" tile="sand" selector="shore"></TileGenerator>
-      <EntityGenerator runOrder="98" entity="tree2x2" selector="bigTrees"></EntityGenerator>
-      <EntityGenerator runOrder="99" entity="tree2x2" selector="trees"></EntityGenerator>
+      <EntityGenerator runOrder="98" entity="tree1x1" selector="smallTrees"></EntityGenerator>
+      <EntityGenerator runOrder="99" entity="tree2x2" selector="bigTrees"></EntityGenerator>
+      <EntityGenerator runOrder="100" entity="tree2x2" selector="treesDistanceField"></EntityGenerator>
     </MapGeneratorComponents>
 
     <WaveGenerator>

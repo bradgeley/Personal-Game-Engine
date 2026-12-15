@@ -102,6 +102,7 @@ void MainMenuState::Enter(NamedProperties const& props)
 
 	DevConsoleUtils::AddDevConsoleCommand("StartSeededEndless", &MainMenuState::StartSeededEndless, "seed", DevConsoleArgType::UInt);
 	DevConsoleUtils::AddDevConsoleCommand("StartSeededRun", &MainMenuState::StartSeededRun, "seed", DevConsoleArgType::UInt);
+	DevConsoleUtils::AddDevConsoleCommand("StartSeededMap", &MainMenuState::StartSeededMap, "biome", DevConsoleArgType::Name, "map", DevConsoleArgType::Name, "seed", DevConsoleArgType::UInt);
 	DevConsoleUtils::AddDevConsoleCommand("load", &SaveGame::LoadCommand, "filepath", DevConsoleArgType::String);
 
 	m_savedGameMode = SaveGame::GetSavedGameMode(SaveGame::s_defaultFilepath);
@@ -118,6 +119,7 @@ void MainMenuState::Exit(NamedProperties const& props)
 
 	DevConsoleUtils::RemoveDevConsoleCommand("StartSeededEndless", &MainMenuState::StartSeededEndless);
 	DevConsoleUtils::RemoveDevConsoleCommand("StartSeededRun", &MainMenuState::StartSeededRun);
+	DevConsoleUtils::RemoveDevConsoleCommand("StartSeededMap", &MainMenuState::StartSeededMap);
 	DevConsoleUtils::RemoveDevConsoleCommand("load", &SaveGame::LoadCommand);
 
 	m_ui.ReleaseResources(*g_renderer);
@@ -362,4 +364,29 @@ bool MainMenuState::StartSeededEndless(NamedProperties& args)
 bool MainMenuState::StartSeededRun(NamedProperties& args)
 {
 	return StartRunWithSeed("Journey", args);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// An endless run from the seed, on the given biome and map instead of the endless one. RunState checks the names, since
+// the defs aren't loaded on the main menu.
+//
+bool MainMenuState::StartSeededMap(NamedProperties& args)
+{
+	if (!args.Contains("biome") || !args.Contains("map") || !args.Contains("seed"))
+	{
+		DevConsoleUtils::LogError("Start with a biome, map and seed, e.g. StartSeededMap river double 12345");
+		return false;
+	}
+
+	NamedProperties props;
+	props.Set<Name>("mode", "Endless");
+	props.Set<Name>("state", "Run");
+	props.Set<uint32_t>("seed", args.Get<uint32_t>("seed", 0));
+	props.Set<Name>("biome", args.Get<Name>("biome", Name::Invalid));
+	props.Set<Name>("map", args.Get<Name>("map", Name::Invalid));
+	g_eventSystem->FireEvent("ChangeState", props);
+	DevConsoleUtils::Log(Rgba8::AliceBlue, "Starting Endless run with seed %u on %s %s", props.Get<uint32_t>("seed", 0), props.Get<Name>("biome", Name::Invalid).ToCStr(), props.Get<Name>("map", Name::Invalid).ToCStr());
+	return false;
 }

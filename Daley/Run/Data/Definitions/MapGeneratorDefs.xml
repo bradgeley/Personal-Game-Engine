@@ -23,7 +23,7 @@
 
   <MapGeneratorDef name="double">
     <RectGoal runOrder="50" alignment="0.5,0.5" dims="2,5"></RectGoal>
-    <Castle runOrder="60" baseMinDims="16,16" baseMaxDims="20,20" offshootCountRange="2,4" numBastions="4" seedOffset="20"></Castle>
+    <Castle runOrder="60" baseMinDims="32,32" baseMaxDims="40,40" offshootCountRange="2,4" offshootDepthRange="6,10" offshootWidthRange="8,14" numBastions="4" seedOffset="20"></Castle>
     <PerlinWormPath runOrder="51" startPos="0.15,0.5" startDir="1,0" thicknessRange="2,5" thicknessNoiseScale="1" splitChance="0.0175" splitAngleDeg="35" maxSplits="2" seedOffset="1"></PerlinWormPath>
     <PerlinWormPath runOrder="52" startPos="0.15,0.5" startDir="-1,0" thicknessRange="2,5" thicknessNoiseScale="1" splitChance="0.0175" splitAngleDeg="35" maxSplits="2" seedOffset="1"></PerlinWormPath>
     <PathBastions runOrder="70" countRange="4,8" minSpacing="16" seedOffset="30"></PathBastions>
@@ -31,7 +31,7 @@
   
   <MapGeneratorDef name="open">
     <RectGoal runOrder="50" alignment="0.5,0.5" dims="2,10"></RectGoal>
-    <Castle runOrder="60" baseMinDims="20,20" baseMaxDims="24,24" offshootCountRange="2,4" numBastions="4" seedOffset="20"></Castle>
+    <Castle runOrder="60" baseMinDims="40,40" baseMaxDims="48,48" offshootCountRange="2,4" offshootDepthRange="6,10" offshootWidthRange="8,14" numBastions="4" seedOffset="20"></Castle>
     <PerlinWormPath runOrder="51" startPos="0.15,0.5" startDir="1,0" thicknessRange="10,20" thicknessNoiseScale="1" maxSplits="0" seedOffset="1"></PerlinWormPath>
     <PerlinWormPath runOrder="52" startPos="0.15,0.5" startDir="-1,0" thicknessRange="10,20" thicknessNoiseScale="1" maxSplits="0" seedOffset="2"></PerlinWormPath>
     <PathBastions runOrder="70" countRange="4,8" minSpacing="16" seedOffset="30"></PathBastions>
@@ -39,7 +39,7 @@
 
   <MapGeneratorDef name="cross">
     <DiscGoal runOrder="50" alignment="0.5,0.5" radius="1"></DiscGoal>
-    <Castle runOrder="60" baseMinDims="16,16" baseMaxDims="20,20" offshootCountRange="2,4" numBastions="4" seedOffset="20"></Castle>
+    <Castle runOrder="60" baseMinDims="32,32" baseMaxDims="40,40" offshootCountRange="2,4" offshootDepthRange="6,10" offshootWidthRange="8,14" numBastions="4" seedOffset="20"></Castle>
     <PerlinWormPath runOrder="51" startPos="0.5,0.5" startDir="1.2,1" thicknessRange="1,5" thicknessNoiseScale="1" splitChance="0.0075" splitAngleDeg="35" maxSplits="4" seedOffset="1"></PerlinWormPath>
     <PerlinWormPath runOrder="52" startPos="0.5,0.5" startDir="-1.2,1" thicknessRange="1,5" thicknessNoiseScale="1" splitChance="0.0075" splitAngleDeg="35" maxSplits="4" seedOffset="2"></PerlinWormPath>
     <PerlinWormPath runOrder="53" startPos="0.5,0.5" startDir="-1.2,-1" thicknessRange="1,5" thicknessNoiseScale="1" splitChance="0.0075" splitAngleDeg="35" maxSplits="4" seedOffset="3"></PerlinWormPath>
@@ -49,7 +49,7 @@
 
   <MapGeneratorDef name="hatch">
     <RectGoal runOrder="50" alignment="0.5,0.5" dims="2,2"></RectGoal>
-    <Castle runOrder="60" baseMinDims="16,16" baseMaxDims="20,20" offshootCountRange="2,4" numBastions="4" seedOffset="20"></Castle>
+    <Castle runOrder="60" baseMinDims="32,32" baseMaxDims="40,40" offshootCountRange="2,4" offshootDepthRange="6,10" offshootWidthRange="8,14" numBastions="4" seedOffset="20"></Castle>
     <PerlinWormPath runOrder="51" startPos="0.5,0.5" startDir="1,0" thicknessRange="1,2" thicknessNoiseScale="1" maxSplits="0" seedOffset="1"></PerlinWormPath>
     <PerlinWormPath runOrder="52" startPos="0.5,0.5" startDir="-1,0" thicknessRange="1,2" thicknessNoiseScale="1" maxSplits="0" seedOffset="2"></PerlinWormPath>
     <PerlinWormPath runOrder="53" startPos="0.5,0.25" startDir="1,0" thicknessRange="1,2" thicknessNoiseScale="1" maxSplits="0" seedOffset="3"></PerlinWormPath>
