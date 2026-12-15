@@ -15,21 +15,6 @@ Tile::Tile(uint8_t tileID, uint8_t lighting, uint8_t flags) :
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void Tile::SetIsVisible(bool isVisible)
-{
-    if (isVisible)
-    {
-        m_tags |= static_cast<uint8_t>(TileTag::Visible);
-    }
-    else
-    {
-        m_tags &= ~static_cast<uint8_t>(TileTag::Visible);
-	}
-}
-
-
-
-//----------------------------------------------------------------------------------------------------------------------
 void Tile::SetIsSolid(bool isSolid)
 {
     if (isSolid)
@@ -94,11 +79,11 @@ void Tile::SetLightingDirty(bool dirty)
 {
     if (dirty)
     {
-        m_tags |= static_cast<uint8_t>(TileTag::Lighting_Dirty);
+        m_dirtyFlags |= static_cast<uint8_t>(TileDirtyFlag::Lighting);
     }
     else
     {
-        m_tags &= ~static_cast<uint8_t>(TileTag::Lighting_Dirty);
+        m_dirtyFlags &= ~static_cast<uint8_t>(TileDirtyFlag::Lighting);
     }
 }
 
@@ -109,11 +94,11 @@ void Tile::SetVertsDirty(bool dirty)
 {
     if (dirty)
     {
-        m_tags |= static_cast<uint8_t>(TileTag::Verts_Dirty);
+        m_dirtyFlags |= static_cast<uint8_t>(TileDirtyFlag::Verts);
     }
     else
     {
-        m_tags &= ~static_cast<uint8_t>(TileTag::Verts_Dirty);
+        m_dirtyFlags &= ~static_cast<uint8_t>(TileDirtyFlag::Verts);
 	}
 }
 
@@ -135,12 +120,26 @@ void Tile::SetBlocksTowers(bool blocksTowers)
 
 
 //----------------------------------------------------------------------------------------------------------------------
+void Tile::SetIsCastle(bool isCastle)
+{
+    if (isCastle)
+    {
+        m_tags |= static_cast<uint8_t>(TileTag::IsCastle);
+    }
+    else
+    {
+        m_tags &= ~static_cast<uint8_t>(TileTag::IsCastle);
+    }
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 bool Tile::operator==(Tile const& other) const
 {
-    // The dirty flags are bookkeeping, not part of what the tile is, so they don't count as a difference
-    constexpr TileTags dirtyMask = static_cast<TileTags>(TileTag::Lighting_Dirty) | static_cast<TileTags>(TileTag::Verts_Dirty);
+    // m_dirtyFlags is bookkeeping, not part of what the tile is, so it doesn't count as a difference
     return m_id == other.m_id
-        && (m_tags & ~dirtyMask) == (other.m_tags & ~dirtyMask)
+        && m_tags == other.m_tags
         && m_lightingValues == other.m_lightingValues
 		&& m_staticLighting == other.m_staticLighting;
 }

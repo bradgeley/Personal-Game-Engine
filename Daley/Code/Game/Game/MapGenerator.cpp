@@ -67,7 +67,7 @@ void MapGenerator::Initialize(MapGeneratorDef const& mapGenDef, BiomeDef const& 
 		m_tileSelectors.push_back(selector);
 	}
 
-	std::sort(m_components.begin(), m_components.end(), [](MapGeneratorComponent* a, MapGeneratorComponent* b) { return a->m_runOrder < b->m_runOrder; });
+	std::sort(m_components.begin(), m_components.end(), [](MapGeneratorComponent* a, MapGeneratorComponent* b) { return a->GetRunOrder() < b->GetRunOrder(); });
 }
 
 

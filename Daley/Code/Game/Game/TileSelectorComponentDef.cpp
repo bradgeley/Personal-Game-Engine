@@ -59,13 +59,13 @@ TagQuery MakeTileTagQueryFromXmlElement(XmlElement const& xmlElement)
 			{
 				*tagQueryDataPtr |= (uint8_t) TileTag::Occupied;
 			}
-			else if(Name(tagName) == "visible")
-			{
-				*tagQueryDataPtr |= (uint8_t) TileTag::Visible;
-			}
 			else if (Name(tagName) == "blockstowers")
 			{
 				*tagQueryDataPtr |= (uint8_t) TileTag::BlocksTowers;
+			}
+			else if (Name(tagName) == "castle")
+			{
+				*tagQueryDataPtr |= (uint8_t) TileTag::IsCastle;
 			}
 			else
 			{

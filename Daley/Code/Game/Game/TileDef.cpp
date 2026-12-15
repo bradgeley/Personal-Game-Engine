@@ -16,11 +16,9 @@ TileDef::TileDef(XmlElement const* tileDefXmlElement)
 {
 	m_name = XmlUtils::ParseXmlAttribute(*tileDefXmlElement, "name", m_name);
 
-	bool isVisible = XmlUtils::ParseXmlAttribute(*tileDefXmlElement, "visible", true);
 	bool isSolid = XmlUtils::ParseXmlAttribute(*tileDefXmlElement, "solid", true);
 	bool blocksTowers = XmlUtils::ParseXmlAttribute(*tileDefXmlElement, "blocksTowers", false);
 
-	m_tags |= isVisible		? (uint8_t) TileTag::Visible		: 0;
 	m_tags |= isSolid		? (uint8_t) TileTag::Solid			: 0;
 	m_tags |= blocksTowers	? (uint8_t) TileTag::BlocksTowers	: 0;
 

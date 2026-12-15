@@ -1,9 +1,6 @@
 // Bradley Christensen - 2022-2026
 #pragma once
 #include "MapGeneratorComponentDef.h"
-#include "Engine/Core/Name.h"
-#include "Engine/Math/IntVec2.h"
-#include "Engine/Math/Vec2.h"
 
 
 
@@ -13,15 +10,21 @@ class SCWorld;
 
 
 //----------------------------------------------------------------------------------------------------------------------
+// Components keep no copy of their settings: everything const lives in the def, read through GetDef()
 class MapGeneratorComponent
 {
 public:
 
+	MapGeneratorComponent(MapGeneratorComponentDef const& def);
 	virtual ~MapGeneratorComponent() = default;
 
 	virtual bool Generate(MapGenerator& generator, SCWorld& world) = 0;
 
-	int m_runOrder = 0;
+	int GetRunOrder() const;
+
+public:
+
+	MapGeneratorComponentDef const* m_def = nullptr;
 };
 
 
@@ -35,10 +38,7 @@ public:
 
 	virtual bool Generate(MapGenerator& generator, SCWorld& world) override final;
 
-public:
-
-	Name m_tileSelectorName;
-	Name m_tileName = "grass";
+	TileGeneratorComponentDef const& GetDef() const;
 };
 
 
@@ -52,10 +52,7 @@ public:
 
 	virtual bool Generate(MapGenerator& generator, SCWorld& world) override final;
 
-public:
-
-	Name m_tileSelectorName;
-	Name m_entityName = "wall1x1";
+	EntityGeneratorComponentDef const& GetDef() const;
 };
 
 
@@ -69,10 +66,7 @@ public:
 
 	virtual bool Generate(MapGenerator& generator, SCWorld& world) override final;
 
-public:
-
-	Vec2 m_alignment = Vec2(0.5f, 0.5f);
-	float m_radius = 4.f;
+	DiscGoalGeneratorComponentDef const& GetDef() const;
 };
 
 
@@ -86,10 +80,35 @@ public:
 
 	virtual bool Generate(MapGenerator& generator, SCWorld& world) override final;
 
+	RectGoalGeneratorComponentDef const& GetDef() const;
+};
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+class CastleGeneratorComponent : public MapGeneratorComponent
+{
 public:
 
-	Vec2 m_alignment = Vec2(0.5f, 0.5f);
-	IntVec2 m_dims = IntVec2(4, 4);
+	CastleGeneratorComponent(CastleGeneratorComponentDef const& def);
+
+	virtual bool Generate(MapGenerator& generator, SCWorld& world) override final;
+
+	CastleGeneratorComponentDef const& GetDef() const;
+};
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+class PathBastionsGeneratorComponent : public MapGeneratorComponent
+{
+public:
+
+	PathBastionsGeneratorComponent(PathBastionsGeneratorComponentDef const& def);
+
+	virtual bool Generate(MapGenerator& generator, SCWorld& world) override final;
+
+	PathBastionsGeneratorComponentDef const& GetDef() const;
 };
 
 
@@ -103,15 +122,5 @@ public:
 
 	virtual bool Generate(MapGenerator& generator, SCWorld& world) override final;
 
-public:
-
-	Vec2	 m_startPos = Vec2(0.f, 0.f); // 0-1 alignment of the start pos on the map
-	Vec2	 m_startDir = Vec2(1.f, 0.f);
-	Vec2	 m_thicknessRange = Vec2(2.f, 5.f);
-	float	 m_thicknessNoiseScale = 0.5f;
-	float	 m_thicknessGrowth = 0.f; // Thickness added per tile travelled, so the worm widens as it goes
-	float	 m_splitChance = 0.0075f;
-	float	 m_splitAngleDeg = 35.f;
-	int		 m_maxSplits = 4;
-	uint32_t m_seedOffset = 0;
+	PerlinWormPathGeneratorComponentDef const& GetDef() const;
 };

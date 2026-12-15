@@ -291,11 +291,7 @@ bool SDebugRender::DebugTileTags(NamedProperties& args)
     Tile fakeTile;
 	fakeTile.m_tags = scDebug.m_debugTileTags;
     
-    if (tag == "visible")
-	{
-        fakeTile.SetIsVisible(!fakeTile.IsVisible());
-	}
-    else if (tag == "solid")
+    if (tag == "solid")
 	{
 		fakeTile.SetIsSolid(!fakeTile.IsSolid());
 	}

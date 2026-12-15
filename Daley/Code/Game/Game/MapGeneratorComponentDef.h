@@ -84,6 +84,48 @@ struct RectGoalGeneratorComponentDef : public MapGeneratorComponentDef
 
 
 //----------------------------------------------------------------------------------------------------------------------
+// Builds a castle around the goal: a big base rect, a few small offshoot rects on its sides, and 2x2 bastion pockets off
+// its corners, all walled in. Paths cut through the walls, and every castle tile is tagged so trees don't grow inside.
+struct CastleGeneratorComponentDef : public MapGeneratorComponentDef
+{
+	CastleGeneratorComponentDef(XmlElement const* xmlElement);
+	virtual ~CastleGeneratorComponentDef() = default;
+
+	virtual MapGeneratorComponent* MakeComponentInstance() const override;
+
+	IntVec2	 m_baseMinDims			= IntVec2(14, 14);		// Base rect width and height are each picked between min and max.
+	IntVec2	 m_baseMaxDims			= IntVec2(18, 18);		// Make height bigger than width for a tall castle.
+	int		 m_goalPadding			= 2;					// The base always covers the goal, and any earlier castle, plus this many tiles
+	IntVec2	 m_offshootCountRange	= IntVec2(2, 4);
+	IntVec2	 m_offshootDepthRange	= IntVec2(3, 5);		// How far each offshoot sticks out from the base
+	IntVec2	 m_offshootWidthRange	= IntVec2(4, 7);		// How wide each offshoot is along the side it sticks out of
+	int		 m_edgeMargin			= 4;					// Courtyard stays this many tiles inside the visible world, so walls and bastions fit
+	int		 m_numBastions			= 3;
+	Name	 m_wallEntity			= "Wall1x1";
+	uint32_t m_seedOffset			= 0;
+};
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Scatters small walled outposts along the path, each with a 2x2 pocket kept clear for a tower. Runs after the paths
+// and castles, and stays clear of anything already reserved.
+struct PathBastionsGeneratorComponentDef : public MapGeneratorComponentDef
+{
+	PathBastionsGeneratorComponentDef(XmlElement const* xmlElement);
+	virtual ~PathBastionsGeneratorComponentDef() = default;
+
+	virtual MapGeneratorComponent* MakeComponentInstance() const override;
+
+	IntVec2	 m_countRange	= IntVec2(4, 8);	// How many to place, picked at random within this range
+	int		 m_minSpacing	= 16;				// Minimum tiles between bastion centers
+	Name	 m_wallEntity	= "Wall1x1";
+	uint32_t m_seedOffset	= 0;
+};
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 struct PerlinWormPathGeneratorComponentDef : public MapGeneratorComponentDef
 {
 	PerlinWormPathGeneratorComponentDef(XmlElement const* xmlElement);

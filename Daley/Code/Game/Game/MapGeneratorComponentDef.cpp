@@ -43,6 +43,16 @@ MapGeneratorComponentDef const* MapGeneratorComponentDef::MakeFromXmlElement(Xml
 		result = new DiscGoalGeneratorComponentDef(xmlElement);
 	}
 
+	if (xmlElementName == "Castle")
+	{
+		result = new CastleGeneratorComponentDef(xmlElement);
+	}
+
+	if (xmlElementName == "PathBastions")
+	{
+		result = new PathBastionsGeneratorComponentDef(xmlElement);
+	}
+
 	// Path Gens
 	if (xmlElementName == "PerlinWormPath")
 	{
@@ -118,6 +128,64 @@ RectGoalGeneratorComponentDef::RectGoalGeneratorComponentDef(XmlElement const* x
 MapGeneratorComponent* RectGoalGeneratorComponentDef::MakeComponentInstance() const
 {
 	return new RectGoalGeneratorComponent(*this);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+CastleGeneratorComponentDef::CastleGeneratorComponentDef(XmlElement const* xmlElement) : MapGeneratorComponentDef(xmlElement)
+{
+	m_baseMinDims = XmlUtils::ParseXmlAttribute(*xmlElement, "baseMinDims", m_baseMinDims);
+	m_baseMaxDims = XmlUtils::ParseXmlAttribute(*xmlElement, "baseMaxDims", m_baseMaxDims);
+	m_goalPadding = XmlUtils::ParseXmlAttribute(*xmlElement, "goalPadding", m_goalPadding);
+	m_offshootCountRange = XmlUtils::ParseXmlAttribute(*xmlElement, "offshootCountRange", m_offshootCountRange);
+	m_offshootDepthRange = XmlUtils::ParseXmlAttribute(*xmlElement, "offshootDepthRange", m_offshootDepthRange);
+	m_offshootWidthRange = XmlUtils::ParseXmlAttribute(*xmlElement, "offshootWidthRange", m_offshootWidthRange);
+	m_edgeMargin = XmlUtils::ParseXmlAttribute(*xmlElement, "edgeMargin", m_edgeMargin);
+	m_numBastions = XmlUtils::ParseXmlAttribute(*xmlElement, "numBastions", m_numBastions);
+	m_wallEntity = XmlUtils::ParseXmlAttribute(*xmlElement, "wallEntity", m_wallEntity);
+	int seedOffsetAsInt = XmlUtils::ParseXmlAttribute(*xmlElement, "seedOffset", 0);
+	ASSERT_OR_DIE(seedOffsetAsInt >= 0, "seedOffset must be non-negative");
+	m_seedOffset = static_cast<uint32_t>(seedOffsetAsInt);
+
+	ASSERT_OR_DIE(m_baseMinDims.x > 0 && m_baseMinDims.y > 0, "Castle baseMinDims must be positive");
+	ASSERT_OR_DIE(m_baseMinDims.x <= m_baseMaxDims.x && m_baseMinDims.y <= m_baseMaxDims.y, "Castle baseMinDims must be <= baseMaxDims");
+	ASSERT_OR_DIE(m_offshootCountRange.x >= 0 && m_offshootCountRange.x <= m_offshootCountRange.y, "Castle offshootCountRange must be non-negative and min <= max");
+	ASSERT_OR_DIE(m_offshootDepthRange.x > 0 && m_offshootDepthRange.x <= m_offshootDepthRange.y, "Castle offshootDepthRange must be positive and min <= max");
+	ASSERT_OR_DIE(m_offshootWidthRange.x > 0 && m_offshootWidthRange.x <= m_offshootWidthRange.y, "Castle offshootWidthRange must be positive and min <= max");
+	ASSERT_OR_DIE(m_edgeMargin >= 4, "Castle edgeMargin must be at least 4, so walls and bastions stay on screen");
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+MapGeneratorComponent* CastleGeneratorComponentDef::MakeComponentInstance() const
+{
+	return new CastleGeneratorComponent(*this);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+PathBastionsGeneratorComponentDef::PathBastionsGeneratorComponentDef(XmlElement const* xmlElement) : MapGeneratorComponentDef(xmlElement)
+{
+	m_countRange = XmlUtils::ParseXmlAttribute(*xmlElement, "countRange", m_countRange);
+	m_minSpacing = XmlUtils::ParseXmlAttribute(*xmlElement, "minSpacing", m_minSpacing);
+	m_wallEntity = XmlUtils::ParseXmlAttribute(*xmlElement, "wallEntity", m_wallEntity);
+	int seedOffsetAsInt = XmlUtils::ParseXmlAttribute(*xmlElement, "seedOffset", 0);
+	ASSERT_OR_DIE(seedOffsetAsInt >= 0, "seedOffset must be non-negative");
+	m_seedOffset = static_cast<uint32_t>(seedOffsetAsInt);
+
+	ASSERT_OR_DIE(m_countRange.x >= 0 && m_countRange.x <= m_countRange.y, "PathBastions countRange must be non-negative and min <= max");
+	ASSERT_OR_DIE(m_minSpacing >= 0, "PathBastions minSpacing must be non-negative");
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+MapGeneratorComponent* PathBastionsGeneratorComponentDef::MakeComponentInstance() const
+{
+	return new PathBastionsGeneratorComponent(*this);
 }
 
 
