@@ -21,6 +21,8 @@ public:
 	std::string ToString() const;
 	void AddArg(Name argName, DevConsoleArgType argType);
 	DevConsoleArgType GetArgType(Name argName) const;
+	int GetArgIndex(std::string const& argName) const; // -1 if not found. Takes a string so typed text isn't interned as a Name
+	static bool IsValidArgValue(std::string const& value, DevConsoleArgType argType);
 	static std::string ArgTypeToString(DevConsoleArgType argType);
 
 public:

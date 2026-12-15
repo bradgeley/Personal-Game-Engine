@@ -107,6 +107,7 @@ public:
 	void AddDevConsoleCommandInfo(Name eventName, Name argName, DevConsoleArgType argType);
 	void RemoveDevConsoleCommandInfo(Name commandName);
 	bool GetDevConsoleCommandInfo(Name commandName, DevConsoleCommandInfo& outInfo) const;
+	DevConsoleCommandInfo const* FindDevConsoleCommandInfo(std::string const& commandName) const; // Takes a string so typed text isn't interned as a Name
 	std::string GuessCommandInput(std::string const& input) const;
 	std::vector<std::string> GetTopInputGuesses(std::string const& input, int maxGuesses = 10) const;
 

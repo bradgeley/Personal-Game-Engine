@@ -368,10 +368,27 @@ bool DevConsole::GetDevConsoleCommandInfo(Name commandName, DevConsoleCommandInf
 
 
 //----------------------------------------------------------------------------------------------------------------------
+DevConsoleCommandInfo const* DevConsole::FindDevConsoleCommandInfo(std::string const& commandName) const
+{
+    for (DevConsoleCommandInfo const& info : m_commandInfos)
+    {
+        if (info.m_commandName == commandName)
+        {
+            return &info;
+        }
+    }
+    return nullptr;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 std::string DevConsole::GuessCommandInput(std::string const& input) const
 {
     std::string bestValidGuess = "";
-    std::string lowerInput = StringUtils::GetToLower(input);
+    std::string trimmedInput = input;
+    StringUtils::TrimLeadingWhitespace(trimmedInput);
+    std::string lowerInput = StringUtils::GetToLower(trimmedInput);
 
     Strings allEvents = g_eventSystem->GetAllEventNames();
     for (std::string const& eventName : allEvents)
@@ -400,7 +417,9 @@ std::vector<std::string> DevConsole::GetTopInputGuesses(std::string const& input
         int m_numMatchingChars = 0;
     };
 
-    if (input.empty())
+    std::string trimmedInput = input;
+    StringUtils::TrimLeadingWhitespace(trimmedInput);
+    if (trimmedInput.empty())
     {
         return {};
     }
@@ -408,8 +427,8 @@ std::vector<std::string> DevConsole::GetTopInputGuesses(std::string const& input
     std::vector<Guess> guesses;
     guesses.reserve(maxGuesses);
 
-    int numInputChars = (int) input.size();
-    std::string lowerInput = StringUtils::GetToLower(input);
+    int numInputChars = (int) trimmedInput.size();
+    std::string lowerInput = StringUtils::GetToLower(trimmedInput);
 
     Strings allEvents = g_eventSystem->GetAllEventNames();
     for (std::string const& eventName : allEvents)
