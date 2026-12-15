@@ -1,6 +1,7 @@
 // Bradley Christensen - 2022-2026
 #pragma once
 #include "GameState.h"
+#include "Engine/Assets/AssetID.h"
 #include "Engine/UI/UIContext.h"
 #include <optional>
 
@@ -32,10 +33,13 @@ private:
 	void UpdateConfirmNewRun();
 	void StartOrConfirmNewRun(GameMode mode);
 	void UpdateSettings();
+	void AddBackground();
 
 private:
 
 	UIContext m_ui;
+	AssetID m_backgroundSheet = AssetID::Invalid; // Temp art
+	AssetID m_buttonSheet = AssetID::Invalid;
 	std::optional<GameMode> m_savedGameMode; // Empty if there's nothing to continue
 	std::optional<GameMode> m_newRunToConfirm; // While asking whether to overwrite the save with a new run in this mode
 	bool m_isSettingsOpen = false;

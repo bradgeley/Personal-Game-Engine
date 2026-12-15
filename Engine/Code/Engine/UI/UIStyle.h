@@ -20,6 +20,12 @@ struct UIStyle
 	Rgba8 m_buttonPressedTint	= Rgba8(35, 38, 50, 250);
 	Rgba8 m_buttonDisabledTint	= Rgba8(40, 40, 45, 140);
 
+	// For buttons with an image, see UIButtonParams::m_image. Hovered can't be brighter than the image, so normal is a bit darker.
+	Rgba8 m_imageButtonTint			= Rgba8(215, 215, 215, 255);
+	Rgba8 m_imageButtonHoveredTint	= Rgba8(255, 255, 255, 255);
+	Rgba8 m_imageButtonPressedTint	= Rgba8(165, 165, 165, 255);
+	Rgba8 m_imageButtonDisabledTint	= Rgba8(110, 110, 110, 160);
+
 	Rgba8 m_toggleOnTint		= Rgba8(45, 110, 65, 230);
 	Rgba8 m_sliderTrackTint		= Rgba8(30, 32, 42, 230);	// Progress bars use these too
 	Rgba8 m_sliderFillTint		= Rgba8(45, 110, 65, 230);

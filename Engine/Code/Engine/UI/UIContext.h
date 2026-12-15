@@ -27,6 +27,7 @@ struct UIButtonParams
 	bool m_isSelected = false; // Highlighted
 	Vec2 m_textAlignment = Vec2(0.f, 0.f); // See Font::AlignLeftCenter etc
 	float m_textPadding = 0.f; // Between the text and the sides. 0 means the same as UIStyle::m_textPadding
+	GridSpriteSheet const* m_image = nullptr; // Sprite 0 is stretched over the button instead of the panel and border. Has to stay loaded until it's drawn
 };
 
 
