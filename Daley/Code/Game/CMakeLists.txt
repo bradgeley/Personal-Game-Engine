@@ -50,6 +50,7 @@ if(EMSCRIPTEN)
         "SHELL:-s DEFAULT_PTHREAD_STACK_SIZE=2097152"
         "SHELL:-s EXPORTED_RUNTIME_METHODS=['FS']"
         "SHELL:--preload-file \"${DALEY_RUN_DIR}/Data@/Data\""
+        "SHELL:--exclude-file *IceCream.png" # Only the dev console background uses it, and web builds leave that out (Game.cpp)
         "SHELL:--shell-file \"${DALEY_SHELL_FILE}\""
         "SHELL:--pre-js \"${DALEY_PRE_JS}\""
         -lidbfs.js
