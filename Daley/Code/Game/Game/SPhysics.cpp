@@ -6,6 +6,7 @@
 #include "WorldRaycast.h"
 #include "Engine/ECS/SystemContext.h"
 #include <thread>
+#include <cfloat>
 
 
 

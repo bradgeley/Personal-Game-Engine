@@ -24,4 +24,4 @@ constexpr float SYSTEM_MIN_TIME_STEP = 0.001f;
 
 //----------------------------------------------------------------------------------------------------------------------
 // Component bit mask, used to keep track of entity composition
-typedef size_t BitMask;
+typedef uint64_t BitMask; // Not size_t: that's 32 bits in the web build, too few for the game's components

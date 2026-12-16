@@ -9,6 +9,7 @@
 #include "Engine/Core/StringUtils.h"
 #include "Engine/Math/MathUtils.h"
 #include "Engine/Math/Noise.h"
+#include <algorithm>
 
 
 

@@ -47,7 +47,7 @@ BitMask const& System::GetWriteDependencies() const
 //----------------------------------------------------------------------------------------------------------------------
 void System::AddWriteAllDependencies()
 {
-	m_writeDependenciesBitMask = SIZE_MAX;
+	m_writeDependenciesBitMask = ~(BitMask) 0;
 }
 
 

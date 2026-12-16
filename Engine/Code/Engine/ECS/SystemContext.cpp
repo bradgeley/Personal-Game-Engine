@@ -43,7 +43,7 @@ bool SystemContext::IsComponentAccessValid(BitMask componentBitMask, bool isWrit
 //----------------------------------------------------------------------------------------------------------------------
 bool SystemContext::HasFullECSAccess() const
 {
-    return m_system->GetWriteDependencies() == SIZE_MAX;
+    return m_system->GetWriteDependencies() == ~(BitMask) 0;
 }
 
 

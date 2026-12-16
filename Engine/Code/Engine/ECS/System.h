@@ -45,7 +45,7 @@ public:
 	int	 GetGlobalPriority() const									{ return m_globalPriority; }
 	int	 GetSystemSplittingNumJobs() const							{ return m_systemSplittingNumJobs; }
 	void SetSystemSplittingNumJobs(int numThreads)					{ m_systemSplittingNumJobs = numThreads; }
-	bool GetRunOnMainThread() const								{ return m_runOnMainThread; }
+	bool GetRunOnMainThread() const									{ return m_runOnMainThread; }
 	Name GetName() const											{ return m_name; }
 	Rgba8 const& GetDebugTint() const;
 

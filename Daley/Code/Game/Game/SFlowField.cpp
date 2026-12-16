@@ -7,6 +7,7 @@
 #include "Engine/Math/MathUtils.h"
 #include "Engine/Performance/ScopedTimer.h"
 #include <queue>
+#include <cfloat>
 
 
 

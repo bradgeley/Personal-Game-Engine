@@ -2,6 +2,7 @@
 #include "Engine/Core/ErrorUtils.h"
 #include "Engine/Core/CrashLog.h"
 #include "Engine/Core/StringUtils.h"
+#include <cstdlib>
 #include <mutex>
 
 #if defined(_WIN32) && !defined(EMSCRIPTEN)
@@ -100,7 +101,12 @@ UINT GetWindowsMessageBoxIconFlagForSeverityLevel(MsgSeverityLevel severity)
 		std::cerr << "At " << filePath << ":" << lineNum << " in " << functionName << "\n";
 	#endif
 
-	std::exit(EXIT_FAILURE);
+	#if defined(__EMSCRIPTEN__)
+		// std::exit hangs the page while worker threads are alive; abort stops the runtime and tells the shell page
+		abort();
+	#else
+		std::exit(EXIT_FAILURE);
+	#endif
 }
 
 

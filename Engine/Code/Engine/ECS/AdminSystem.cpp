@@ -356,7 +356,7 @@ void AdminSystem::RegisterComponentBit(std::type_index typeIndex)
 	auto bitIt = m_componentBitMasks.find(typeIndex);
 	if (bitIt == m_componentBitMasks.end())
 	{
-		constexpr int maxComponents = sizeof(size_t) * 8;
+		constexpr int maxComponents = sizeof(BitMask) * 8;
 		ASSERT_OR_DIE(m_componentBitMasks.size() < maxComponents, "Max number of components reached.")
 
 		size_t componentIndex = m_componentBitMasks.size();

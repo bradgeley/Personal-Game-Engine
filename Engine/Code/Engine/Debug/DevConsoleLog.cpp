@@ -9,7 +9,9 @@
 #include "Engine/Renderer/Vertex_PCU.h"
 #include <cfloat>
 #include <filesystem>
+#if defined(_WIN32)
 #include <share.h>
+#endif
 
 
 
@@ -59,8 +61,12 @@ bool DevConsoleLog::OpenLogFile(std::string const& filepath)
         fclose(m_logFile);
         m_logFile = nullptr;
     }
+#if defined(_WIN32)
     // _SH_DENYWR (not fopen_s, which denies all sharing) so the file can be read/tailed while the game is running
     m_logFile = _fsopen(filepath.c_str(), "w", _SH_DENYWR);
+#else
+    m_logFile = fopen(filepath.c_str(), "w");
+#endif
     return m_logFile != nullptr;
 }
 

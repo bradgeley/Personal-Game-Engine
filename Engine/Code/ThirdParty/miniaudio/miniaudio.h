@@ -43017,7 +43017,7 @@ TODO: Version 0.12: Swap this logic around so that AudioWorklets are used by def
 static ma_bool32 ma_is_capture_supported__webaudio()
 {
     return EM_ASM_INT({
-        return (navigator.mediaDevices != = undefined && navigator.mediaDevices.getUserMedia != = undefined);
+        return (navigator.mediaDevices !== undefined && navigator.mediaDevices.getUserMedia !== undefined);
                       }, 0) != 0; /* Must pass in a dummy argument for C99 compatibility. */
 }
 
@@ -43144,7 +43144,7 @@ static ma_result ma_device_uninit__webaudio(ma_device* pDevice)
         EM_ASM({
             var device = window.miniaudio.get_device_by_index($0);
 
-            if (device.streamNode != = undefined)
+            if (device.streamNode !== undefined)
  {
 device.streamNode.disconnect();
 device.streamNode = undefined;
@@ -43163,14 +43163,14 @@ device.pDevice = undefined;
             var device = window.miniaudio.get_device_by_index($0);
 
         /* Make sure all nodes are disconnected and marked for collection. */
-        if (device.scriptNode != = undefined)
+        if (device.scriptNode !== undefined)
 {
 device.scriptNode.onaudioprocess = function(e) {};  /* We want to reset the callback to ensure it doesn't get called after AudioContext.close() has returned. Shouldn't happen since we're disconnecting, but just to be safe... */
 device.scriptNode.disconnect();
 device.scriptNode = undefined;
 }
 
-if (device.streamNode != = undefined)
+if (device.streamNode !== undefined)
 {
 device.streamNode.disconnect();
 device.streamNode = undefined;
@@ -43680,7 +43680,7 @@ static ma_result ma_device_init__webaudio(ma_device* pDevice, const ma_device_co
             var pIntermediaryBuffer = $4;
             var pDevice = $5;
 
-            if (typeof(window.miniaudio) == = 'undefined')
+            if (typeof(window.miniaudio) === 'undefined')
  {
 return -1;  /* Context not initialized. */
 }
@@ -43869,7 +43869,7 @@ static ma_result ma_context_uninit__webaudio(ma_context* pContext)
 
     /* Remove the global miniaudio object from window if there are no more references to it. */
     EM_ASM({
-        if (typeof(window.miniaudio) != = 'undefined')
+        if (typeof(window.miniaudio) !== 'undefined')
  {
 miniaudio.unlock_event_types.map(function(event_type)
 {
@@ -43877,7 +43877,7 @@ document.removeEventListener(event_type, miniaudio.unlock, true);
 });
 
 window.miniaudio.referenceCount -= 1;
-if (window.miniaudio.referenceCount == = 0)
+if (window.miniaudio.referenceCount === 0)
 {
 delete window.miniaudio;
 }
@@ -43897,12 +43897,12 @@ static ma_result ma_context_init__webaudio(ma_context* pContext, const ma_contex
 
     /* Here is where our global JavaScript object is initialized. */
     resultFromJS = EM_ASM_INT({
-        if (typeof window == = 'undefined' || (window.AudioContext || window.webkitAudioContext) == = undefined)
+        if (typeof window === 'undefined' || (window.AudioContext || window.webkitAudioContext) === undefined)
  {
 return 0;   /* Web Audio not supported. */
 }
 
-if (typeof(window.miniaudio) == = 'undefined')
+if (typeof(window.miniaudio) === 'undefined')
 {
 window.miniaudio = {
     referenceCount: 0
@@ -43987,13 +43987,13 @@ for (var i = 0; i < miniaudio.devices.length; ++i)
 var device = miniaudio.devices[i];
 if (device != null &&
     device.webaudio != null &&
-    device.state == = miniaudio.device_state.started)
+    device.state === miniaudio.device_state.started)
 {
 
-device.webaudio.resume().then(() = > {
+device.webaudio.resume().then(() => {
     _ma_device__on_notification_unlocked(device.pDevice);
 },
-(error) = > {console.error("Failed to resume audiocontext", error);
+(error) => {console.error("Failed to resume audiocontext", error);
 });
 }
 }

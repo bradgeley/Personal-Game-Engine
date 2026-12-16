@@ -146,9 +146,12 @@ void Game::ConfigureEngine(Engine* engine)
     g_input = new InputSystem(inputConfig);
     engine->RegisterSubsystem(g_input);
 
-    PerformanceDebugWindowConfig perfDebugWindowConfig;
-    g_performanceDebugWindow = new PerformanceDebugWindow(perfDebugWindowConfig);
-    engine->RegisterSubsystem(g_performanceDebugWindow);
+    // The perf window opens a second OS window, which a browser page can't do
+    #if !defined(__EMSCRIPTEN__)
+        PerformanceDebugWindowConfig perfDebugWindowConfig;
+        g_performanceDebugWindow = new PerformanceDebugWindow(perfDebugWindowConfig);
+        engine->RegisterSubsystem(g_performanceDebugWindow);
+    #endif
 }
 
 

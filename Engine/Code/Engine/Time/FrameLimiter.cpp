@@ -77,6 +77,11 @@ void FrameLimiter::WaitForNextFrame(int maxFPS, FrameLimiterMode mode)
 {
 	SetUses1msTicks(mode == FrameLimiterMode::Timer1ms || mode == FrameLimiterMode::SleepThenSpin);
 
+	#if defined(__EMSCRIPTEN__)
+		// The browser paces frames (requestAnimationFrame), and blocking its main thread would only stall the page
+		return;
+	#endif
+
 	if (maxFPS <= 0)
 	{
 		return;
