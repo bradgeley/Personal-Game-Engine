@@ -7,6 +7,7 @@
 #include "Engine/Core/StringUtils.h"
 #include "Engine/Core/XmlUtils.h"
 #include "Engine/Math/AABB2.h"
+#include "Engine/Math/IntVec2.h"
 #include "Engine/Math/MathUtils.h"
 #include "Engine/Renderer/Renderer.h"
 #include "Engine/Renderer/Shader.h"
@@ -87,6 +88,17 @@ Asset* Font::Load(Name assetName)
 
 		// Set up texture, but don't create gpu resources yet
 		font->m_textureName = fullFilePath;
+
+		// Pads glyph quads by half the empty space between glyphs in the atlas, so a quad never reaches its neighbor
+		XmlElement const* infoElem = fontElem->FirstChildElement("info");
+		XmlAttribute const* spacingAttribute = infoElem ? infoElem->FindAttribute("spacing") : nullptr;
+		if (spacingAttribute)
+		{
+			IntVec2 spacing = StringUtils::StringToIntVec2(spacingAttribute->Value());
+			int paddingPixels = MathUtils::Max(MathUtils::Min(spacing.x, spacing.y) / 2, 0);
+			font->m_glyphPadding = (float) paddingPixels * oneOverLineHeight;
+			font->m_glyphPaddingUVs = Vec2((float) paddingPixels / (float) imagePixelWidth, (float) paddingPixels / (float) imagePixelHeight);
+		}
 
 		auto charsElem = fontElem->FirstChildElement("chars");
 		auto count = charsElem->FindAttribute("count");
@@ -309,6 +321,13 @@ void Font::AddVertsForText2D(VertexBuffer& out_verts, Vec2 const& textMins, floa
 
 		UVs.mins = m_glyphData[currentChar].m_uvMins;
 		UVs.maxs = m_glyphData[currentChar].m_uvMaxs;
+
+		// Padding doesn't move the pen, so spacing and alignment are unchanged
+		Vec2 padding = Vec2(m_glyphPadding, m_glyphPadding) * cellHeight;
+		bounds.mins -= padding;
+		bounds.maxs += padding;
+		UVs.mins -= m_glyphPaddingUVs;
+		UVs.maxs += m_glyphPaddingUVs;
 
 		VertexUtils::AddVertsForAABB2(out_verts, bounds, tint, UVs);
 		

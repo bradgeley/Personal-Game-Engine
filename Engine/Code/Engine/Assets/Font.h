@@ -106,6 +106,8 @@ public:
 	Name m_textureName = Name::Invalid;
     GlyphData m_glyphData[MAX_GLYPHS];
     std::vector<KerningPair> m_kerningData[MAX_GLYPHS];
+    float m_glyphPadding = 0.f;                     // Fraction of the line height added around each glyph quad, so soft edges and outlines aren't cut off
+    Vec2 m_glyphPaddingUVs = Vec2::ZeroVector;      // The same padding in UVs
 
     // Loaded data
     AssetID m_textureAsset = AssetID::Invalid;
