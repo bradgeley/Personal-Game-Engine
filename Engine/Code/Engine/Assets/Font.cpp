@@ -92,12 +92,11 @@ Asset* Font::Load(Name assetName)
 		// Pads glyph quads by half the empty space between glyphs in the atlas, so a quad never reaches its neighbor
 		XmlElement const* infoElem = fontElem->FirstChildElement("info");
 		XmlAttribute const* spacingAttribute = infoElem ? infoElem->FindAttribute("spacing") : nullptr;
+		int paddingPixels = 0;
 		if (spacingAttribute)
 		{
 			IntVec2 spacing = StringUtils::StringToIntVec2(spacingAttribute->Value());
-			int paddingPixels = MathUtils::Max(MathUtils::Min(spacing.x, spacing.y) / 2, 0);
-			font->m_glyphPadding = (float) paddingPixels * oneOverLineHeight;
-			font->m_glyphPaddingUVs = Vec2((float) paddingPixels / (float) imagePixelWidth, (float) paddingPixels / (float) imagePixelHeight);
+			paddingPixels = MathUtils::Max(MathUtils::Min(spacing.x, spacing.y) / 2, 0);
 		}
 
 		auto charsElem = fontElem->FirstChildElement("chars");
@@ -141,6 +140,17 @@ Asset* Font::Load(Name assetName)
 			charData.m_yOffset = float(yoffset) * oneOverLineHeight;
 			charData.m_width = float(width) * oneOverLineHeight;
 			charData.m_height = float(height) * oneOverLineHeight;
+
+			// Padding stops at the edge of the atlas, otherwise the clamped sampler smears the edge pixels into it
+			int padLeft = MathUtils::Clamp(x, 0, paddingPixels);
+			int padRight = MathUtils::Clamp(imagePixelWidth - (x + width), 0, paddingPixels);
+			int padTop = MathUtils::Clamp(y, 0, paddingPixels);
+			int padBottom = MathUtils::Clamp(imagePixelHeight - (y + height), 0, paddingPixels);
+			charData.m_paddedUvMins = Vec2(float(x - padLeft) / float(imagePixelWidth), float(imagePixelHeight - y - height - padBottom) / float(imagePixelHeight));
+			charData.m_paddedUvMaxs = Vec2(float(x + width + padRight) / float(imagePixelWidth), float(imagePixelHeight - y + padTop) / float(imagePixelHeight));
+			charData.m_paddingMins = Vec2(float(padLeft), float(padBottom)) * oneOverLineHeight;
+			charData.m_paddingMaxs = Vec2(float(padRight), float(padTop)) * oneOverLineHeight;
+
 			charElem = charElem->NextSiblingElement("char");
 		}
 
@@ -319,15 +329,11 @@ void Font::AddVertsForText2D(VertexBuffer& out_verts, Vec2 const& textMins, floa
 		bounds.mins = Vec2(currentGlyphPosTopLeft.x, currentGlyphPosBotRight.y);
 		bounds.maxs = Vec2(currentGlyphPosBotRight.x, currentGlyphPosTopLeft.y);
 
-		UVs.mins = m_glyphData[currentChar].m_uvMins;
-		UVs.maxs = m_glyphData[currentChar].m_uvMaxs;
-
 		// Padding doesn't move the pen, so spacing and alignment are unchanged
-		Vec2 padding = Vec2(m_glyphPadding, m_glyphPadding) * cellHeight;
-		bounds.mins -= padding;
-		bounds.maxs += padding;
-		UVs.mins -= m_glyphPaddingUVs;
-		UVs.maxs += m_glyphPaddingUVs;
+		bounds.mins -= charData.m_paddingMins * cellHeight;
+		bounds.maxs += charData.m_paddingMaxs * cellHeight;
+		UVs.mins = charData.m_paddedUvMins;
+		UVs.maxs = charData.m_paddedUvMaxs;
 
 		VertexUtils::AddVertsForAABB2(out_verts, bounds, tint, UVs);
 		

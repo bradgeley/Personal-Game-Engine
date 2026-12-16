@@ -47,6 +47,12 @@ struct GlyphData
     float m_yOffset	 = 0.f;
     float m_height	 = 1.f;
     float m_width	 = 1.f;
+
+    // Extra space around the glyph quad, so soft edges and outlines aren't cut off
+    Vec2 m_paddedUvMins	 = Vec2::ZeroVector;
+    Vec2 m_paddedUvMaxs	 = Vec2::ZeroVector;
+    Vec2 m_paddingMins	 = Vec2::ZeroVector;    // Fraction of the line height
+    Vec2 m_paddingMaxs	 = Vec2::ZeroVector;
 };
 
 
@@ -106,8 +112,6 @@ public:
 	Name m_textureName = Name::Invalid;
     GlyphData m_glyphData[MAX_GLYPHS];
     std::vector<KerningPair> m_kerningData[MAX_GLYPHS];
-    float m_glyphPadding = 0.f;                     // Fraction of the line height added around each glyph quad, so soft edges and outlines aren't cut off
-    Vec2 m_glyphPaddingUVs = Vec2::ZeroVector;      // The same padding in UVs
 
     // Loaded data
     AssetID m_textureAsset = AssetID::Invalid;

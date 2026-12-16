@@ -1,9 +1,14 @@
 ﻿// Bradley Christensen - 2022-2026
 #include "SFloatingText.h"
+#include "GameCommon.h"
+#include "SCCamera.h"
 #include "SCFloatingText.h"
 #include "SCRenderer.h"
 #include "WorldSettings.h"
 #include "Engine/Assets/Font.h"
+#include "Engine/Core/NamedProperties.h"
+#include "Engine/Debug/DevConsoleUtils.h"
+#include "Engine/ECS/AdminSystem.h"
 #include "Engine/ECS/SystemContext.h"
 #include "Engine/Math/AABB2.h"
 #include "Engine/Math/MathUtils.h"
@@ -19,7 +24,38 @@ void SFloatingText::Startup()
 	m_runOnMainThread = true; // Draws
 	AddWriteDependencies<SCFloatingText, SCRenderer>();
 
+	DevConsoleUtils::AddDevConsoleCommand("FloatingText", SFloatingText::SpawnFloatingText, "text", DevConsoleArgType::String);
+}
 
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void SFloatingText::Shutdown() const
+{
+	DevConsoleUtils::RemoveDevConsoleCommand("FloatingText", SFloatingText::SpawnFloatingText);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+bool SFloatingText::SpawnFloatingText(NamedProperties& args)
+{
+	SCCamera const& camera = g_ecs->GetSingleton<SCCamera>();
+	SCFloatingText& floatingText = g_ecs->GetSingleton<SCFloatingText>();
+
+	AABB2 cameraBounds = camera.m_worldCamera.GetOrthoBounds2D();
+	float cameraHeight = cameraBounds.GetHeight();
+
+	FloatingTextInstance& instance = floatingText.m_floatingTextInstances.emplace_back();
+	instance.m_text = args.Get<std::string>("text", std::string("Fires$Raspberry$AKZr"));
+	instance.m_pos = cameraBounds.GetCenter();
+	instance.m_velocity = Vec2(0.f, 0.01f * cameraHeight);
+	instance.m_scale = 0.08f * cameraHeight;
+	instance.m_lifetimeSeconds = 6.f;
+	instance.m_fadeOutSeconds = 1.f;
+	instance.m_hasOutline = true;
+	instance.m_tint = Rgba8::Crimson;
+	return false;
 }
 
 
