@@ -46,6 +46,7 @@ struct DebugOverlayLine
 //----------------------------------------------------------------------------------------------------------------------
 void SDebugOverlay::Startup()
 {
+	m_runOnMainThread = true; // Draws
     AddWriteAllDependencies();
 
 	DevConsoleUtils::AddDevConsoleCommand("ToggleDebugOverlay", &SDebugOverlay::ToggleDebugOverlay);

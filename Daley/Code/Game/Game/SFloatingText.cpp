@@ -15,6 +15,7 @@
 //----------------------------------------------------------------------------------------------------------------------
 void SFloatingText::Startup()
 {
+	m_runOnMainThread = true; // Draws
 	AddWriteDependencies<SCFloatingText, SCRenderer>();
 
 

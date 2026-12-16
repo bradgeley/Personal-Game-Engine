@@ -566,6 +566,8 @@ void SaveGame::SerializeRun(BinaryArchive& archive, RunData& runData)
 //----------------------------------------------------------------------------------------------------------------------
 void SaveGame::SerializeMission(BinaryArchive& archive, AdminSystem& ecs)
 {
+	RunData& runData = *ecs.GetSingleton<SCRunData>().m_data;
+
 	archive.BeginSection("Entities");
 	ecs.SerializeEntities(archive);
 	archive.EndSection();
@@ -590,7 +592,7 @@ void SaveGame::SerializeMission(BinaryArchive& archive, AdminSystem& ecs)
 	SerializeComponents(archive, ecs, "Placeable", &EntityDef::m_placeable);
 	SerializeComponents(archive, ecs, "Puddle", &EntityDef::m_puddle);
 	SerializeComponents(archive, ecs, "Projectile", &EntityDef::m_proj);
-	SerializeAbilities(archive, ecs, *ecs.GetSingleton<SCRunData>().m_data);
+	SerializeAbilities(archive, ecs, runData);
 
 	archive.BeginSection("World");
 	archive.Serialize(ecs.GetSingleton<SCWorld>());
@@ -616,7 +618,7 @@ void SaveGame::SerializeMission(BinaryArchive& archive, AdminSystem& ecs)
 	archive.Serialize(time.m_currentTimeSeconds, time.m_entityTimeDilation);
 	SCCamera& camera = ecs.GetSingleton<SCCamera>();
 	archive.Serialize(camera.m_worldCamera, camera.m_clampVisionToVisibleWorld);
-	archive.Serialize(ecs.GetSingleton<SCRunData>().m_data->m_godMode); // In the mission section so older saves still load
+	archive.Serialize(runData.m_godMode); // In the mission section so older saves still load
 	archive.Serialize(ecs.GetSingleton<SCLighting>().m_isLightingEnabled);
 	archive.Serialize(ecs.GetSingleton<SCRenderer>().m_isHudEnabled);
 	archive.EndSection();

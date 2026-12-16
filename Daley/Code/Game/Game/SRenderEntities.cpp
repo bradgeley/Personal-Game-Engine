@@ -22,6 +22,7 @@
 //----------------------------------------------------------------------------------------------------------------------
 void SRenderEntities::Startup()
 {
+	m_runOnMainThread = true; // Draws
     AddReadDependencies<CAnimation, CRender>();
     AddWriteDependencies<SCAssetManager, SCRenderer>();
 

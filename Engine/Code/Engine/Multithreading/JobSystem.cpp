@@ -6,12 +6,30 @@
 #include "Engine/Core/StringUtils.h"
 #include "Engine/Core/EngineCommon.h"
 
+#if defined(__EMSCRIPTEN__)
+#include <emscripten/threading.h>
+#endif
+
 
 
 //----------------------------------------------------------------------------------------------------------------------
 // THE JOB SYSTEM
 //
 JobSystem* g_jobSystem = nullptr;
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// For loops waiting on other threads. In the web build, workers hand file and console calls to the main thread and
+// block until it runs them, so a main thread that only yields here would never run them and both would hang.
+//
+static void YieldWhileWaiting()
+{
+    #if defined(__EMSCRIPTEN__)
+        emscripten_current_thread_process_queued_calls();
+    #endif
+    std::this_thread::yield();
+}
 
 
 
@@ -283,7 +301,7 @@ bool JobSystem::CompleteJob(JobID jobID, bool blockAndHelp /*= true*/)
         {
             if (!TryDoSpecificJob(jobID))
             {
-                std::this_thread::yield();
+                YieldWhileWaiting();
             }
         }
     }
@@ -316,7 +334,7 @@ bool JobSystem::CompleteJobs(std::vector<JobID>& in_out_ids, bool blockAndHelp /
         {
             if (!TryDoSpecificJobs(in_out_ids))
             {
-                std::this_thread::yield();
+                YieldWhileWaiting();
             }
         }
     }
@@ -336,7 +354,7 @@ bool JobSystem::WaitForAllJobs(bool blockAndHelp)
         {
             if (!WorkerLoop_TryDoFirstAvailableJob(nullptr, false))
             {
-                std::this_thread::yield();
+                YieldWhileWaiting();
             }
         }
 
@@ -366,11 +384,19 @@ void JobSystem::ExecuteJobGraph(JobGraph& jobGraph, bool helpWithTasksOnThisThre
     {
         PostAvailableJobGraphTasks(jobGraph);
 
-        if (helpWithTasksOnThisThread)
+        bool ranMainThreadJobs = RunAvailableMainThreadJobGraphTasks(jobGraph);
+        if (!ranMainThreadJobs)
         {
-            TryDoSpecificJobs(jobGraph.m_jobReceipts);
+            // Nothing for this thread to run until the workers finish something
+            if (helpWithTasksOnThisThread)
+            {
+                TryDoSpecificJobs(jobGraph.m_jobReceipts);
+            }
+            else
+            {
+                YieldWhileWaiting();
+            }
         }
-        else std::this_thread::yield();
         
         CompleteAvailableJobGraphTasks(jobGraph);
     }
@@ -401,7 +427,7 @@ void JobSystem::WorkerLoop(JobWorker* worker)
     {
         if (!WorkerLoop_TryDoFirstAvailableJob(worker))
         {
-            std::this_thread::yield();
+            YieldWhileWaiting();
         }
     }
 }
@@ -478,7 +504,7 @@ void JobSystem::LoadingWorkerLoop(JobWorker* worker)
     {
         if (!LoadingWorkerLoop_TryDoFirstAvailableJob(worker))
         {
-            std::this_thread::yield();
+            YieldWhileWaiting();
         }
     }
 }
@@ -568,41 +594,103 @@ bool JobSystem::TryDoSpecificJobs(std::vector<JobID> const& jobIDs)
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void JobSystem::PostAvailableJobGraphTasks(JobGraph& graph)
+// A job can start once every job before it (they're in priority order) that it shares dependencies with has completed
+//
+bool JobSystem::CanJobGraphTaskRun(JobGraph const& graph, int jobIndex) const
 {
-    for (int jobIndex = 0; jobIndex < (int) graph.m_jobs.size(); ++jobIndex)
+    if (graph.m_jobStatuses[jobIndex] != JobStatus::Null)
     {
-        auto& status = graph.m_jobStatuses[jobIndex];
-        if (status == JobStatus::Posted || status == JobStatus::Completed)
+        return false; // Already posted or completed
+    }
+
+    JobDependencies const& jobDeps = graph.m_jobDeps[jobIndex];
+    for (int jobBeforeIndex = 0; jobBeforeIndex < jobIndex; ++jobBeforeIndex)
+    {
+        if (graph.m_jobStatuses[jobBeforeIndex] == JobStatus::Completed)
         {
             continue;
         }
 
-        JobDependencies& jobDeps = graph.m_jobDeps[jobIndex];
-
-        bool canRun = true;
-        for (int jobBeforeIndex = 0; jobBeforeIndex < jobIndex; ++jobBeforeIndex)
+        JobDependencies const& jobBeforeDeps = graph.m_jobDeps[jobBeforeIndex];
+        if (jobDeps.SharesDependencies(jobBeforeDeps))
         {
-            if (graph.m_jobStatuses[jobBeforeIndex] == JobStatus::Completed)
-            {
-                continue;
-            }
-            
-            JobDependencies& jobBeforeDeps = graph.m_jobDeps[jobBeforeIndex];
-            if (jobDeps.SharesDependencies(jobBeforeDeps))
-            {
-                canRun = false;
-                break;
-            }
-        }
-
-        if (canRun)
-        {
-            Job*& job = graph.m_jobs[jobIndex];
-            graph.m_jobReceipts[jobIndex] = PostJob(job);
-            graph.m_jobStatuses[jobIndex] = JobStatus::Posted;
+            return false;
         }
     }
+    return true;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Posts every ready job to the workers, except main thread jobs (RunAvailableMainThreadJobGraphTasks runs those)
+//
+void JobSystem::PostAvailableJobGraphTasks(JobGraph& graph)
+{
+    for (int jobIndex = 0; jobIndex < (int) graph.m_jobs.size(); ++jobIndex)
+    {
+        Job* job = graph.m_jobs[jobIndex];
+        if (job->GetRunOnMainThread() || !CanJobGraphTaskRun(graph, jobIndex))
+        {
+            continue;
+        }
+
+        graph.m_jobReceipts[jobIndex] = PostJob(job);
+        graph.m_jobStatuses[jobIndex] = JobStatus::Posted;
+    }
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Runs every ready main thread job on this thread, in order. Each one can unblock others: later main thread jobs are
+// picked up further down the list, and newly ready worker jobs are posted before the next main thread job starts.
+// Returns false if there were none to run.
+//
+bool JobSystem::RunAvailableMainThreadJobGraphTasks(JobGraph& graph)
+{
+    bool ranAny = false;
+    for (int jobIndex = 0; jobIndex < (int) graph.m_jobs.size(); ++jobIndex)
+    {
+        Job const* job = graph.m_jobs[jobIndex];
+        if (!job->GetRunOnMainThread() || !CanJobGraphTaskRun(graph, jobIndex))
+        {
+            continue;
+        }
+
+        RunJobGraphTaskOnThisThread(graph, jobIndex);
+        ranAny = true;
+
+        PostAvailableJobGraphTasks(graph);
+    }
+    return ranAny;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// For jobs that must stay on the thread running the graph (e.g. rendering on WebGL, which only works on the main thread)
+//
+void JobSystem::RunJobGraphTaskOnThisThread(JobGraph& graph, int jobIndex)
+{
+    Job* job = graph.m_jobs[jobIndex];
+    job->Execute();
+
+    // Same as CompleteJob: retry until it completes, helping with whatever it's waiting on
+    while (!job->Complete())
+    {
+        JobID dependencyID = job->GetCompletionDependency();
+        if (dependencyID != JobID::Invalid)
+        {
+            CompleteJob(dependencyID, true);
+        }
+        else
+        {
+            YieldWhileWaiting();
+        }
+    }
+
+    graph.m_jobStatuses[jobIndex] = JobStatus::Completed;
 }
 
 

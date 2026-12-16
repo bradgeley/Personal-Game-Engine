@@ -24,6 +24,7 @@
 //----------------------------------------------------------------------------------------------------------------------
 void SRenderHealthBars::Startup()
 {
+	m_runOnMainThread = true; // Draws
 	AddReadDependencies<CHealth, CRender, CMovement, CTime>();
 	AddReadDependencies<SCAssetManager, SCFlowField, SCWorld>();
 	AddWriteDependencies<SCRenderer>();

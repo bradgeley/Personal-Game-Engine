@@ -10,6 +10,7 @@
 //----------------------------------------------------------------------------------------------------------------------
 void SRenderLasers::Startup()
 {
+	m_runOnMainThread = true; // Draws
     AddWriteDependencies<SCRenderer>();
 }
 

@@ -11,6 +11,7 @@
 //----------------------------------------------------------------------------------------------------------------------
 void SRenderGameUI::Startup()
 {
+	m_runOnMainThread = true; // Draws
 	AddReadDependencies<SCUserInterface>();
 	AddWriteDependencies<SCRenderer>();
 }

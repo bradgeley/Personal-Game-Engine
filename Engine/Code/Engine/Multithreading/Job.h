@@ -36,10 +36,12 @@ public:
     int GetJobPriority() const;
     bool GetNeedsComplete() const;
     bool GetDeleteAfterCompletion() const;
+    bool GetRunOnMainThread() const;
     JobDependencies const& GetJobDependencies() const;
 
     void SetNeedsComplete(bool needsComplete);
     void SetDeleteAfterCompletion(bool deleteAfterCompletion);
+    void SetRunOnMainThread(bool runOnMainThread);
     void SetPriority(int priority);
 
     bool IsValid() const;
@@ -60,5 +62,6 @@ protected:
     JobDependencies     m_jobDependencies;
     bool                m_needsComplete                 = true;
     bool                m_deleteAfterCompletion         = true;
+    bool                m_runOnMainThread               = false;    // Only in a job graph: run by the thread that called ExecuteJobGraph (the main thread), never a worker
     int                 m_priority                      = -1;       // Lower is better
 };

@@ -18,6 +18,7 @@
 //----------------------------------------------------------------------------------------------------------------------
 void SRenderWorld::Startup()
 {
+	m_runOnMainThread = true; // Draws
     AddWriteDependencies<SCWorld, SCAssetManager, SCRenderer>();
 
     SCWorld& scWorld = g_ecs->GetSingleton<SCWorld>();

@@ -28,6 +28,14 @@ bool Job::GetDeleteAfterCompletion() const
 
 
 //----------------------------------------------------------------------------------------------------------------------
+bool Job::GetRunOnMainThread() const
+{
+    return m_runOnMainThread;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 JobDependencies const& Job::GetJobDependencies() const
 {
     return m_jobDependencies;
@@ -47,6 +55,14 @@ void Job::SetNeedsComplete(bool needsComplete)
 void Job::SetDeleteAfterCompletion(bool deleteAfterCompletion)
 {
     m_deleteAfterCompletion = deleteAfterCompletion;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void Job::SetRunOnMainThread(bool runOnMainThread)
+{
+    m_runOnMainThread = runOnMainThread;
 }
 
 

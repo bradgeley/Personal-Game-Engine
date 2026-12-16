@@ -1,9 +1,11 @@
 // Bradley Christensen 2022-2026
 #include "pch.h"
+#include "Engine/Multithreading/JobGraph.h"
 #include "Engine/Multithreading/JobSystem.h"
 #include <gtest/gtest.h>
 #include <atomic>
 #include <chrono>
+#include <mutex>
 #include <set>
 #include <thread>
 #include <vector>
@@ -201,5 +203,308 @@ namespace TestJobSystem
         EXPECT_NE(id, JobID::Invalid);
         EXPECT_TRUE(m_jobSystem->CompleteJob(id, true));
         EXPECT_EQ(g_executedJobs.load(), 1);
+    }
+
+
+
+    //----------------------------------------------------------------------------------------------------------------------
+    // JobGraph: jobs marked SetRunOnMainThread run on the thread that calls ExecuteJobGraph
+    //----------------------------------------------------------------------------------------------------------------------
+
+
+
+    //----------------------------------------------------------------------------------------------------------------------
+    // The order graph jobs ran in, by the id each job was given
+    //
+    struct GraphRunLog
+    {
+        void Add(int jobID)
+        {
+            std::unique_lock lock(m_mutex);
+            m_order.push_back(jobID);
+        }
+
+        std::mutex m_mutex;
+        std::vector<int> m_order;
+    };
+
+
+
+    //----------------------------------------------------------------------------------------------------------------------
+    // Waits up to timeoutMs for the flag, so a test fails instead of hanging if the job it waits on never runs
+    //
+    bool WaitForFlag(std::atomic<bool> const& flag, int timeoutMs)
+    {
+        auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(timeoutMs);
+        while (!flag)
+        {
+            if (std::chrono::steady_clock::now() > deadline)
+            {
+                return false;
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
+        return true;
+    }
+
+
+
+    //----------------------------------------------------------------------------------------------------------------------
+    // Records which thread ran it and when. Graph jobs only wait on each other through shared dependency bits.
+    //
+    struct GraphJob : public CountingJob
+    {
+        GraphJob(GraphRunLog& log, int jobID, int priority, uint64_t readDeps, uint64_t writeDeps, bool runOnMainThread) : m_log(log), m_jobID(jobID)
+        {
+            m_priority = priority;
+            m_jobDependencies = JobDependencies(readDeps, writeDeps);
+            SetRunOnMainThread(runOnMainThread);
+        }
+
+        virtual void Execute() override
+        {
+            m_ranOnThread = std::this_thread::get_id();
+            if (m_flagToWaitFor)
+            {
+                m_sawFlag = WaitForFlag(*m_flagToWaitFor, 2000);
+            }
+            m_log.Add(m_jobID);
+            if (m_flagToSet)
+            {
+                *m_flagToSet = true;
+            }
+            CountingJob::Execute();
+        }
+
+        GraphRunLog& m_log;
+        int m_jobID = -1;
+        std::thread::id m_ranOnThread;
+        std::atomic<bool>* m_flagToSet = nullptr;       // Set when this job runs
+        std::atomic<bool>* m_flagToWaitFor = nullptr;   // This job waits for it, and records whether it was set in time
+        bool m_sawFlag = false;
+    };
+
+
+
+    //----------------------------------------------------------------------------------------------------------------------
+    // Main thread jobs ran on this thread (the one that called ExecuteJobGraph), and worker jobs didn't. Only holds when
+    // ExecuteJobGraph isn't asked to help with worker jobs.
+    //
+    void ExpectRanOnRightThreads(std::vector<GraphJob*> const& jobs)
+    {
+        std::thread::id thisThread = std::this_thread::get_id();
+        for (GraphJob const* job : jobs)
+        {
+            if (job->GetRunOnMainThread())
+            {
+                EXPECT_EQ(job->m_ranOnThread, thisThread) << "Main thread job " << job->m_jobID << " ran on a worker";
+            }
+            else
+            {
+                EXPECT_NE(job->m_ranOnThread, thisThread) << "Worker job " << job->m_jobID << " ran on the main thread";
+            }
+        }
+    }
+
+
+
+    //----------------------------------------------------------------------------------------------------------------------
+    constexpr uint64_t s_depA = 1 << 0;
+    constexpr uint64_t s_depB = 1 << 1;
+    constexpr uint64_t s_depC = 1 << 2;
+
+
+
+    //----------------------------------------------------------------------------------------------------------------------
+    TEST_F(JobSystemTest, ExecuteJobGraph_MainThreadJobs_RunOnCallingThread)
+    {
+        MakeJobSystem(2, false);
+
+        GraphRunLog log;
+        std::vector<GraphJob*> mainThreadJobs;
+        std::vector<GraphJob*> workerJobs;
+        JobGraph graph;
+        for (int i = 0; i < 3; ++i)
+        {
+            GraphJob* mainThreadJob = new GraphJob(log, i, i, 0, 0, true);
+            GraphJob* workerJob = new GraphJob(log, 10 + i, i, 0, 0, false);
+            mainThreadJobs.push_back(mainThreadJob);
+            workerJobs.push_back(workerJob);
+            graph.AddJob(mainThreadJob);
+            graph.AddJob(workerJob);
+        }
+
+        m_jobSystem->ExecuteJobGraph(graph); // Doesn't help with worker jobs, so those can only run on workers
+
+        std::thread::id thisThread = std::this_thread::get_id();
+        for (GraphJob* mainThreadJob : mainThreadJobs)
+        {
+            EXPECT_EQ(mainThreadJob->m_ranOnThread, thisThread);
+        }
+        for (GraphJob* workerJob : workerJobs)
+        {
+            EXPECT_NE(workerJob->m_ranOnThread, thisThread);
+        }
+        EXPECT_EQ(g_executedJobs.load(), 6);
+
+        graph.Cleanup();
+    }
+
+
+
+    //----------------------------------------------------------------------------------------------------------------------
+    TEST_F(JobSystemTest, ExecuteJobGraph_NoWorkers_MainThreadJobsStillComplete)
+    {
+        MakeJobSystem(0, false); // A main thread job posted to the workers by mistake would never run
+
+        GraphRunLog log;
+        std::vector<GraphJob*> jobs;
+        JobGraph graph;
+        for (int i = 0; i < 3; ++i)
+        {
+            GraphJob* job = new GraphJob(log, i, i, 0, 0, true);
+            jobs.push_back(job);
+            graph.AddJob(job);
+        }
+
+        m_jobSystem->ExecuteJobGraph(graph);
+
+        EXPECT_EQ(g_executedJobs.load(), 3);
+        ExpectRanOnRightThreads(jobs);
+        graph.Cleanup();
+    }
+
+
+
+    //----------------------------------------------------------------------------------------------------------------------
+    TEST_F(JobSystemTest, ExecuteJobGraph_ConflictingMainThreadJobs_RunInPriorityOrder)
+    {
+        MakeJobSystem(2, false);
+
+        // Added out of priority order, all writing the same thing (like Daley's render systems all writing SCRenderer)
+        GraphRunLog log;
+        std::vector<GraphJob*> jobs = { new GraphJob(log, 2, 2, 0, s_depA, true), new GraphJob(log, 0, 0, 0, s_depA, true), new GraphJob(log, 1, 1, 0, s_depA, true) };
+        JobGraph graph;
+        for (GraphJob* job : jobs)
+        {
+            graph.AddJob(job);
+        }
+
+        m_jobSystem->ExecuteJobGraph(graph);
+
+        std::vector<int> expectedOrder = { 0, 1, 2 };
+        EXPECT_EQ(log.m_order, expectedOrder);
+        ExpectRanOnRightThreads(jobs);
+        graph.Cleanup();
+    }
+
+
+
+    //----------------------------------------------------------------------------------------------------------------------
+    TEST_F(JobSystemTest, ExecuteJobGraph_MainThreadAndWorkerJobs_KeepDependencyOrder)
+    {
+        MakeJobSystem(2, false);
+
+        // Worker writes A -> main thread reads A, writes B -> worker reads B
+        GraphRunLog log;
+        std::vector<GraphJob*> jobs = { new GraphJob(log, 0, 0, 0, s_depA, false), new GraphJob(log, 1, 1, s_depA, s_depB, true), new GraphJob(log, 2, 2, s_depB, 0, false) };
+        JobGraph graph;
+        for (GraphJob* job : jobs)
+        {
+            graph.AddJob(job);
+        }
+
+        m_jobSystem->ExecuteJobGraph(graph);
+
+        std::vector<int> expectedOrder = { 0, 1, 2 };
+        EXPECT_EQ(log.m_order, expectedOrder);
+        ExpectRanOnRightThreads(jobs);
+        graph.Cleanup();
+    }
+
+
+
+    //----------------------------------------------------------------------------------------------------------------------
+    TEST_F(JobSystemTest, ExecuteJobGraph_WorkerJobs_PostedBeforeMainThreadJobsRun)
+    {
+        MakeJobSystem(2, false);
+
+        // The main thread job comes first but only finishes once the worker job has run, which needs the worker job to
+        // have been posted before the main thread started on its own jobs
+        GraphRunLog log;
+        std::atomic<bool> workerJobRan = false;
+
+        GraphJob* mainThreadJob = new GraphJob(log, 0, 0, 0, s_depA, true);
+        mainThreadJob->m_flagToWaitFor = &workerJobRan;
+        GraphJob* workerJob = new GraphJob(log, 1, 1, 0, s_depB, false);
+        workerJob->m_flagToSet = &workerJobRan;
+
+        JobGraph graph;
+        graph.AddJob(mainThreadJob);
+        graph.AddJob(workerJob);
+
+        m_jobSystem->ExecuteJobGraph(graph);
+
+        EXPECT_TRUE(mainThreadJob->m_sawFlag) << "The worker job didn't run while the main thread job was running";
+        ExpectRanOnRightThreads({ mainThreadJob, workerJob });
+        graph.Cleanup();
+    }
+
+
+
+    //----------------------------------------------------------------------------------------------------------------------
+    TEST_F(JobSystemTest, ExecuteJobGraph_WorkerJobUnblockedByMainThreadJob_PostedBeforeNextMainThreadJob)
+    {
+        MakeJobSystem(2, false);
+
+        // Main thread job 0 writes A, which the worker job reads. Main thread job 2 doesn't share anything with the worker
+        // job, but only finishes once the worker job has run: the worker job has to be posted as soon as job 0 is done.
+        GraphRunLog log;
+        std::atomic<bool> workerJobRan = false;
+
+        GraphJob* firstMainThreadJob = new GraphJob(log, 0, 0, 0, s_depA, true);
+        GraphJob* workerJob = new GraphJob(log, 1, 1, s_depA, 0, false);
+        workerJob->m_flagToSet = &workerJobRan;
+        GraphJob* secondMainThreadJob = new GraphJob(log, 2, 2, 0, s_depC, true);
+        secondMainThreadJob->m_flagToWaitFor = &workerJobRan;
+
+        JobGraph graph;
+        graph.AddJob(firstMainThreadJob);
+        graph.AddJob(workerJob);
+        graph.AddJob(secondMainThreadJob);
+
+        m_jobSystem->ExecuteJobGraph(graph);
+
+        EXPECT_TRUE(secondMainThreadJob->m_sawFlag) << "The worker job wasn't posted until the main thread ran out of jobs";
+        ASSERT_FALSE(log.m_order.empty());
+        EXPECT_EQ(log.m_order.front(), 0);
+        ExpectRanOnRightThreads({ firstMainThreadJob, workerJob, secondMainThreadJob });
+        graph.Cleanup();
+    }
+
+
+
+    //----------------------------------------------------------------------------------------------------------------------
+    TEST_F(JobSystemTest, ExecuteJobGraph_RunTwice_RunsMainThreadJobsEachTime)
+    {
+        MakeJobSystem(2, false);
+
+        GraphRunLog log;
+        std::vector<GraphJob*> jobs = { new GraphJob(log, 0, 0, 0, s_depA, true), new GraphJob(log, 1, 1, 0, s_depA, false) };
+        JobGraph graph;
+        for (GraphJob* job : jobs)
+        {
+            graph.AddJob(job);
+        }
+
+        m_jobSystem->ExecuteJobGraph(graph);
+        ExpectRanOnRightThreads(jobs);
+        m_jobSystem->ExecuteJobGraph(graph); // Job graphs are reused, so main thread jobs have to start over each time
+        ExpectRanOnRightThreads(jobs);
+
+        EXPECT_EQ(g_executedJobs.load(), 4);
+        std::vector<int> expectedOrder = { 0, 1, 0, 1 };
+        EXPECT_EQ(log.m_order, expectedOrder);
+        graph.Cleanup();
     }
 }

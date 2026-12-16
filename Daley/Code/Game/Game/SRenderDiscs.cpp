@@ -21,6 +21,7 @@ static_assert(NUM_SIDES >= 4 && NUM_SIDES <= 64 && (NUM_SIDES & (NUM_SIDES - 1))
 //----------------------------------------------------------------------------------------------------------------------
 void SRenderDiscs::Startup()
 {
+	m_runOnMainThread = true; // Draws
     AddWriteDependencies<SCRenderer>();
     AddReadDependencies<SCAssetManager>();
 

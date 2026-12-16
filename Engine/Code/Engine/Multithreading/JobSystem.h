@@ -64,6 +64,7 @@ public:
     bool CompleteJobs(std::vector<JobID>& in_out_ids, bool blockAndHelp = true);
     bool WaitForAllJobs(bool blockAndHelp = true);
     
+    // Call from the main thread: jobs marked SetRunOnMainThread run here, the rest on workers
     void ExecuteJobGraph(JobGraph& jobGraph, bool helpWithTasksOnThisThread = false);
 
     JobSystemConfig const m_config;
@@ -85,7 +86,10 @@ protected:
     bool TryDoSpecificJob(JobID jobToExpedite);
     bool TryDoSpecificJobs(std::vector<JobID> const& jobIDs);
 
+    bool CanJobGraphTaskRun(JobGraph const& graph, int jobIndex) const;
     void PostAvailableJobGraphTasks(JobGraph& graph);
+    bool RunAvailableMainThreadJobGraphTasks(JobGraph& graph);
+    void RunJobGraphTaskOnThisThread(JobGraph& graph, int jobIndex);
     void CompleteAvailableJobGraphTasks(JobGraph& graph);
 
     void AddJobToInProgressQueue(Job* job);

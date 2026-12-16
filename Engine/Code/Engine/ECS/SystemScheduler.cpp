@@ -39,6 +39,7 @@ public:
 		m_priority = context.m_system->GetLocalPriority();
 		m_jobDependencies.m_readDependencies = context.m_system->GetReadDependencies();
 		m_jobDependencies.m_writeDependencies = context.m_system->GetWriteDependencies();
+		m_runOnMainThread = context.m_system->GetRunOnMainThread();
 	}
 
 	virtual void Execute() override

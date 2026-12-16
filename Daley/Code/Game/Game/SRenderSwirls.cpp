@@ -27,6 +27,7 @@
 //----------------------------------------------------------------------------------------------------------------------
 void SRenderSwirls::Startup()
 {
+	m_runOnMainThread = true; // Draws
     AddReadDependencies<CAnimation, CRender, CTags>();
     AddWriteDependencies<SCAssetManager, SCRenderer>();
 

@@ -28,6 +28,7 @@
 //----------------------------------------------------------------------------------------------------------------------
 void SDebugRender::Startup()
 {
+	m_runOnMainThread = true; // Draws
     AddWriteAllDependencies();
 
     SCDebug& scDebug = g_ecs->GetSingleton<SCDebug>();

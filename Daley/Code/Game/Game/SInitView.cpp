@@ -14,6 +14,7 @@
 //----------------------------------------------------------------------------------------------------------------------
 void SInitView::Startup()
 {
+	m_runOnMainThread = true; // Draws
     AddReadDependencies<SCCamera>();
     AddWriteDependencies<CRender, SCRenderer, SCWindow>();
 

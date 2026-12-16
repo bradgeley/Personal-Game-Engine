@@ -45,6 +45,7 @@ public:
 	int	 GetGlobalPriority() const									{ return m_globalPriority; }
 	int	 GetSystemSplittingNumJobs() const							{ return m_systemSplittingNumJobs; }
 	void SetSystemSplittingNumJobs(int numThreads)					{ m_systemSplittingNumJobs = numThreads; }
+	bool GetRunOnMainThread() const								{ return m_runOnMainThread; }
 	Name GetName() const											{ return m_name; }
 	Rgba8 const& GetDebugTint() const;
 
@@ -73,6 +74,7 @@ protected:
 	bool				m_ignoreRun					= false;
 	bool				m_runWhilePaused			= true;
 	int					m_systemSplittingNumJobs	= 1; // 0-1 means do not split the system
+	bool				m_runOnMainThread			= false; // PreRun, Run and PostRun on the main thread, for systems that draw (WebGL only works there). Split Run chunks still go to workers, so only split one whose Run doesn't draw.
 
 	int					m_localPriority				= -1;
 	int					m_globalPriority			= -1;

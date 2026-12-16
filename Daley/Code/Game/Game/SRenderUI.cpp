@@ -22,6 +22,7 @@
 //----------------------------------------------------------------------------------------------------------------------
 void SRenderUI::Startup()
 {
+	m_runOnMainThread = true; // Draws
 	AddWriteAllDependencies();
 
 	SCRenderer& scRenderer = g_ecs->GetSingleton<SCRenderer>();
