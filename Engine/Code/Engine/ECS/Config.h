@@ -10,6 +10,8 @@
 // todo: move to EngineBuildPreferences.h
 #ifdef _DEBUG
 constexpr uint32_t MAX_ENTITIES = 32'000;
+#elif defined(__EMSCRIPTEN__)
+constexpr uint32_t MAX_ENTITIES = 102'400; // Lower cap for web builds
 #else
 constexpr uint32_t MAX_ENTITIES = 262'000;
 #endif
