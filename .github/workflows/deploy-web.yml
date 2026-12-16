@@ -25,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install Emscripten and Ninja
         run: |
@@ -46,10 +46,9 @@ jobs:
           mkdir site
           cp "$out/Daley.html" "$out/Daley.js" "$out/Daley.wasm" "$out/Daley.data" "$out/coi-sw.js" site/
           cp site/Daley.html site/index.html
-          touch site/.nojekyll
 
       - name: Upload
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: site
 
@@ -62,4 +61,4 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
