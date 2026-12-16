@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Daley</title>
+    <style>
+        html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #000; }
+        #canvas { display: block; width: 100vw; height: 100vh; outline: none; }
+        #status { position: absolute; left: 0; right: 0; top: 45%; text-align: center; color: #ccc; font: 18px sans-serif; pointer-events: none; }
+    </style>
+</head>
+<body>
+    <canvas id="canvas" tabindex="0" oncontextmenu="event.preventDefault()"></canvas>
+    <div id="status">Loading...</div>
+    <script>
+        var statusElement = document.getElementById("status");
+        var waitingForIsolation = false; // While true, the game's own load errors don't replace the status message
+        var Module = {
+            canvas: document.getElementById("canvas"),
+            print: function(text) { console.log(text); },
+            printErr: function(text) { console.error(text); },
+            setStatus: function(text) {
+                if (waitingForIsolation) {
+                    return;
+                }
+                statusElement.textContent = text;
+                statusElement.style.display = text ? "block" : "none";
+            },
+            onRuntimeInitialized: function() {
+                Module.setStatus("");
+                Module.canvas.focus();
+            },
+            onAbort: function() {
+                Module.setStatus("The game hit a fatal error. Details are in the browser console (F12).");
+            }
+        };
+        function ShowFinalStatus(text) {
+            waitingForIsolation = false;
+            Module.setStatus(text);
+            waitingForIsolation = true; // Keep this message up over the game's load errors
+        }
+
+        // Threads need a cross-origin isolated page. Hosts that can't send the headers (GitHub Pages) get them from
+        // coi-sw.js instead, which only applies after a reload. The reload is tried once per tab, so it can't loop.
+        if (self.crossOriginIsolated) {
+            sessionStorage.removeItem("coiReloaded");
+        } else if (window.isSecureContext && navigator.serviceWorker && !sessionStorage.getItem("coiReloaded")) {
+            ShowFinalStatus("Setting up...");
+            navigator.serviceWorker.register("coi-sw.js").then(function() {
+                return navigator.serviceWorker.ready;
+            }).then(function() {
+                sessionStorage.setItem("coiReloaded", "1");
+                window.location.reload();
+            }).catch(function(error) {
+                ShowFinalStatus("Couldn't set up threads: " + error);
+            });
+        } else {
+            ShowFinalStatus("This page needs Cross-Origin-Opener-Policy and Cross-Origin-Embedder-Policy headers (run BuildScripts/ServeWeb.ps1).");
+        }
+        window.onerror = function(message) {
+            Module.setStatus("Error: " + message);
+        };
+    </script>
+    {{{ SCRIPT }}}
+</body>
+</html>

@@ -6,7 +6,9 @@
 
 #if defined(RENDERER_D3D11)
 #include "D3D11/D3D11Renderer.h"
-#endif // RENDERER_D3D11
+#elif defined(RENDERER_WEBGL)
+#include "WebGL/WebGLRenderer.h"
+#endif
 
 
 
@@ -20,6 +22,8 @@ Renderer* RendererUtils::MakeRenderer(RendererConfig const& config)
 {
 	#if defined(RENDERER_D3D11)
 		return new D3D11Renderer(config);
+	#elif defined(RENDERER_WEBGL)
+		return new WebGLRenderer(config);
 	#else
 		UNUSED(config);
 		return nullptr;

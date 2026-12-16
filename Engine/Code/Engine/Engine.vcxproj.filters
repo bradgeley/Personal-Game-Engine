@@ -232,6 +232,33 @@
     <ClCompile Include="Window\Win32\Win32Window.cpp">
       <Filter>Window\Win32</Filter>
     </ClCompile>
+    <ClCompile Include="Renderer\WebGL\WebGLConstantBuffer.cpp">
+      <Filter>Renderer\WebGL</Filter>
+    </ClCompile>
+    <ClCompile Include="Renderer\WebGL\WebGLGPUBuffer.cpp">
+      <Filter>Renderer\WebGL</Filter>
+    </ClCompile>
+    <ClCompile Include="Renderer\WebGL\WebGLInstanceBuffer.cpp">
+      <Filter>Renderer\WebGL</Filter>
+    </ClCompile>
+    <ClCompile Include="Renderer\WebGL\WebGLRenderer.cpp">
+      <Filter>Renderer\WebGL</Filter>
+    </ClCompile>
+    <ClCompile Include="Renderer\WebGL\WebGLShader.cpp">
+      <Filter>Renderer\WebGL</Filter>
+    </ClCompile>
+    <ClCompile Include="Renderer\WebGL\WebGLSwapchain.cpp">
+      <Filter>Renderer\WebGL</Filter>
+    </ClCompile>
+    <ClCompile Include="Renderer\WebGL\WebGLTexture.cpp">
+      <Filter>Renderer\WebGL</Filter>
+    </ClCompile>
+    <ClCompile Include="Renderer\WebGL\WebGLVertexBuffer.cpp">
+      <Filter>Renderer\WebGL</Filter>
+    </ClCompile>
+    <ClCompile Include="Window\Emscripten\EmscriptenWindow.cpp">
+      <Filter>Window\Emscripten</Filter>
+    </ClCompile>
     <ClCompile Include="Window\WindowUtils.cpp">
       <Filter>Window</Filter>
     </ClCompile>
@@ -602,6 +629,36 @@
     <ClInclude Include="Window\Win32\Win32Window.h">
       <Filter>Window\Win32</Filter>
     </ClInclude>
+    <ClInclude Include="Renderer\WebGL\WebGLConstantBuffer.h">
+      <Filter>Renderer\WebGL</Filter>
+    </ClInclude>
+    <ClInclude Include="Renderer\WebGL\WebGLGPUBuffer.h">
+      <Filter>Renderer\WebGL</Filter>
+    </ClInclude>
+    <ClInclude Include="Renderer\WebGL\WebGLInstanceBuffer.h">
+      <Filter>Renderer\WebGL</Filter>
+    </ClInclude>
+    <ClInclude Include="Renderer\WebGL\WebGLInternal.h">
+      <Filter>Renderer\WebGL</Filter>
+    </ClInclude>
+    <ClInclude Include="Renderer\WebGL\WebGLRenderer.h">
+      <Filter>Renderer\WebGL</Filter>
+    </ClInclude>
+    <ClInclude Include="Renderer\WebGL\WebGLShader.h">
+      <Filter>Renderer\WebGL</Filter>
+    </ClInclude>
+    <ClInclude Include="Renderer\WebGL\WebGLSwapchain.h">
+      <Filter>Renderer\WebGL</Filter>
+    </ClInclude>
+    <ClInclude Include="Renderer\WebGL\WebGLTexture.h">
+      <Filter>Renderer\WebGL</Filter>
+    </ClInclude>
+    <ClInclude Include="Renderer\WebGL\WebGLVertexBuffer.h">
+      <Filter>Renderer\WebGL</Filter>
+    </ClInclude>
+    <ClInclude Include="Window\Emscripten\EmscriptenWindow.h">
+      <Filter>Window\Emscripten</Filter>
+    </ClInclude>
     <ClInclude Include="Window\WindowUtils.h">
       <Filter>Window</Filter>
     </ClInclude>
@@ -772,6 +829,9 @@
     </Filter>
     <Filter Include="Window\Win32">
       <UniqueIdentifier>{a8f3cd6d-1653-42f2-99f1-47ffd6160796}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Window\Emscripten">
+      <UniqueIdentifier>{6c2f0e3b-8d41-4b7a-9e15-2f7a4c9d1e83}</UniqueIdentifier>
     </Filter>
     <Filter Include="Time">
       <UniqueIdentifier>{e3c325ca-d226-4bd0-8f29-b122e7151047}</UniqueIdentifier>

@@ -6,6 +6,10 @@
 #include <cstdio>
 #include <filesystem>
 
+#if defined(__EMSCRIPTEN__)
+#include <emscripten.h>
+#endif
+
 
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -60,7 +64,46 @@ bool FileUtils::FileReplace(const std::string& filepath, const uint8_t* bufferDa
 
     std::error_code error; // The overload without one throws, and exceptions are disabled
     std::filesystem::rename(tempFilepath, filepath, error);
-    return !error;
+    if (error)
+    {
+        return false;
+    }
+
+    FlushPersistentStorage();
+    return true;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void FileUtils::FlushPersistentStorage()
+{
+    #if defined(__EMSCRIPTEN__)
+        // Only one FS.syncfs may run at a time: a flush asked for during one runs again when it's done
+        MAIN_THREAD_ASYNC_EM_ASM({
+            if (Module.persistentFlushBusy)
+            {
+                Module.persistentFlushPending = true;
+                return;
+            }
+            Module.persistentFlushBusy = true;
+            var onFlushed = function(error)
+            {
+                if (error)
+                {
+                    console.error("Could not write the save folder to IndexedDB:", error);
+                }
+                if (Module.persistentFlushPending)
+                {
+                    Module.persistentFlushPending = false;
+                    FS.syncfs(false, onFlushed);
+                    return;
+                }
+                Module.persistentFlushBusy = false;
+            };
+            FS.syncfs(false, onFlushed);
+        });
+    #endif
 }
 
 

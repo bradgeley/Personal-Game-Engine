@@ -26,6 +26,10 @@ namespace FileUtils
 	// Returns false if it failed.
 	bool FileReplace(const std::string& filepath, const uint8_t* bufferData, size_t bufferSize);
 
+	// Web build: copies the folders mounted on IndexedDB (see the game's pre.js) back to the browser's storage, so they survive a reload.
+	// Safe from any thread; it runs later on the browser thread. Does nothing on other platforms.
+	void FlushPersistentStorage();
+
 
 
 	//----------------------------------------------------------------------------------------------------------------------

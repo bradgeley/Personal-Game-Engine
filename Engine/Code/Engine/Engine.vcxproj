@@ -355,6 +355,15 @@
     <ClCompile Include="Time\Time.cpp" />
     <ClCompile Include="Time\Timer.cpp" />
     <ClCompile Include="Window\Win32\Win32Window.cpp" />
+    <ClCompile Include="Renderer\WebGL\WebGLConstantBuffer.cpp" />
+    <ClCompile Include="Renderer\WebGL\WebGLGPUBuffer.cpp" />
+    <ClCompile Include="Renderer\WebGL\WebGLInstanceBuffer.cpp" />
+    <ClCompile Include="Renderer\WebGL\WebGLRenderer.cpp" />
+    <ClCompile Include="Renderer\WebGL\WebGLShader.cpp" />
+    <ClCompile Include="Renderer\WebGL\WebGLSwapchain.cpp" />
+    <ClCompile Include="Renderer\WebGL\WebGLTexture.cpp" />
+    <ClCompile Include="Renderer\WebGL\WebGLVertexBuffer.cpp" />
+    <ClCompile Include="Window\Emscripten\EmscriptenWindow.cpp" />
     <ClCompile Include="Window\Window.cpp" />
     <ClCompile Include="Window\WindowUtils.cpp" />
   </ItemGroup>
@@ -485,6 +494,16 @@
     <ClInclude Include="Time\Time.h" />
     <ClInclude Include="Time\Timer.h" />
     <ClInclude Include="Window\Win32\Win32Window.h" />
+    <ClInclude Include="Renderer\WebGL\WebGLConstantBuffer.h" />
+    <ClInclude Include="Renderer\WebGL\WebGLGPUBuffer.h" />
+    <ClInclude Include="Renderer\WebGL\WebGLInstanceBuffer.h" />
+    <ClInclude Include="Renderer\WebGL\WebGLInternal.h" />
+    <ClInclude Include="Renderer\WebGL\WebGLRenderer.h" />
+    <ClInclude Include="Renderer\WebGL\WebGLShader.h" />
+    <ClInclude Include="Renderer\WebGL\WebGLSwapchain.h" />
+    <ClInclude Include="Renderer\WebGL\WebGLTexture.h" />
+    <ClInclude Include="Renderer\WebGL\WebGLVertexBuffer.h" />
+    <ClInclude Include="Window\Emscripten\EmscriptenWindow.h" />
     <ClInclude Include="Window\Window.h" />
     <ClInclude Include="Window\WindowUtils.h" />
   </ItemGroup>

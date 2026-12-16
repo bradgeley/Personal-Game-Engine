@@ -14,7 +14,9 @@
 //
 //#define DISABLE_ASSERTS
 //#define PERF_WINDOW_DISPLAY_ENGINE_SECTION
-#define PERF_WINDOW_TIME_GPU_DRAWS // Per-draw GPU timing in the perf window
+#if !defined(__EMSCRIPTEN__)
+	#define PERF_WINDOW_TIME_GPU_DRAWS // Per-draw GPU timing in the perf window (WebGL2 has no reliable timer queries)
+#endif
 
 
 
@@ -35,6 +37,8 @@
 //
 #if defined(_WIN32)
 	#define RENDERER_D3D11
+#elif defined(__EMSCRIPTEN__)
+	#define RENDERER_WEBGL
 #endif
 
 
@@ -50,4 +54,6 @@
 //----------------------------------------------------------------------------------------------------------------------
 // Warning suppression
 //
-#pragma warning(disable: 4530) // Disables warning from exceptions being disabled
+#if defined(_MSC_VER)
+	#pragma warning(disable: 4530) // Disables warning from exceptions being disabled
+#endif

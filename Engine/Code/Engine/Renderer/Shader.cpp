@@ -1,5 +1,6 @@
 ﻿// Bradley Christensen - 2022-2026
 #include "Engine/Renderer/Shader.h"
+#include "Game/Framework/EngineBuildPreferences.h"
 #include "Engine/Core/XmlUtils.h"
 #include "Engine/Core/ErrorUtils.h"
 #include "Engine/Core/StringUtils.h"
@@ -26,6 +27,14 @@ ShaderConfig ShaderConfig::MakeFromXML(char const* xmlFilePath)
 	ASSERT_OR_DIE(element, StringUtils::StringF("ShaderConfig XML file %s has no root element", xmlFilePath));
 	result.m_name = XmlUtils::ParseXmlAttribute(*element, "name", Name::Invalid);
 	result.m_sourceFilePath = XmlUtils::ParseXmlAttribute(*element, "source", "");
+	#if defined(RENDERER_WEBGL)
+		// The web build reads the GLSL ES twin of each HLSL shader, next to it (see WebGLShader)
+		size_t const extensionIndex = result.m_sourceFilePath.rfind(".hlsl");
+		if (extensionIndex != std::string::npos)
+		{
+			result.m_sourceFilePath.replace(extensionIndex, 5, ".glsl");
+		}
+	#endif
 	// Missing attributes keep the defaults (VertexMain/PixelMain) instead of becoming empty entry point names
 	result.m_pixelEntry = XmlUtils::ParseXmlAttribute(*element, "pixel", result.m_pixelEntry);
 	result.m_vertexEntry = XmlUtils::ParseXmlAttribute(*element, "vertex", result.m_vertexEntry);

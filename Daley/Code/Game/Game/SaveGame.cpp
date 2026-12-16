@@ -531,6 +531,7 @@ void SaveGame::DeleteSave(std::string const& filepath)
 	else if (wasDeleted)
 	{
 		DevConsoleUtils::LogSuccess("Deleted %s", filepath.c_str());
+		FileUtils::FlushPersistentStorage();
 	}
 }
 

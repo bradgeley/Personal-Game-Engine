@@ -1,0 +1,65 @@
+# Builds Daley for the web and publishes it to GitHub Pages.
+# Runs only when started by hand: Actions tab -> "Deploy web build" -> Run workflow.
+# Needs Settings -> Pages -> Source set to "GitHub Actions".
+
+name: Deploy web build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deploy at a time; a new run waits for the current one instead of cancelling it
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  EMSDK_VERSION: 7.0.5 # Same as the local build (C:\dev\emsdk)
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Install Emscripten and Ninja
+        run: |
+          sudo apt-get install -y ninja-build
+          git clone --depth 1 https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
+          "$RUNNER_TEMP/emsdk/emsdk" install "$EMSDK_VERSION"
+          "$RUNNER_TEMP/emsdk/emsdk" activate "$EMSDK_VERSION"
+
+      - name: Build
+        run: |
+          source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
+          emcmake cmake -S . -B build-wasm -G Ninja -DGAME=Daley -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-wasm
+
+      - name: Gather the site
+        run: |
+          out=build-wasm/Daley/Code/Game
+          mkdir site
+          cp "$out/Daley.html" "$out/Daley.js" "$out/Daley.wasm" "$out/Daley.data" "$out/coi-sw.js" site/
+          cp site/Daley.html site/index.html
+          touch site/.nojekyll
+
+      - name: Upload
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
