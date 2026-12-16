@@ -137,7 +137,9 @@ void Game::ConfigureEngine(Engine* engine)
     dcConfig.m_backgroundImageSustainSeconds = 30.f;
     dcConfig.m_backgroundImageFadeSeconds = 1.f;
     dcConfig.m_openCloseAnimationSpeed = 10.f;
-    dcConfig.m_backgroundImages = { "IceCream.png" };
+    #if !defined(__EMSCRIPTEN__)
+        dcConfig.m_backgroundImages = { "IceCream.png" }; // Web builds leave the console without background art
+    #endif
     dcConfig.m_openSoundFilePath = "Data/Sounds/SFX/WaterDroplet1.wav";
     g_devConsole = new DevConsole(dcConfig);
     engine->RegisterSubsystem(g_devConsole);
