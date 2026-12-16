@@ -616,7 +616,7 @@ void SaveGame::SerializeMission(BinaryArchive& archive, AdminSystem& ecs)
 	archive.Serialize(time.m_currentTimeSeconds, time.m_entityTimeDilation);
 	SCCamera& camera = ecs.GetSingleton<SCCamera>();
 	archive.Serialize(camera.m_worldCamera, camera.m_clampVisionToVisibleWorld);
-	archive.Serialize(ecs.GetSingleton<SCDebug>().m_godMode);
+	archive.Serialize(ecs.GetSingleton<SCRunData>().m_data->m_godMode); // In the mission section so older saves still load
 	archive.Serialize(ecs.GetSingleton<SCLighting>().m_isLightingEnabled);
 	archive.Serialize(ecs.GetSingleton<SCRenderer>().m_isHudEnabled);
 	archive.EndSection();

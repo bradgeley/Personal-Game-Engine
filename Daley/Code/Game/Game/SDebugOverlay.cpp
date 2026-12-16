@@ -135,7 +135,7 @@ void SDebugOverlay::Run(SystemContext const& context) const
 		addDebugOverlayLine("Debug Overlay Enabled", Rgba8::Yellow);
 		addDebugOverlayLine(StringUtils::StringF("Total Entities: %d", context.NumEntities()));
 		addDebugOverlayLine(StringUtils::StringF("Remaining Enemies: %d", waves.m_remainingEnemies));
-		addDebugOverlayLine(StringUtils::StringF("God Mode: %s", scDebug.m_godMode ? "Enabled" : "Disabled"));
+		addDebugOverlayLine(StringUtils::StringF("God Mode: %s", runData.m_godMode ? "Enabled" : "Disabled"));
 
 		// Current Mission
 		addHeader("Current Mission");

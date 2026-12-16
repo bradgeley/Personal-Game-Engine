@@ -278,8 +278,30 @@ void RunData::ResetModifiableAttributes()
 
 
 //----------------------------------------------------------------------------------------------------------------------
+// State attributes (state="true" in AttributeDefs.xml: gold, health, sells used) only last for one mission
+//
+void RunData::ResetStateAttributes()
+{
+	for (int i = 0; i < m_attributes.m_count; ++i)
+	{
+		Name attrName = m_attributes.m_keys[i];
+		AttributeDef const* def = AttributeDef::GetAttributeDef(attrName);
+		if (def && def->GetIsState())
+		{
+			double baseValue = m_baseAttributes.GetValue(attrName, 0.0);
+			m_attributes.SetValue(attrName, baseValue);
+		}
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 void RunData::PrepareForMissionStart()
 {
+	ResetStateAttributes();
+
+	// Starting gold gets the gold multiplier, and health starts full
 	float gold = m_attributes.GetValue(AttributeNames::Gold, 0.f);
 	float goldMulti = m_attributes.GetValue(AttributeNames::GoldMulti, 0.f);
 	gold *= (1.f + goldMulti);
@@ -288,7 +310,6 @@ void RunData::PrepareForMissionStart()
 
 	m_attributes.SetValue(AttributeNames::Gold, gold);
 	m_attributes.SetValue(AttributeNames::Health, maxHealth);
-	m_attributes.SetValue(AttributeNames::SellsUsed, 0);
 
 	m_incomeIntervalSecondsRemaining = incomeInterval;
 

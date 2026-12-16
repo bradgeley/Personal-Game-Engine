@@ -181,8 +181,8 @@ bool SDebugCommands::DestroyAllEntities(NamedProperties&)
 //----------------------------------------------------------------------------------------------------------------------
 bool SDebugCommands::God(NamedProperties&)
 {
-	SCDebug& scDebug = g_ecs->GetSingleton<SCDebug>();
-	scDebug.m_godMode = !scDebug.m_godMode;
+	RunData& runData = *g_ecs->GetSingleton<SCRunData>().m_data;
+	runData.m_godMode = !runData.m_godMode;
 	return false;
 }
 

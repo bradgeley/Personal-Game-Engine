@@ -87,6 +87,7 @@ public:
 	void SetAllAttributesToBase();
 	void GenerateModifierChoices();
 	void ResetModifiableAttributes();
+	void ResetStateAttributes();
 	void PrepareForMissionStart();
 	void OnTowerPlacementSuccess(TowerPlacementRequest const& request);
 	void OnSwirlSuccess(TowerSwirlRequest const& request);
@@ -139,6 +140,7 @@ public:
 	// Transient State
 	bool m_wantsModifierChoice = true;
 	bool m_needsModifierRecalculation = true;
+	bool m_godMode = false; // Debug: enemies reaching the goal don't hurt. Here, not in SCDebug, so it lasts the whole run
 };
 
 

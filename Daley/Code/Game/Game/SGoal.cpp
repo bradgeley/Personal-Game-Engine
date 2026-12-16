@@ -4,7 +4,6 @@
 #include "CommonNames.h"
 #include "CTags.h"
 #include "SCCollision.h"
-#include "SCDebug.h"
 #include "SCEntityFactory.h"
 #include "SCRunData.h"
 #include "SCWorld.h"
@@ -15,7 +14,7 @@
 //----------------------------------------------------------------------------------------------------------------------
 void SGoal::Startup()
 {
-	AddReadDependencies<CHealth, CTags, SCCollision, SCDebug, SCWorld>();
+	AddReadDependencies<CHealth, CTags, SCCollision, SCWorld>();
 	AddWriteDependencies<SCEntityFactory, SCRunData>();
 
 	m_runWhilePaused = false;
@@ -29,11 +28,11 @@ void SGoal::Run(SystemContext const& context) const
 	// Read Dependencies
 	auto const& world = context.GetSingletonConst<SCWorld>();
 	auto const& scCollision = context.GetSingletonConst<SCCollision>();
-	bool godMode = context.GetSingletonConst<SCDebug>().m_godMode;
 
 	// Write Dependencies
 	SCEntityFactory& entityFactory = context.GetSingleton<SCEntityFactory>();
 	RunData& runData = *context.GetSingleton<SCRunData>().m_data;
+	bool godMode = runData.m_godMode;
 
 	// Only enemies standing on a goal tile can reach the goal, and SCollisionHash already bucketed every live enemy
 	// by tile this frame, so there's no need to look at every entity (most are towers)
