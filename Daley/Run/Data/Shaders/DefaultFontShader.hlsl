@@ -79,7 +79,10 @@ float4 PixelMain(v2p_t input) : SV_Target0
 
     float outline = smoothstep(outlineThreshold - width, outlineThreshold + width, dist);
 
-    float4 finalColor = lerp(outlineTint, color, outline);
+    float4 outlineColor = outlineTint;
+    outlineColor.a *= tint.a; // Fades with the text
+
+    float4 finalColor = lerp(outlineColor, color, outline);
 
     finalColor.a *= fill;
     

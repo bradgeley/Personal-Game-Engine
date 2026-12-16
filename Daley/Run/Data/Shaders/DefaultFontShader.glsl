@@ -76,7 +76,10 @@ void main()
     float fill = smoothstep(discardThreshold - width, discardThreshold + width, dist);
     float outline = smoothstep(outlineThreshold - width, outlineThreshold + width, dist);
 
-    vec4 finalColor = mix(outlineTint, color, outline);
+    vec4 outlineColor = outlineTint;
+    outlineColor.a *= v_tint.a; // Fades with the text
+
+    vec4 finalColor = mix(outlineColor, color, outline);
     finalColor.a *= fill;
 
     if (finalColor.a <= 0.001)

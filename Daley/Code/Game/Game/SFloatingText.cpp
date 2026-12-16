@@ -7,6 +7,7 @@
 #include "Engine/ECS/SystemContext.h"
 #include "Engine/Math/AABB2.h"
 #include "Engine/Math/MathUtils.h"
+#include "Engine/Renderer/EngineConstantBuffers.h"
 #include "Engine/Renderer/Renderer.h"
 #include "Engine/Renderer/VertexBuffer.h"
 
@@ -43,15 +44,31 @@ static void UpdateInstances(std::vector<FloatingTextInstance>& instances, float 
 
 
 //----------------------------------------------------------------------------------------------------------------------
-static void AddVertsForInstances(VertexBuffer& vbo, Font const& font, std::vector<FloatingTextInstance> const& instances)
+// The font's soft edge only reaches a few pixels past the glyph, so the outline can't be much thicker than this
+//
+static FontConstants GetOutlineFontConstants()
 {
-	constexpr float outlineOffset = 0.06f; // Fraction of the text height
+	// Fill edge at alpha 0.45, outline edge at 0.05
+	constexpr float boldness = 0.55f;
+	constexpr float antiAlias = 0.5f;
+	constexpr float outlineThickness = 0.4f;
+	return FontConstants(Rgba8::Black, boldness, antiAlias, outlineThickness);
+}
 
-	static Vec2 const outlineDirections[] = { Vec2(-1.f, -1.f), Vec2(1.f, -1.f), Vec2(-1.f, 1.f), Vec2(1.f, 1.f) };
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static void AddVertsForInstances(VertexBuffer& vbo, Font const& font, std::vector<FloatingTextInstance> const& instances, bool hasOutline)
+{
 	static AABB2 visibleWorldBounds = AABB2(Vec2(StaticWorldSettings::s_visibleWorldMinsX, StaticWorldSettings::s_visibleWorldMinsY), Vec2(StaticWorldSettings::s_visibleWorldMaxsX, StaticWorldSettings::s_visibleWorldMaxsY));
 
 	for (FloatingTextInstance const& instance : instances)
 	{
+		if (instance.m_hasOutline != hasOutline)
+		{
+			continue;
+		}
+
 		float lineWidth = font.GetLineWidth(instance.m_scale, instance.m_text);
 		Vec2 renderPos = instance.m_pos;
 		Vec2 renderDims = Vec2(lineWidth, instance.m_scale);
@@ -65,15 +82,6 @@ static void AddVertsForInstances(VertexBuffer& vbo, Font const& font, std::vecto
 			tint.a = static_cast<unsigned char>(static_cast<float>(tint.a) * MathUtils::Clamp01F(secondsLeft / instance.m_fadeOutSeconds));
 		}
 
-		if (instance.m_hasOutline)
-		{
-			Rgba8 outlineTint = Rgba8(0, 0, 0, tint.a);
-			float offset = outlineOffset * instance.m_scale;
-			for (Vec2 const& direction : outlineDirections)
-			{
-				font.AddVertsForAlignedText2D(vbo, textBounds.GetCenter() + direction * offset, Vec2::ZeroVector, instance.m_scale, instance.m_text, outlineTint);
-			}
-		}
 		font.AddVertsForAlignedText2D(vbo, textBounds.GetCenter(), Vec2::ZeroVector, instance.m_scale, instance.m_text, tint);
 	}
 }
@@ -104,12 +112,20 @@ void SFloatingText::Run(SystemContext const& context) const
 		return;
 	}
 
-	VertexBuffer& immediateVbo = *renderer.GetVertexBuffer(scRenderer.m_immediateVBO);
-	immediateVbo.ClearVerts();
-
-	AddVertsForInstances(immediateVbo, *defaultFont, floatingText.m_combatTextInstances);
-	AddVertsForInstances(immediateVbo, *defaultFont, floatingText.m_floatingTextInstances);
-
 	defaultFont->SetRendererState(renderer);
+	VertexBuffer& immediateVbo = *renderer.GetVertexBuffer(scRenderer.m_immediateVBO);
+
+	// Outlined text, the font shader draws the outline from the glyph's soft edge
+	immediateVbo.ClearVerts();
+	AddVertsForInstances(immediateVbo, *defaultFont, floatingText.m_combatTextInstances, true);
+	AddVertsForInstances(immediateVbo, *defaultFont, floatingText.m_floatingTextInstances, true);
+	renderer.SetFontConstants(GetOutlineFontConstants());
+	renderer.DrawVertexBuffer(immediateVbo);
+	renderer.ResetFontConstants();
+
+	// Plain text
+	immediateVbo.ClearVerts();
+	AddVertsForInstances(immediateVbo, *defaultFont, floatingText.m_combatTextInstances, false);
+	AddVertsForInstances(immediateVbo, *defaultFont, floatingText.m_floatingTextInstances, false);
 	renderer.DrawVertexBuffer(immediateVbo);
 }
