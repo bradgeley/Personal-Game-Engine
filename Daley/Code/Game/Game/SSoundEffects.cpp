@@ -434,9 +434,10 @@ void SSoundEffects::Run(SystemContext const& context) const
 		return;
 	}
 
-	if (context.m_deltaSeconds <= 0.f)
+	// Paused: nothing is moving or attacking. Muted: none of it would be heard, and the audio system mixes sounds on a muted
+	// channel anyway. Either way the loops go quiet until it changes, and nothing else needs working out.
+	if (context.m_deltaSeconds <= 0.f || audioSystem->GetChannelVolume(AudioChannel::Sfx) <= 0.f)
 	{
-		// Paused: nothing is moving or attacking, so the loops go quiet until it isn't
 		PauseLoopedSounds(audio, *audioSystem);
 		ClearSoundRequests(audio);
 		return;
