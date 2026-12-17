@@ -249,16 +249,26 @@ bool RectGoalGeneratorComponent::Generate(MapGenerator& generator, SCWorld& worl
 //----------------------------------------------------------------------------------------------------------------------
 // Castle generation
 //
-// A castle is just a list of rects:
+// A castle is just two lists of rects:
 //   1. Base: one big rect centered on the goal. If earlier castles are there, it grows to wrap them.
 //   2. Offshoots: a few small rects stuck onto the sides of the base (never onto each other)
 //   3. Bastions: 2x2 pockets just off the base's corners, each walled in on its own
-// Then every tile that touches the castle but isn't part of it gets a wall, except path and goal tiles.
+// The base and offshoots make up the courtyard. Every tile that touches the castle but isn't part of it gets a wall,
+// except path and goal tiles.
 //----------------------------------------------------------------------------------------------------------------------
 struct CastleRect
 {
 	IntVec2 m_mins; // Inclusive
 	IntVec2 m_maxs; // Inclusive
+};
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+struct CastleShape
+{
+	std::vector<CastleRect> m_courtyard; // The base, then the offshoots
+	std::vector<CastleRect> m_bastions;	 // The 2x2 pockets
 };
 
 
@@ -323,7 +333,7 @@ static CastleRect GrowRect(CastleRect const& rect, int amount)
 
 
 //----------------------------------------------------------------------------------------------------------------------
-static bool IsInsideCastle(std::vector<CastleRect> const& rects, IntVec2 const& tileCoords)
+static bool IsInAnyRect(std::vector<CastleRect> const& rects, IntVec2 const& tileCoords)
 {
 	for (CastleRect const& rect : rects)
 	{
@@ -333,6 +343,14 @@ static bool IsInsideCastle(std::vector<CastleRect> const& rects, IntVec2 const& 
 		}
 	}
 	return false;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static bool IsInsideCastle(CastleShape const& castle, IntVec2 const& tileCoords)
+{
+	return IsInAnyRect(castle.m_courtyard, tileCoords) || IsInAnyRect(castle.m_bastions, tileCoords);
 }
 
 
@@ -432,7 +450,7 @@ static bool TryAddCastleOffshoot(CastleGeneratorComponentDef const& def, RandomN
 // Step 3: a bastion pocket sits diagonally off a base corner, so it only touches the castle at that corner and gets
 // walled in on its own. Its 4x4 footprint (the pocket plus its ring of wall) has to be on screen, clear of the rest of
 // the castle, and off the path and goal, so the pocket is always a buildable 2x2.
-static bool TryMakeCastleBastion(SCWorld const& world, std::vector<CastleRect> const& rects, IntVec2 const& corner, IntVec2 const& dir, CastleRect& out_pocket)
+static bool TryMakeCastleBastion(SCWorld const& world, CastleShape const& castle, IntVec2 const& corner, IntVec2 const& dir, CastleRect& out_pocket)
 {
 	IntVec2 pocketNear = corner + dir;
 	IntVec2 pocketFar = corner + dir * 2;
@@ -449,7 +467,7 @@ static bool TryMakeCastleBastion(SCWorld const& world, std::vector<CastleRect> c
 			{
 				continue; // The base's own corner tile
 			}
-			if (!world.IsTileVisible(tileCoords) || IsInsideCastle(rects, tileCoords))
+			if (!world.IsTileVisible(tileCoords) || IsInsideCastle(castle, tileCoords))
 			{
 				return false;
 			}
@@ -466,8 +484,9 @@ static bool TryMakeCastleBastion(SCWorld const& world, std::vector<CastleRect> c
 
 //----------------------------------------------------------------------------------------------------------------------
 // Tries the base's corners in a random order until numBastions pockets are placed, or the corners run out
-static void AddCastleBastions(SCWorld const& world, RandomNumberGenerator& rng, CastleRect const& base, int numBastions, std::vector<CastleRect>& rects)
+static void AddCastleBastions(SCWorld const& world, RandomNumberGenerator& rng, int numBastions, CastleShape& castle)
 {
+	CastleRect const& base = castle.m_courtyard[0];
 	IntVec2 corners[s_castleNumCorners] = { base.m_mins, IntVec2(base.m_maxs.x, base.m_mins.y), IntVec2(base.m_mins.x, base.m_maxs.y), base.m_maxs };
 	int order[s_castleNumCorners] = { 0, 1, 2, 3 };
 	for (int i = s_castleNumCorners - 1; i > 0; --i)
@@ -483,9 +502,9 @@ static void AddCastleBastions(SCWorld const& world, RandomNumberGenerator& rng, 
 	{
 		int corner = order[i];
 		CastleRect pocket;
-		if (TryMakeCastleBastion(world, rects, corners[corner], s_castleCornerDirs[corner], pocket))
+		if (TryMakeCastleBastion(world, castle, corners[corner], s_castleCornerDirs[corner], pocket))
 		{
-			rects.push_back(pocket);
+			castle.m_bastions.push_back(pocket);
 			numPlaced++;
 		}
 	}
@@ -494,9 +513,9 @@ static void AddCastleBastions(SCWorld const& world, RandomNumberGenerator& rng, 
 
 
 //----------------------------------------------------------------------------------------------------------------------
-static bool IsCastleOutlineTile(std::vector<CastleRect> const& rects, IntVec2 const& tileCoords)
+static bool IsCastleOutlineTile(CastleShape const& castle, IntVec2 const& tileCoords)
 {
-	if (IsInsideCastle(rects, tileCoords))
+	if (IsInsideCastle(castle, tileCoords))
 	{
 		return false;
 	}
@@ -504,7 +523,7 @@ static bool IsCastleOutlineTile(std::vector<CastleRect> const& rects, IntVec2 co
 	{
 		for (int dx = -1; dx <= 1; ++dx)
 		{
-			if (IsInsideCastle(rects, tileCoords + IntVec2(dx, dy)))
+			if (IsInsideCastle(castle, tileCoords + IntVec2(dx, dy)))
 			{
 				return true;
 			}
@@ -586,8 +605,24 @@ static void MarkCastleTile(SCWorld& world, IntVec2 const& tileCoords, Tile const
 
 
 //----------------------------------------------------------------------------------------------------------------------
-// Step 4: tags every castle tile, and queues a wall on every tile touching the castle, except path and goal tiles
-static void BuildCastleWalls(SCWorld& world, Tile const& groundTile, Name const& wallEntity, std::vector<CastleRect> const& rects)
+// Turns a courtyard tile into a path tile (tagged castle). Tiles of an earlier castle are left as they are, so an outer
+// castle doesn't pave over the inner castle's walls and bastion pockets.
+static void MarkCastleCourtyardPathTile(SCWorld& world, IntVec2 const& tileCoords, Tile const& pathTile)
+{
+	Tile const& tile = world.m_tiles.Get(tileCoords);
+	if (tile.IsCastle() || tile.IsGoal())
+	{
+		return;
+	}
+	world.SetTile(tileCoords, pathTile);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Step 4: tags every castle tile, and queues a wall on every tile touching the castle, except path and goal tiles.
+// With courtyardIsPath, the courtyard becomes path tiles. Bastion pockets stay ground, so towers can go in them.
+static void BuildCastleWalls(SCWorld& world, CastleGeneratorComponentDef const& def, bool courtyardIsPath, Tile const& groundTile, Tile const& pathTile, CastleShape const& castle)
 {
 	std::vector<uint8_t> isWallTile(StaticWorldSettings::s_numTilesInWorld, 0);
 	for (int y = StaticWorldSettings::s_visibleWorldBeginIndexY; y <= StaticWorldSettings::s_visibleWorldEndIndexY; ++y)
@@ -595,12 +630,18 @@ static void BuildCastleWalls(SCWorld& world, Tile const& groundTile, Name const&
 		for (int x = StaticWorldSettings::s_visibleWorldBeginIndexX; x <= StaticWorldSettings::s_visibleWorldEndIndexX; ++x)
 		{
 			IntVec2 tileCoords = IntVec2(x, y);
-			if (IsInsideCastle(rects, tileCoords))
+			if (courtyardIsPath && IsInAnyRect(castle.m_courtyard, tileCoords))
+			{
+				MarkCastleCourtyardPathTile(world, tileCoords, pathTile);
+				MarkCastleTile(world, tileCoords, groundTile);
+				continue;
+			}
+			if (IsInsideCastle(castle, tileCoords))
 			{
 				MarkCastleTile(world, tileCoords, groundTile);
 				continue;
 			}
-			if (!IsCastleOutlineTile(rects, tileCoords))
+			if (!IsCastleOutlineTile(castle, tileCoords))
 			{
 				continue;
 			}
@@ -617,7 +658,7 @@ static void BuildCastleWalls(SCWorld& world, Tile const& groundTile, Name const&
 	for (IntVec2 const& tileCoords : walls)
 	{
 		MarkCastleTile(world, tileCoords, groundTile);
-		TowerPlacementRequest wallRequest = SInput::MakeTowerPlacementRequest(wallEntity, Name::Invalid, world.GetTileCenter(tileCoords), world, true);
+		TowerPlacementRequest wallRequest = SInput::MakeTowerPlacementRequest(def.m_wallEntity, Name::Invalid, world.GetTileCenter(tileCoords), world, true);
 		world.m_generatedTowers.push_back(wallRequest);
 	}
 }
@@ -666,8 +707,8 @@ bool CastleGeneratorComponent::Generate(MapGenerator& generator, SCWorld& world)
 		DevConsoleUtils::LogError("CastleGeneratorComponent::Generate - No goal tiles to build a castle around. Does a goal generator run first?");
 		return false;
 	}
-	std::vector<CastleRect> rects;
-	rects.push_back(base);
+	CastleShape castle;
+	castle.m_courtyard.push_back(base);
 
 	// 2. Offshoots
 	std::vector<CastleRect> offshoots;
@@ -682,15 +723,18 @@ bool CastleGeneratorComponent::Generate(MapGenerator& generator, SCWorld& world)
 			}
 		}
 	}
-	rects.insert(rects.end(), offshoots.begin(), offshoots.end());
+	castle.m_courtyard.insert(castle.m_courtyard.end(), offshoots.begin(), offshoots.end());
 
 	// 3. Bastions
-	AddCastleBastions(world, rng, base, def.m_numBastions, rects);
+	AddCastleBastions(world, rng, def.m_numBastions, castle);
 
 	// 4. Walls
 	BiomeDef const* biomeDef = generator.GetBiomeDef();
 	Tile groundTile = TileDef::GetDefaultTile(biomeDef->m_baseTile);
-	BuildCastleWalls(world, groundTile, def.m_wallEntity, rects);
+	Tile pathTile = TileDef::GetDefaultTile(biomeDef->m_pathTile);
+	pathTile.SetIsPath(true);
+	bool courtyardIsPath = def.m_courtyardIsPath && biomeDef->m_castleCourtyardIsPath;
+	BuildCastleWalls(world, def, courtyardIsPath, groundTile, pathTile, castle);
 
 	return true;
 }

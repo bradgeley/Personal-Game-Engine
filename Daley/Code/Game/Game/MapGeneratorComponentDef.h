@@ -101,6 +101,7 @@ struct CastleGeneratorComponentDef : public MapGeneratorComponentDef
 	IntVec2	 m_offshootWidthRange	= IntVec2(4, 7);		// How wide each offshoot is along the side it sticks out of
 	int		 m_edgeMargin			= 4;					// Courtyard stays this many tiles inside the visible world, so walls and bastions fit
 	int		 m_numBastions			= 3;
+	bool	 m_courtyardIsPath		= false;				// Turns the courtyard (not the bastion pockets) into path tiles
 	Name	 m_wallEntity			= "Wall1x1";
 	uint32_t m_seedOffset			= 0;
 };

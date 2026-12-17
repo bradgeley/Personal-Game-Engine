@@ -20,6 +20,7 @@ BiomeDef::BiomeDef(XmlElement const* biomeDefXmlElement)
 	m_baseTile = XmlUtils::ParseXmlAttribute(*biomeDefXmlElement, "baseTile", m_baseTile);
 	m_goalTile = XmlUtils::ParseXmlAttribute(*biomeDefXmlElement, "goalTile", m_goalTile);
 	m_pathTile = XmlUtils::ParseXmlAttribute(*biomeDefXmlElement, "pathTile", m_pathTile);
+	m_castleCourtyardIsPath = XmlUtils::ParseXmlAttribute(*biomeDefXmlElement, "castleCourtyardIsPath", m_castleCourtyardIsPath);
 
 	XmlElement const* mapGeneratorComponentsElement = biomeDefXmlElement->FirstChildElement("MapGeneratorComponents");
 	ASSERT_OR_DIE(mapGeneratorComponentsElement != nullptr, StringUtils::StringF("BiomeDef %s is missing MapGeneratorComponents element", m_name.ToCStr()));

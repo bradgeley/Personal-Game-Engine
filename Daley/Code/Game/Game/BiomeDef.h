@@ -38,6 +38,7 @@ public:
 	Name		m_baseTile		= "grass";
 	Name		m_goalTile		= "islandWater";
 	Name 		m_pathTile		= "snow";
+	bool		m_castleCourtyardIsPath = true; // False turns off the castles' courtyardIsPath, e.g. where the path is a river
 	std::vector<MapGeneratorComponentDef const*> m_generatorComponentDefs;
 	std::vector<TileSelectorComponentDef const*> m_tileSelectorComponentDefs;
 	LevelWaveGenDef m_waveGenDef;

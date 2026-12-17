@@ -143,6 +143,7 @@ CastleGeneratorComponentDef::CastleGeneratorComponentDef(XmlElement const* xmlEl
 	m_offshootWidthRange = XmlUtils::ParseXmlAttribute(*xmlElement, "offshootWidthRange", m_offshootWidthRange);
 	m_edgeMargin = XmlUtils::ParseXmlAttribute(*xmlElement, "edgeMargin", m_edgeMargin);
 	m_numBastions = XmlUtils::ParseXmlAttribute(*xmlElement, "numBastions", m_numBastions);
+	m_courtyardIsPath = XmlUtils::ParseXmlAttribute(*xmlElement, "courtyardIsPath", m_courtyardIsPath);
 	m_wallEntity = XmlUtils::ParseXmlAttribute(*xmlElement, "wallEntity", m_wallEntity);
 	int seedOffsetAsInt = XmlUtils::ParseXmlAttribute(*xmlElement, "seedOffset", 0);
 	ASSERT_OR_DIE(seedOffsetAsInt >= 0, "seedOffset must be non-negative");
