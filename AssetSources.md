@@ -16,6 +16,7 @@ its license checked (likely needs an artist credit), and the Gypsy font atlas is
 |---|---|---|
 | `Sounds/SFX/ProjectileHit.wav` | Generated from code by Claude (Perl script), 2026-12-17 | Temp |
 | `Sounds/SFX/ProjectileShoot.wav`, `AoESlam.wav`, `LaserBuzz.wav`, `AntSkitter.wav`, `ScorpionSkitter.wav`, `WaterBugSkitter.wav`, `PigTrot.wav` | Generated from code by Claude (Perl scripts), 2026-12-17 | Temp |
+| `Sounds/SFX/AuraHum.wav` | Generated from code by Claude (Perl script), 2026-12-17 | Temp |
 | `Sounds/SFX/WaterDroplet1.wav` | Free download, source not recorded (dev console open sound) | Temp, can't be credited |
 | `Sounds/Music/alex-productions-racing-sport-gaming-racing(chosic.com).mp3` | Alex Productions, from chosic.com (per the filename) | Temp, check the license (likely needs an artist credit) |
 | `Images/MainMenuBackground.png` | ChatGPT, credited on screen ("Temp splash art by ChatGPT") | Temp |

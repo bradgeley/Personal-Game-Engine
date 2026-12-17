@@ -37,7 +37,7 @@
     </Puddle>
   </AoEHitAbilityDef>
 
-  <PassiveAoEAbilityDef name="Rainbow_PassiveAoEAbility">
+  <PassiveAoEAbilityDef name="Rainbow_PassiveAoEAbility" loopSound="Data/Sounds/SFX/AuraHum.wav" loopSoundVolume="0.4">
     <Targeting maxRange="3"/>
     <Puddle>
       <Scaling physical="1" burn="1" poison="1" vulnerability="1" slow="1" haste="1"/>
@@ -164,7 +164,7 @@
   <!-- ==================================================================================================================== -->
   <!-- Passive AoE Attacks -->
   
-  <PassiveAoEAbilityDef name="MintAttack">
+  <PassiveAoEAbilityDef name="MintAttack" loopSound="Data/Sounds/SFX/AuraHum.wav" loopSoundVolume="0.4">
     <Targeting maxRange="4"/>
     <Puddle radius="4">
       <Scaling physical="0.25" burn="0.125" poison="0.0625" vulnerability="0.0625" slow="1"/>
@@ -172,7 +172,7 @@
     </Puddle>
   </PassiveAoEAbilityDef>
 
-  <PassiveAoEAbilityDef name="OrangeSorbetAttack">
+  <PassiveAoEAbilityDef name="OrangeSorbetAttack" loopSound="Data/Sounds/SFX/AuraHum.wav" loopSoundVolume="0.4">
     <Targeting maxRange="4"/>
     <Puddle radius="4">
       <Scaling physical="0.25" burn="0.125" poison="0.0625" vulnerability="0.0625" slow="1"/>

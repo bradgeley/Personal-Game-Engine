@@ -2,6 +2,7 @@
 #pragma once
 #include "Ability.h"
 #include "AbilityComponents.h"
+#include "SoundEffectDef.h"
 
 
 
@@ -34,6 +35,7 @@ public:
 
 public:
 
+	SoundEffectDef					m_loopSound;
 	AbilityAoETargetingComponent	m_targetingComp;
 	AbilityPuddleComponent			m_puddleComp;
 };

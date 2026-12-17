@@ -2,6 +2,7 @@
 #pragma once
 #include "AbilityComponentDefs.h"
 #include "AbilityDef.h"
+#include "SoundEffectDef.h"
 
 
 
@@ -16,6 +17,7 @@ public:
 
 public:
 
+	SoundEffectDef m_loopSound; // Plays while anything is in range, shared by every tower with the same sound
 	AbilityTargetingComponentDef	m_targetingDef;
 	AbilityPuddleComponentDef		m_puddleDef;
 };

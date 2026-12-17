@@ -4,6 +4,7 @@
 #include "CTags.h"
 #include "CTransform.h"
 #include "SCAreaDamage.h"
+#include "SCAudioSystem.h"
 #include "SCRenderer.h"
 #include "SCWorld.h"
 #include "DiscShaderCPU.h"
@@ -23,6 +24,7 @@ PassiveAoEAbility::PassiveAoEAbility(PassiveAoEAbilityDef const& def) : Ability(
 {
 	m_targetingComp = def.m_targetingDef;
 	m_puddleComp = def.m_puddleDef;
+	m_loopSound = def.m_loopSound;
 }
 
 
@@ -51,6 +53,10 @@ void PassiveAoEAbility::Update(SystemContext const& context, CAbility const& abi
 	{
 		return;
 	}
+
+	// Every working tower with the same sound adds to one shared loop, see SCAudioSystem::AddLoopedSoundSource
+	SCAudioSystem& audio = context.GetSingleton<SCAudioSystem>();
+	audio.AddLoopedSoundSource(m_loopSound, location);
 
 	// SAreaDamage applies it later this frame
 	areaDamage.AddTiles(world, m_targetingComp.m_cachedTilesInRange, payload.m_payload);
