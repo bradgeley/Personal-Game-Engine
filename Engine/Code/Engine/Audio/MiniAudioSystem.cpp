@@ -42,6 +42,7 @@ struct MiniAudioSound
 struct MiniAudioImpl
 {
 	ma_engine m_engine;
+	ma_sound_group m_channels[static_cast<int>(AudioChannel::Count)];
 	std::unordered_map<SoundID, MiniAudioSound> m_sounds;
 };
 
@@ -61,6 +62,12 @@ void MiniAudioSystem::Startup()
 	m_miniAudioImpl = new MiniAudioImpl();
 	ma_result result = ma_engine_init(nullptr, &m_miniAudioImpl->m_engine);
 	ASSERT_OR_DIE(result == MA_SUCCESS, "Mini audio engine failed to init.");
+
+	for (ma_sound_group& channel : m_miniAudioImpl->m_channels)
+	{
+		result = ma_sound_group_init(&m_miniAudioImpl->m_engine, 0, nullptr, &channel);
+		ASSERT_OR_DIE(result == MA_SUCCESS, "Mini audio channel failed to init.");
+	}
 }
 
 
@@ -112,6 +119,12 @@ void MiniAudioSystem::Shutdown()
 	}
 	m_miniAudioImpl->m_sounds.clear();
 
+	// After the sounds, which play through them
+	for (ma_sound_group& channel : m_miniAudioImpl->m_channels)
+	{
+		ma_sound_group_uninit(&channel);
+	}
+
 	ma_engine_uninit(&m_miniAudioImpl->m_engine);
 
 	delete m_miniAudioImpl;
@@ -155,15 +168,26 @@ bool MiniAudioSystem::IsSoundPaused(SoundID id) const
 
 
 //----------------------------------------------------------------------------------------------------------------------
-SoundID MiniAudioSystem::PlaySoundFromFile(const char* filepath, bool looping /*= false*/, float volume /*= 1.f*/)
+SoundID MiniAudioSystem::PlaySoundFromFile(const char* filepath, bool looping /*= false*/, float volume /*= 1.f*/, AudioChannel channel /*= AudioChannel::Sfx*/, float pitch /*= 1.f*/, float pan /*= 0.f*/)
 {
+	// Panning is done by hand, so miniaudio's 3D positioning is off. Sound effects are short and play over and over, so
+	// they're decoded once and kept while any copy is playing, instead of read from the file every time. Music streams.
+	ma_uint32 flags = MA_SOUND_FLAG_NO_SPATIALIZATION;
+	if (channel == AudioChannel::Sfx)
+	{
+		flags |= MA_SOUND_FLAG_DECODE;
+	}
+
 	SoundID newID = RequestSoundID();
 	MiniAudioSound& newSound = m_miniAudioImpl->m_sounds[newID];
-	ma_result result = ma_sound_init_from_file(&m_miniAudioImpl->m_engine, filepath, 0, nullptr, nullptr, &newSound.m_sound);
+	ma_sound_group* group = &m_miniAudioImpl->m_channels[static_cast<int>(channel)];
+	ma_result result = ma_sound_init_from_file(&m_miniAudioImpl->m_engine, filepath, flags, group, nullptr, &newSound.m_sound);
 	if (result == MA_SUCCESS)
 	{
 		ma_sound_set_volume(&newSound.m_sound, volume);
 		ma_sound_set_looping(&newSound.m_sound, looping);
+		ma_sound_set_pitch(&newSound.m_sound, pitch);
+		ma_sound_set_pan(&newSound.m_sound, pan);
 		ma_sound_start(&newSound.m_sound);
 		return newID;
 	}
@@ -273,6 +297,48 @@ void MiniAudioSystem::SetSoundLooping(SoundID id, bool looping)
 		return;
 	}
 	ma_sound_set_looping(&sound->second.m_sound, looping);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void MiniAudioSystem::SetSoundPitch(SoundID id, float pitch)
+{
+	auto sound = m_miniAudioImpl->m_sounds.find(id);
+	if (sound == m_miniAudioImpl->m_sounds.end())
+	{
+		return;
+	}
+	ma_sound_set_pitch(&sound->second.m_sound, pitch);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void MiniAudioSystem::SetSoundPan(SoundID id, float pan)
+{
+	auto sound = m_miniAudioImpl->m_sounds.find(id);
+	if (sound == m_miniAudioImpl->m_sounds.end())
+	{
+		return;
+	}
+	ma_sound_set_pan(&sound->second.m_sound, pan);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void MiniAudioSystem::SetChannelVolume(AudioChannel channel, float volume)
+{
+	ma_sound_group_set_volume(&m_miniAudioImpl->m_channels[static_cast<int>(channel)], volume);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+float MiniAudioSystem::GetChannelVolume(AudioChannel channel) const
+{
+	return ma_sound_group_get_volume(&m_miniAudioImpl->m_channels[static_cast<int>(channel)]);
 }
 
 

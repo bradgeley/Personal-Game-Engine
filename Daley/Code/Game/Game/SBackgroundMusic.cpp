@@ -61,12 +61,11 @@ void SBackgroundMusic::ApplyUserSettings()
 	{
 		if (g_userSettings.m_isMusicOn)
 		{
-			audio.m_bgmSoundID = audioSystem.PlaySoundFromFile(BGM_FILEPATH, true, g_userSettings.m_musicVolume);
+			audio.m_bgmSoundID = audioSystem.PlaySoundFromFile(BGM_FILEPATH, true, 1.f, AudioChannel::Music); // The music channel has the volume
 		}
 		return;
 	}
 
-	audioSystem.SetSoundVolume(audio.m_bgmSoundID, g_userSettings.m_musicVolume);
 	if (!g_userSettings.m_isMusicOn)
 	{
 		audioSystem.PauseSound(audio.m_bgmSoundID);

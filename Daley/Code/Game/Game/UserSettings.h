@@ -42,6 +42,7 @@ struct UserSettings
 	// Audio
 	bool m_isMusicOn = false;
 	float m_musicVolume = 0.05f; // 0 to 1
+	float m_sfxVolume = 0.5f; // 0 to 1
 
 	// Game
 	bool m_isAutoSaveOn = true; // When the game pauses, and every so often while playing. Leaving for the main menu always saves

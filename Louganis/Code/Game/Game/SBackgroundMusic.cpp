@@ -93,6 +93,6 @@ void SBackgroundMusic::PlayBGM()
 	}
 	else
 	{
-		audio.m_bgmSoundID = audioSystem.PlaySoundFromFile(BGM_FILEPATH, true, audio.m_bgmVolume);
+		audio.m_bgmSoundID = audioSystem.PlaySoundFromFile(BGM_FILEPATH, true, audio.m_bgmVolume, AudioChannel::Music);
 	}
 }

@@ -86,7 +86,7 @@ SettingsMenuResult SettingsMenu::Update(UIContext& ui, UserSettings& settings)
 {
 	SettingsMenuResult result;
 
-	AABB2 column = UILayout::Anchor(ui.GetBounds(), Vec2(900.f, 975.f), Font::AlignCentered);
+	AABB2 column = UILayout::Anchor(ui.GetBounds(), Vec2(900.f, 1050.f), Font::AlignCentered);
 	ui.Panel(column);
 	column.Squeeze(50.f);
 
@@ -100,6 +100,9 @@ SettingsMenuResult SettingsMenu::Update(UIContext& ui, UserSettings& settings)
 
 	std::string const volumeName = StringUtils::StringF("Music Volume: %.0f%%", settings.m_musicVolume * 100.f);
 	result.m_didChange |= ui.Slider("MusicVolume", AddRow(ui, column, volumeName), settings.m_musicVolume, 0.f, 1.f);
+
+	std::string const sfxVolumeName = StringUtils::StringF("SFX Volume: %.0f%%", settings.m_sfxVolume * 100.f);
+	result.m_didChange |= ui.Slider("SfxVolume", AddRow(ui, column, sfxVolumeName), settings.m_sfxVolume, 0.f, 1.f);
 
 	result.m_didChange |= ui.Toggle("AutoSave", AddRow(ui, column, "Auto Save"), settings.m_isAutoSaveOn);
 	result.m_didChange |= ui.Toggle("CombatText", AddRow(ui, column, "Combat Text"), settings.m_isCombatTextOn);

@@ -31,7 +31,7 @@ public:
     virtual bool IsSoundPaused(SoundID id) const override;
 
     // Play sound
-    virtual SoundID PlaySoundFromFile(const char* filepath, bool looping = false, float volume = 1.f) override;
+    virtual SoundID PlaySoundFromFile(const char* filepath, bool looping = false, float volume = 1.f, AudioChannel channel = AudioChannel::Sfx, float pitch = 1.f, float pan = 0.f) override;
     virtual bool ResumeSound(SoundID id) override;
     virtual bool TogglePaused(SoundID id) override;
 
@@ -42,6 +42,12 @@ public:
     // Configure playing sound
     virtual void SetSoundVolume(SoundID id, float volume) override;
     virtual void SetSoundLooping(SoundID id, bool looping) override;
+    virtual void SetSoundPitch(SoundID id, float pitch) override;
+    virtual void SetSoundPan(SoundID id, float pan) override;
+
+    // Channels
+    virtual void SetChannelVolume(AudioChannel channel, float volume) override;
+    virtual float GetChannelVolume(AudioChannel channel) const override;
 
 public:
 

@@ -1,5 +1,6 @@
 // Bradley Christensen - 2022-2026
 #include "UserSettings.h"
+#include "Engine/Audio/AudioSystem.h"
 #include "Engine/Core/FileUtils.h"
 #include "Engine/Core/NamedProperties.h"
 #include "Engine/Core/StringUtils.h"
@@ -84,6 +85,7 @@ static void ReadSettingsFile(UserSettings& settings)
 	{
 		audio->QueryBoolAttribute("musicOn", &settings.m_isMusicOn);
 		audio->QueryFloatAttribute("musicVolume", &settings.m_musicVolume);
+		audio->QueryFloatAttribute("sfxVolume", &settings.m_sfxVolume);
 	}
 
 	if (XmlElement const* game = root->FirstChildElement("Game"))
@@ -98,6 +100,7 @@ static void ReadSettingsFile(UserSettings& settings)
 	settings.m_windowedResolution.x = MathUtils::Clamp(settings.m_windowedResolution.x, MIN_WINDOWED_RESOLUTION, MAX_WINDOWED_RESOLUTION);
 	settings.m_windowedResolution.y = MathUtils::Clamp(settings.m_windowedResolution.y, MIN_WINDOWED_RESOLUTION, MAX_WINDOWED_RESOLUTION);
 	settings.m_musicVolume = GetValidVolume(settings.m_musicVolume);
+	settings.m_sfxVolume = GetValidVolume(settings.m_sfxVolume);
 }
 
 
@@ -123,6 +126,7 @@ static void WriteSettingsFile(UserSettings const& settings)
 	root->InsertEndChild(audio);
 	audio->SetAttribute("musicOn", settings.m_isMusicOn);
 	audio->SetAttribute("musicVolume", StringUtils::StringF("%g", settings.m_musicVolume).c_str());
+	audio->SetAttribute("sfxVolume", StringUtils::StringF("%g", settings.m_sfxVolume).c_str());
 
 	XmlElement* game = document.NewElement("Game");
 	root->InsertEndChild(game);
@@ -181,6 +185,32 @@ static bool SetMusicVolumeCommand(NamedProperties& args)
 
 
 //----------------------------------------------------------------------------------------------------------------------
+static bool SetSfxVolumeCommand(NamedProperties& args)
+{
+	g_userSettings.m_sfxVolume = GetValidVolume(args.Get("volume", g_userSettings.m_sfxVolume));
+	g_eventSystem->FireEvent("UserSettingsChanged");
+	DevConsoleUtils::LogSuccess("SFX volume is %.2f", g_userSettings.m_sfxVolume);
+	return false;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Each channel's volume applies to every sound on it, so music keeps its volume when a new song starts
+//
+static bool ApplyChannelVolumes(NamedProperties&)
+{
+	if (g_audioSystem)
+	{
+		g_audioSystem->SetChannelVolume(AudioChannel::Music, g_userSettings.m_musicVolume);
+		g_audioSystem->SetChannelVolume(AudioChannel::Sfx, g_userSettings.m_sfxVolume);
+	}
+	return false;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 static bool ToggleAutoSaveCommand(NamedProperties&)
 {
 	g_userSettings.m_isAutoSaveOn = !g_userSettings.m_isAutoSaveOn;
@@ -220,6 +250,7 @@ static bool PrintUserSettingsCommand(NamedProperties&)
 	DevConsoleUtils::Log(Rgba8::AliceBlue, "Window mode: %s, %d x %d when windowed (SetWindowMode)", GetWindowModeName(settings.m_windowMode), settings.m_windowedResolution.x, settings.m_windowedResolution.y);
 	DevConsoleUtils::Log(Rgba8::AliceBlue, "Music: %s (ToggleBGM)", GetOnOffString(settings.m_isMusicOn));
 	DevConsoleUtils::Log(Rgba8::AliceBlue, "Music volume: %.2f (SetVolume_BGM)", settings.m_musicVolume);
+	DevConsoleUtils::Log(Rgba8::AliceBlue, "SFX volume: %.2f (SetVolume_SFX)", settings.m_sfxVolume);
 	DevConsoleUtils::Log(Rgba8::AliceBlue, "Auto save: %s (ToggleAutoSave)", GetOnOffString(settings.m_isAutoSaveOn));
 	DevConsoleUtils::Log(Rgba8::AliceBlue, "Combat text: %s (ToggleCombatText)", GetOnOffString(settings.m_isCombatTextOn));
 	DevConsoleUtils::Log(Rgba8::AliceBlue, "Open modifiers on level up: %s (ToggleAutoOpenModifiers)", GetOnOffString(settings.m_isAutoOpenModifiersOn));
@@ -234,9 +265,12 @@ void UserSettings::Startup()
 	DevConsoleUtils::AddDevConsoleCommand("UserSettings", &PrintUserSettingsCommand);
 	DevConsoleUtils::AddDevConsoleCommand("ToggleBGM", &ToggleMusicCommand);
 	DevConsoleUtils::AddDevConsoleCommand("SetVolume_BGM", &SetMusicVolumeCommand, "volume", DevConsoleArgType::Float);
+	DevConsoleUtils::AddDevConsoleCommand("SetVolume_SFX", &SetSfxVolumeCommand, "volume", DevConsoleArgType::Float);
 	DevConsoleUtils::AddDevConsoleCommand("ToggleAutoSave", &ToggleAutoSaveCommand);
 	DevConsoleUtils::AddDevConsoleCommand("ToggleCombatText", &ToggleCombatTextCommand);
 	DevConsoleUtils::AddDevConsoleCommand("ToggleAutoOpenModifiers", &ToggleAutoOpenModifiersCommand);
+
+	g_eventSystem->SubscribeFunction("UserSettingsChanged", &ApplyChannelVolumes);
 
 	ReadSettingsFile(*this);
 	Apply();
@@ -275,6 +309,9 @@ void UserSettings::Shutdown()
 	DevConsoleUtils::RemoveDevConsoleCommand("UserSettings", &PrintUserSettingsCommand);
 	DevConsoleUtils::RemoveDevConsoleCommand("ToggleBGM", &ToggleMusicCommand);
 	DevConsoleUtils::RemoveDevConsoleCommand("SetVolume_BGM", &SetMusicVolumeCommand);
+	DevConsoleUtils::RemoveDevConsoleCommand("SetVolume_SFX", &SetSfxVolumeCommand);
+
+	g_eventSystem->UnsubscribeFunction("UserSettingsChanged", &ApplyChannelVolumes);
 	DevConsoleUtils::RemoveDevConsoleCommand("ToggleAutoSave", &ToggleAutoSaveCommand);
 	DevConsoleUtils::RemoveDevConsoleCommand("ToggleCombatText", &ToggleCombatTextCommand);
 	DevConsoleUtils::RemoveDevConsoleCommand("ToggleAutoOpenModifiers", &ToggleAutoOpenModifiersCommand);
@@ -307,6 +344,7 @@ bool UserSettings::IsSameAs(UserSettings const& other) const
 		&& m_windowedResolution == other.m_windowedResolution
 		&& m_isMusicOn == other.m_isMusicOn
 		&& m_musicVolume == other.m_musicVolume
+		&& m_sfxVolume == other.m_sfxVolume
 		&& m_isAutoSaveOn == other.m_isAutoSaveOn
 		&& m_isCombatTextOn == other.m_isCombatTextOn
 		&& m_isAutoOpenModifiersOn == other.m_isAutoOpenModifiersOn;
