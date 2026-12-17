@@ -54,6 +54,12 @@ void SRunModifier::Run(SystemContext const& context) const
 		return;
 	}
 
+	if (!gameState.IsPaused()) // Opened by levelling up, after these choices were rolled and then hidden with M
+	{
+		gameState.TogglePaused();
+		return;
+	}
+
 	int choice = scInput.m_modifierChoice;
 	if (choice == -1)
 	{

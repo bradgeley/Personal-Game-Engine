@@ -90,6 +90,7 @@ static void ReadSettingsFile(UserSettings& settings)
 	{
 		game->QueryBoolAttribute("autoSave", &settings.m_isAutoSaveOn);
 		game->QueryBoolAttribute("combatText", &settings.m_isCombatTextOn);
+		game->QueryBoolAttribute("autoOpenModifiers", &settings.m_isAutoOpenModifiersOn);
 	}
 
 	// The file can be edited by hand
@@ -127,6 +128,7 @@ static void WriteSettingsFile(UserSettings const& settings)
 	root->InsertEndChild(game);
 	game->SetAttribute("autoSave", settings.m_isAutoSaveOn);
 	game->SetAttribute("combatText", settings.m_isCombatTextOn);
+	game->SetAttribute("autoOpenModifiers", settings.m_isAutoOpenModifiersOn);
 
 	tinyxml2::XMLPrinter printer;
 	document.Print(&printer);
@@ -199,6 +201,16 @@ static bool ToggleCombatTextCommand(NamedProperties&)
 
 
 //----------------------------------------------------------------------------------------------------------------------
+static bool ToggleAutoOpenModifiersCommand(NamedProperties&)
+{
+	g_userSettings.m_isAutoOpenModifiersOn = !g_userSettings.m_isAutoOpenModifiersOn;
+	DevConsoleUtils::LogSuccess("Opening modifiers on level up is %s", GetOnOffString(g_userSettings.m_isAutoOpenModifiersOn));
+	return false;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 static bool PrintUserSettingsCommand(NamedProperties&)
 {
 	UserSettings const& settings = g_userSettings;
@@ -210,6 +222,7 @@ static bool PrintUserSettingsCommand(NamedProperties&)
 	DevConsoleUtils::Log(Rgba8::AliceBlue, "Music volume: %.2f (SetVolume_BGM)", settings.m_musicVolume);
 	DevConsoleUtils::Log(Rgba8::AliceBlue, "Auto save: %s (ToggleAutoSave)", GetOnOffString(settings.m_isAutoSaveOn));
 	DevConsoleUtils::Log(Rgba8::AliceBlue, "Combat text: %s (ToggleCombatText)", GetOnOffString(settings.m_isCombatTextOn));
+	DevConsoleUtils::Log(Rgba8::AliceBlue, "Open modifiers on level up: %s (ToggleAutoOpenModifiers)", GetOnOffString(settings.m_isAutoOpenModifiersOn));
 	return false;
 }
 
@@ -223,6 +236,7 @@ void UserSettings::Startup()
 	DevConsoleUtils::AddDevConsoleCommand("SetVolume_BGM", &SetMusicVolumeCommand, "volume", DevConsoleArgType::Float);
 	DevConsoleUtils::AddDevConsoleCommand("ToggleAutoSave", &ToggleAutoSaveCommand);
 	DevConsoleUtils::AddDevConsoleCommand("ToggleCombatText", &ToggleCombatTextCommand);
+	DevConsoleUtils::AddDevConsoleCommand("ToggleAutoOpenModifiers", &ToggleAutoOpenModifiersCommand);
 
 	ReadSettingsFile(*this);
 	Apply();
@@ -263,6 +277,7 @@ void UserSettings::Shutdown()
 	DevConsoleUtils::RemoveDevConsoleCommand("SetVolume_BGM", &SetMusicVolumeCommand);
 	DevConsoleUtils::RemoveDevConsoleCommand("ToggleAutoSave", &ToggleAutoSaveCommand);
 	DevConsoleUtils::RemoveDevConsoleCommand("ToggleCombatText", &ToggleCombatTextCommand);
+	DevConsoleUtils::RemoveDevConsoleCommand("ToggleAutoOpenModifiers", &ToggleAutoOpenModifiersCommand);
 }
 
 
@@ -293,5 +308,6 @@ bool UserSettings::IsSameAs(UserSettings const& other) const
 		&& m_isMusicOn == other.m_isMusicOn
 		&& m_musicVolume == other.m_musicVolume
 		&& m_isAutoSaveOn == other.m_isAutoSaveOn
-		&& m_isCombatTextOn == other.m_isCombatTextOn;
+		&& m_isCombatTextOn == other.m_isCombatTextOn
+		&& m_isAutoOpenModifiersOn == other.m_isAutoOpenModifiersOn;
 }

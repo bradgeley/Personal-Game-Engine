@@ -3,6 +3,7 @@
 #include "CDeath.h"
 #include "CommonNames.h"
 #include "SCRunData.h"
+#include "UserSettings.h"
 #include "Engine/ECS/SystemContext.h"
 #include "Engine/Core/NamedProperties.h"
 #include "Engine/Debug/DevConsoleUtils.h"
@@ -52,6 +53,11 @@ void GrantExpInternal(RunData& runData, double exp)
 
 	int levelsGained = levelAfter - levelBefore;
 	runData.m_attributes.AddValue(AttributeNames::ModifierChoices, levelsGained);
+
+	if (levelsGained > 0 && g_userSettings.m_isAutoOpenModifiersOn)
+	{
+		runData.m_wantsModifierChoice = true; // SRunModifier pauses the game and shows them
+	}
 }
 
 

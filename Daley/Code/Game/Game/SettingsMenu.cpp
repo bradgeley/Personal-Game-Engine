@@ -103,6 +103,7 @@ SettingsMenuResult SettingsMenu::Update(UIContext& ui, UserSettings& settings)
 
 	result.m_didChange |= ui.Toggle("AutoSave", AddRow(ui, column, "Auto Save"), settings.m_isAutoSaveOn);
 	result.m_didChange |= ui.Toggle("CombatText", AddRow(ui, column, "Combat Text"), settings.m_isCombatTextOn);
+	result.m_didChange |= ui.Toggle("AutoOpenModifiers", AddRow(ui, column, "Auto Open Modifiers"), settings.m_isAutoOpenModifiersOn);
 
 	UIButtonParams backParams;
 	backParams.m_hotkey = static_cast<int>(KeyCode::Escape);
