@@ -42,14 +42,15 @@ void SWorld::Run(SystemContext const& context) const
 	SCWorld& scWorld = g_ecs->GetSingleton<SCWorld>();
 	auto const& collisionStorage = context.GetArrayStorageConst<CCollision>();
 
-	// Update the enemy counts for each tile, for the tower placement system to use
+	// Update the enemy counts for each tile, for the tower placement system to use. Dead enemies have their collision
+	// disabled, so their corpses don't block towers
 
 	scWorld.m_numEnemiesInTile.SetAll(0);
 
 	for (auto it = context.Iterate<CCollision>(); it.IsValid(); ++it)
 	{
 		CCollision const& collision = collisionStorage[it];
-		if (collision.m_spatialPartitionTileIndex == -1)
+		if (collision.m_spatialPartitionTileIndex == -1 || !collision.IsCollisionEnabled())
 		{
 			continue;
 		}
