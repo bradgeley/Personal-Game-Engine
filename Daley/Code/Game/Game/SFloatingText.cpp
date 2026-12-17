@@ -84,10 +84,10 @@ static void UpdateInstances(std::vector<FloatingTextInstance>& instances, float 
 //
 static FontConstants GetOutlineFontConstants()
 {
-	// Fill edge at alpha 0.45, outline edge at 0.05
-	constexpr float boldness = 0.55f;
+	// Fill edge at alpha 0.46 like other text, outline edge at 0.05
+	constexpr float boldness = 0.54f;
 	constexpr float antiAlias = 0.5f;
-	constexpr float outlineThickness = 0.4f;
+	constexpr float outlineThickness = 0.41f;
 	return FontConstants(Rgba8::Black, boldness, antiAlias, outlineThickness);
 }
 

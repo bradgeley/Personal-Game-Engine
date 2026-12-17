@@ -46,7 +46,7 @@ struct alignas(16) FontConstants
     static int GetSlot() { return 4; }
     
     float m_outlineTint[4]              = { 0.f, 0.f, 0.f, 0.f };
-    float m_boldness                    = 0.66f;
+    float m_boldness                    = 0.54f;    // Text fills where the atlas alpha is above 1 - boldness
     float m_antiAliasAmount             = 0.5f;
     float m_outlineThickness            = 0.f;
 
