@@ -66,7 +66,8 @@ float4 PixelMain(v2p_t input) : SV_Target0
     float4 surfaceColor = SurfaceColorTexture.Sample(SurfaceSampler, texCoord);
 	
     float4 tint = input.tint;
-    float4 color = tint * surfaceColor;
+    // The texture's alpha is a soft distance, not coverage: fill below decides coverage, so it doesn't fade the color
+    float4 color = tint * float4(surfaceColor.rgb, 1.0);
 
     float discardThreshold = 1 - (boldness + outlineThickness);
     float outlineThreshold = discardThreshold + outlineThickness;

@@ -66,7 +66,8 @@ out vec4 outColor;
 void main()
 {
     vec4 surfaceColor = texture(SurfaceColorTexture_t0, v_uvs);
-    vec4 color = v_tint * surfaceColor;
+    // The texture's alpha is a soft distance, not coverage: fill below decides coverage, so it doesn't fade the color
+    vec4 color = v_tint * vec4(surfaceColor.rgb, 1.0);
 
     float discardThreshold = 1.0 - (boldness + outlineThickness);
     float outlineThreshold = discardThreshold + outlineThickness;
