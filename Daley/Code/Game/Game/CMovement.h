@@ -1,5 +1,6 @@
 ﻿// Bradley Christensen - 2022-2026
 #pragma once
+#include "Engine/Core/Name.h"
 #include "Engine/Math/Vec2.h"
 #include <cstdint>
 #include <string>
@@ -49,4 +50,10 @@ public:
     // Definition Data
     float m_movementSpeed               = 0.f;
     float m_rotationSpeedDegPerSec      = 90.f;
+
+    // Definition Data, not saved: loading starts from the def's component. Every moving entity with the same sound and
+    // pitch adds to one shared loop (SSoundEffects).
+    Name m_moveSound                    = Name::Invalid;
+    float m_moveSoundPitch              = 1.f;
+    float m_moveSoundVolume             = 1.f;
 };

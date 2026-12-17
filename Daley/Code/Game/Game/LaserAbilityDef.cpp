@@ -10,6 +10,8 @@
 LaserAbilityDef::LaserAbilityDef(void const* xmlElement) : AbilityDef(xmlElement)
 {
     XmlElement const& elem = *reinterpret_cast<XmlElement const*>(xmlElement);
+    m_loopSound = SoundEffectDef(xmlElement, "loopSound");
+
     if (XmlElement const* targetingElem = elem.FirstChildElement("Targeting"))
     {
         m_targetingDef = AbilityTargetingComponentDef(targetingElem);

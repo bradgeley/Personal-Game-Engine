@@ -11,6 +11,7 @@
 AoEHitAbilityDef::AoEHitAbilityDef(void const* xmlElement) : AbilityDef(xmlElement)
 {
     XmlElement const& elem = *reinterpret_cast<XmlElement const*>(xmlElement);
+    m_hitSound = SoundEffectDef(xmlElement, "hitSound");
 
     if (XmlElement const* cooldownElem = elem.FirstChildElement("Cooldown"))
     {

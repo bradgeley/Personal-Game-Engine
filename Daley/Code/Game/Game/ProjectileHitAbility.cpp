@@ -4,6 +4,7 @@
 #include "EntityDef.h"
 #include "FlavorDef.h"
 #include "ProjectileHitAbilityDef.h"
+#include "SCAudioSystem.h"
 #include "SCRunData.h"
 #include "SEntityFactory.h"
 #include "Engine/Core/BinaryArchive.h"
@@ -22,6 +23,8 @@ ProjectileHitAbility::ProjectileHitAbility(ProjectileHitAbilityDef const& def) :
 {
     m_projectileDefName = def.m_projectileDefName;
     m_projSpeed = def.m_projSpeed;
+    m_shootSound = def.m_shootSound;
+    m_hitSound = def.m_hitSound;
 
     m_cooldownComp = def.m_cooldownDef;
     m_targetingComp = def.m_targetingDef;
@@ -78,6 +81,7 @@ void ProjectileHitAbility::Update(SystemContext const& context, CAbility const& 
 	auto& tagStorage = context.GetArrayStorage<CTags>();
     RandomNumberGenerator& rng = *context.GetSingleton<SCRandomNumberGenerator>().GetRNG();
 	DamageRuleFlags damageRules = context.GetSingletonConst<SCRunData>().GetDamageRules();
+	SCAudioSystem& audio = context.GetSingleton<SCAudioSystem>();
 
     CTags const& ownerTags = tagStorage[m_owner];
 	Rgba8 flavorTint = ownerTags.GetFlavorTint();
@@ -95,6 +99,7 @@ void ProjectileHitAbility::Update(SystemContext const& context, CAbility const& 
     while (m_cooldownComp.m_accumulatedTime > timeBetweenAttacks)
     {
         m_cooldownComp.m_accumulatedTime -= timeBetweenAttacks;
+        audio.PlaySoundEffect(m_shootSound, location); // Once for the whole volley
 
         for (int targetIndex = 0; targetIndex < m_targetingComp.m_targetChains.GetDimensions().x; ++targetIndex)
         {
@@ -121,6 +126,7 @@ void ProjectileHitAbility::Update(SystemContext const& context, CAbility const& 
             projComp.m_targetPos = std::nullopt;
             projComp.m_accumulatedTime += m_cooldownComp.m_accumulatedTime;
             projComp.m_projSpeed = m_projSpeed * timeDilation;
+            projComp.m_hitSound = m_hitSound;
             projComp.m_onHitComp = RollDamageAndEffects(ability, rng, damageRules);
 			projComp.m_onHitComp.m_puddleOnHit.m_renderComp.m_tint = flavorTint;
 			projComp.m_onHitComp.m_puddleOnHit.m_renderComp.m_tint.a = 50;

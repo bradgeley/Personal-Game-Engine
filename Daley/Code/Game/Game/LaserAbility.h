@@ -2,6 +2,7 @@
 #pragma once
 #include "Ability.h"
 #include "AbilityComponents.h"
+#include "SoundEffectDef.h"
 
 
 
@@ -34,6 +35,7 @@ public:
 
 public:
 
+	SoundEffectDef						m_loopSound;
 	AbilityPrecisionTargetingComponent	m_targetingComp;
 	AbilityCooldownComponent 			m_cooldownComp; // Cooldown is 0 for lasers, this is just a receptacle for attack speed modifiers
 	AbilityCritComponent 				m_critComp;

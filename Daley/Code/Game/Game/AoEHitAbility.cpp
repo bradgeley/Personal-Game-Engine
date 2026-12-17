@@ -6,6 +6,7 @@
 #include "EntityDef.h"
 #include "RenderDepth.h"
 #include "SCAreaDamage.h"
+#include "SCAudioSystem.h"
 #include "SCRunData.h"
 #include "SCWorld.h"
 #include "SEntityFactory.h"
@@ -30,6 +31,7 @@ AoEHitAbility::AoEHitAbility(AoEHitAbilityDef const& def) : Ability(def)
 	m_critComp = def.m_critDef;
 	m_splashComp = def.m_splashDef;
 	m_puddleComp = def.m_puddleDef;
+	m_hitSound = def.m_hitSound;
 }
 
 
@@ -61,6 +63,7 @@ void AoEHitAbility::Update(SystemContext const& context, CAbility const& ability
 	auto& puddleStorage = context.GetArrayStorage<CPuddle>();
     RandomNumberGenerator& rng = *context.GetSingleton<SCRandomNumberGenerator>().GetRNG();
 	DamageRuleFlags damageRules = context.GetSingletonConst<SCRunData>().GetDamageRules();
+	SCAudioSystem& audio = context.GetSingleton<SCAudioSystem>();
 	// CAbility (bc this is an ability in a CAbility that can update itself)
 	// Spawn Entities (All)
 
@@ -98,6 +101,8 @@ void AoEHitAbility::Update(SystemContext const& context, CAbility const& ability
         {
             continue;
         }
+
+        audio.PlaySoundEffect(m_hitSound, location);
 
         if (m_splashComp.m_renderComp.has_value())
         {

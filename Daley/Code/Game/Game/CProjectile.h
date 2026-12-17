@@ -3,6 +3,7 @@
 #include "AbilityComponents.h"
 #include "HitPayload.h"
 #include "GameCommon.h"
+#include "SoundEffectDef.h"
 #include "Engine/ECS/EntityID.h"
 #include "Engine/Math/Vec2.h"
 #include <optional>
@@ -42,4 +43,7 @@ public:
     float m_projSpeed = 1.f;
 
     RolledOnHitComponent m_onHitComp;
+
+    // From the ability that shot it. Not saved, so projectiles in flight when a save is loaded land without a sound.
+    SoundEffectDef m_hitSound;
 };

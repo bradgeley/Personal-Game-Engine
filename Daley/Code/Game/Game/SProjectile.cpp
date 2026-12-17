@@ -7,6 +7,7 @@
 #include "CTime.h"
 #include "EntityDef.h"
 #include "SCAreaDamage.h"
+#include "SCAudioSystem.h"
 #include "SCRunData.h"
 #include "SCEntityFactory.h"
 #include "SCWorld.h"
@@ -58,6 +59,7 @@ void SProjectile::Run(SystemContext const& context) const
 	auto& timeStorage = context.GetArrayStorage<CTime>();
 	auto& puddleStorage = context.GetArrayStorage<CPuddle>();
 	auto& areaDamage = context.GetSingleton<SCAreaDamage>();
+	auto& audio = context.GetSingleton<SCAudioSystem>();
 	// Spawn Entity (All)
 
 	BitMask puddleBit = context.GetComponentBitMask<CPuddle>();
@@ -99,6 +101,8 @@ void SProjectile::Run(SystemContext const& context) const
 			transform.m_pos = proj.m_targetPos.value();
 
 			// Projectile hit target
+			audio.PlaySoundEffect(proj.m_hitSound, transform.m_pos);
+
 			EntityID nextTarget = GetNextValidProjTarget(proj, context);
 			if (nextTarget == EntityID::Invalid)
 			{

@@ -5,6 +5,7 @@
 #include "LaserAbilityDef.h"
 #include "RenderDepth.h"
 #include "SCAreaDamage.h"
+#include "SCAudioSystem.h"
 #include "SCRunData.h"
 #include "SEntityFactory.h"
 #include "Engine/Core/ErrorUtils.h"
@@ -24,6 +25,7 @@ LaserAbility::LaserAbility(LaserAbilityDef const& def) : Ability(def)
 	m_renderComp = def.m_renderDef;
 	m_chainComp = def.m_chainDef;
 	m_multishotComp = def.m_multishotDef;
+	m_loopSound = def.m_loopSound;
 }
 
 
@@ -64,6 +66,10 @@ void LaserAbility::Update(SystemContext const& context, CAbility const& ability,
 	{
 		return;
 	}
+
+	// Every firing laser with the same sound adds to one shared loop, see SCAudioSystem::AddLoopedSoundSource
+	SCAudioSystem& audio = context.GetSingleton<SCAudioSystem>();
+	audio.AddLoopedSoundSource(m_loopSound, location);
 
     for (int targetIndex = 0; targetIndex < m_targetingComp.m_targetChains.GetDimensions().x; ++targetIndex)
     {

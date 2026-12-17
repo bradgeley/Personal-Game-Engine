@@ -13,7 +13,7 @@
     <Death baseExpReward="1"></Death>
     <Health maxHealth="100" healthRegen="1"></Health>
     <Lifetime></Lifetime>
-    <Movement moveSpeed="3" pathOnly="true"></Movement>
+    <Movement moveSpeed="3" pathOnly="true" moveSound="Data/Sounds/SFX/AntSkitter.wav" moveSoundPitch="1.15" moveSoundVolume="1"></Movement>
     <Render scale="1" rotateSprite="true"></Render>
     <Tags tags="small,enemy,ant"></Tags>
     <Time></Time>
@@ -27,7 +27,7 @@
     <Death baseExpReward="2"></Death>
     <Health maxHealth="500" healthRegen="1"></Health>
     <Lifetime></Lifetime>
-    <Movement moveSpeed="1.5" pathOnly="true"></Movement>
+    <Movement moveSpeed="1.5" pathOnly="true" moveSound="Data/Sounds/SFX/AntSkitter.wav" moveSoundPitch="1" moveSoundVolume="1"></Movement>
     <Render scale="1.5" rotateSprite="true"></Render>
     <Tags tags="medium,enemy,ant"></Tags>
     <Time></Time>
@@ -41,7 +41,7 @@
     <Death baseExpReward="5"></Death>
     <Health maxHealth="1000" healthRegen="1"></Health>
     <Lifetime></Lifetime>
-    <Movement moveSpeed="1" pathOnly="true"></Movement>
+    <Movement moveSpeed="1" pathOnly="true" moveSound="Data/Sounds/SFX/AntSkitter.wav" moveSoundPitch="0.85" moveSoundVolume="1.2"></Movement>
     <Render scale="2" rotateSprite="true"></Render>
     <Tags tags="large,enemy,ant"></Tags>
     <Time></Time>
@@ -55,7 +55,7 @@
     <Death baseExpReward="100"></Death>
     <Health maxHealth="5000" healthRegen="1"></Health>
     <Lifetime></Lifetime>
-    <Movement moveSpeed="0.75" pathOnly="true"></Movement>
+    <Movement moveSpeed="0.75" pathOnly="true" moveSound="Data/Sounds/SFX/AntSkitter.wav" moveSoundPitch="0.7" moveSoundVolume="1.5"></Movement>
     <Render scale="6" rotateSprite="true"></Render>
     <Tags tags="boss,enemy,ant"></Tags>
     <Time></Time>
@@ -69,7 +69,7 @@
     <Death baseExpReward="1"></Death>
     <Health maxHealth="150" healthRegen="1"></Health>
     <Lifetime></Lifetime>
-    <Movement moveSpeed="2.6" pathOnly="true"></Movement>
+    <Movement moveSpeed="2.6" pathOnly="true" moveSound="Data/Sounds/SFX/ScorpionSkitter.wav" moveSoundPitch="1.15" moveSoundVolume="1"></Movement>
     <Render scale="1" rotateSprite="true"></Render>
     <Tags tags="small,enemy,scorpion"></Tags>
     <Time></Time>
@@ -83,7 +83,7 @@
     <Death baseExpReward="2"></Death>
     <Health maxHealth="700" healthRegen="1"></Health>
     <Lifetime></Lifetime>
-    <Movement moveSpeed="1.35" pathOnly="true"></Movement>
+    <Movement moveSpeed="1.35" pathOnly="true" moveSound="Data/Sounds/SFX/ScorpionSkitter.wav" moveSoundPitch="1" moveSoundVolume="1"></Movement>
     <Render scale="1.5" rotateSprite="true"></Render>
     <Tags tags="medium,enemy,scorpion"></Tags>
     <Time></Time>
@@ -97,7 +97,7 @@
     <Death baseExpReward="5"></Death>
     <Health maxHealth="1500" healthRegen="1"></Health>
     <Lifetime></Lifetime>
-    <Movement moveSpeed="0.9" pathOnly="true"></Movement>
+    <Movement moveSpeed="0.9" pathOnly="true" moveSound="Data/Sounds/SFX/ScorpionSkitter.wav" moveSoundPitch="0.85" moveSoundVolume="1.2"></Movement>
     <Render scale="2" rotateSprite="true"></Render>
     <Tags tags="large,enemy,scorpion"></Tags>
     <Time></Time>
@@ -111,7 +111,7 @@
     <Death baseExpReward="100"></Death>
     <Health maxHealth="7500" healthRegen="1"></Health>
     <Lifetime></Lifetime>
-    <Movement moveSpeed="0.68" pathOnly="true"></Movement>
+    <Movement moveSpeed="0.68" pathOnly="true" moveSound="Data/Sounds/SFX/ScorpionSkitter.wav" moveSoundPitch="0.7" moveSoundVolume="1.5"></Movement>
     <Render scale="6" rotateSprite="true"></Render>
     <Tags tags="boss,enemy,scorpion"></Tags>
     <Time></Time>
@@ -125,7 +125,7 @@
     <Death baseExpReward="1"></Death>
     <Health maxHealth="220" healthRegen="1"></Health>
     <Lifetime></Lifetime>
-    <Movement moveSpeed="2.2" pathOnly="true"></Movement>
+    <Movement moveSpeed="2.2" pathOnly="true" moveSound="Data/Sounds/SFX/WaterBugSkitter.wav" moveSoundPitch="1.15" moveSoundVolume="1"></Movement>
     <Render scale="1" rotateSprite="true"></Render>
     <Tags tags="small,enemy,waterBug"></Tags>
     <Time></Time>
@@ -139,7 +139,7 @@
     <Death baseExpReward="2"></Death>
     <Health maxHealth="950" healthRegen="1"></Health>
     <Lifetime></Lifetime>
-    <Movement moveSpeed="1.2" pathOnly="true"></Movement>
+    <Movement moveSpeed="1.2" pathOnly="true" moveSound="Data/Sounds/SFX/WaterBugSkitter.wav" moveSoundPitch="1" moveSoundVolume="1"></Movement>
     <Render scale="1.5" rotateSprite="true"></Render>
     <Tags tags="medium,enemy,waterBug"></Tags>
     <Time></Time>
@@ -153,7 +153,7 @@
     <Death baseExpReward="5"></Death>
     <Health maxHealth="2100" healthRegen="1"></Health>
     <Lifetime></Lifetime> 
-    <Movement moveSpeed="0.8" pathOnly="true"></Movement>
+    <Movement moveSpeed="0.8" pathOnly="true" moveSound="Data/Sounds/SFX/WaterBugSkitter.wav" moveSoundPitch="0.85" moveSoundVolume="1.2"></Movement>
     <Render scale="2" rotateSprite="true"></Render>
     <Tags tags="large,enemy,waterBug"></Tags>
     <Time></Time>
@@ -167,7 +167,7 @@
     <Death baseExpReward="100"></Death>
     <Health maxHealth="11000" healthRegen="1"></Health>
     <Lifetime></Lifetime>
-    <Movement moveSpeed="0.6" pathOnly="true"></Movement>
+    <Movement moveSpeed="0.6" pathOnly="true" moveSound="Data/Sounds/SFX/WaterBugSkitter.wav" moveSoundPitch="0.7" moveSoundVolume="1.5"></Movement>
     <Render scale="6" rotateSprite="true"></Render>
     <Tags tags="boss,enemy,waterBug"></Tags>
     <Time></Time>
@@ -181,7 +181,7 @@
     <Death baseExpReward="1" corpseDurationSeconds="1.5"></Death>
     <Health maxHealth="180" healthRegen="1"></Health>
     <Lifetime></Lifetime>
-    <Movement moveSpeed="2.4" pathOnly="true"></Movement>
+    <Movement moveSpeed="2.4" pathOnly="true" moveSound="Data/Sounds/SFX/PigTrot.wav" moveSoundPitch="1.15" moveSoundVolume="1"></Movement>
     <Render scale="1"></Render>
     <Tags tags="small,enemy,pig"></Tags>
     <Time></Time>
@@ -195,7 +195,7 @@
     <Death baseExpReward="2" corpseDurationSeconds="1.5"></Death>
     <Health maxHealth="820" healthRegen="1"></Health>
     <Lifetime></Lifetime>
-    <Movement moveSpeed="1.28" pathOnly="true"></Movement>
+    <Movement moveSpeed="1.28" pathOnly="true" moveSound="Data/Sounds/SFX/PigTrot.wav" moveSoundPitch="1" moveSoundVolume="1"></Movement>
     <Render scale="1.5"></Render>
     <Tags tags="medium,enemy,pig"></Tags>
     <Time></Time>
@@ -209,7 +209,7 @@
     <Death baseExpReward="5" corpseDurationSeconds="1.5"></Death>
     <Health maxHealth="1800" healthRegen="1"></Health>
     <Lifetime></Lifetime>
-    <Movement moveSpeed="0.85" pathOnly="true"></Movement>
+    <Movement moveSpeed="0.85" pathOnly="true" moveSound="Data/Sounds/SFX/PigTrot.wav" moveSoundPitch="0.85" moveSoundVolume="1.2"></Movement>
     <Render scale="2"></Render>
     <Tags tags="large,enemy,pig"></Tags>
     <Time></Time>
@@ -223,7 +223,7 @@
     <Death baseExpReward="100" corpseDurationSeconds="1.5"></Death>
     <Health maxHealth="9200" healthRegen="1"></Health>
     <Lifetime></Lifetime>
-    <Movement moveSpeed="0.64" pathOnly="true"></Movement>
+    <Movement moveSpeed="0.64" pathOnly="true" moveSound="Data/Sounds/SFX/PigTrot.wav" moveSoundPitch="0.7" moveSoundVolume="1.5"></Movement>
     <Render scale="6"></Render>
     <Tags tags="boss,enemy,pig"></Tags>
     <Time></Time>

@@ -2,6 +2,7 @@
 #pragma once
 #include "AbilityComponentDefs.h"
 #include "AbilityDef.h"
+#include "SoundEffectDef.h"
 
 
 
@@ -15,6 +16,8 @@ public:
 	virtual AbilityDef* Copy() const override;
 
 public:
+
+	SoundEffectDef m_loopSound; // Plays while firing, shared by every laser with the same sound
 
 	AbilityTargetingComponentDef	m_targetingDef;
 	AbilityOnHitComponentDef		m_onHitDef;

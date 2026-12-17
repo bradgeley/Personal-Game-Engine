@@ -2,6 +2,7 @@
 #pragma once
 #include "AbilityComponentDefs.h"
 #include "AbilityDef.h"
+#include "SoundEffectDef.h"
 #include "Engine/Core/Name.h"
 
 
@@ -19,6 +20,8 @@ public:
 
 	Name m_projectileDefName = Name::Invalid;
 	float m_projSpeed = 1.f;
+	SoundEffectDef m_shootSound; // Once per volley
+	SoundEffectDef m_hitSound; // Carried by each projectile, played where it lands
 	AbilityCooldownComponentDef		m_cooldownDef;
 	AbilityTargetingComponentDef	m_targetingDef;
 	AbilityCritComponentDef			m_critDef;

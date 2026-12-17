@@ -454,6 +454,7 @@ void TowerDefenseState::ConfigureECS()
 
     // Post-Physics
     g_ecs->RegisterSystem<SProjectile>((int) FramePhase::PostPhysics);
+    g_ecs->RegisterSystem<SSoundEffects>((int) FramePhase::PostPhysics); // After everything that queues sounds
     g_ecs->RegisterSystem<SAreaDamage>((int) FramePhase::PostPhysics);
     g_ecs->RegisterSystem<SHealth>((int) FramePhase::PostPhysics);
     g_ecs->RegisterSystem<SCombatText>((int) FramePhase::PostPhysics); // After everything that deals damage

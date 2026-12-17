@@ -17,6 +17,10 @@ CMovement::CMovement(void const* xmlElement)
 
 	bool isConstrainedToPath = XmlUtils::ParseXmlAttribute(elem, "pathOnly", false);
 	SetIsConstrainedToPath(isConstrainedToPath);
+
+	m_moveSound = XmlUtils::ParseXmlAttribute(elem, "moveSound", m_moveSound);
+	m_moveSoundPitch = XmlUtils::ParseXmlAttribute(elem, "moveSoundPitch", m_moveSoundPitch);
+	m_moveSoundVolume = XmlUtils::ParseXmlAttribute(elem, "moveSoundVolume", m_moveSoundVolume);
 }
 
 

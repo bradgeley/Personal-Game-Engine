@@ -13,6 +13,8 @@ ProjectileHitAbilityDef::ProjectileHitAbilityDef(void const* xmlElement) : Abili
     XmlElement const& elem = *reinterpret_cast<XmlElement const*>(xmlElement);
     m_projectileDefName = XmlUtils::ParseXmlAttribute(elem, "projectileDef", m_projectileDefName);
     m_projSpeed = XmlUtils::ParseXmlAttribute(elem, "projSpeed", m_projSpeed);
+    m_shootSound = SoundEffectDef(xmlElement, "shootSound");
+    m_hitSound = SoundEffectDef(xmlElement, "hitSound");
 
     if (XmlElement const* cooldownElem = elem.FirstChildElement("Cooldown"))
     {

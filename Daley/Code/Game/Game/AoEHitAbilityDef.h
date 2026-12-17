@@ -2,6 +2,7 @@
 #pragma once
 #include "AbilityComponentDefs.h"
 #include "AbilityDef.h"
+#include "SoundEffectDef.h"
 
 
 
@@ -16,6 +17,7 @@ public:
 
 public:
 
+	SoundEffectDef m_hitSound; // Once per hit, where it lands
 	AbilityCooldownComponentDef		m_cooldownDef;
 	AbilityTargetingComponentDef	m_targetingDef;
 	AbilityCritComponentDef			m_critDef;

@@ -2,6 +2,7 @@
 #pragma once
 #include "Ability.h"
 #include "AbilityComponents.h"
+#include "SoundEffectDef.h"
 #include "Engine/Core/Name.h"
 
 
@@ -33,6 +34,8 @@ public:
 
 	Name m_projectileDefName = Name::Invalid;
 	float m_projSpeed = 1.f;
+	SoundEffectDef m_shootSound;
+	SoundEffectDef m_hitSound;
 
 	AbilityCooldownComponent			m_cooldownComp;
 	AbilityPrecisionTargetingComponent	m_targetingComp;

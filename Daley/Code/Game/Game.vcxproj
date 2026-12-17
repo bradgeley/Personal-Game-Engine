@@ -365,6 +365,8 @@
     <ClCompile Include="Game\SAIController.cpp" />
     <ClCompile Include="Game\SAnimation.cpp" />
     <ClCompile Include="Game\SBackgroundMusic.cpp" />
+    <ClCompile Include="Game\SoundEffectDef.cpp" />
+    <ClCompile Include="Game\SSoundEffects.cpp" />
     <ClCompile Include="Game\SCamera.cpp" />
     <ClCompile Include="Game\SCCollision.cpp" />
     <ClCompile Include="Game\SPuddle.cpp" />
@@ -511,6 +513,8 @@
     <ClInclude Include="Game\SAIController.h" />
     <ClInclude Include="Game\SAnimation.h" />
     <ClInclude Include="Game\SBackgroundMusic.h" />
+    <ClInclude Include="Game\SoundEffectDef.h" />
+    <ClInclude Include="Game\SSoundEffects.h" />
     <ClInclude Include="Game\SCamera.h" />
     <ClInclude Include="Game\SCCollision.h" />
     <ClInclude Include="Game\SCEventSystem.h" />

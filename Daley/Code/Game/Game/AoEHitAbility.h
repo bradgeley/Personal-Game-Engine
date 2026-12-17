@@ -2,6 +2,7 @@
 #pragma once
 #include "Ability.h"
 #include "AbilityComponents.h"
+#include "SoundEffectDef.h"
 
 
 
@@ -35,6 +36,7 @@ public:
 
 public:
 
+	SoundEffectDef					m_hitSound;
 	AbilityCooldownComponent		m_cooldownComp;
 	AbilityAoETargetingComponent	m_targetingComp;
 	AbilityCritComponent			m_critComp;

@@ -6,7 +6,7 @@
   <!-- ==================================================================================================================== -->
   <!-- Test Attacks -->
 
-  <ProjectileHitAbilityDef name="Rainbow_ProjHitAbility" projectileDef="TowerProj" projSpeed="100">
+  <ProjectileHitAbilityDef name="Rainbow_ProjHitAbility" projectileDef="TowerProj" projSpeed="100" shootSound="Data/Sounds/SFX/ProjectileShoot.wav" shootSoundVolume="0.5" hitSound="Data/Sounds/SFX/ProjectileHit.wav">
     <Cooldown cooldown="2"/>
     <Targeting maxRange="15"/>
     <Crit critChance="0.5" critMulti="0.5"/>
@@ -24,7 +24,7 @@
     </OnHit>
   </ProjectileHitAbilityDef>
 
-  <AoEHitAbilityDef name="Rainbow_AoEHitAbility">
+  <AoEHitAbilityDef name="Rainbow_AoEHitAbility" hitSound="Data/Sounds/SFX/AoESlam.wav">
     <Cooldown cooldown="3"/>
     <Targeting maxRange="10"/>
     <Crit critChance="0.5" critMulti="0.5"/>
@@ -45,7 +45,7 @@
     </Puddle>
   </PassiveAoEAbilityDef>
 
-  <LaserAbilityDef name="Rainbow_LaserAbility">
+  <LaserAbilityDef name="Rainbow_LaserAbility" loopSound="Data/Sounds/SFX/LaserBuzz.wav" loopSoundVolume="0.6">
     <Targeting maxRange="15"/>
     <Render tint="255,0,255, 100"/>
     <Chain maxChains="3" chainDistance="2" chainPayloadMulti="0.5"/>
@@ -62,7 +62,7 @@
   <!-- ==================================================================================================================== -->
   <!-- Projectile Attacks -->
 
-  <ProjectileHitAbilityDef name="VanillaAttack" projectileDef="TowerProj" projSpeed="50">
+  <ProjectileHitAbilityDef name="VanillaAttack" projectileDef="TowerProj" projSpeed="50" shootSound="Data/Sounds/SFX/ProjectileShoot.wav" shootSoundVolume="0.5" hitSound="Data/Sounds/SFX/ProjectileHit.wav">
     <Cooldown cooldown="0.5"/>
     <Targeting maxRange="15"/>
     <OnHit>
@@ -77,7 +77,7 @@
     </OnHit>
   </ProjectileHitAbilityDef>
 
-  <ProjectileHitAbilityDef name="ChocolateAttack" projectileDef="TowerProj" projSpeed="30">
+  <ProjectileHitAbilityDef name="ChocolateAttack" projectileDef="TowerProj" projSpeed="30" shootSound="Data/Sounds/SFX/ProjectileShoot.wav" shootSoundVolume="0.5" hitSound="Data/Sounds/SFX/ProjectileHit.wav">
     <Cooldown cooldown="2"/>
     <Targeting maxRange="12"/>
     <OnHit>
@@ -92,7 +92,7 @@
     </OnHit>
   </ProjectileHitAbilityDef>
 
-  <ProjectileHitAbilityDef name="StrawberryAttack" projectileDef="TowerProj" projSpeed="30">
+  <ProjectileHitAbilityDef name="StrawberryAttack" projectileDef="TowerProj" projSpeed="30" shootSound="Data/Sounds/SFX/ProjectileShoot.wav" shootSoundVolume="0.5" hitSound="Data/Sounds/SFX/ProjectileHit.wav">
     <Cooldown cooldown="1"/>
     <Targeting maxRange="10"/>
     <OnHit>
@@ -107,7 +107,7 @@
     </OnHit>
   </ProjectileHitAbilityDef>
 
-  <ProjectileHitAbilityDef name="PistachioAttack" projectileDef="TowerProj" projSpeed="30">
+  <ProjectileHitAbilityDef name="PistachioAttack" projectileDef="TowerProj" projSpeed="30" shootSound="Data/Sounds/SFX/ProjectileShoot.wav" shootSoundVolume="0.5" hitSound="Data/Sounds/SFX/ProjectileHit.wav">
     <Cooldown cooldown="2"/>
     <Targeting maxRange="12"/>
     <OnHit>
@@ -125,7 +125,7 @@
   <!-- ==================================================================================================================== -->
   <!-- AoEHit Attacks -->
   
-  <AoEHitAbilityDef name="CoconutAttack">
+  <AoEHitAbilityDef name="CoconutAttack" hitSound="Data/Sounds/SFX/AoESlam.wav">
     <Cooldown cooldown="5"/>
     <Targeting maxRange="8"/>
     <Crit critChance="0.1" critMulti="0.5"/>
@@ -139,7 +139,7 @@
     </Puddle>
   </AoEHitAbilityDef>
 
-  <AoEHitAbilityDef name="RaspberrySorbetAttack">
+  <AoEHitAbilityDef name="RaspberrySorbetAttack" hitSound="Data/Sounds/SFX/AoESlam.wav">
     <Cooldown cooldown="2"/>
     <Targeting maxRange="5"/>
     <Crit critChance="0" critMulti="0"/>
@@ -183,7 +183,7 @@
   <!-- ==================================================================================================================== -->
   <!-- Laser Attacks -->
 
-  <LaserAbilityDef name="UbeAttack">
+  <LaserAbilityDef name="UbeAttack" loopSound="Data/Sounds/SFX/LaserBuzz.wav" loopSoundVolume="0.6">
     <Targeting maxRange="8"/>
     <Render tint="174,153,245,100"/>
     <Chain maxChains="1" chainDistance="2" chainPayloadMulti="0.5"/>

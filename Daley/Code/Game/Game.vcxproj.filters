@@ -64,6 +64,12 @@
     <ClCompile Include="Game\SBackgroundMusic.cpp">
       <Filter>ECS\Systems\Audio</Filter>
     </ClCompile>
+    <ClCompile Include="Game\SoundEffectDef.cpp">
+      <Filter>ECS\Systems\Audio</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\SSoundEffects.cpp">
+      <Filter>ECS\Systems\Audio</Filter>
+    </ClCompile>
     <ClCompile Include="Game\SAIController.cpp">
       <Filter>ECS\Systems\AI</Filter>
     </ClCompile>
@@ -493,6 +499,12 @@
       <Filter>ECS\Systems\Rendering</Filter>
     </ClInclude>
     <ClInclude Include="Game\SBackgroundMusic.h">
+      <Filter>ECS\Systems\Audio</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\SoundEffectDef.h">
+      <Filter>ECS\Systems\Audio</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\SSoundEffects.h">
       <Filter>ECS\Systems\Audio</Filter>
     </ClInclude>
     <ClInclude Include="Game\SAIController.h">
