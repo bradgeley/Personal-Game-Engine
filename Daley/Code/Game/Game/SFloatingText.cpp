@@ -43,7 +43,7 @@ bool SFloatingText::SpawnFloatingText(NamedProperties& args)
 	SCCamera const& camera = g_ecs->GetSingleton<SCCamera>();
 	SCFloatingText& floatingText = g_ecs->GetSingleton<SCFloatingText>();
 
-	AABB2 cameraBounds = camera.m_worldCamera.GetOrthoBounds2D();
+	AABB2 cameraBounds = camera.m_worldCamera.GetTranslatedOrthoBounds2D(); // Panning moves the camera, not its ortho bounds
 	float cameraHeight = cameraBounds.GetHeight();
 
 	FloatingTextInstance& instance = floatingText.m_floatingTextInstances.emplace_back();
