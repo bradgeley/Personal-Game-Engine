@@ -91,3 +91,6 @@ Daley/Run/Save/
 *.exe
 
 **/Run/Logs/
+
+# Font atlas generator, kept locally
+BuildScripts/FontAtlas/
