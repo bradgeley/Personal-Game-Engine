@@ -2,9 +2,11 @@
 #include "PassiveAoEAbility.h"
 #include "CAbility.h"
 #include "CTags.h"
+#include "CTime.h"
 #include "CTransform.h"
 #include "SCAreaDamage.h"
 #include "SCAudioSystem.h"
+#include "SCCollision.h"
 #include "SCRenderer.h"
 #include "SCWorld.h"
 #include "DiscShaderCPU.h"
@@ -16,6 +18,33 @@
 #include "Engine/Renderer/InstanceBuffer.h"
 #include "Engine/Renderer/VertexBuffer.h"
 #include "Engine/Renderer/VertexUtils.h"
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Slowed for this frame only, like a slow aura. Every enemy in the tiles, same as the area damage.
+//
+static void SlowEnemiesInTiles(SystemContext const& context, std::vector<int> const& tileIndices)
+{
+	// Read Dependencies
+	SCCollision const& collision = context.GetSingletonConst<SCCollision>();
+
+	// Write Dependencies
+	auto& timeStorage = context.GetArrayStorage<CTime>();
+
+	for (int tileIndex : tileIndices)
+	{
+		collision.ForEachEnemyInTile(tileIndex, [&](EntityID entityID)
+		{
+			if (context.IsValid(entityID))
+			{
+				CTime& time = timeStorage[entityID];
+				time.SetIsSlowedThisFrame(true);
+			}
+			return true;
+		});
+	}
+}
 
 
 
@@ -58,8 +87,16 @@ void PassiveAoEAbility::Update(SystemContext const& context, CAbility const& abi
 	SCAudioSystem& audio = context.GetSingleton<SCAudioSystem>();
 	audio.AddLoopedSoundSource(m_loopSound, location);
 
+	// Passive AoE towers can only slow 1 frame at a time
+	HitPayload areaPayload = payload.m_payload;
+	if (areaPayload.m_slowDuration > 0.f)
+	{
+		SlowEnemiesInTiles(context, m_targetingComp.m_cachedTilesInRange);
+	}
+	areaPayload.m_slowDuration = 0.f;
+
 	// SAreaDamage applies it later this frame
-	areaDamage.AddTiles(world, m_targetingComp.m_cachedTilesInRange, payload.m_payload);
+	areaDamage.AddTiles(world, m_targetingComp.m_cachedTilesInRange, areaPayload);
 }
 
 
