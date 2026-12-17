@@ -6,7 +6,7 @@
   <!-- ==================================================================================================================== -->
   <!-- Enemies -->
 
-  <EntityDef name = "ant">
+  <EntityDef name = "ant" displayName="Ant">
     <AIController isWiggly="true"></AIController>
     <Animation spriteSheet="Data/SpriteSheets/DarkAnt.xml"></Animation>
     <Collision radius="0.5" singleHash="true" type="enemy" ></Collision>
@@ -20,7 +20,7 @@
     <Transform></Transform>
   </EntityDef>
 
-  <EntityDef name = "mediumAnt">
+  <EntityDef name = "mediumAnt" displayName="Medium Ant">
     <AIController isWiggly="true"></AIController>
     <Animation spriteSheet="Data/SpriteSheets/DarkAnt.xml"></Animation>
     <Collision radius="0.75" singleHash="true" type="enemy"></Collision>
@@ -34,7 +34,7 @@
     <Transform></Transform>
   </EntityDef>
 
-  <EntityDef name = "largeAnt">
+  <EntityDef name = "largeAnt" displayName="Large Ant">
     <AIController isWiggly="true"></AIController>
     <Animation spriteSheet="Data/SpriteSheets/DarkAnt.xml"></Animation>
     <Collision radius="1" singleHash="true" type="enemy"></Collision>
@@ -48,7 +48,7 @@
     <Transform></Transform>
   </EntityDef>
 
-  <EntityDef name = "bossAnt">
+  <EntityDef name = "bossAnt" displayName="Ant Boss">
     <AIController isWiggly="true"></AIController>
     <Animation spriteSheet="Data/SpriteSheets/DarkAnt.xml"></Animation>
     <Collision radius="3" singleHash="true" type="enemy"></Collision>
@@ -62,7 +62,7 @@
     <Transform></Transform>
   </EntityDef>
 
-  <EntityDef name = "scorpion">
+  <EntityDef name = "scorpion" displayName="Scorpion">
     <AIController isWiggly="true"></AIController>
     <Animation spriteSheet="Data/SpriteSheets/Scorpion.xml"></Animation>
     <Collision radius="0.5" singleHash="true" type="enemy" ></Collision>
@@ -76,7 +76,7 @@
     <Transform></Transform>
   </EntityDef>
 
-  <EntityDef name = "mediumScorpion">
+  <EntityDef name = "mediumScorpion" displayName="Medium Scorpion">
     <AIController isWiggly="true"></AIController>
     <Animation spriteSheet="Data/SpriteSheets/Scorpion.xml"></Animation>
     <Collision radius="0.75" singleHash="true" type="enemy"></Collision>
@@ -90,7 +90,7 @@
     <Transform></Transform>
   </EntityDef>
 
-  <EntityDef name = "largeScorpion">
+  <EntityDef name = "largeScorpion" displayName="Large Scorpion">
     <AIController isWiggly="true"></AIController>
     <Animation spriteSheet="Data/SpriteSheets/Scorpion.xml"></Animation>
     <Collision radius="1" singleHash="true" type="enemy"></Collision>
@@ -104,7 +104,7 @@
     <Transform></Transform>
   </EntityDef>
 
-  <EntityDef name = "bossScorpion">
+  <EntityDef name = "bossScorpion" displayName="Scorpion Boss">
     <AIController isWiggly="true"></AIController>
     <Animation spriteSheet="Data/SpriteSheets/Scorpion.xml"></Animation>
     <Collision radius="3" singleHash="true" type="enemy"></Collision>
@@ -118,7 +118,7 @@
     <Transform></Transform>
   </EntityDef>
 
-  <EntityDef name = "waterBug">
+  <EntityDef name = "waterBug" displayName="Water Bug">
     <AIController isWiggly="true"></AIController>
     <Animation spriteSheet="Data/SpriteSheets/WaterBug.xml"></Animation>
     <Collision radius="0.5" singleHash="true" type="enemy" ></Collision>
@@ -132,7 +132,7 @@
     <Transform></Transform>
   </EntityDef>
 
-  <EntityDef name = "mediumWaterBug">
+  <EntityDef name = "mediumWaterBug" displayName="Medium Water Bug">
     <AIController isWiggly="true"></AIController>
     <Animation spriteSheet="Data/SpriteSheets/WaterBug.xml"></Animation>
     <Collision radius="0.75" singleHash="true" type="enemy"></Collision>
@@ -146,7 +146,7 @@
     <Transform></Transform>
   </EntityDef>
 
-  <EntityDef name = "largeWaterBug">
+  <EntityDef name = "largeWaterBug" displayName="Large Water Bug">
     <AIController isWiggly="true"></AIController>
     <Animation spriteSheet="Data/SpriteSheets/WaterBug.xml"></Animation>
     <Collision radius="1" singleHash="true" type="enemy"></Collision>
@@ -160,7 +160,7 @@
     <Transform></Transform>
   </EntityDef>
 
-  <EntityDef name = "bossWaterBug">
+  <EntityDef name = "bossWaterBug" displayName="Water Bug Boss">
     <AIController isWiggly="true"></AIController>
     <Animation spriteSheet="Data/SpriteSheets/WaterBug.xml"></Animation>
     <Collision radius="3" singleHash="true" type="enemy"></Collision>
@@ -174,7 +174,7 @@
     <Transform></Transform>
   </EntityDef>
 
-  <EntityDef name = "pig">
+  <EntityDef name = "pig" displayName="Pig">
     <AIController isWiggly="true"></AIController>
     <Animation spriteSheet="Data/SpriteSheets/Pig.xml"></Animation>
     <Collision radius="0.5" singleHash="true" type="enemy"></Collision>
@@ -188,7 +188,7 @@
     <Transform></Transform>
   </EntityDef>
 
-  <EntityDef name = "mediumPig">
+  <EntityDef name = "mediumPig" displayName="Medium Pig">
     <AIController isWiggly="true"></AIController>
     <Animation spriteSheet="Data/SpriteSheets/Pig.xml"></Animation>
     <Collision radius="0.75" singleHash="true" type="enemy"></Collision>
@@ -202,7 +202,7 @@
     <Transform></Transform>
   </EntityDef>
 
-  <EntityDef name = "largePig">
+  <EntityDef name = "largePig" displayName="Large Pig">
     <AIController isWiggly="true"></AIController>
     <Animation spriteSheet="Data/SpriteSheets/Pig.xml"></Animation>
     <Collision radius="1" singleHash="true" type="enemy"></Collision>
@@ -216,7 +216,7 @@
     <Transform></Transform>
   </EntityDef>
 
-  <EntityDef name = "bossPig">
+  <EntityDef name = "bossPig" displayName="Pig Boss">
     <AIController isWiggly="true"></AIController>
     <Animation spriteSheet="Data/SpriteSheets/Pig.xml"></Animation>
     <Collision radius="3" singleHash="true" type="enemy"></Collision>

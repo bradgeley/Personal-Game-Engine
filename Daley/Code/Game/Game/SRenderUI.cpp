@@ -5,6 +5,8 @@
 #include "EntityDef.h"
 #include "FlavorDef.h"
 #include "CPlaceable.h"
+#include "CRender.h"
+#include "CTransform.h"
 #include "SCRenderer.h"
 #include "SCInputSystem.h"
 #include "SCWorld.h"
@@ -12,10 +14,20 @@
 #include "Engine/Core/StringUtils.h"
 #include "Engine/ECS/AdminSystem.h"
 #include "Engine/ECS/SystemContext.h"
+#include "Engine/Math/MathUtils.h"
 #include "Engine/Renderer/Renderer.h"
 #include "Engine/Renderer/VertexBuffer.h"
 #include "Engine/Renderer/VertexUtils.h"
 #include "Engine/Renderer/Vertex_PCU.h"
+
+
+
+// The corner brackets around whatever is pinned for the inspection card
+static constexpr float SELECTION_BRACKET_PADDING = 1.2f;				// How far out from the entity's edge the corners sit
+static constexpr float SELECTION_BRACKET_ARM_FRACTION = 0.3f;		// Of the bracketed square's width
+static constexpr float SELECTION_BRACKET_THICKNESS_FRACTION = 0.06f;
+static constexpr float SELECTION_BRACKET_MIN_THICKNESS = 0.05f;		// So small enemies' brackets don't get too thin
+static Rgba8 const SELECTION_BRACKET_TINT = Rgba8(255, 230, 0, 255);
 
 
 
@@ -48,6 +60,93 @@ void SRenderUI::Shutdown() const
 
 
 //----------------------------------------------------------------------------------------------------------------------
+// Does nothing if the entity isn't a tower
+//
+static void AddTowerRangeVerts(SystemContext const& context, VertexBuffer& untexturedVerts, EntityID tower)
+{
+	if (tower == EntityID::Invalid || !context.IsValid(tower))
+	{
+		return;
+	}
+
+	CPlaceable const* placeable = context.GetComponentConst<CPlaceable>(tower);
+	CAbility const* abilityComp = context.GetComponentConst<CAbility>(tower);
+	CTransform const* transform = context.GetComponentConst<CTransform>(tower);
+	if (!placeable || !abilityComp || !transform)
+	{
+		return;
+	}
+
+	for (Ability* const& ability : abilityComp->m_abilities)
+	{
+		ability->AddDebugVerts(untexturedVerts, context, *abilityComp);
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// The box with these two points as opposite corners, whichever way round they are
+//
+static AABB2 GetBoundsBetween(Vec2 const& a, Vec2 const& b)
+{
+	return AABB2(MathUtils::Min(a.x, b.x), MathUtils::Min(a.y, b.y), MathUtils::Max(a.x, b.x), MathUtils::Max(a.y, b.y));
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Four L-shaped corners around a square, each arm a fraction of the square's size
+//
+static void AddSelectionBracketVerts(VertexBuffer& untexturedVerts, Vec2 const& center, float halfSize)
+{
+	float const thickness = MathUtils::Max(halfSize * 2.f * SELECTION_BRACKET_THICKNESS_FRACTION, SELECTION_BRACKET_MIN_THICKNESS);
+	float const armLength = halfSize * 2.f * SELECTION_BRACKET_ARM_FRACTION;
+	for (float const xSign : { -1.f, 1.f })
+	{
+		for (float const ySign : { -1.f, 1.f })
+		{
+			Vec2 const corner = center + Vec2(xSign * halfSize, ySign * halfSize);
+			Vec2 const horizontalEnd = corner + Vec2(-xSign * armLength, -ySign * thickness);
+			Vec2 const verticalEnd = corner + Vec2(-xSign * thickness, -ySign * armLength);
+			VertexUtils::AddVertsForAABB2(untexturedVerts, GetBoundsBetween(corner, horizontalEnd), SELECTION_BRACKET_TINT);
+			VertexUtils::AddVertsForAABB2(untexturedVerts, GetBoundsBetween(corner, verticalEnd), SELECTION_BRACKET_TINT);
+		}
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Corner brackets around the pinned tower or enemy, so it's clear which one the card is showing
+//
+static void AddPinnedSelectionVerts(SystemContext const& context, VertexBuffer& untexturedVerts, EntityID pinned)
+{
+	if (pinned == EntityID::Invalid || !context.IsValid(pinned))
+	{
+		return;
+	}
+
+	CPlaceable const* placeable = context.GetComponentConst<CPlaceable>(pinned);
+	CTransform const* transform = context.GetComponentConst<CTransform>(pinned);
+	if (placeable && transform)
+	{
+		float const halfSize = static_cast<float>(MathUtils::Max(placeable->m_dims.x, placeable->m_dims.y)) * 0.5f * SELECTION_BRACKET_PADDING;
+		AddSelectionBracketVerts(untexturedVerts, transform->m_pos, halfSize);
+		return;
+	}
+
+	CRender const* render = context.GetComponentConst<CRender>(pinned);
+	if (render)
+	{
+		float const halfSize = render->m_renderRadius * SELECTION_BRACKET_PADDING;
+		AddSelectionBracketVerts(untexturedVerts, render->GetRenderPosition(), halfSize);
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 void SRenderUI::Run(SystemContext const& context) const
 {
 	// Read Dependencies
@@ -70,22 +169,16 @@ void SRenderUI::Run(SystemContext const& context) const
 			RenderTowerPlacementPreview(context, scInput.m_towerPlacementRequest);
 		}
 	}
-	else if (scInput.m_towerUnderCursor != EntityID::Invalid)
+	else
 	{
-		// Render info about tower under cursor
-
-		CPlaceable const* placeable = context.GetComponentConst<CPlaceable>(scInput.m_towerUnderCursor);
-		CAbility const* abilityComp = context.GetComponentConst<CAbility>(scInput.m_towerUnderCursor);
-		CTransform const* transform = context.GetComponentConst<CTransform>(scInput.m_towerUnderCursor);
-
-		if (placeable && abilityComp && transform)
+		// The ranges of the tower under the mouse and the pinned tower, if they're different
+		AddTowerRangeVerts(context, untexturedVerts, scInput.m_towerUnderCursor);
+		if (scInput.m_pinnedEntity != scInput.m_towerUnderCursor)
 		{
-			for (Ability* const& ability : abilityComp->m_abilities)
-			{
-				ability->AddDebugVerts(untexturedVerts, context, *abilityComp);
-			}
+			AddTowerRangeVerts(context, untexturedVerts, scInput.m_pinnedEntity);
 		}
 	}
+	AddPinnedSelectionVerts(context, untexturedVerts, scInput.m_pinnedEntity);
 
 	renderer.BindTexture();
 	renderer.BindShader();

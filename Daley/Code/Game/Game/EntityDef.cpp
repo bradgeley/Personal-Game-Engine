@@ -124,6 +124,7 @@ bool EntityDef::GetAllEntityDefsWithTags(std::vector<Name> const& tags, std::vec
 EntityDef::EntityDef(XmlElement const* xmlElement)
 {
     m_name = XmlUtils::ParseXmlAttribute(*xmlElement, "name", m_name);
+    m_displayName = XmlUtils::ParseXmlAttribute(*xmlElement, "displayName", m_name.ToString());
     DevConsoleUtils::Log(Rgba8::LightBlue, "Entity def loading: %s", m_name.ToCStr());
 
     // CAbility

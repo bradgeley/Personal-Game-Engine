@@ -367,6 +367,9 @@
     <ClCompile Include="Game\EnemyAffixDef.cpp">
       <Filter>Definitions\Enemies</Filter>
     </ClCompile>
+    <ClCompile Include="Game\HealthBarIconDef.cpp">
+      <Filter>Definitions\Enemies</Filter>
+    </ClCompile>
     <ClCompile Include="Game\AdjacentHitAbility.cpp">
       <Filter>Definitions\AbilityDefs\Ability\TowerAbilities</Filter>
     </ClCompile>
@@ -846,6 +849,9 @@
     <ClInclude Include="Game\EnemyAffixDef.h">
       <Filter>Definitions\Enemies</Filter>
     </ClInclude>
+    <ClInclude Include="Game\HealthBarIconDef.h">
+      <Filter>Definitions\Enemies</Filter>
+    </ClInclude>
     <ClInclude Include="Game\AttributeDisplayInfo.h">
       <Filter>Definitions</Filter>
     </ClInclude>
@@ -1091,6 +1097,9 @@
       <Filter>Data\Shaders</Filter>
     </Xml>
     <Xml Include="..\..\Run\Data\Definitions\EnemyAffixDefs.xml">
+      <Filter>Data\Definitions</Filter>
+    </Xml>
+    <Xml Include="..\..\Run\Data\Definitions\HealthBarIconDefs.xml">
       <Filter>Data\Definitions</Filter>
     </Xml>
     <Xml Include="..\..\Run\Data\Definitions\AttributeDefs.xml">

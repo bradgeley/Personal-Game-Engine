@@ -4,6 +4,7 @@
 #include "CMovement.h"
 #include "CRender.h"
 #include "CTime.h"
+#include "HealthBarIconDef.h"
 #include "HealthBarShaderCPU.h"
 #include "SCAssetManager.h"
 #include "SCFlowField.h"
@@ -121,31 +122,9 @@ void SRenderHealthBars::Run(SystemContext const& context) const
 			continue;
 		}
 
-		HealthBarInstance instance;
-		instance.m_iconMask = health.m_affixIconMask;
-
 		CTime const& time = timeStorage[it];
-
-		if (health.GetIsProtected())
-		{
-			instance.m_iconMask |= static_cast<uint32_t>(HealthBarIconBit::Protected);
-		}
-		if (time.IsHasted())
-		{
-			instance.m_iconMask |= static_cast<uint32_t>(HealthBarIconBit::Hasted);
-		}
-		if (time.IsSlowed())
-		{
-			instance.m_iconMask |= static_cast<uint32_t>(HealthBarIconBit::Slowed);
-		}
-		if (health.GetIsSuppressingBurn())
-		{
-			instance.m_iconMask |= static_cast<uint32_t>(HealthBarIconBit::SuppressingBurn);
-		}
-		if (health.GetIsSuppressingPoison())
-		{
-			instance.m_iconMask |= static_cast<uint32_t>(HealthBarIconBit::SuppressingPoison);
-		}
+		HealthBarInstance instance;
+		instance.m_iconMask = GetHealthBarIconMask(health, time); // Same icons as the inspection card
 
 		// Count set bits, not matches: an affix and a live state could set the same icon
 		int numIcons = 0;

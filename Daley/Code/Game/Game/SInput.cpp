@@ -1,7 +1,10 @@
 ﻿// Bradley Christensen - 2022-2026
 #include "SInput.h"
+#include "CHealth.h"
 #include "CommonNames.h"
 #include "CPlaceable.h"
+#include "CRender.h"
+#include "CTags.h"
 #include "EntityDef.h"
 #include "GameCommon.h"
 #include "GameState.h"
@@ -20,9 +23,18 @@
 #include "Engine/ECS/SystemContext.h"
 #include "Engine/Events/EventSystem.h"
 #include "Engine/Input/InputSystem.h"
+#include "Engine/Math/MathUtils.h"
 #include "Engine/Math/Vec2.h"
 #include "Engine/Time/Clock.h"
 #include "Engine/Window/Window.h"
+#include <cfloat>
+
+
+
+// Picking the enemy under the mouse
+static constexpr float MIN_ENEMY_PICK_RADIUS = 0.35f;	// So small enemies aren't too hard to hover
+static constexpr float MAGIC_ENEMY_PICK_WEIGHT = 1.5f;
+static constexpr float RARE_ENEMY_PICK_WEIGHT = 2.f;	// Bosses too
 
 
 
@@ -35,6 +47,11 @@
 void SInput::Startup()
 {
 	AddWriteAllDependencies();
+
+	// An ID left from a mission before could point at some other entity in this one
+	SCInputSystem& scInput = g_ecs->GetSingleton<SCInputSystem>();
+	scInput.m_inspectedEntity = EntityID::Invalid;
+	scInput.m_pinnedEntity = EntityID::Invalid;
 
 	SCRunData& scRunData = g_ecs->GetSingleton<SCRunData>();
 	RunData& runData = *scRunData.m_data;
@@ -104,6 +121,108 @@ static EntityID GetTowerAtWorldPos(SystemContext const& context, Vec2 const& wor
 		}
 	}
 	return EntityID::Invalid;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// How much more likely a player is to mean this enemy than a normal one the same distance away
+//
+static float GetEnemyRarityWeight(SystemContext const& context, EntityID enemy)
+{
+	CTags const* tags = context.GetComponentConst<CTags>(enemy);
+	if (!tags)
+	{
+		return 1.f;
+	}
+	if (tags->HasTag(CommonNames::Boss) || tags->HasTag(CommonNames::Rare))
+	{
+		return RARE_ENEMY_PICK_WEIGHT;
+	}
+	if (tags->HasTag(CommonNames::Magic))
+	{
+		return MAGIC_ENEMY_PICK_WEIGHT;
+	}
+	return 1.f;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// The enemy the mouse is most likely pointing at: the closest, relative to its size, with rare and magic enemies winning
+// over normal ones nearby. Invalid if the mouse isn't on any.
+//
+static EntityID GetEnemyAtWorldPos(SystemContext const& context, Vec2 const& worldPos)
+{
+	auto& healthStorage = context.GetArrayStorageConst<CHealth>();
+	auto& renderStorage = context.GetArrayStorageConst<CRender>();
+
+	EntityID bestEnemy = EntityID::Invalid;
+	float bestScore = FLT_MAX;
+	for (auto it = context.Iterate<CHealth, CRender>(); it.IsValid(); ++it)
+	{
+		CRender const& render = renderStorage[it];
+		if (!render.GetIsInCameraView())
+		{
+			continue;
+		}
+
+		CHealth const& health = healthStorage[it];
+		if (health.GetHealthReachedZero())
+		{
+			continue;
+		}
+
+		float const pickRadius = MathUtils::Max(render.m_renderRadius, MIN_ENEMY_PICK_RADIUS);
+		float const normalizedDistance = worldPos.GetDistanceTo(render.GetRenderPosition()) / pickRadius;
+		if (normalizedDistance > 1.f)
+		{
+			continue;
+		}
+
+		// Tags are slow to check, so only for the few enemies under the mouse
+		float const score = normalizedDistance / GetEnemyRarityWeight(context, it.GetEntityID());
+		if (score < bestScore)
+		{
+			bestScore = score;
+			bestEnemy = it.GetEntityID();
+		}
+	}
+	return bestEnemy;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Towers win over enemies walking past them
+//
+static EntityID GetInspectableAtWorldPos(SystemContext const& context, Vec2 const& worldPos)
+{
+	EntityID const tower = GetTowerAtWorldPos(context, worldPos);
+	if (tower != EntityID::Invalid)
+	{
+		return tower;
+	}
+	return GetEnemyAtWorldPos(context, worldPos);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// False once a tower is sold or an enemy dies, so its card goes away
+//
+static bool IsStillInspectable(SystemContext const& context, EntityID entity)
+{
+	if (entity == EntityID::Invalid || !context.IsValid(entity))
+	{
+		return false;
+	}
+	if (context.GetComponentConst<CPlaceable>(entity))
+	{
+		return true;
+	}
+	CHealth const* health = context.GetComponentConst<CHealth>(entity);
+	return health && !health->GetHealthReachedZero();
 }
 
 
@@ -350,8 +469,19 @@ static bool HandleInputEvent(InputEvent const& event, SystemContext const& conte
 	}
 	else if (event.WasKeyJustPressed(KeyCode::Escape))
 	{
-		OpenPauseMenu(context.GetSingleton<SCUserInterface>(), gameState);
-		return false;
+		if (scInput.m_pinnedEntity != EntityID::Invalid) // Unpins first, like it cancels placing a tower
+		{
+			scInput.m_pinnedEntity = EntityID::Invalid;
+		}
+		else
+		{
+			OpenPauseMenu(context.GetSingleton<SCUserInterface>(), gameState);
+			return false;
+		}
+	}
+	else if (event.WasMouseButtonJustPressed(0) && !isMouseOverUI)
+	{
+		scInput.m_pinnedEntity = GetInspectableAtWorldPos(context, mouseWorldLocation); // Clicking nothing unpins
 	}
 
 	// Pause
@@ -397,6 +527,10 @@ void SInput::Run(SystemContext const& context) const
 	scInput.m_towerSwirlRequest = TowerSwirlRequest();
 	scInput.m_towerPlacementRequest = TowerPlacementRequest();
 	scInput.m_modifierChoice = -1;
+	if (!IsStillInspectable(context, scInput.m_pinnedEntity))
+	{
+		scInput.m_pinnedEntity = EntityID::Invalid;
+	}
 
 	if (!window.HasFocus())
 	{
@@ -410,6 +544,7 @@ void SInput::Run(SystemContext const& context) const
 	if (wasPauseMenuOpen)
 	{
 		scInput.m_towerUnderCursor = EntityID::Invalid;
+		scInput.m_inspectedEntity = EntityID::Invalid;
 		return;
 	}
 
@@ -461,6 +596,8 @@ void SInput::Run(SystemContext const& context) const
 	if (IsGameOver(waves, runData))
 	{
 		scInput.m_towerPlacementIndex = -1;
+		scInput.m_pinnedEntity = EntityID::Invalid;
+		scInput.m_inspectedEntity = EntityID::Invalid;
 		return;
 	}
 
@@ -472,10 +609,16 @@ void SInput::Run(SystemContext const& context) const
 	if (isMouseOverUI)
 	{
 		scInput.m_towerUnderCursor = EntityID::Invalid;
+		scInput.m_inspectedEntity = EntityID::Invalid;
 		return;
 	}
 
 	scInput.m_towerUnderCursor = GetTowerAtWorldPos(context, scInput.m_mouseWorldLocation);
+	scInput.m_inspectedEntity = EntityID::Invalid;
+	if (scInput.m_towerPlacementIndex == -1)
+	{
+		scInput.m_inspectedEntity = scInput.m_towerUnderCursor != EntityID::Invalid ? scInput.m_towerUnderCursor : GetEnemyAtWorldPos(context, scInput.m_mouseWorldLocation);
+	}
 
 	// Placement or swirl preview
 	if (scInput.m_towerPlacementIndex != -1)

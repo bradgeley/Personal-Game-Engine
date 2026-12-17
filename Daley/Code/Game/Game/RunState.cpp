@@ -5,6 +5,7 @@
 #include "BiomeDef.h"
 #include "CommonNames.h"
 #include "EnemyAffixDef.h"
+#include "HealthBarIconDef.h"
 #include "FlavorDef.h"
 #include "RunDef.h"
 #include "SaveGame.h"
@@ -55,6 +56,7 @@ void RunState::Enter(NamedProperties const& props)
 	BiomeDef::LoadFromXML();
 	MapGeneratorDef::LoadFromXML();
 	EnemyAffixDef::LoadFromXML();
+	HealthBarIconDef::LoadFromXML();
 	RunDef::LoadFromXML();
 
 	g_eventSystem->SubscribeMethod("MissionOver", this, &RunState::MissionOver);
@@ -168,6 +170,7 @@ bool RunState::InitNewRun(NamedProperties const& props)
 void RunState::Exit(NamedProperties const& props)
 {
 	RunDef::Shutdown();
+	HealthBarIconDef::Shutdown();
 	EnemyAffixDef::Shutdown();
 	MapGeneratorDef::Shutdown();
 	BiomeDef::Shutdown();

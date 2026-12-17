@@ -3,8 +3,9 @@
 #include "AllComponents.h"
 #include "Engine/Core/XmlUtils.h"
 #include "Engine/Core/Name.h"
-#include <vector>
 #include <optional>
+#include <string>
+#include <vector>
 
 
 
@@ -29,6 +30,7 @@ private:
 public:
 
     Name m_name = "Unnamed EntityDef";
+    std::string m_displayName; // What the inspection card calls it, the def name if not set
 
     // Components
     std::optional<CAbility>             m_ability;

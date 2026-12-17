@@ -1,0 +1,34 @@
+<!--Bradley Christensen - 2022-2026-->
+<!-- What each health bar icon is called and what it means, shown on the enemy inspection card -->
+
+
+
+<HealthBarIconDefs>
+
+  <!-- Affixes that change the enemy itself -->
+  <HealthBarIcon name="Bulky" displayName="Bulky" desc="50% more max health."/>
+  <HealthBarIcon name="Speedy" displayName="Speedy" desc="Moves 50% faster."/>
+  <HealthBarIcon name="Armored" displayName="Armored" desc="Takes 50% less physical damage."/>
+  <HealthBarIcon name="ColdBlooded" displayName="Cold Blooded" desc="Takes 50% less burn damage."/>
+  <HealthBarIcon name="IronStomach" displayName="Iron Stomach" desc="Takes 50% less poison damage."/>
+
+  <!-- Aura affixes, then the state each one puts on other enemies -->
+  <HealthBarIcon name="Protective" displayName="Protective" desc="Enemies within 2 tiles can't take damage. Can't be protected itself."/>
+  <HealthBarIcon name="Protected" displayName="Protected" desc="A Protective enemy is nearby, so it can't take damage."/>
+  <HealthBarIcon name="Hasty" displayName="Hasty" desc="Enemies within 5 tiles move 50% faster."/>
+  <HealthBarIcon name="Hasted" displayName="Hasted" desc="Moving 50% faster."/>
+  <HealthBarIcon name="Slowing" displayName="Slowing" desc="Towers within 4 tiles attack at half speed."/>
+  <HealthBarIcon name="Slowed" displayName="Slowed" desc="Moving at half speed."/>
+  <HealthBarIcon name="Fireman" displayName="Fireman" desc="Enemies within 4 tiles take 50% less burn damage."/>
+  <HealthBarIcon name="SuppressingBurn" displayName="Fireproofed" desc="A Fireman is nearby, so it takes 50% less burn damage."/>
+  <HealthBarIcon name="Doctor" displayName="Doctor" desc="Enemies within 4 tiles take 50% less poison damage."/>
+  <HealthBarIcon name="SuppressingPoison" displayName="Inoculated" desc="A Doctor is nearby, so it takes 50% less poison damage."/>
+  <HealthBarIcon name="Healer" displayName="Healer" desc="Enemies within 3 tiles heal 1% of their max health per second."/>
+  <HealthBarIcon name="BeingHealed" displayName="Being Healed" desc="A Healer is nearby, healing it 1% of its max health per second."/>
+
+  <!-- Cleanse affixes -->
+  <HealthBarIcon name="HealBurn" displayName="Clear Burn" desc="Every 10 seconds, clears all burn from enemies within 3 tiles."/>
+  <HealthBarIcon name="HealPoison" displayName="Antidote" desc="Every 10 seconds, clears all poison from enemies within 3 tiles."/>
+  <HealthBarIcon name="HealVulnerability" displayName="Rock Solid" desc="Every 10 seconds, clears all vulnerability from enemies within 3 tiles."/>
+
+</HealthBarIconDefs>

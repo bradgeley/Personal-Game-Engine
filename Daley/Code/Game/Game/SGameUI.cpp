@@ -2,14 +2,17 @@
 #include "SGameUI.h"
 #include "AttributeSet.h"
 #include "CAbility.h"
+#include "CHealth.h"
 #include "CEntityName.h"
 #include "CommonNames.h"
 #include "CPlaceable.h"
 #include "CTags.h"
+#include "CTime.h"
 #include "EntityDef.h"
 #include "FlavorDef.h"
 #include "GameCommon.h"
 #include "GameState.h"
+#include "HealthBarIconDef.h"
 #include "RunModifierDef.h"
 #include "SCAssetManager.h"
 #include "SCGameState.h"
@@ -43,6 +46,17 @@ static constexpr float MODIFIER_ROW_HEIGHT = 40.f;
 static constexpr float MODIFIER_LIST_PADDING = 20.f;
 static constexpr float MODIFIER_LIST_TITLE_HEIGHT = 60.f;
 
+// The tower and enemy cards in the bottom right
+static constexpr float INSPECTION_CARD_WIDTH = 380.f;
+static constexpr float INSPECTION_CARD_ROW_HEIGHT = 36.f;
+static constexpr float INSPECTION_CARD_TITLE_HEIGHT = 50.f;
+static constexpr float INSPECTION_CARD_TITLE_TEXT_SIZE = 40.f;
+static constexpr float INSPECTION_CARD_SECTION_GAP = 14.f;
+static constexpr float INSPECTION_CARD_FOOTER_HEIGHT = 24.f;
+static constexpr float INSPECTION_CARD_FOOTER_TEXT_SIZE = 20.f;
+static Rgba8 const MAGIC_ENEMY_TEXT_TINT = Rgba8(120, 160, 255, 255); // Lighter than the magic outline, to read on the dark card
+static Name const HEALTH_BAR_ICONS_SPRITE_SHEET = Name("Data/SpriteSheets/HealthBarIcons.xml");
+
 
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -50,6 +64,17 @@ struct TowerStat
 {
 	std::string m_label;
 	std::string m_value;
+};
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// The row under the mouse on an inspection card, and what its tooltip says
+//
+struct InspectionCardHover
+{
+	AABB2 m_row;
+	std::string m_tooltip;
 };
 
 
@@ -320,24 +345,69 @@ static void AddFlavorRow(SCUserInterface& userInterface, AssetManager& assetMana
 
 
 //----------------------------------------------------------------------------------------------------------------------
-// Bottom right, for the tower under the mouse: its base flavor as the title, then its swirls, stats, and what it sells for.
-// SInput handles the Z key
+// The hovered row's tooltip is drawn after every row, so it's on top of them
 //
-static void AddTowerCard(SystemContext const& context, SCUserInterface& userInterface, AssetManager& assetManager, RunData const& runData, EntityID tower)
+static void TrackHoveredRow(UIContext const& ui, AABB2 const& row, std::string const& tooltip, InspectionCardHover& out_hover)
 {
-	constexpr float cardWidth = 380.f;
-	constexpr float rowHeight = 36.f;
-	constexpr float titleHeight = 50.f;
-	constexpr float titleTextSize = 40.f;
+	if (!tooltip.empty() && row.IsPointInside(ui.GetMousePosition()))
+	{
+		out_hover.m_row = row;
+		out_hover.m_tooltip = tooltip;
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static void AddHoveredRowTooltip(UIContext& ui, InspectionCardHover const& hover)
+{
+	if (!hover.m_tooltip.empty())
+	{
+		ui.Tooltip(hover.m_row, hover.m_tooltip);
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// The frame both inspection cards share, in the bottom right. Returns the space left for the card's own rows.
+//
+// While hovered, the mouse goes through it. Otherwise whatever is behind the card would stop being hovered as soon as the
+// card appeared. Once pinned it's solid, so its rows can be hovered for their tooltips, and clicking it doesn't unpin.
+//
+static AABB2 AddInspectionCardFrame(UIContext& ui, float contentHeight, bool isPinned)
+{
+	float const cardHeight = contentHeight + INSPECTION_CARD_SECTION_GAP + INSPECTION_CARD_FOOTER_HEIGHT + HUD_PADDING * 2.f;
+	AABB2 card = UILayout::Anchor(ui.GetBounds(), Vec2(INSPECTION_CARD_WIDTH, cardHeight), Font::AlignBottomRight);
+	if (isPinned)
+	{
+		ui.Panel(card);
+	}
+	else
+	{
+		ui.BackgroundPanel(card);
+	}
+	card.Squeeze(HUD_PADDING);
+
+	AABB2 const footer = UILayout::CutBottom(card, INSPECTION_CARD_FOOTER_HEIGHT, INSPECTION_CARD_SECTION_GAP);
+	char const* footerText = isPinned ? "Pinned (Esc to unpin)" : "Click to pin";
+	ui.Label(footer, footerText, Font::AlignLeftCenter, INSPECTION_CARD_FOOTER_TEXT_SIZE, ui.m_style.m_disabledTextTint);
+	return card;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Its base flavor as the title, then its swirls, stats, and what it sells for. SInput handles the Z key, which sells the
+// tower under the mouse, so the sell rows are greyed out on a pinned tower the mouse isn't on.
+//
+static void AddTowerCard(SystemContext const& context, SCUserInterface& userInterface, AssetManager& assetManager, RunData const& runData, EntityID tower, bool isPinned, EntityID towerUnderCursor)
+{
 	constexpr float swirlHeight = 30.f; // The Swirls label is the same size
 	constexpr float swirlTextSize = 24.f;
 	constexpr float swirlIndent = 30.f;
-	constexpr float sectionGap = 14.f;
-
-	if (!context.IsValid(tower)) // May have been sold since SInput found it last frame
-	{
-		return;
-	}
+	constexpr float rowHeight = INSPECTION_CARD_ROW_HEIGHT;
+	constexpr float sectionGap = INSPECTION_CARD_SECTION_GAP;
 
 	CPlaceable const* placeable = context.GetComponentConst<CPlaceable>(tower);
 	CTags const* tags = context.GetComponentConst<CTags>(tower);
@@ -366,34 +436,34 @@ static void AddTowerCard(SystemContext const& context, SCUserInterface& userInte
 
 	int const numSellsLeft = MathUtils::Max(runData.GetIntAttribute(AttributeNames::SellLimit, 0) - runData.GetIntAttribute(AttributeNames::SellsUsed, 0), 0);
 
-	float cardHeight = HUD_PADDING * 2.f + titleHeight + sectionGap + rowHeight * 2.f; // With the 2 rows about selling
+	float contentHeight = INSPECTION_CARD_TITLE_HEIGHT + sectionGap + rowHeight * 2.f; // With the 2 rows about selling
 	if (placeable->m_isGhost)
 	{
-		cardHeight += rowHeight;
+		contentHeight += rowHeight;
 	}
 	if (numSwirls > 0)
 	{
-		cardHeight += static_cast<float>(numSwirls + 1) * swirlHeight;
+		contentHeight += static_cast<float>(numSwirls + 1) * swirlHeight;
 	}
 	if (!stats.empty())
 	{
-		cardHeight += static_cast<float>(stats.size()) * rowHeight + sectionGap;
+		contentHeight += static_cast<float>(stats.size()) * rowHeight + sectionGap;
 	}
 
-	// The mouse goes through it. Otherwise a tower behind the card would stop being hovered as soon as the card appeared
 	UIContext& ui = userInterface.m_ui;
-	AABB2 card = UILayout::Anchor(ui.GetBounds(), Vec2(cardWidth, cardHeight), Font::AlignBottomRight);
-	ui.BackgroundPanel(card);
-	card.Squeeze(HUD_PADDING);
+	AABB2 card = AddInspectionCardFrame(ui, contentHeight, isPinned);
+	InspectionCardHover hover;
 
-	AABB2 const titleRow = UILayout::CutTop(card, titleHeight);
-	if (flavorDefs[0])
+	AABB2 const titleRow = UILayout::CutTop(card, INSPECTION_CARD_TITLE_HEIGHT);
+	FlavorDef const* baseFlavorDef = flavorDefs[0];
+	if (baseFlavorDef)
 	{
-		AddFlavorRow(userInterface, assetManager, titleRow, *flavorDefs[0], titleTextSize);
+		AddFlavorRow(userInterface, assetManager, titleRow, *baseFlavorDef, INSPECTION_CARD_TITLE_TEXT_SIZE);
+		TrackHoveredRow(ui, titleRow, baseFlavorDef->m_desc, hover);
 	}
 	else
 	{
-		ui.Label(titleRow, entityName->m_defName.ToString(), Font::AlignLeftCenter, titleTextSize, ui.m_style.m_textTint);
+		ui.Label(titleRow, entityName->m_defName.ToString(), Font::AlignLeftCenter, INSPECTION_CARD_TITLE_TEXT_SIZE, ui.m_style.m_textTint);
 	}
 
 	if (placeable->m_isGhost)
@@ -409,9 +479,11 @@ static void AddTowerCard(SystemContext const& context, SCUserInterface& userInte
 		ui.Label(UILayout::CutTop(card, swirlHeight), "Swirls", Font::AlignLeftCenter, swirlTextSize, ui.m_style.m_textTint);
 		for (int swirlIndex = 0; swirlIndex < numSwirls; ++swirlIndex)
 		{
+			FlavorDef const& swirlFlavorDef = *flavorDefs[swirlIndex + 1];
 			AABB2 row = UILayout::CutTop(card, swirlHeight);
 			UILayout::CutLeft(row, swirlIndent);
-			AddFlavorRow(userInterface, assetManager, row, *flavorDefs[swirlIndex + 1], swirlTextSize);
+			AddFlavorRow(userInterface, assetManager, row, swirlFlavorDef, swirlTextSize);
+			TrackHoveredRow(ui, row, swirlFlavorDef.m_desc, hover);
 		}
 	}
 	UILayout::CutTop(card, sectionGap);
@@ -427,8 +499,10 @@ static void AddTowerCard(SystemContext const& context, SCUserInterface& userInte
 		UILayout::CutTop(card, sectionGap);
 	}
 
+	bool const canSellWithKey = tower == towerUnderCursor;
 	Rgba8 const sellsLeftTint = numSellsLeft > 0 ? ui.m_style.m_textTint : ui.m_style.m_disabledTextTint;
-	Rgba8 const sellTint = placeable->m_isGhost ? ui.m_style.m_textTint : sellsLeftTint; // Selling a ghost doesn't use one
+	Rgba8 const refundTint = placeable->m_isGhost ? ui.m_style.m_textTint : sellsLeftTint; // Selling a ghost doesn't use one
+	Rgba8 const sellTint = canSellWithKey ? refundTint : ui.m_style.m_disabledTextTint;
 	AABB2 const sellRow = UILayout::CutTop(card, rowHeight);
 	ui.Label(sellRow, "Sell (Z)", Font::AlignLeftCenter, ui.m_style.m_textSize, sellTint);
 	ui.Label(sellRow, StringUtils::StringF("+%s gold", AttributeSet::FormatAttribute(AttributeNames::Gold, runData.GetSellRefund(placeable->m_costOfPurchase, placeable->m_isGhost)).c_str()), Font::AlignRightCenter, ui.m_style.m_textSize, sellTint);
@@ -436,6 +510,165 @@ static void AddTowerCard(SystemContext const& context, SCUserInterface& userInte
 	AABB2 const sellsLeftRow = UILayout::CutTop(card, rowHeight);
 	ui.Label(sellsLeftRow, "Sells Left", Font::AlignLeftCenter, ui.m_style.m_textSize, sellsLeftTint);
 	ui.Label(sellsLeftRow, StringUtils::StringF("%i", numSellsLeft), Font::AlignRightCenter, ui.m_style.m_textSize, sellsLeftTint);
+
+	AddHoveredRowTooltip(ui, hover);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static void AddResistRow(UIContext& ui, AABB2& card, char const* label, float resist)
+{
+	AABB2 const row = UILayout::CutTop(card, INSPECTION_CARD_ROW_HEIGHT);
+	ui.Label(row, label, Font::AlignLeftCenter);
+	ui.Label(row, StringUtils::StringF("%.0f%%", resist * 100.f), Font::AlignRightCenter);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Its name and rarity, health, resistances, and a row for each icon over its health bar right now, with what the icon
+// means as the row's tooltip
+//
+static void AddEnemyCard(SystemContext const& context, SCUserInterface& userInterface, AssetManager& assetManager, EntityID enemy, bool isPinned)
+{
+	constexpr float iconGap = 10.f;
+
+	CHealth const* health = context.GetComponentConst<CHealth>(enemy);
+	CEntityName const* entityName = context.GetComponentConst<CEntityName>(enemy);
+	if (!health || !entityName)
+	{
+		return;
+	}
+
+	EntityDef const* entityDef = EntityDef::GetEntityDef(entityName->m_defName);
+	std::string const displayName = entityDef ? entityDef->m_displayName : entityName->m_defName.ToString();
+
+	UIContext& ui = userInterface.m_ui;
+	char const* rarityText = nullptr;
+	Rgba8 titleTint = ui.m_style.m_textTint;
+	if (CTags const* tags = context.GetComponentConst<CTags>(enemy))
+	{
+		if (tags->HasTag(CommonNames::Boss))
+		{
+			rarityText = "Boss";
+			titleTint = StaticGameSettings::s_rareEnemyOutlineTint;
+		}
+		else if (tags->HasTag(CommonNames::Rare))
+		{
+			rarityText = "Rare";
+			titleTint = StaticGameSettings::s_rareEnemyOutlineTint;
+		}
+		else if (tags->HasTag(CommonNames::Magic))
+		{
+			rarityText = "Magic";
+			titleTint = MAGIC_ENEMY_TEXT_TINT;
+		}
+	}
+
+	uint32_t iconMask = health->m_affixIconMask;
+	if (CTime const* time = context.GetComponentConst<CTime>(enemy))
+	{
+		iconMask = GetHealthBarIconMask(*health, *time);
+	}
+	int numIcons = 0;
+	for (uint32_t mask = iconMask; mask != 0; mask &= mask - 1)
+	{
+		++numIcons;
+	}
+
+	int numResists = 0;
+	for (float const resist : { health->m_physicalResist, health->m_burnResist, health->m_poisonResist })
+	{
+		if (resist > 0.f)
+		{
+			++numResists;
+		}
+	}
+
+	float contentHeight = INSPECTION_CARD_TITLE_HEIGHT + INSPECTION_CARD_SECTION_GAP + INSPECTION_CARD_ROW_HEIGHT * static_cast<float>(1 + numResists);
+	if (numIcons > 0)
+	{
+		contentHeight += INSPECTION_CARD_SECTION_GAP + INSPECTION_CARD_ROW_HEIGHT * static_cast<float>(numIcons);
+	}
+
+	AABB2 card = AddInspectionCardFrame(ui, contentHeight, isPinned);
+	InspectionCardHover hover;
+
+	AABB2 const titleRow = UILayout::CutTop(card, INSPECTION_CARD_TITLE_HEIGHT, INSPECTION_CARD_SECTION_GAP);
+	ui.Label(titleRow, displayName, Font::AlignLeftCenter, INSPECTION_CARD_TITLE_TEXT_SIZE, titleTint);
+	if (rarityText)
+	{
+		ui.Label(titleRow, rarityText, Font::AlignRightCenter, ui.m_style.m_textSize, titleTint);
+	}
+
+	AABB2 const healthRow = UILayout::CutTop(card, INSPECTION_CARD_ROW_HEIGHT);
+	ui.Label(healthRow, "Health", Font::AlignLeftCenter);
+	ui.Label(healthRow, StringUtils::StringF("%.0f/%.0f", health->m_currentHealth, health->m_maxHealth), Font::AlignRightCenter);
+
+	if (health->m_physicalResist > 0.f)
+	{
+		AddResistRow(ui, card, "Physical Resist", health->m_physicalResist);
+	}
+	if (health->m_burnResist > 0.f)
+	{
+		AddResistRow(ui, card, "Burn Resist", health->m_burnResist);
+	}
+	if (health->m_poisonResist > 0.f)
+	{
+		AddResistRow(ui, card, "Poison Resist", health->m_poisonResist);
+	}
+
+	if (numIcons > 0)
+	{
+		UILayout::CutTop(card, INSPECTION_CARD_SECTION_GAP);
+		GridSpriteSheet const* iconSheet = GetSpriteSheet(userInterface, assetManager, HEALTH_BAR_ICONS_SPRITE_SHEET);
+		for (int iconIndex = 0; iconIndex < s_healthBarIconCount; ++iconIndex)
+		{
+			if ((iconMask & (1u << iconIndex)) == 0)
+			{
+				continue;
+			}
+
+			HealthBarIconDef const& iconDef = HealthBarIconDef::GetIconDef(iconIndex);
+			AABB2 const row = UILayout::CutTop(card, INSPECTION_CARD_ROW_HEIGHT);
+			AABB2 rowContents = row;
+			AABB2 icon = UILayout::CutLeft(rowContents, rowContents.GetHeight(), iconGap);
+			icon.Squeeze(3.f);
+			if (iconSheet)
+			{
+				ui.Image(icon, *iconSheet, iconIndex, Rgba8::White); // Each icon's frame is its bit index
+			}
+			ui.Label(rowContents, iconDef.m_displayName, Font::AlignLeftCenter);
+			TrackHoveredRow(ui, row, iconDef.m_desc, hover);
+		}
+	}
+
+	AddHoveredRowTooltip(ui, hover);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Bottom right, for the pinned tower or enemy, or else the one under the mouse
+//
+static void AddInspectionCard(SystemContext const& context, SCUserInterface& userInterface, AssetManager& assetManager, RunData const& runData, SCInputSystem const& scInput)
+{
+	bool const isPinned = scInput.m_pinnedEntity != EntityID::Invalid;
+	EntityID const entity = isPinned ? scInput.m_pinnedEntity : scInput.m_inspectedEntity;
+	if (entity == EntityID::Invalid || !context.IsValid(entity)) // May have been sold or died since SInput found it
+	{
+		return;
+	}
+
+	if (context.GetComponentConst<CPlaceable>(entity))
+	{
+		AddTowerCard(context, userInterface, assetManager, runData, entity, isPinned, scInput.m_towerUnderCursor);
+	}
+	else if (context.GetComponentConst<CHealth>(entity))
+	{
+		AddEnemyCard(context, userInterface, assetManager, entity, isPinned);
+	}
 }
 
 
@@ -848,7 +1081,7 @@ void SGameUI::Run(SystemContext const& context) const
 			AddTowerBar(userInterface, assetManager, runData, scInput.m_towerPlacementIndex);
 			if (canPlay)
 			{
-				AddTowerCard(context, userInterface, assetManager, runData, scInput.m_towerUnderCursor);
+				AddInspectionCard(context, userInterface, assetManager, runData, scInput);
 			}
 		}
 
