@@ -22,8 +22,6 @@
 
 
 //----------------------------------------------------------------------------------------------------------------------
-// Slowed for this frame only, like a slow aura. Every enemy in the tiles, same as the area damage.
-//
 static void SlowEnemiesInTiles(SystemContext const& context, std::vector<int> const& tileIndices)
 {
 	// Read Dependencies
