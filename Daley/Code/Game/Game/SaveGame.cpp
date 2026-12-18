@@ -438,6 +438,24 @@ std::optional<GameMode> SaveGame::GetSavedGameMode(std::string const& filepath)
 
 
 //----------------------------------------------------------------------------------------------------------------------
+bool SaveGame::IsSaveOutOfDate(std::string const& filepath)
+{
+	std::vector<uint8_t> fileBytes;
+	FileUtils::FileReadToBuffer(filepath, fileBytes);
+
+	SaveFileHeader header;
+	if (fileBytes.size() < sizeof(header))
+	{
+		return false;
+	}
+
+	memcpy(&header, fileBytes.data(), sizeof(header));
+	return header.m_magicNumber == SaveFileHeader::s_magicNumber && header.m_version != SaveFileHeader::s_currentVersion;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 bool SaveGame::StartSave(std::string const& filepath, AdminSystem& ecs)
 {
 	UpdateSave(true); // One at a time, they could be to the same file

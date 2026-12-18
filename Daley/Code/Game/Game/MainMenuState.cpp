@@ -105,7 +105,8 @@ void MainMenuState::Enter(NamedProperties const& props)
 	DevConsoleUtils::AddDevConsoleCommand("StartSeededMap", &MainMenuState::StartSeededMap, "biome", DevConsoleArgType::Name, "map", DevConsoleArgType::Name, "seed", DevConsoleArgType::UInt);
 	DevConsoleUtils::AddDevConsoleCommand("load", &SaveGame::LoadCommand, "filepath", DevConsoleArgType::String);
 
-	m_savedGameMode = SaveGame::GetSavedGameMode(SaveGame::s_defaultFilepath);
+	m_isSaveOutOfDate = SaveGame::IsSaveOutOfDate(SaveGame::s_defaultFilepath);
+	m_savedGameMode = m_isSaveOutOfDate ? std::nullopt : SaveGame::GetSavedGameMode(SaveGame::s_defaultFilepath);
 	m_backgroundSheet = g_assetManager->LoadSynchronous<GridSpriteSheet>("Data/SpriteSheets/MainMenuBackground.xml");
 	m_buttonSheet = g_assetManager->LoadSynchronous<GridSpriteSheet>("Data/SpriteSheets/MenuButton.xml");
 }
@@ -174,15 +175,26 @@ void MainMenuState::UpdateMenu()
 	GridSpriteSheet const* buttonImage = g_assetManager->Get<GridSpriteSheet>(m_buttonSheet);
 
 	// Continue at the bottom center. 5:1 like the button image, so it isn't stretched.
-	if (m_savedGameMode.has_value())
+	// Grayed out if the save is from an older version, so it's clear why it can't be continued
+	if (m_savedGameMode.has_value() || m_isSaveOutOfDate)
 	{
 		UIButtonParams continueParams;
-		continueParams.m_hotkey = static_cast<int>(KeyCode::Enter);
+		continueParams.m_hotkey = m_isSaveOutOfDate ? 0 : static_cast<int>(KeyCode::Enter);
+		continueParams.m_isEnabled = !m_isSaveOutOfDate;
 		continueParams.m_image = buttonImage;
 		continueParams.m_textAlignment = Font::AlignLeftCenter; // Clear of the sprinkles on the right
 		continueParams.m_textPadding = MENU_BUTTON_TEXT_PADDING * 2.f;
 		AABB2 const continueBounds = UILayout::Anchor(m_ui.GetBounds(), Vec2(500.f, 100.f), Font::AlignBottomCenter, MENU_MARGIN);
-		if (m_ui.Button("Continue", continueBounds, m_savedGameMode == GameMode::Endless ? "Continue Endless (Enter)" : "Continue Run (Enter)", continueParams))
+		char const* continueText = "Continue Run (Enter)";
+		if (m_isSaveOutOfDate)
+		{
+			continueText = "Save is out of date";
+		}
+		else if (m_savedGameMode == GameMode::Endless)
+		{
+			continueText = "Continue Endless (Enter)";
+		}
+		if (m_ui.Button("Continue", continueBounds, continueText, continueParams))
 		{
 			choice = MainMenuChoice::Continue;
 		}
@@ -192,7 +204,9 @@ void MainMenuState::UpdateMenu()
 	constexpr float numButtons = 4.f;
 	constexpr float columnHeight = numButtons * MENU_BUTTON_HEIGHT + (numButtons - 1.f) * MENU_BUTTON_GAP;
 	AABB2 column = UILayout::Anchor(m_ui.GetBounds(), Vec2(300.f, columnHeight), Font::AlignBottomLeft, MENU_MARGIN);
-	int const defaultHotkey = m_savedGameMode.has_value() ? 0 : static_cast<int>(KeyCode::Enter); // Enter continues if it can
+	// Enter continues if it can. With an out of date save it does nothing, so it doesn't start a run over it by surprise.
+	bool const hasSave = m_savedGameMode.has_value() || m_isSaveOutOfDate;
+	int const defaultHotkey = hasSave ? 0 : static_cast<int>(KeyCode::Enter);
 	if (MainMenuButton(m_ui, column, buttonImage, "New Run", defaultHotkey))
 	{
 		choice = MainMenuChoice::StartJourney;

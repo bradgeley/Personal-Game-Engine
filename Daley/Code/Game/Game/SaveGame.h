@@ -52,6 +52,9 @@ namespace SaveGame
 	// What kind of run it is, for the main menu. Empty if there's no save, or it can't be used (this logs why).
 	std::optional<GameMode> GetSavedGameMode(std::string const& filepath);
 
+	// True if the file is a save, but from a different version of the game, so it can't be loaded
+	bool IsSaveOutOfDate(std::string const& filepath);
+
 	// Copies everything into an archive, then writes the file on another thread. Only call this between frames. Returns
 	// false if it couldn't start.
 	bool StartSave(std::string const& filepath, AdminSystem& ecs);
