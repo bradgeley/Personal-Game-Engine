@@ -48,6 +48,7 @@ public:
 	WebGLRenderer(RendererConfig const& config);
 
 	virtual void Present() const override;
+	virtual RendererBackend GetBackend() const override { return RendererBackend::WebGL; }
 
 	virtual void ClearScreen(Rgba8 const& tint) override;
 	virtual void ClearDepth(float depth) override;

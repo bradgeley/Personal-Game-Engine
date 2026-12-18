@@ -51,6 +51,7 @@ public:
     virtual void BeginFrame() override;
     virtual void EndFrame() override;
     virtual void Present() const override;
+    virtual RendererBackend GetBackend() const override { return RendererBackend::D3D11; }
 
     virtual void SetGpuDrawTimingEnabled(bool enabled) override;
     virtual std::vector<GpuDrawTiming> const& GetGpuDrawTimings() const override;

@@ -6,6 +6,7 @@
 #include "Engine/Input/InputUtils.h"
 #include "Engine/Math/AABB2.h"
 #include "Engine/Math/Vec2.h"
+#include "Engine/Renderer/Renderer.h"
 #include "Engine/UI/UIContext.h"
 #include "Engine/UI/UILayout.h"
 #include "Engine/Window/Window.h"
@@ -82,11 +83,51 @@ static bool AddMaxFPSRow(UIContext& ui, AABB2& column, int& maxFPS)
 
 
 //----------------------------------------------------------------------------------------------------------------------
+// The backends built into this exe. Default shows as the one running, so picking from the list always saves a real one.
+//
+static bool AddRendererRow(UIContext& ui, AABB2& column, RendererBackend& backend)
+{
+	std::vector<RendererBackend> choices;
+	RendererBackend const candidates[] = { RendererBackend::D3D11, RendererBackend::Vulkan };
+	for (RendererBackend const candidate : candidates)
+	{
+		if (RendererUtils::IsBackendCompiledIn(candidate))
+		{
+			choices.push_back(candidate);
+		}
+	}
+	if (choices.size() < 2)
+	{
+		return false; // Nothing to pick between, like on the web
+	}
+
+	RendererBackend const shownBackend = (backend == RendererBackend::Default) ? g_renderer->GetBackend() : backend;
+	std::vector<std::string> options;
+	for (RendererBackend const choice : choices)
+	{
+		options.emplace_back(RendererUtils::GetBackendName(choice));
+	}
+
+	int selectedIndex = static_cast<int>(std::find(choices.begin(), choices.end(), shownBackend) - choices.begin());
+	selectedIndex = std::min(selectedIndex, static_cast<int>(choices.size()) - 1);
+	std::string const rowName = (shownBackend == g_renderer->GetBackend()) ? "Renderer" : "Renderer (on restart)";
+	if (!ui.Selector("Renderer", AddRow(ui, column, rowName), options, selectedIndex))
+	{
+		return false;
+	}
+
+	backend = choices[selectedIndex];
+	return true;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 SettingsMenuResult SettingsMenu::Update(UIContext& ui, UserSettings& settings)
 {
 	SettingsMenuResult result;
 
-	AABB2 column = UILayout::Anchor(ui.GetBounds(), Vec2(900.f, 1050.f), Font::AlignCentered);
+	AABB2 column = UILayout::Anchor(ui.GetBounds(), Vec2(900.f, 1125.f), Font::AlignCentered);
 	ui.Panel(column);
 	column.Squeeze(50.f);
 
@@ -96,6 +137,7 @@ SettingsMenuResult SettingsMenu::Update(UIContext& ui, UserSettings& settings)
 	result.m_didChange |= ui.Toggle("VSync", AddRow(ui, column, "VSync"), settings.m_isVSyncOn);
 	result.m_didChange |= ui.Toggle("MSAA", AddRow(ui, column, "Anti-Aliasing"), settings.m_isMSAAOn);
 	result.m_didChange |= AddMaxFPSRow(ui, column, settings.m_maxFPS);
+	result.m_didChange |= AddRendererRow(ui, column, settings.m_rendererBackend);
 	result.m_didChange |= ui.Toggle("Music", AddRow(ui, column, "Music"), settings.m_isMusicOn);
 
 	std::string const volumeName = StringUtils::StringF("Music Volume: %.0f%%", settings.m_musicVolume * 100.f);

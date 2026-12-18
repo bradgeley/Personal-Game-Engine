@@ -42,6 +42,7 @@ struct RendererConfig
 {
 	RendererUserSettings m_startupUserSettings;
 	Name m_defaultFontName = "Data/Fonts/Gypsy.fnt";
+	RendererBackend m_backend = RendererBackend::Default; // Falls back to the platform default if unavailable
 };
 
 
@@ -87,6 +88,8 @@ public:
     void EndCameraAndWindow(Camera const* camera, Window const* window);
 
     virtual void Present() const = 0;
+
+    virtual RendererBackend GetBackend() const = 0; // The one actually running, which may not be the one asked for
 
     RendererUserSettings GetPerUserSettings() const;
 

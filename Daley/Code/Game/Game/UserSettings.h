@@ -1,6 +1,7 @@
 // Bradley Christensen - 2022-2026
 #pragma once
 #include "Engine/Math/IntVec2.h"
+#include "Engine/Renderer/RendererUtils.h"
 #include "Engine/Window/Window.h"
 
 
@@ -32,12 +33,17 @@ struct UserSettings
 	void Apply(); // Fires the "UserSettingsChanged" event
 	bool IsSameAs(UserSettings const& other) const;
 
+	// The renderer is made before Startup reads the file, so this reads just the backend from it. A -renderer=<name>
+	// command line argument wins over the file.
+	static RendererBackend ReadRendererBackendEarly();
+
 	// Video
 	bool m_isMSAAOn = false;
 	bool m_isVSyncOn = false;
 	int m_maxFPS = 60; // 0 means no cap
 	WindowMode m_windowMode = WindowMode::Borderless;
 	IntVec2 m_windowedResolution = IntVec2(500, 500);
+	RendererBackend m_rendererBackend = RendererBackend::Default; // Takes effect on restart; may differ from the one running
 
 	// Audio
 	bool m_isMusicOn = false;

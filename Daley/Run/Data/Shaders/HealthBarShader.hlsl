@@ -196,7 +196,7 @@ VSOutput VertexMain(VSInput vin, uint vertexID : SV_VertexID, uint instanceID : 
         int iconsCount = 0;
         for (int i = 0; i < 32; i++)
         {
-            if ((iconMask & (1 << i)) != 0)
+            if ((iconMask & (1u << i)) != 0)
             {
                 iconsCount++;
                 if (iconsCount > iconSlotIndex)

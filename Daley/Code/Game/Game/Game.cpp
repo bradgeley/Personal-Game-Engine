@@ -121,6 +121,7 @@ void Game::ConfigureEngine(Engine* engine)
     RendererConfig rendererConfig;
 	rendererConfig.m_startupUserSettings.m_vsyncEnabled = g_userSettings.m_isVSyncOn; // The defaults, the settings file is read once everything has started
 	rendererConfig.m_startupUserSettings.m_msaaEnabled = g_userSettings.m_isMSAAOn;
+	rendererConfig.m_backend = UserSettings::ReadRendererBackendEarly();
     g_renderer = RendererUtils::MakeRenderer(rendererConfig);
     engine->RegisterSubsystem(g_renderer);
 

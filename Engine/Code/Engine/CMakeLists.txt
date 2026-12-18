@@ -39,6 +39,12 @@ if(NOT EMSCRIPTEN)
     find_package(SDL2 CONFIG REQUIRED)
     target_include_directories(Engine PRIVATE ${SDL2_INCLUDE_DIRS})
     target_link_libraries(Engine PRIVATE SDL2::SDL2 SDL2::SDL2main)
+
+    # Vulkan headers only: the backend loads vulkan-1.dll at runtime, and is only built when a game's
+    # EngineBuildPreferences.h finds <vulkan/vulkan.h>
+    if(DEFINED ENV{VULKAN_SDK})
+        target_include_directories(Engine PUBLIC "$ENV{VULKAN_SDK}/Include")
+    endif()
 else()
     message(STATUS "Building Engine for Emscripten (WASM)")
     target_compile_options(Engine PUBLIC -pthread)

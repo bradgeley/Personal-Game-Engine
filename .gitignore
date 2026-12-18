@@ -94,3 +94,6 @@ Daley/Run/Save/
 
 # Font atlas generator, kept locally
 BuildScripts/FontAtlas/
+
+# Copied from the Vulkan SDK by the build
+**/Run/dxcompiler.dll

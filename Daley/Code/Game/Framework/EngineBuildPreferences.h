@@ -37,6 +37,9 @@
 //
 #if defined(_WIN32)
 	#define RENDERER_D3D11
+	#if __has_include(<vulkan/vulkan.h>) // Needs the Vulkan SDK; picked at startup in the video settings
+		#define RENDERER_VULKAN
+	#endif
 #elif defined(__EMSCRIPTEN__)
 	#define RENDERER_WEBGL
 #endif

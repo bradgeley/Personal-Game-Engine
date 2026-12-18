@@ -10,6 +10,8 @@
 #include "Engine/Math/MathUtils.h"
 #include "Engine/Renderer/Renderer.h"
 #include <cmath>
+#include <cstdlib>
+#include <cstring>
 #include <string>
 
 
@@ -33,6 +35,7 @@ static constexpr int MAX_WINDOWED_RESOLUTION = 8192;
 static UserSettings s_settingsInFile; // Or what we last tried to write, so a failed write isn't tried again every frame
 static UserSettings s_settingsLastFrame;
 static float s_secondsUnchanged = 0.f;
+static RendererBackend s_requestedRendererBackend = RendererBackend::Default; // From ReadRendererBackendEarly, to warn if it wasn't used
 
 
 
@@ -79,6 +82,7 @@ static void ReadSettingsFile(UserSettings& settings)
 		video->QueryIntAttribute("maxFPS", &settings.m_maxFPS);
 		settings.m_windowMode = GetWindowModeFromName(XmlUtils::ParseXmlAttribute(*video, "windowMode", ""), settings.m_windowMode);
 		settings.m_windowedResolution = XmlUtils::ParseXmlAttribute(*video, "windowedResolution", settings.m_windowedResolution);
+		settings.m_rendererBackend = RendererUtils::GetBackendFromName(video->Attribute("renderer"), settings.m_rendererBackend);
 	}
 
 	if (XmlElement const* audio = root->FirstChildElement("Audio"))
@@ -121,6 +125,7 @@ static void WriteSettingsFile(UserSettings const& settings)
 	video->SetAttribute("maxFPS", settings.m_maxFPS);
 	video->SetAttribute("windowMode", GetWindowModeName(settings.m_windowMode));
 	video->SetAttribute("windowedResolution", StringUtils::StringF("%d,%d", settings.m_windowedResolution.x, settings.m_windowedResolution.y).c_str());
+	video->SetAttribute("renderer", RendererUtils::GetBackendName(settings.m_rendererBackend));
 
 	XmlElement* audio = document.NewElement("Audio");
 	root->InsertEndChild(audio);
@@ -241,6 +246,96 @@ static bool ToggleAutoOpenModifiersCommand(NamedProperties&)
 
 
 //----------------------------------------------------------------------------------------------------------------------
+static bool ToggleMSAACommand(NamedProperties&)
+{
+	g_userSettings.m_isMSAAOn = !g_userSettings.m_isMSAAOn;
+	g_renderer->SetMSAA(g_userSettings.m_isMSAAOn);
+	DevConsoleUtils::LogSuccess("MSAA is %s", GetOnOffString(g_userSettings.m_isMSAAOn));
+	return false;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static bool ToggleVSyncCommand(NamedProperties&)
+{
+	g_userSettings.m_isVSyncOn = !g_userSettings.m_isVSyncOn;
+	g_renderer->SetVSync(g_userSettings.m_isVSyncOn);
+	DevConsoleUtils::LogSuccess("VSync is %s", GetOnOffString(g_userSettings.m_isVSyncOn));
+	return false;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static bool SetRendererCommand(NamedProperties& args)
+{
+	std::string name = args.Get<std::string>("name", "");
+	RendererBackend backend = RendererUtils::GetBackendFromName(name.c_str(), RendererBackend::Default);
+	if (backend == RendererBackend::Default || !RendererUtils::IsBackendCompiledIn(backend))
+	{
+		DevConsoleUtils::LogError("Unknown or unavailable renderer: %s", name.c_str());
+		return false;
+	}
+
+	g_userSettings.m_rendererBackend = backend;
+	DevConsoleUtils::LogSuccess("Renderer set to %s, restart to use it", RendererUtils::GetBackendName(backend));
+	return false;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// -renderer=<name>, or the fallback if it isn't there
+//
+static RendererBackend GetRendererBackendFromCommandLine(RendererBackend fallback)
+{
+	#if defined(_WIN32)
+		static constexpr char const* PREFIX = "-renderer=";
+		size_t const prefixLength = strlen(PREFIX);
+		for (int argIndex = 1; argIndex < __argc; ++argIndex)
+		{
+			char const* arg = __argv[argIndex];
+			if (arg != nullptr && _strnicmp(arg, PREFIX, prefixLength) == 0)
+			{
+				return RendererUtils::GetBackendFromName(arg + prefixLength, fallback);
+			}
+		}
+	#endif
+	return fallback;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+RendererBackend UserSettings::ReadRendererBackendEarly()
+{
+	UserSettings settingsInFile;
+	ReadSettingsFile(settingsInFile);
+	s_requestedRendererBackend = GetRendererBackendFromCommandLine(settingsInFile.m_rendererBackend);
+	return s_requestedRendererBackend;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// The renderer falls back to the default when the one asked for can't run, which is easy to miss without this
+//
+static void WarnIfRendererFellBack()
+{
+	RendererBackend const runningBackend = g_renderer->GetBackend();
+	if (s_requestedRendererBackend == RendererBackend::Default || s_requestedRendererBackend == runningBackend)
+	{
+		return;
+	}
+
+	char const* reason = RendererUtils::GetBackendUnavailableReason(s_requestedRendererBackend);
+	DevConsoleUtils::LogWarning("Not using the %s renderer (%s), using %s instead", RendererUtils::GetBackendName(s_requestedRendererBackend), reason ? reason : "it failed to start", RendererUtils::GetBackendName(runningBackend));
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 static bool PrintUserSettingsCommand(NamedProperties&)
 {
 	UserSettings const& settings = g_userSettings;
@@ -248,6 +343,7 @@ static bool PrintUserSettingsCommand(NamedProperties&)
 	DevConsoleUtils::Log(Rgba8::AliceBlue, "VSync: %s (ToggleVSync)", GetOnOffString(settings.m_isVSyncOn));
 	DevConsoleUtils::Log(Rgba8::AliceBlue, "Max FPS: %d, 0 means no cap (SetMaxFPS)", settings.m_maxFPS);
 	DevConsoleUtils::Log(Rgba8::AliceBlue, "Window mode: %s, %d x %d when windowed (SetWindowMode)", GetWindowModeName(settings.m_windowMode), settings.m_windowedResolution.x, settings.m_windowedResolution.y);
+	DevConsoleUtils::Log(Rgba8::AliceBlue, "Renderer: %s, running %s (SetRenderer, takes effect on restart)", RendererUtils::GetBackendName(settings.m_rendererBackend), RendererUtils::GetBackendName(g_renderer->GetBackend()));
 	DevConsoleUtils::Log(Rgba8::AliceBlue, "Music: %s (ToggleBGM)", GetOnOffString(settings.m_isMusicOn));
 	DevConsoleUtils::Log(Rgba8::AliceBlue, "Music volume: %.2f (SetVolume_BGM)", settings.m_musicVolume);
 	DevConsoleUtils::Log(Rgba8::AliceBlue, "SFX volume: %.2f (SetVolume_SFX)", settings.m_sfxVolume);
@@ -263,17 +359,21 @@ static bool PrintUserSettingsCommand(NamedProperties&)
 void UserSettings::Startup()
 {
 	DevConsoleUtils::AddDevConsoleCommand("UserSettings", &PrintUserSettingsCommand);
+	DevConsoleUtils::AddDevConsoleCommand("SetRenderer", &SetRendererCommand, "name", DevConsoleArgType::String);
 	DevConsoleUtils::AddDevConsoleCommand("ToggleBGM", &ToggleMusicCommand);
 	DevConsoleUtils::AddDevConsoleCommand("SetVolume_BGM", &SetMusicVolumeCommand, "volume", DevConsoleArgType::Float);
 	DevConsoleUtils::AddDevConsoleCommand("SetVolume_SFX", &SetSfxVolumeCommand, "volume", DevConsoleArgType::Float);
 	DevConsoleUtils::AddDevConsoleCommand("ToggleAutoSave", &ToggleAutoSaveCommand);
 	DevConsoleUtils::AddDevConsoleCommand("ToggleCombatText", &ToggleCombatTextCommand);
 	DevConsoleUtils::AddDevConsoleCommand("ToggleAutoOpenModifiers", &ToggleAutoOpenModifiersCommand);
+	DevConsoleUtils::AddDevConsoleCommand("ToggleMSAA", &ToggleMSAACommand);
+	DevConsoleUtils::AddDevConsoleCommand("ToggleVSync", &ToggleVSyncCommand);
 
 	g_eventSystem->SubscribeFunction("UserSettingsChanged", &ApplyChannelVolumes);
 
 	ReadSettingsFile(*this);
 	Apply();
+	WarnIfRendererFellBack();
 
 	s_settingsInFile = *this;
 	s_settingsLastFrame = *this;
@@ -307,6 +407,7 @@ void UserSettings::Shutdown()
 	}
 
 	DevConsoleUtils::RemoveDevConsoleCommand("UserSettings", &PrintUserSettingsCommand);
+	DevConsoleUtils::RemoveDevConsoleCommand("SetRenderer", &SetRendererCommand);
 	DevConsoleUtils::RemoveDevConsoleCommand("ToggleBGM", &ToggleMusicCommand);
 	DevConsoleUtils::RemoveDevConsoleCommand("SetVolume_BGM", &SetMusicVolumeCommand);
 	DevConsoleUtils::RemoveDevConsoleCommand("SetVolume_SFX", &SetSfxVolumeCommand);
@@ -315,6 +416,8 @@ void UserSettings::Shutdown()
 	DevConsoleUtils::RemoveDevConsoleCommand("ToggleAutoSave", &ToggleAutoSaveCommand);
 	DevConsoleUtils::RemoveDevConsoleCommand("ToggleCombatText", &ToggleCombatTextCommand);
 	DevConsoleUtils::RemoveDevConsoleCommand("ToggleAutoOpenModifiers", &ToggleAutoOpenModifiersCommand);
+	DevConsoleUtils::RemoveDevConsoleCommand("ToggleMSAA", &ToggleMSAACommand);
+	DevConsoleUtils::RemoveDevConsoleCommand("ToggleVSync", &ToggleVSyncCommand);
 }
 
 
@@ -342,6 +445,7 @@ bool UserSettings::IsSameAs(UserSettings const& other) const
 		&& m_maxFPS == other.m_maxFPS
 		&& m_windowMode == other.m_windowMode
 		&& m_windowedResolution == other.m_windowedResolution
+		&& m_rendererBackend == other.m_rendererBackend
 		&& m_isMusicOn == other.m_isMusicOn
 		&& m_musicVolume == other.m_musicVolume
 		&& m_sfxVolume == other.m_sfxVolume

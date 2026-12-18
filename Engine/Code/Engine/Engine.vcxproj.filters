@@ -211,6 +211,39 @@
     <ClCompile Include="Renderer\D3D11\D3D11Renderer.cpp">
       <Filter>Renderer\D3D11</Filter>
     </ClCompile>
+    <ClCompile Include="Renderer\Vulkan\VulkanConstantBuffer.cpp">
+      <Filter>Renderer\Vulkan</Filter>
+    </ClCompile>
+    <ClCompile Include="Renderer\Vulkan\VulkanFunctions.cpp">
+      <Filter>Renderer\Vulkan</Filter>
+    </ClCompile>
+    <ClCompile Include="Renderer\Vulkan\VulkanGPUBuffer.cpp">
+      <Filter>Renderer\Vulkan</Filter>
+    </ClCompile>
+    <ClCompile Include="Renderer\Vulkan\VulkanInstanceBuffer.cpp">
+      <Filter>Renderer\Vulkan</Filter>
+    </ClCompile>
+    <ClCompile Include="Renderer\Vulkan\VulkanRenderer.cpp">
+      <Filter>Renderer\Vulkan</Filter>
+    </ClCompile>
+    <ClCompile Include="Renderer\Vulkan\VulkanRendererDevice.cpp">
+      <Filter>Renderer\Vulkan</Filter>
+    </ClCompile>
+    <ClCompile Include="Renderer\Vulkan\VulkanRendererResources.cpp">
+      <Filter>Renderer\Vulkan</Filter>
+    </ClCompile>
+    <ClCompile Include="Renderer\Vulkan\VulkanShader.cpp">
+      <Filter>Renderer\Vulkan</Filter>
+    </ClCompile>
+    <ClCompile Include="Renderer\Vulkan\VulkanSwapchain.cpp">
+      <Filter>Renderer\Vulkan</Filter>
+    </ClCompile>
+    <ClCompile Include="Renderer\Vulkan\VulkanTexture.cpp">
+      <Filter>Renderer\Vulkan</Filter>
+    </ClCompile>
+    <ClCompile Include="Renderer\Vulkan\VulkanVertexBuffer.cpp">
+      <Filter>Renderer\Vulkan</Filter>
+    </ClCompile>
     <ClCompile Include="Renderer\D3D11\D3D11Texture.cpp">
       <Filter>Renderer\D3D11</Filter>
     </ClCompile>
@@ -602,6 +635,33 @@
     <ClInclude Include="Renderer\D3D11\D3D11Renderer.h">
       <Filter>Renderer\D3D11</Filter>
     </ClInclude>
+    <ClInclude Include="Renderer\Vulkan\VulkanConstantBuffer.h">
+      <Filter>Renderer\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="Renderer\Vulkan\VulkanGPUBuffer.h">
+      <Filter>Renderer\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="Renderer\Vulkan\VulkanInstanceBuffer.h">
+      <Filter>Renderer\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="Renderer\Vulkan\VulkanInternal.h">
+      <Filter>Renderer\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="Renderer\Vulkan\VulkanRenderer.h">
+      <Filter>Renderer\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="Renderer\Vulkan\VulkanShader.h">
+      <Filter>Renderer\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="Renderer\Vulkan\VulkanSwapchain.h">
+      <Filter>Renderer\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="Renderer\Vulkan\VulkanTexture.h">
+      <Filter>Renderer\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="Renderer\Vulkan\VulkanVertexBuffer.h">
+      <Filter>Renderer\Vulkan</Filter>
+    </ClInclude>
     <ClInclude Include="Renderer\D3D11\D3D11Internal.h">
       <Filter>Renderer\D3D11</Filter>
     </ClInclude>
@@ -820,6 +880,9 @@
     </Filter>
     <Filter Include="Renderer\D3D11">
       <UniqueIdentifier>{2adb5848-dafe-4a92-ac50-b0ceba9f2878}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Renderer\Vulkan">
+      <UniqueIdentifier>{7c3e1f52-9b4a-4d2e-8f61-3a5d0c9e2b47}</UniqueIdentifier>
     </Filter>
     <Filter Include="Renderer\WebGL">
       <UniqueIdentifier>{3a1a9974-6e8a-4468-8830-b656cd8868ee}</UniqueIdentifier>

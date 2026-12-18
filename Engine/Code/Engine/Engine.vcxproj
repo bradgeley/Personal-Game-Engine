@@ -135,7 +135,7 @@
       <PreprocessorDefinitions>WIN32;_DEBUG;_LIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <InlineFunctionExpansion>OnlyExplicitInline</InlineFunctionExpansion>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>$(SolutionDir)Code/;$(SolutionDir)../Engine/Code/</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SolutionDir)Code/;$(SolutionDir)../Engine/Code/;$(VULKAN_SDK)\Include</AdditionalIncludeDirectories>
       <LanguageStandard>stdcpp17</LanguageStandard>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
     </ClCompile>
@@ -153,7 +153,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>WIN32;NDEBUG;_LIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>$(SolutionDir)Code/;$(SolutionDir)../Engine/Code/</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SolutionDir)Code/;$(SolutionDir)../Engine/Code/;$(VULKAN_SDK)\Include</AdditionalIncludeDirectories>
       <LanguageStandard>stdcpp17</LanguageStandard>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
     </ClCompile>
@@ -173,7 +173,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>WIN32;NDEBUG;_LIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>$(SolutionDir)Code/;$(SolutionDir)../Engine/Code/</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SolutionDir)Code/;$(SolutionDir)../Engine/Code/;$(VULKAN_SDK)\Include</AdditionalIncludeDirectories>
       <LanguageStandard>stdcpp17</LanguageStandard>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
     </ClCompile>
@@ -192,7 +192,7 @@
       <PreprocessorDefinitions>_DEBUG;_LIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <InlineFunctionExpansion>OnlyExplicitInline</InlineFunctionExpansion>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>$(SolutionDir)Code/;$(SolutionDir)../Engine/Code/</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SolutionDir)Code/;$(SolutionDir)../Engine/Code/;$(VULKAN_SDK)\Include</AdditionalIncludeDirectories>
       <LanguageStandard>stdcpp17</LanguageStandard>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <ExceptionHandling>false</ExceptionHandling>
@@ -211,7 +211,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>NDEBUG;_LIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>$(SolutionDir)Code/;$(SolutionDir)../Engine/Code/</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SolutionDir)Code/;$(SolutionDir)../Engine/Code/;$(VULKAN_SDK)\Include</AdditionalIncludeDirectories>
       <LanguageStandard>stdcpp17</LanguageStandard>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <ExceptionHandling>false</ExceptionHandling>
@@ -232,7 +232,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>NDEBUG;_LIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>$(SolutionDir)Code/;$(SolutionDir)../Engine/Code/</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SolutionDir)Code/;$(SolutionDir)../Engine/Code/;$(VULKAN_SDK)\Include</AdditionalIncludeDirectories>
       <LanguageStandard>stdcpp17</LanguageStandard>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <ExceptionHandling>false</ExceptionHandling>
@@ -330,6 +330,17 @@
     <ClCompile Include="Renderer\D3D11\D3D11Swapchain.cpp" />
     <ClCompile Include="Renderer\D3D11\D3D11Texture.cpp" />
     <ClCompile Include="Renderer\D3D11\D3D11Utils.cpp" />
+    <ClCompile Include="Renderer\Vulkan\VulkanConstantBuffer.cpp" />
+    <ClCompile Include="Renderer\Vulkan\VulkanFunctions.cpp" />
+    <ClCompile Include="Renderer\Vulkan\VulkanGPUBuffer.cpp" />
+    <ClCompile Include="Renderer\Vulkan\VulkanInstanceBuffer.cpp" />
+    <ClCompile Include="Renderer\Vulkan\VulkanRenderer.cpp" />
+    <ClCompile Include="Renderer\Vulkan\VulkanRendererDevice.cpp" />
+    <ClCompile Include="Renderer\Vulkan\VulkanRendererResources.cpp" />
+    <ClCompile Include="Renderer\Vulkan\VulkanShader.cpp" />
+    <ClCompile Include="Renderer\Vulkan\VulkanSwapchain.cpp" />
+    <ClCompile Include="Renderer\Vulkan\VulkanTexture.cpp" />
+    <ClCompile Include="Renderer\Vulkan\VulkanVertexBuffer.cpp" />
     <ClCompile Include="Renderer\D3D11\D3D11VertexBuffer.cpp" />
     <ClCompile Include="Renderer\EngineConstantBuffers.cpp" />
     <ClCompile Include="Renderer\GPUBuffer.cpp" />
@@ -467,6 +478,15 @@
     <ClInclude Include="Renderer\D3D11\D3D11Swapchain.h" />
     <ClInclude Include="Renderer\D3D11\D3D11Texture.h" />
     <ClInclude Include="Renderer\D3D11\D3D11Utils.h" />
+    <ClInclude Include="Renderer\Vulkan\VulkanConstantBuffer.h" />
+    <ClInclude Include="Renderer\Vulkan\VulkanGPUBuffer.h" />
+    <ClInclude Include="Renderer\Vulkan\VulkanInstanceBuffer.h" />
+    <ClInclude Include="Renderer\Vulkan\VulkanInternal.h" />
+    <ClInclude Include="Renderer\Vulkan\VulkanRenderer.h" />
+    <ClInclude Include="Renderer\Vulkan\VulkanShader.h" />
+    <ClInclude Include="Renderer\Vulkan\VulkanSwapchain.h" />
+    <ClInclude Include="Renderer\Vulkan\VulkanTexture.h" />
+    <ClInclude Include="Renderer\Vulkan\VulkanVertexBuffer.h" />
     <ClInclude Include="Renderer\D3D11\D3D11VertexBuffer.h" />
     <ClInclude Include="Renderer\EngineConstantBuffers.h" />
     <ClInclude Include="Renderer\GPUBuffer.h" />
