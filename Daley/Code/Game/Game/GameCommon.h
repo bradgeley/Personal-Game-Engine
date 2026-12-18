@@ -101,6 +101,9 @@ namespace StaticGameSettings
 	static constexpr float s_baseTowerCostRamp				= 0.0f;
 	static constexpr int   s_baseModifierChoices			= 1;
 
+	// Tower Veterancy (see TowerVeterancy.h)
+	static constexpr int   s_towerMaxLevel					= 5;
+
 	// Difficulty Settings
 	static constexpr int   s_maxEnemyAffixes				= 2;
 	static constexpr float s_endlessEntityMultiplierIncreasePerWave = 1.1f;

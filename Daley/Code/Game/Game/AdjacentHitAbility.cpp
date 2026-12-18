@@ -3,6 +3,8 @@
 #include "AdjacentHitAbilityDef.h"
 #include "CPlaceable.h"
 #include "CTime.h"
+#include "SCVeterancy.h"
+#include "TowerVeterancy.h"
 #include "WorldSettings.h"
 #include "Engine/Core/BinaryArchive.h"
 #include "Engine/Core/ErrorUtils.h"
@@ -45,10 +47,13 @@ void AdjacentHitAbility::Update(SystemContext const& context, CAbility const& ab
     }
 
 	auto& timeStorage = context.GetArrayStorage<CTime>();
+	SCVeterancy& veterancy = context.GetSingleton<SCVeterancy>();
+	float attackExperience = TowerVeterancy::GetAttackExperience(ability, m_cooldownComp.m_cooldownSeconds);
 
     while (m_cooldownComp.m_accumulatedTime > timeBetweenAttacks)
     {
         m_cooldownComp.m_accumulatedTime -= timeBetweenAttacks;
+        veterancy.AddExperience(m_owner, attackExperience);
 
 		for (EntityID targetID : m_targetingComp.m_targets)
 		{

@@ -8,8 +8,10 @@
 #include "SCAreaDamage.h"
 #include "SCAudioSystem.h"
 #include "SCRunData.h"
+#include "SCVeterancy.h"
 #include "SCWorld.h"
 #include "SEntityFactory.h"
+#include "TowerVeterancy.h"
 #include "Engine/Core/BinaryArchive.h"
 #include "Engine/Core/ErrorUtils.h"
 #include "Engine/ECS/SystemContext.h"
@@ -64,6 +66,7 @@ void AoEHitAbility::Update(SystemContext const& context, CAbility const& ability
     RandomNumberGenerator& rng = *context.GetSingleton<SCRandomNumberGenerator>().GetRNG();
 	DamageRuleFlags damageRules = context.GetSingletonConst<SCRunData>().GetDamageRules();
 	SCAudioSystem& audio = context.GetSingleton<SCAudioSystem>();
+	SCVeterancy& veterancy = context.GetSingleton<SCVeterancy>();
 	// CAbility (bc this is an ability in a CAbility that can update itself)
 	// Spawn Entities (All)
 
@@ -84,6 +87,7 @@ void AoEHitAbility::Update(SystemContext const& context, CAbility const& ability
     }
 
 	float maxRange = m_targetingComp.GetMaxRange(ability);
+	float attackExperience = TowerVeterancy::GetAttackExperience(ability, m_cooldownComp.m_cooldownSeconds);
 
 	// Only checks that something is in range: the damage goes to every enemy in the tiles in range (see SCAreaDamage)
 	if (!m_targetingComp.FindTargets(context, ability, 1))
@@ -101,6 +105,8 @@ void AoEHitAbility::Update(SystemContext const& context, CAbility const& ability
         {
             continue;
         }
+
+        veterancy.AddExperience(m_owner, attackExperience);
 
         audio.PlaySoundEffect(m_hitSound, location);
 

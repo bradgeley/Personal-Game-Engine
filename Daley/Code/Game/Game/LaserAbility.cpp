@@ -7,7 +7,9 @@
 #include "SCAreaDamage.h"
 #include "SCAudioSystem.h"
 #include "SCRunData.h"
+#include "SCVeterancy.h"
 #include "SEntityFactory.h"
+#include "TowerVeterancy.h"
 #include "Engine/Core/ErrorUtils.h"
 #include "Engine/ECS/SystemContext.h"
 #include "Engine/Math/GeometryUtils.h"
@@ -70,6 +72,9 @@ void LaserAbility::Update(SystemContext const& context, CAbility const& ability,
 	// Every firing laser with the same sound adds to one shared loop, see SCAudioSystem::AddLoopedSoundSource
 	SCAudioSystem& audio = context.GetSingleton<SCAudioSystem>();
 	audio.AddLoopedSoundSource(m_loopSound, location);
+
+	SCVeterancy& veterancy = context.GetSingleton<SCVeterancy>();
+	veterancy.AddExperience(m_owner, TowerVeterancy::GetExperienceOverTime(ability, deltaSeconds));
 
     for (int targetIndex = 0; targetIndex < m_targetingComp.m_targetChains.GetDimensions().x; ++targetIndex)
     {

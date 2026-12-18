@@ -35,6 +35,7 @@ enum class TowerSwirlResult
     CannotAfford,
     AlreadyHasFlavor,
     PlaceableCannotSwirl, // For when trying to swirl a wall1x1 into a tower, for example
+    NotMaxLevel, // Towers can only be swirled at max veterancy level
 };
 
 

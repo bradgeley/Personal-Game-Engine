@@ -14,6 +14,7 @@
 #include "SEntityFactory.h"
 #include "SFlowField.h"
 #include "SInput.h"
+#include "TowerVeterancy.h"
 #include "WorldSettings.h"
 #include "Engine/Core/StringUtils.h"
 #include "Engine/Core/NamedProperties.h"
@@ -443,6 +444,13 @@ TowerSwirlResult STowerSpawner::CanSwirl(TowerSwirlRequest const& request, Syste
 		return TowerSwirlResult::TowerAtSwirlLimit;
 	}
 
+	// Towers earn each swirl by reaching max level, see TowerVeterancy.h
+	CAbility const* ability = context.GetComponent<CAbility>(request.m_towerEntityID);
+	if (ability && !TowerVeterancy::IsMaxLevel(ability->m_veterancyLevel))
+	{
+		return TowerSwirlResult::NotMaxLevel;
+	}
+
     return TowerSwirlResult::Success;
 }
 
@@ -703,6 +711,10 @@ bool STowerSpawner::ProcessTowerSwirlRequest(TowerSwirlRequest const& request, S
         {
             floatingTextInstance.m_text = "At swirl limit!";
         }
+        else if (result == TowerSwirlResult::NotMaxLevel)
+        {
+            floatingTextInstance.m_text = "Not max level!";
+        }
         else if (result == TowerSwirlResult::CannotAfford)
         {
             floatingTextInstance.m_text = "Cannot Afford!";
@@ -735,6 +747,14 @@ bool STowerSpawner::ProcessTowerSwirlRequest(TowerSwirlRequest const& request, S
     // Add swirl cost to tower
 	CPlaceable& placeableComp = *context.GetComponent<CPlaceable>(request.m_towerEntityID);
 	placeableComp.m_costOfPurchase += request.m_cost;
+
+	// The tower earns its next swirl from level 1 again
+	CAbility* ability = context.GetComponent<CAbility>(request.m_towerEntityID);
+	if (ability)
+	{
+		ability->m_experience = 0.f;
+		ability->m_veterancyLevel = 1;
+	}
     return true;
 }
 

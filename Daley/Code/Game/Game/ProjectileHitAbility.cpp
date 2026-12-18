@@ -6,7 +6,9 @@
 #include "ProjectileHitAbilityDef.h"
 #include "SCAudioSystem.h"
 #include "SCRunData.h"
+#include "SCVeterancy.h"
 #include "SEntityFactory.h"
+#include "TowerVeterancy.h"
 #include "Engine/Core/BinaryArchive.h"
 #include "Engine/Core/ErrorUtils.h"
 #include "Engine/Core/StringUtils.h"
@@ -82,6 +84,8 @@ void ProjectileHitAbility::Update(SystemContext const& context, CAbility const& 
     RandomNumberGenerator& rng = *context.GetSingleton<SCRandomNumberGenerator>().GetRNG();
 	DamageRuleFlags damageRules = context.GetSingletonConst<SCRunData>().GetDamageRules();
 	SCAudioSystem& audio = context.GetSingleton<SCAudioSystem>();
+	SCVeterancy& veterancy = context.GetSingleton<SCVeterancy>();
+	float attackExperience = TowerVeterancy::GetAttackExperience(ability, m_cooldownComp.m_cooldownSeconds);
 
     CTags const& ownerTags = tagStorage[m_owner];
 	Rgba8 flavorTint = ownerTags.GetFlavorTint();
@@ -100,6 +104,7 @@ void ProjectileHitAbility::Update(SystemContext const& context, CAbility const& 
     {
         m_cooldownComp.m_accumulatedTime -= timeBetweenAttacks;
         audio.PlaySoundEffect(m_shootSound, location); // Once for the whole volley
+        veterancy.AddExperience(m_owner, attackExperience); // Once for the whole volley too
 
         for (int targetIndex = 0; targetIndex < m_targetingComp.m_targetChains.GetDimensions().x; ++targetIndex)
         {

@@ -68,6 +68,7 @@ public:
 	void FittedLabel(AABB2 const& bounds, std::string const& text); // Centered, and smaller if it's too wide
 	void Image(AABB2 const& bounds, GridSpriteSheet const& spriteSheet, int spriteIndex, Rgba8 const& tint); // As big as fits without stretching
 	void ProgressBar(AABB2 const& bounds, float fraction, std::string const& text); // Full at 1
+	void ProgressBar(AABB2 const& bounds, float fraction, std::string const& text, Rgba8 const& fillTint);
 	bool Button(UIID const& id, AABB2 const& bounds, std::string const& text, UIButtonParams const& params = UIButtonParams()); // True if clicked
 
 	// These change the value for you, and return true if they did

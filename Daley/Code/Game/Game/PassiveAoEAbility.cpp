@@ -8,10 +8,12 @@
 #include "SCAudioSystem.h"
 #include "SCCollision.h"
 #include "SCRenderer.h"
+#include "SCVeterancy.h"
 #include "SCWorld.h"
 #include "DiscShaderCPU.h"
 #include "PassiveAoEAbilityDef.h"
 #include "RenderDepth.h"
+#include "TowerVeterancy.h"
 #include "Engine/ECS/SystemContext.h"
 #include "Engine/Math/GeometryUtils.h"
 #include "Engine/Renderer/Renderer.h"
@@ -84,6 +86,9 @@ void PassiveAoEAbility::Update(SystemContext const& context, CAbility const& abi
 	// Every working tower with the same sound adds to one shared loop, see SCAudioSystem::AddLoopedSoundSource
 	SCAudioSystem& audio = context.GetSingleton<SCAudioSystem>();
 	audio.AddLoopedSoundSource(m_loopSound, location);
+
+	SCVeterancy& veterancy = context.GetSingleton<SCVeterancy>();
+	veterancy.AddExperience(m_owner, TowerVeterancy::GetExperienceOverTime(ability, deltaSeconds));
 
 	// Passive AoE towers can only slow 1 frame at a time
 	HitPayload areaPayload = payload.m_payload;

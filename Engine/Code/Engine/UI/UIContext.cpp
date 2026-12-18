@@ -163,11 +163,19 @@ void UIContext::Image(AABB2 const& bounds, GridSpriteSheet const& spriteSheet, i
 //----------------------------------------------------------------------------------------------------------------------
 void UIContext::ProgressBar(AABB2 const& bounds, float fraction, std::string const& text)
 {
+	ProgressBar(bounds, fraction, text, m_style.m_sliderFillTint);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void UIContext::ProgressBar(AABB2 const& bounds, float fraction, std::string const& text, Rgba8 const& fillTint)
+{
 	AABB2 fillBounds = bounds;
 	fillBounds.maxs.x = bounds.mins.x + bounds.GetWidth() * MathUtils::Clamp(fraction, 0.f, 1.f);
 
 	Panel(bounds, m_style.m_sliderTrackTint);
-	m_drawList.AddQuad(fillBounds, m_style.m_sliderFillTint);
+	m_drawList.AddQuad(fillBounds, fillTint);
 	FittedLabel(bounds, text, Font::AlignCentered, m_style.m_textPadding, m_style.m_textTint);
 }
 

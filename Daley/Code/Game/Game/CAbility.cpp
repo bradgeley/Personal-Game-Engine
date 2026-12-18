@@ -58,6 +58,8 @@ CAbility::CAbility(CAbility const& copyFrom)
 	: m_needsAttributeRebuild(copyFrom.m_needsAttributeRebuild)
 	, m_globalFlags(copyFrom.m_globalFlags)
 	, m_attributes(copyFrom.m_attributes)
+	, m_experience(copyFrom.m_experience)
+	, m_veterancyLevel(copyFrom.m_veterancyLevel)
 {
 	m_abilities.reserve(copyFrom.m_abilities.size());
 	for (Ability const* ability : copyFrom.m_abilities)
@@ -78,6 +80,8 @@ CAbility::CAbility(CAbility&& moveFrom) noexcept
 	: m_needsAttributeRebuild(moveFrom.m_needsAttributeRebuild)
 	, m_globalFlags(std::move(moveFrom.m_globalFlags))
 	, m_attributes(std::move(moveFrom.m_attributes))
+	, m_experience(moveFrom.m_experience)
+	, m_veterancyLevel(moveFrom.m_veterancyLevel)
 	, m_abilities(std::move(moveFrom.m_abilities))
 {
 	moveFrom.m_abilities.clear();
@@ -179,6 +183,8 @@ CAbility& CAbility::operator=(CAbility&& moveFrom) noexcept
 
 		m_needsAttributeRebuild = moveFrom.m_needsAttributeRebuild;
 		m_attributes = std::move(moveFrom.m_attributes);
+		m_experience = moveFrom.m_experience;
+		m_veterancyLevel = moveFrom.m_veterancyLevel;
 		m_globalFlags = std::move(moveFrom.m_globalFlags);
 		m_abilities = std::move(moveFrom.m_abilities);
 
@@ -196,6 +202,7 @@ void CAbility::Serialize(BinaryArchive& archive, CTags const* tags, RunData cons
 	bool needsAttributeRebuild = m_needsAttributeRebuild;
 	uint32_t numAbilities = static_cast<uint32_t>(m_abilities.size());
 	archive.Serialize(m_globalFlags.m_flags, hasAttributes, needsAttributeRebuild, numAbilities);
+	archive.Serialize(m_experience, m_veterancyLevel);
 
 	if (archive.IsWriting())
 	{

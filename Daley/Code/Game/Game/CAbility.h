@@ -49,5 +49,9 @@ public:
     AbilityFlags m_globalFlags; // Enable features of abilities globally
 
     AttributeSet m_attributes;
+	// Veterancy: earned by attacking, see TowerVeterancy.h. Kept through attribute rebuilds,
+	// and reset when the tower is swirled
+	float m_experience = 0.f;
+	int m_veterancyLevel = 1;
 	std::vector<Ability*> m_abilities;
 };

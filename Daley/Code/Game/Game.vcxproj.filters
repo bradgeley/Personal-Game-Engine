@@ -157,6 +157,15 @@
     <ClCompile Include="Game\SCAreaDamage.cpp">
       <Filter>ECS\Singletons</Filter>
     </ClCompile>
+    <ClCompile Include="Game\SCVeterancy.cpp">
+      <Filter>ECS\Singletons</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\SVeterancy.cpp">
+      <Filter>ECS\Systems\Gameplay</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\TowerVeterancy.cpp">
+      <Filter>Game\Gameplay</Filter>
+    </ClCompile>
     <ClCompile Include="Game\SCCombatText.cpp">
       <Filter>ECS\Singletons</Filter>
     </ClCompile>
@@ -605,6 +614,15 @@
     </ClInclude>
     <ClInclude Include="Game\SAreaDamage.h">
       <Filter>ECS\Systems\Gameplay</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\SCVeterancy.h">
+      <Filter>ECS\Singletons</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\SVeterancy.h">
+      <Filter>ECS\Systems\Gameplay</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\TowerVeterancy.h">
+      <Filter>Game\Gameplay</Filter>
     </ClInclude>
     <ClInclude Include="Game\CProjectile.h">
       <Filter>ECS\Components</Filter>

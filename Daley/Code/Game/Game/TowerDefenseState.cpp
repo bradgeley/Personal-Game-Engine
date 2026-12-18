@@ -6,6 +6,7 @@
 #include "GameCommon.h"
 #include "SCRunData.h"
 #include "SCAreaDamage.h"
+#include "SCVeterancy.h"
 #include "UserSettings.h"
 #include "Engine/Assets/AssetManager.h"
 #include "Engine/Audio/AudioSystem.h"
@@ -393,6 +394,7 @@ void TowerDefenseState::ConfigureECS()
     g_ecs->RegisterComponentSingleton<SCRunData>();
     g_ecs->RegisterComponentSingleton<SCLighting>();
     g_ecs->RegisterComponentSingleton<SCAreaDamage>();
+    g_ecs->RegisterComponentSingleton<SCVeterancy>();
     g_ecs->RegisterComponentSingleton<SCTime>();
     g_ecs->RegisterComponentSingleton<SCUserInterface>();
     g_ecs->RegisterComponentSingleton<SCWorld>();
@@ -456,6 +458,7 @@ void TowerDefenseState::ConfigureECS()
     g_ecs->RegisterSystem<SProjectile>((int) FramePhase::PostPhysics);
     g_ecs->RegisterSystem<SSoundEffects>((int) FramePhase::PostPhysics); // After everything that queues sounds
     g_ecs->RegisterSystem<SAreaDamage>((int) FramePhase::PostPhysics);
+    g_ecs->RegisterSystem<SVeterancy>((int) FramePhase::PostPhysics); // After SAbility, where towers attack and earn exp
     g_ecs->RegisterSystem<SHealth>((int) FramePhase::PostPhysics);
     g_ecs->RegisterSystem<SCombatText>((int) FramePhase::PostPhysics); // After everything that deals damage
     g_ecs->RegisterSystem<SGoal>((int) FramePhase::PostPhysics);

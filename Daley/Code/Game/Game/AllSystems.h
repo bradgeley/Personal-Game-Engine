@@ -46,6 +46,7 @@
 #include "SProjectile.h"
 #include "SSoundEffects.h"
 #include "SAreaDamage.h"
+#include "SVeterancy.h"
 #include "SRenderAbilities.h"
 #include "SRenderDiscs.h"
 #include "SRenderEntities.h"

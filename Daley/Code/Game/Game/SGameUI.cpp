@@ -25,6 +25,7 @@
 #include "SCWorld.h"
 #include "SettingsMenu.h"
 #include "SInput.h"
+#include "TowerVeterancy.h"
 #include "Engine/Assets/AssetManager.h"
 #include "Engine/Assets/Font.h"
 #include "Engine/Assets/GridSpriteSheet.h"
@@ -56,6 +57,8 @@ static constexpr float INSPECTION_CARD_FOOTER_HEIGHT = 24.f;
 static constexpr float INSPECTION_CARD_FOOTER_TEXT_SIZE = 20.f;
 static Rgba8 const MAGIC_ENEMY_TEXT_TINT = Rgba8(120, 160, 255, 255); // Lighter than the magic outline, to read on the dark card
 static Name const HEALTH_BAR_ICONS_SPRITE_SHEET = Name("Data/SpriteSheets/HealthBarIcons.xml");
+static Rgba8 const VETERANCY_BAR_TINT = Rgba8(230, 180, 40, 230);
+static constexpr float VETERANCY_LEVEL_LABEL_WIDTH = 56.f;
 
 
 
@@ -398,8 +401,28 @@ static AABB2 AddInspectionCardFrame(UIContext& ui, float contentHeight, bool isP
 
 
 //----------------------------------------------------------------------------------------------------------------------
-// Its base flavor as the title, then its swirls, stats, and what it sells for. SInput handles the Z key, which sells the
-// tower under the mouse, so the sell rows are greyed out on a pinned tower the mouse isn't on.
+// Exp into the current level out of what the level needs, or Max
+//
+static void AddVeterancyBar(UIContext& ui, AABB2 const& bounds, CAbility const& ability)
+{
+	if (TowerVeterancy::IsMaxLevel(ability.m_veterancyLevel))
+	{
+		ui.ProgressBar(bounds, 1.f, "Max", VETERANCY_BAR_TINT);
+		return;
+	}
+
+	float const levelStart = TowerVeterancy::GetExperienceForLevel(ability.m_veterancyLevel);
+	float const levelEnd = TowerVeterancy::GetExperienceForLevel(ability.m_veterancyLevel + 1);
+	float const fraction = (ability.m_experience - levelStart) / (levelEnd - levelStart);
+	float const experienceIntoLevel = std::floor(ability.m_experience - levelStart);
+	ui.ProgressBar(bounds, fraction, StringUtils::StringF("%.0f/%.0f", experienceIntoLevel, levelEnd - levelStart), VETERANCY_BAR_TINT);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Its base flavor as the title, its exp bar and level, then its swirls, stats, and what it sells for. SInput handles
+// the Z key, which sells the tower under the mouse, so the sell rows are grey on a pinned tower the mouse isn't on.
 //
 static void AddTowerCard(SystemContext const& context, SCUserInterface& userInterface, AssetManager& assetManager, RunData const& runData, EntityID tower, bool isPinned, EntityID towerUnderCursor)
 {
@@ -418,7 +441,8 @@ static void AddTowerCard(SystemContext const& context, SCUserInterface& userInte
 	}
 
 	std::vector<TowerStat> stats;
-	if (CAbility const* ability = context.GetComponentConst<CAbility>(tower)) // Walls don't have one
+	CAbility const* ability = context.GetComponentConst<CAbility>(tower); // Walls don't have one
+	if (ability)
 	{
 		GetTowerStats(stats, ability->m_attributes);
 	}
@@ -437,6 +461,10 @@ static void AddTowerCard(SystemContext const& context, SCUserInterface& userInte
 	int const numSellsLeft = MathUtils::Max(runData.GetIntAttribute(AttributeNames::SellLimit, 0) - runData.GetIntAttribute(AttributeNames::SellsUsed, 0), 0);
 
 	float contentHeight = INSPECTION_CARD_TITLE_HEIGHT + sectionGap + rowHeight * 2.f; // With the 2 rows about selling
+	if (ability)
+	{
+		contentHeight += rowHeight; // Exp bar
+	}
 	if (placeable->m_isGhost)
 	{
 		contentHeight += rowHeight;
@@ -464,6 +492,16 @@ static void AddTowerCard(SystemContext const& context, SCUserInterface& userInte
 	else
 	{
 		ui.Label(titleRow, entityName->m_defName.ToString(), Font::AlignLeftCenter, INSPECTION_CARD_TITLE_TEXT_SIZE, ui.m_style.m_textTint);
+	}
+
+	if (ability)
+	{
+		AABB2 veterancyRow = UILayout::CutTop(card, rowHeight);
+		AABB2 const levelLabel = UILayout::CutRight(veterancyRow, VETERANCY_LEVEL_LABEL_WIDTH, INSPECTION_CARD_SECTION_GAP);
+		ui.Label(levelLabel, StringUtils::StringF("Lv %i", ability->m_veterancyLevel), Font::AlignRightCenter, ui.m_style.m_textSize, VETERANCY_BAR_TINT);
+		UILayout::CutTop(veterancyRow, 4.f);
+		UILayout::CutBottom(veterancyRow, 4.f);
+		AddVeterancyBar(ui, veterancyRow, *ability);
 	}
 
 	if (placeable->m_isGhost)
