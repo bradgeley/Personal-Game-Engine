@@ -66,6 +66,7 @@ public:
 	void Label(AABB2 const& bounds, std::string const& text, Vec2 const& alignment = Vec2(0.f, 0.f)); // See Font::AlignTopLeft etc
 	void Label(AABB2 const& bounds, std::string const& text, Vec2 const& alignment, float textSize, Rgba8 const& tint);
 	void FittedLabel(AABB2 const& bounds, std::string const& text); // Centered, and smaller if it's too wide
+	void FittedLabel(AABB2 const& bounds, std::string const& text, Vec2 const& alignment, float padding, Rgba8 const& tint);
 	void Image(AABB2 const& bounds, GridSpriteSheet const& spriteSheet, int spriteIndex, Rgba8 const& tint); // As big as fits without stretching
 	void ProgressBar(AABB2 const& bounds, float fraction, std::string const& text); // Full at 1
 	void ProgressBar(AABB2 const& bounds, float fraction, std::string const& text, Rgba8 const& fillTint);
@@ -84,6 +85,7 @@ public:
 
 	AABB2 GetBounds() const; // The whole screen, in UI units
 	Vec2 GetMousePosition() const;
+	float GetTextWidth(std::string const& text) const; // At the style's text size
 	UIDrawList const& GetDrawList() const;
 
 	// Whether a mouse position (see InputEvent::GetMouseClientRelativePosition) is on a panel or button added since the last
@@ -101,7 +103,6 @@ private:
 	int AddButton(UIID const& id, AABB2 const& bounds, std::string const& text, Rgba8 const& normalTint, UIButtonParams const& params);
 	int CountClicks(UIID const& id, AABB2 const& bounds, int hotkey);
 	bool UpdateSlider(UIID const& id, AABB2 const& bounds, float& out_mouseX);
-	void FittedLabel(AABB2 const& bounds, std::string const& text, Vec2 const& alignment, float padding, Rgba8 const& tint);
 	Vec2 GetUIPosition(Vec2 const& mouseClientRelativePosition) const;
 
 private:

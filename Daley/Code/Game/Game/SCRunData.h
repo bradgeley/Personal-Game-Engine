@@ -85,6 +85,8 @@ public:
 	void RecalculateModifiedAttributes();
 	void PostModifiersApplied();
 	void SetAllAttributesToBase();
+	bool CanOfferModifier(RunModifierDef const& runModifierDef) const;
+	bool HasModifiersToOffer() const;
 	void GenerateModifierChoices();
 	void ResetModifiableAttributes();
 	void ResetStateAttributes();

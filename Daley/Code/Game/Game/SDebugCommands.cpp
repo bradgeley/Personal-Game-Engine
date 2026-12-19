@@ -228,6 +228,10 @@ bool SDebugCommands::UnlockAllMods(NamedProperties&)
 
 	runData.m_data->m_needsModifierRecalculation = true;
 
+	// Choices already rolled may offer mods that are now maxed, so reroll them
+	runData.m_data->m_numActiveModifierChoices = 0;
+	runData.m_data->m_modifierChoices.fill(nullptr);
+
 	return false;
 }
 
@@ -281,6 +285,10 @@ bool SDebugCommands::Unlock(NamedProperties& args)
 
 		runData.m_data->m_needsModifierRecalculation = true;
 	}
+
+	// The choices already rolled may offer this mod, which is now maxed, so reroll them
+	runData.m_data->m_numActiveModifierChoices = 0;
+	runData.m_data->m_modifierChoices.fill(nullptr);
 
 	return false;
 }

@@ -189,6 +189,43 @@ void RunData::SetAllAttributesToBase()
 
 
 //----------------------------------------------------------------------------------------------------------------------
+// Not if it requires a higher level, or is already active and at (or somehow past) max level
+//
+bool RunData::CanOfferModifier(RunModifierDef const& runModifierDef) const
+{
+	if (!runModifierDef.AreRequirementsMet(*this))
+	{
+		return false;
+	}
+
+	for (RunModifier const* activeModifier : m_activeRunModifiers)
+	{
+		if (&activeModifier->m_def == &runModifierDef && activeModifier->m_level >= runModifierDef.m_maxLevel)
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+bool RunData::HasModifiersToOffer() const
+{
+	for (RunModifierDef const* runModifierDef : m_runModifierPool.m_runModifierDefs)
+	{
+		if (CanOfferModifier(*runModifierDef))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 void RunData::GenerateModifierChoices()
 {
 	std::vector<RunModifierDef const*> const& allRunModifiers = m_runModifierPool.m_runModifierDefs;
@@ -200,25 +237,10 @@ void RunData::GenerateModifierChoices()
 		modifierChoice = nullptr;
 	}
 
-	// Filter out modifiers that are already active and at max level, or require a higher level
 	float combinedWeight = 0.f;
 	for (RunModifierDef const* runModifierDef : allRunModifiers)
 	{
-		if (!runModifierDef->AreRequirementsMet(*this))
-		{
-			continue;
-		}
-
-		bool isAlreadyActiveAndMaxLevel = false;
-		for (RunModifier const* activeModifier : m_activeRunModifiers)
-		{
-			if (&activeModifier->m_def == runModifierDef && activeModifier->m_level == runModifierDef->m_maxLevel)
-			{
-				isAlreadyActiveAndMaxLevel = true;
-				break;
-			}
-		}
-		if (!isAlreadyActiveAndMaxLevel)
+		if (CanOfferModifier(*runModifierDef))
 		{
 			filteredModifiers.push_back(runModifierDef);
 			combinedWeight += runModifierDef->m_weight;

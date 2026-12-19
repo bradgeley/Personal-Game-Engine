@@ -381,7 +381,9 @@ static bool HandleInputEvent(InputEvent const& event, SystemContext const& conte
 	}
 
 	bool wantedModifierChoice = runData.m_wantsModifierChoice;
-	if ((event.WasKeyJustPressed('M') && runData.GetIntAttribute(AttributeNames::ModifierChoices) > 0) // M to toggle mod selection
+	bool const hasModifierChoices = runData.GetIntAttribute(AttributeNames::ModifierChoices) > 0;
+	bool const canChooseModifier = hasModifierChoices && (runData.m_numActiveModifierChoices > 0 || runData.HasModifiersToOffer());
+	if ((event.WasKeyJustPressed('M') && canChooseModifier) // M to toggle mod selection, same as the button
 		|| (runData.m_wantsModifierChoice && event.WasKeyJustPressed(KeyCode::Escape))) // Esc to cancel mod selection
 	{
 		ToggleModifierChoice(runData, gameState);

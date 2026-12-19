@@ -640,9 +640,12 @@ static void AddEnemyCard(SystemContext const& context, SCUserInterface& userInte
 		ui.Label(titleRow, rarityText, Font::AlignRightCenter, ui.m_style.m_textSize, titleTint);
 	}
 
-	AABB2 const healthRow = UILayout::CutTop(card, INSPECTION_CARD_ROW_HEIGHT);
-	ui.Label(healthRow, "Health", Font::AlignLeftCenter);
-	ui.Label(healthRow, StringUtils::StringF("%.0f/%.0f", health->m_currentHealth, health->m_maxHealth), Font::AlignRightCenter);
+	// Big boss numbers get smaller to fit beside the label instead of running into it
+	AABB2 healthRow = UILayout::CutTop(card, INSPECTION_CARD_ROW_HEIGHT);
+	AABB2 const healthLabelBounds = UILayout::CutLeft(healthRow, ui.GetTextWidth("Health"), ui.m_style.m_textPadding);
+	ui.Label(healthLabelBounds, "Health", Font::AlignLeftCenter);
+	std::string const healthText = StringUtils::StringF("%.0f/%.0f", health->m_currentHealth, health->m_maxHealth);
+	ui.FittedLabel(healthRow, healthText, Font::AlignRightCenter, 0.f, ui.m_style.m_textTint);
 
 	if (health->m_physicalResist > 0.f)
 	{
@@ -830,12 +833,18 @@ static void AddGameSpeed(UIContext& ui, RunData const& runData, UserInterfaceReq
 
 
 //----------------------------------------------------------------------------------------------------------------------
-// Bottom center, while there are modifiers to choose. SInput handles the M key
+// Bottom center, while there are modifiers to choose and any left to offer (not all maxed). SInput handles the M key
 //
 static void AddModifierButton(UIContext& ui, RunData const& runData, float realTimeSeconds, UserInterfaceRequests& requests)
 {
 	int const numChoices = runData.GetIntAttribute(AttributeNames::ModifierChoices);
 	if (numChoices <= 0)
+	{
+		return;
+	}
+
+	bool const hasRolledChoices = runData.m_numActiveModifierChoices > 0;
+	if (!hasRolledChoices && !runData.HasModifiersToOffer())
 	{
 		return;
 	}

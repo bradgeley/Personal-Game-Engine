@@ -78,6 +78,14 @@ void SRunModifier::Run(SystemContext const& context) const
 			}
 		}
 
+		if (activeMod && activeMod->m_level >= activeMod->m_def.m_maxLevel)
+		{
+			// Rolled before the mod was maxed some other way (UnlockAllMods, Unlock), so reroll instead of going past max
+			runData.m_numActiveModifierChoices = 0;
+			runData.m_modifierChoices.fill(nullptr);
+			return;
+		}
+
 		if (activeMod)
 		{
 			activeMod->m_level++;

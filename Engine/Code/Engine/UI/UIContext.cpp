@@ -540,6 +540,18 @@ void UIContext::FittedLabel(AABB2 const& bounds, std::string const& text, Vec2 c
 
 
 //----------------------------------------------------------------------------------------------------------------------
+float UIContext::GetTextWidth(std::string const& text) const
+{
+	if (!m_font)
+	{
+		return 0.f;
+	}
+	return m_font->GetTextWidth(m_style.m_textSize, text);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 Vec2 UIContext::GetUIPosition(Vec2 const& mouseClientRelativePosition) const
 {
 	return Vec2(mouseClientRelativePosition.x * m_dims.x, mouseClientRelativePosition.y * m_dims.y);
