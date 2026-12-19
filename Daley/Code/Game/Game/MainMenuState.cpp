@@ -1,5 +1,6 @@
 // Bradley Christensen - 2022-2026
 #include "MainMenuState.h"
+#include "GameVersion.h"
 #include "SaveGame.h"
 #include "SCRunData.h"
 #include "SettingsMenu.h"
@@ -23,6 +24,8 @@ constexpr float MENU_MARGIN = 60.f;
 constexpr float MENU_BUTTON_HEIGHT = 60.f;
 constexpr float MENU_BUTTON_GAP = 18.f;
 constexpr float MENU_BUTTON_TEXT_PADDING = 20.f; // About the same as the space above and below the text
+constexpr float MENU_VERSION_MARGIN = 20.f;
+constexpr float MENU_VERSION_TEXT_SIZE = 28.f;
 
 
 
@@ -105,6 +108,7 @@ void MainMenuState::Enter(NamedProperties const& props)
 	DevConsoleUtils::AddDevConsoleCommand("StartSeededMap", &MainMenuState::StartSeededMap, "biome", DevConsoleArgType::Name, "map", DevConsoleArgType::Name, "seed", DevConsoleArgType::UInt);
 	DevConsoleUtils::AddDevConsoleCommand("load", &SaveGame::LoadCommand, "filepath", DevConsoleArgType::String);
 
+	m_versionText = "v" + GameVersion::GetVersionString();
 	m_isSaveOutOfDate = SaveGame::IsSaveOutOfDate(SaveGame::s_defaultFilepath);
 	m_savedGameMode = m_isSaveOutOfDate ? std::nullopt : SaveGame::GetSavedGameMode(SaveGame::s_defaultFilepath);
 	m_backgroundSheet = g_assetManager->LoadSynchronous<GridSpriteSheet>("Data/SpriteSheets/MainMenuBackground.xml");
@@ -171,6 +175,10 @@ void MainMenuState::UpdateMenu()
 		AABB2 const titleBounds = UILayout::Anchor(m_ui.GetBounds(), Vec2(800.f, 200.f), Font::AlignTopLeft, MENU_MARGIN);
 		m_ui.Label(titleBounds, "Project Daley", Font::AlignLeftCenter, 100.f, Rgba8::AliceBlue);
 	}
+
+	// Game version in the bottom right corner, small and out of the way
+	AABB2 const versionBounds = UILayout::Anchor(m_ui.GetBounds(), Vec2(400.f, 40.f), Font::AlignBottomRight, MENU_VERSION_MARGIN);
+	m_ui.Label(versionBounds, m_versionText, Font::AlignRightCenter, MENU_VERSION_TEXT_SIZE, Rgba8::AliceBlue);
 
 	GridSpriteSheet const* buttonImage = g_assetManager->Get<GridSpriteSheet>(m_buttonSheet);
 

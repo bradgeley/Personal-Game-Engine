@@ -89,6 +89,14 @@ public:
 	std::vector<BinaryArchiveSection> const& GetSections() const { return m_sections; }
 	std::vector<uint8_t> GetBody() const; // Everything that was serialized, without the string table
 
+	// For rewriting an archive section by section, e.g. to upgrade an old save. The writer calls ShareNameTable first,
+	// while it's still empty, so names in copied bytes still point at the right strings. Then for each section, either
+	// CopySection, or BeginSection on both and read the old way and write the new way.
+	bool IsAtEnd() const; // Reading only
+	bool PeekSectionName(Name& out_name); // Reading only. The name of the next section, without moving past it. False at the end.
+	void ShareNameTable(BinaryArchive const& reader); // Writing only
+	void CopySection(BinaryArchive& reader); // Writing only. Copies the reader's next section as it is.
+
 	template <typename... Types>
 	void Serialize(Types&... values);
 

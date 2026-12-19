@@ -1,5 +1,6 @@
 // Bradley Christensen - 2022-2026
 #include "SaveGame.h"
+#include "SaveMigration.h"
 #include "AllComponents.h"
 #include "EntityDef.h"
 #include "MapGeneratorDef.h"
@@ -36,15 +37,14 @@
 
 
 //----------------------------------------------------------------------------------------------------------------------
-// Goes before the archive in the file. Raise the version whenever anything saved is added, removed or reordered.
+// Goes before the archive in the file. See SaveGame::s_currentVersion for when to raise the version.
 //
 struct SaveFileHeader
 {
 	static constexpr uint32_t s_magicNumber = 0x53594C44; // "DLYS"
-	static constexpr uint32_t s_currentVersion = 5;
 
 	uint32_t m_magicNumber = s_magicNumber;
-	uint32_t m_version = s_currentVersion;
+	uint32_t m_version = SaveGame::s_currentVersion;
 	uint32_t m_checksum = 0; // Of everything after the header
 };
 
@@ -128,7 +128,8 @@ static BinaryArchive s_saveArchive;
 
 
 //----------------------------------------------------------------------------------------------------------------------
-// Reads the file and checks it's a save this version of the game can load. Logs an error and returns null if not.
+// Reads the file and checks it's a save this version of the game can load, upgrading it if it's older. Logs an error and
+// returns null if it can't be used.
 //
 static std::shared_ptr<BinaryArchive> ReadSaveFile(std::string const& filepath)
 {
@@ -153,9 +154,9 @@ static std::shared_ptr<BinaryArchive> ReadSaveFile(std::string const& filepath)
 		DevConsoleUtils::LogError("Load: %s is not a save file", filepath.c_str());
 		return nullptr;
 	}
-	if (header.m_version != SaveFileHeader::s_currentVersion)
+	if (!SaveMigration::CanMigrate(header.m_version))
 	{
-		DevConsoleUtils::LogError("Load: %s is save version %u, but this is version %u", filepath.c_str(), header.m_version, SaveFileHeader::s_currentVersion);
+		DevConsoleUtils::LogError("Load: %s is save version %u, which this version of the game (%u) can't load", filepath.c_str(), header.m_version, SaveGame::s_currentVersion);
 		return nullptr;
 	}
 
@@ -171,6 +172,15 @@ static std::shared_ptr<BinaryArchive> ReadSaveFile(std::string const& filepath)
 	{
 		DevConsoleUtils::LogError("Load: %s could not be read: %s", filepath.c_str(), archive->GetError().c_str());
 		return nullptr;
+	}
+
+	if (header.m_version < SaveGame::s_currentVersion)
+	{
+		archive = SaveMigration::Migrate(archive, header.m_version);
+		if (archive)
+		{
+			DevConsoleUtils::Log(Rgba8::AliceBlue, "Load: upgraded %s from save version %u to %u", filepath.c_str(), header.m_version, SaveGame::s_currentVersion);
+		}
 	}
 	return archive;
 }
@@ -450,7 +460,7 @@ bool SaveGame::IsSaveOutOfDate(std::string const& filepath)
 	}
 
 	memcpy(&header, fileBytes.data(), sizeof(header));
-	return header.m_magicNumber == SaveFileHeader::s_magicNumber && header.m_version != SaveFileHeader::s_currentVersion;
+	return header.m_magicNumber == SaveFileHeader::s_magicNumber && !SaveMigration::CanMigrate(header.m_version);
 }
 
 

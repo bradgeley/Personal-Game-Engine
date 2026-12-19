@@ -42,6 +42,10 @@ namespace SaveGame
 	// Settings
 	//
 	constexpr char const* s_defaultFilepath = "Save/save.dat";
+
+	// Raise this whenever anything saved is added, removed or reordered, and add a step to SaveMigration.cpp that upgrades
+	// the previous version's saves. Also the third number of the game version (see GameVersion.h).
+	constexpr uint32_t s_currentVersion = 5;
 	constexpr float s_secondsBetweenAutoSaves = 30.f; // Real time, not counting time spent paused
 
 	//------------------------------------------------------
@@ -52,7 +56,7 @@ namespace SaveGame
 	// What kind of run it is, for the main menu. Empty if there's no save, or it can't be used (this logs why).
 	std::optional<GameMode> GetSavedGameMode(std::string const& filepath);
 
-	// True if the file is a save, but from a different version of the game, so it can't be loaded
+	// True if the file is a save, but from a version of the game it can't be upgraded from (too old, or newer than this one)
 	bool IsSaveOutOfDate(std::string const& filepath);
 
 	// Copies everything into an archive, then writes the file on another thread. Only call this between frames. Returns

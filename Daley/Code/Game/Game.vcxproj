@@ -293,6 +293,15 @@
       <Message>Copying $(TargetFileName) to "$(SolutionDir)Run"</Message>
     </PostBuildEvent>
   </ItemDefinitionGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <AdditionalIncludeDirectories>$(IntDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <PreBuildEvent>
+      <Command>powershell -NoProfile -ExecutionPolicy Bypass -File "$(SolutionDir)..\BuildScripts\WriteBuildNumber.ps1" -OutputPath "$(IntDir)GameBuildNumber.h"</Command>
+      <Message>Writing the build number (GameBuildNumber.h)</Message>
+    </PreBuildEvent>
+  </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="Framework\Application.cpp" />
     <ClCompile Include="Framework\WASM\main.cpp" />
@@ -406,6 +415,8 @@
     <ClCompile Include="Game\SRunModifier.cpp" />
     <ClCompile Include="Game\CTransform.cpp" />
     <ClCompile Include="Game\SaveGame.cpp" />
+    <ClCompile Include="Game\SaveMigration.cpp" />
+    <ClCompile Include="Game\GameVersion.cpp" />
     <ClCompile Include="Game\UserSettings.cpp" />
     <ClCompile Include="Game\STowerSpawner.cpp" />
     <ClCompile Include="Game\SVisualEffects.cpp" />
@@ -568,6 +579,8 @@
     <ClInclude Include="Game\SRenderUI.h" />
     <ClInclude Include="Game\SRunModifier.h" />
     <ClInclude Include="Game\SaveGame.h" />
+    <ClInclude Include="Game\SaveMigration.h" />
+    <ClInclude Include="Game\GameVersion.h" />
     <ClInclude Include="Game\UserSettings.h" />
     <ClInclude Include="Game\STowerSpawner.h" />
     <ClInclude Include="Game\SVisualEffects.h" />

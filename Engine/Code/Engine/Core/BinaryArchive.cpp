@@ -187,6 +187,101 @@ void BinaryArchive::EndSection()
 
 
 //----------------------------------------------------------------------------------------------------------------------
+bool BinaryArchive::IsAtEnd() const
+{
+	ASSERT_OR_DIE(IsReading(), "BinaryArchive::IsAtEnd - Only for reading");
+	return m_position >= m_body.size();
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+bool BinaryArchive::PeekSectionName(Name& out_name)
+{
+	ASSERT_OR_DIE(IsReading(), "BinaryArchive::PeekSectionName - Only for reading");
+	if (HasError() || IsAtEnd())
+	{
+		return false;
+	}
+
+	size_t const startPosition = m_position;
+	SerializeValue(out_name);
+	m_position = startPosition;
+	return !HasError();
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Names that the writer adds later go after these, so the reader's table indices mean the same thing in both
+//
+void BinaryArchive::ShareNameTable(BinaryArchive const& reader)
+{
+	ASSERT_OR_DIE(IsWriting() && reader.IsReading(), "BinaryArchive::ShareNameTable - Call it on a writer, with a reader");
+	ASSERT_OR_DIE(m_position == 0 && m_names.empty(), "BinaryArchive::ShareNameTable - Only before anything is written");
+
+	for (Name const& name : reader.m_names)
+	{
+		uint32_t const tableIndex = static_cast<uint32_t>(m_names.size());
+		m_names.push_back(name);
+		if (!name.IsValid())
+		{
+			continue;
+		}
+
+		uint32_t const nameIndex = name.GetNameIndex();
+		if (nameIndex >= m_nameIndexToTableIndex.size())
+		{
+			m_nameIndexToTableIndex.resize(nameIndex + 1, s_invalidNameTableIndex);
+		}
+		if (m_nameIndexToTableIndex[nameIndex] == s_invalidNameTableIndex)
+		{
+			m_nameIndexToTableIndex[nameIndex] = tableIndex;
+		}
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void BinaryArchive::CopySection(BinaryArchive& reader)
+{
+	ASSERT_OR_DIE(IsWriting() && reader.IsReading(), "BinaryArchive::CopySection - Call it on a writer, with a reader");
+	ASSERT_OR_DIE(m_names.size() >= reader.m_names.size(), "BinaryArchive::CopySection - Call ShareNameTable first");
+
+	if (reader.HasError())
+	{
+		SetError(reader.GetError());
+		return;
+	}
+
+	Name sectionName = Name::Invalid;
+	if (!reader.PeekSectionName(sectionName))
+	{
+		SetError(reader.HasError() ? reader.GetError() : "No section left to copy");
+		return;
+	}
+
+	reader.BeginSection(sectionName.ToCStr());
+	if (reader.HasError())
+	{
+		SetError(reader.GetError());
+		return;
+	}
+
+	uint32_t sectionSize = 0;
+	memcpy(&sectionSize, reader.m_body.data() + reader.m_sections.back().m_begin - sizeof(uint32_t), sizeof(sectionSize));
+
+	BeginSection(sectionName.ToCStr());
+	SerializeBytes(reader.m_body.data() + reader.m_position, sectionSize);
+	reader.m_position += sectionSize;
+	reader.EndSection();
+	EndSection();
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 void BinaryArchive::ReadBytes(void* data, size_t numBytes)
 {
 	if (HasError() || numBytes == 0)

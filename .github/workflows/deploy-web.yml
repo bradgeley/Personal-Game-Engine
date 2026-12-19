@@ -1,10 +1,13 @@
 # Builds Daley for the web and publishes it to GitHub Pages.
-# Runs only when started by hand: Actions tab -> "Deploy web build" -> Run workflow.
+# Runs on every 3rd commit to master (when the repo's commit count is a multiple of 3), or when started by hand:
+# Actions tab -> "Deploy web build" -> Run workflow, or `gh workflow run deploy-web.yml`.
 # Needs Settings -> Pages -> Source set to "GitHub Actions".
 
 name: Deploy web build
 
 on:
+  push:
+    branches: [master]
   workflow_dispatch:
 
 permissions:
@@ -21,11 +24,38 @@ env:
   EMSDK_VERSION: 7.0.5 # Same as the local build (C:\dev\emsdk)
 
 jobs:
+  # Decides whether this run deploys: always when started by hand, otherwise on every 3rd commit
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      deploy: ${{ steps.decide.outputs.deploy }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # The whole history, to count commits
+
+      - name: Decide
+        id: decide
+        run: |
+          count=$(git rev-list --count HEAD)
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ $((count % 3)) -eq 0 ]; then
+            deploy=true
+          else
+            deploy=false
+          fi
+          echo "Commit count $count, deploy $deploy"
+          echo "deploy=$deploy" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: check
+    if: needs.check.outputs.deploy == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Check out
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # The whole history, for the build number (see GameVersion.h)
 
       - name: Install Emscripten and Ninja
         run: |
