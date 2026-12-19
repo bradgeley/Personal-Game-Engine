@@ -32,6 +32,8 @@ struct TowerPlacementRequest
 	int m_placeableIndex = -1; // Index into RunData::m_placeableTowers, -1 if not placed by the player
 	float m_cost = 0.f;
 	bool m_canAfford = true;
+
+	bool m_isPainted = false; // Placed by dragging the brush, so failing is quiet (no floating text). Not saved
 };
 
 
@@ -47,6 +49,7 @@ struct TowerSwirlRequest
 	float m_cost				= StaticGameSettings::s_baseSwirlCost;
 	bool m_canAfford			= true;
 	Vec2 m_worldPos				= Vec2::ZeroVector;
+	bool m_isPainted			= false; // Swirled by dragging the brush, so failing is quiet (no floating text). Not saved
 };
 
 

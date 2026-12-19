@@ -3,6 +3,7 @@
 #include "TowerPlacementRequest.h"
 #include "Engine/Math/IntVec2.h"
 #include "Engine/Math/Vec2.h"
+#include <vector>
 
 
 
@@ -33,6 +34,14 @@ public:
 	int m_towerPlacementIndex = -1;	// Index into SCEntityFactory::m_towerPlacements
 	TowerPlacementRequest m_towerPlacementRequest;
 	TowerSwirlRequest m_towerSwirlRequest;
+
+	// Painting: dragging the placing click keeps placing the picked tower under the mouse. Updated by SInput
+	bool m_isPlacementClickHeld = false;			// The click that placed or swirled a tower is still down
+	bool m_isPainting = false;						// Dragged far enough to start painting
+	Vec2 m_placementClickWorldPos = Vec2::ZeroVector;
+	Vec2 m_lastPaintWorldPos = Vec2::ZeroVector;	// Where the brush was last frame, so a fast drag fills in the spots between
+	std::vector<IntVec2> m_paintedBotLefts;			// Placements tried this stroke, so each spot is tried once
+	std::vector<EntityID> m_paintedSwirls;			// Towers swirled this stroke, so each is tried once
 
 	int m_modifierChoice = -1; // Picked this frame while the modifier choice screen was open, -1 if none. Updated by SInput
 

@@ -27,7 +27,9 @@
 #include "Engine/Math/Vec2.h"
 #include "Engine/Time/Clock.h"
 #include "Engine/Window/Window.h"
+#include <algorithm>
 #include <cfloat>
+#include <cmath>
 
 
 
@@ -35,6 +37,11 @@
 static constexpr float MIN_ENEMY_PICK_RADIUS = 0.35f;	// So small enemies aren't too hard to hover
 static constexpr float MAGIC_ENEMY_PICK_WEIGHT = 1.5f;
 static constexpr float RARE_ENEMY_PICK_WEIGHT = 2.f;	// Bosses too
+
+// Painting towers: dragging the placing click keeps placing the picked tower under the mouse. No hold time: it got in the way
+// of placing two walls side by side.
+static constexpr float PAINT_DRAG_DISTANCE = 0.25f * StaticWorldSettings::s_tileWidth;
+static constexpr float PAINT_STEP_DISTANCE = StaticWorldSettings::s_tileHalfWidth;	// So a fast drag doesn't skip spots
 
 
 
@@ -289,6 +296,185 @@ static void ClosePauseMenu(SCUserInterface& userInterface, GameState& gameState)
 
 
 //----------------------------------------------------------------------------------------------------------------------
+// The click that placed or swirled a tower went down. It turns into painting if it's dragged, see UpdateTowerPainting
+//
+static void StartPaintStroke(SCInputSystem& scInput, Vec2 const& clickWorldPos)
+{
+	scInput.m_isPlacementClickHeld = true;
+	scInput.m_isPainting = false;
+	scInput.m_placementClickWorldPos = clickWorldPos;
+	scInput.m_lastPaintWorldPos = clickWorldPos;
+	scInput.m_paintedBotLefts.clear();
+	scInput.m_paintedSwirls.clear();
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static void EndPaintStroke(SCInputSystem& scInput)
+{
+	scInput.m_isPlacementClickHeld = false;
+	scInput.m_isPainting = false;
+	scInput.m_paintedBotLefts.clear();
+	scInput.m_paintedSwirls.clear();
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// The placing click let go. Like a single click, the tower stays picked only while Shift is held.
+//
+static void ReleasePlacementClick(SCInputSystem& scInput, bool isShiftDown)
+{
+	EndPaintStroke(scInput);
+	if (!isShiftDown)
+	{
+		scInput.m_towerPlacementIndex = -1;
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static bool WasPaintedThisStroke(SCInputSystem const& scInput, IntVec2 const& botLeftTileCoords)
+{
+	std::vector<IntVec2> const& paintedBotLefts = scInput.m_paintedBotLefts;
+	return std::find(paintedBotLefts.begin(), paintedBotLefts.end(), botLeftTileCoords) != paintedBotLefts.end();
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static bool WasSwirledThisStroke(SCInputSystem const& scInput, EntityID tower)
+{
+	std::vector<EntityID> const& paintedSwirls = scInput.m_paintedSwirls;
+	return std::find(paintedSwirls.begin(), paintedSwirls.end(), tower) != paintedSwirls.end();
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// One dab of the brush: swirls the picked tower into the tower here, or places it if the spot is empty. Each spot and each
+// tower is tried once per stroke, and only while there's gold for it. STowerSpawner still has the final say, quietly.
+//
+static void PaintTowerAt(Vec2 const& worldPos, SystemContext const& context)
+{
+	// Read Dependencies
+	SCWorld const& world = context.GetSingletonConst<SCWorld>();
+	RunData const& runData = *context.GetSingletonConst<SCRunData>().m_data;
+
+	// Write Dependencies
+	SCInputSystem& scInput = context.GetSingleton<SCInputSystem>();
+	SCEntityFactory& factory = context.GetSingleton<SCEntityFactory>();
+
+	int const placeableIndex = scInput.m_towerPlacementIndex;
+	PlaceableTower const& tower = runData.m_placeableTowers[placeableIndex];
+
+	EntityID const towerUnderBrush = world.GetTileOccupant(SCWorld::GetTileCoordsAtWorldPosClamped(worldPos));
+	if (towerUnderBrush != EntityID::Invalid)
+	{
+		if (WasSwirledThisStroke(scInput, towerUnderBrush))
+		{
+			return;
+		}
+
+		// Don't swirl into towers this stroke just placed
+		CPlaceable const* placeable = context.GetComponentConst<CPlaceable>(towerUnderBrush);
+		if (!placeable || WasPaintedThisStroke(scInput, placeable->m_botLeftTile))
+		{
+			return;
+		}
+
+		if (!SInput::CanAffordSwirl(tower, runData))
+		{
+			return; // Tried again if the brush comes back once there's gold
+		}
+
+		TowerSwirlRequest request = MakePlayerSwirlRequest(placeableIndex, towerUnderBrush, worldPos, runData);
+		request.m_isPainted = true;
+		factory.m_towerSwirls.push_back(request);
+		scInput.m_paintedSwirls.push_back(towerUnderBrush);
+		return;
+	}
+
+	TowerPlacementRequest request = MakePlayerPlacementRequest(placeableIndex, worldPos, world, runData);
+	if (WasPaintedThisStroke(scInput, request.m_botLeftTileCoords))
+	{
+		return;
+	}
+	if (!request.m_canAfford)
+	{
+		return; // Tried again if the brush comes back once there's gold
+	}
+	if (!world.DoTilesInRegionMatchQuery(request.m_botLeftTileCoords, request.m_topRightTileCoords, request.m_tileTagQuery))
+	{
+		return; // Taken, or can't be built on
+	}
+
+	request.m_isPainted = true;
+	factory.m_towerPlacements.push_back(request);
+	scInput.m_paintedBotLefts.push_back(request.m_botLeftTileCoords);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Once the placing click has been dragged far enough, paints the picked tower everywhere the mouse goes.
+// Steps along the line from where the brush was last frame, so a fast drag doesn't leave gaps.
+//
+static void UpdateTowerPainting(SystemContext const& context, bool isMouseOverUI)
+{
+	// Write Dependencies
+	SCInputSystem& scInput = context.GetSingleton<SCInputSystem>();
+	InputSystem const& inputSystem = *scInput.GetInputSystem();
+
+	if (!scInput.m_isPlacementClickHeld)
+	{
+		return;
+	}
+	if (scInput.m_towerPlacementIndex == -1) // Canceled while held
+	{
+		EndPaintStroke(scInput);
+		return;
+	}
+	if (!inputSystem.IsMouseButtonDown(0)) // The release was missed, eg. the window lost focus
+	{
+		ReleasePlacementClick(scInput, inputSystem.IsKeyDown(KeyCode::Shift));
+		return;
+	}
+
+	Vec2 const mouseWorldPos = scInput.m_mouseWorldLocation;
+	if (!scInput.m_isPainting)
+	{
+		bool const wasDragged = mouseWorldPos.GetDistanceTo(scInput.m_placementClickWorldPos) > PAINT_DRAG_DISTANCE;
+		if (!wasDragged)
+		{
+			return;
+		}
+		scInput.m_isPainting = true;
+	}
+
+	// No painting under the UI, or along the line across it once the mouse comes back out
+	if (isMouseOverUI)
+	{
+		scInput.m_lastPaintWorldPos = mouseWorldPos;
+		return;
+	}
+
+	Vec2 const strokeStart = scInput.m_lastPaintWorldPos;
+	Vec2 const strokeDelta = mouseWorldPos - strokeStart;
+	int const numSteps = std::max(1, static_cast<int>(std::ceil(strokeDelta.GetLength() / PAINT_STEP_DISTANCE)));
+	for (int step = 1; step <= numSteps; ++step)
+	{
+		float const t = static_cast<float>(step) / static_cast<float>(numSteps);
+		PaintTowerAt(strokeStart + strokeDelta * t, context);
+	}
+	scInput.m_lastPaintWorldPos = mouseWorldPos;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 // Does what was clicked in the UI this frame, see SGameUI
 //
 static void HandleUIRequests(SystemContext const& context)
@@ -450,23 +636,29 @@ static bool HandleInputEvent(InputEvent const& event, SystemContext const& conte
 	{
 		if (event.WasMouseButtonJustPressed(0) && !isMouseOverUI)
 		{
+			// The tower stays picked until the click is let go, in case it turns into painting, see UpdateTowerPainting
+			StartPaintStroke(scInput, mouseWorldLocation);
 			EntityID clickedTower = GetTowerAtWorldPos(context, mouseWorldLocation);
 			if (clickedTower == EntityID::Invalid)
 			{
-				factory.m_towerPlacements.push_back(MakePlayerPlacementRequest(scInput.m_towerPlacementIndex, mouseWorldLocation, world, runData));
+				TowerPlacementRequest request = MakePlayerPlacementRequest(scInput.m_towerPlacementIndex, mouseWorldLocation, world, runData);
+				factory.m_towerPlacements.push_back(request);
+				scInput.m_paintedBotLefts.push_back(request.m_botLeftTileCoords);
 			}
 			else
 			{
 				factory.m_towerSwirls.push_back(MakePlayerSwirlRequest(scInput.m_towerPlacementIndex, clickedTower, mouseWorldLocation, runData));
+				scInput.m_paintedSwirls.push_back(clickedTower);
 			}
-			if (!event.IsKeyDown(KeyCode::Shift))
-			{
-				scInput.m_towerPlacementIndex = -1;
-			}
+		}
+		else if (event.WasMouseButtonJustReleased(0) && scInput.m_isPlacementClickHeld)
+		{
+			ReleasePlacementClick(scInput, event.IsKeyDown(KeyCode::Shift));
 		}
 		else if (event.WasMouseButtonJustPressed(1) || event.WasKeyJustPressed(KeyCode::Escape) || event.WasKeyJustReleased(KeyCode::Shift))
 		{
 			scInput.m_towerPlacementIndex = -1;
+			EndPaintStroke(scInput);
 		}
 	}
 	else if (event.WasKeyJustPressed(KeyCode::Escape))
@@ -598,6 +790,7 @@ void SInput::Run(SystemContext const& context) const
 	if (IsGameOver(waves, runData))
 	{
 		scInput.m_towerPlacementIndex = -1;
+		EndPaintStroke(scInput);
 		scInput.m_pinnedEntity = EntityID::Invalid;
 		scInput.m_inspectedEntity = EntityID::Invalid;
 		return;
@@ -607,6 +800,8 @@ void SInput::Run(SystemContext const& context) const
 	{
 		gameState.m_clock->SetLocalTimeDilation(runData.m_currentTimeDilation);
 	}
+
+	UpdateTowerPainting(context, isMouseOverUI);
 
 	if (isMouseOverUI)
 	{

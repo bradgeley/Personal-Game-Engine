@@ -417,7 +417,14 @@ TowerSwirlResult STowerSpawner::CanSwirl(TowerSwirlRequest const& request, Syste
 		return TowerSwirlResult::PlaceableCannotSwirl;
     }
 
-    CTags const& tags = *context.GetComponent<CTags>(request.m_towerEntityID);
+    // Walls are placeables tagged "tower" too, but have no abilities for a flavor to go into
+    CTags const* tagsPtr = context.GetComponent<CTags>(request.m_towerEntityID);
+    CAbility const* ability = context.GetComponent<CAbility>(request.m_towerEntityID);
+    if (!tagsPtr || !ability)
+    {
+        return TowerSwirlResult::PlaceableCannotSwirl;
+    }
+    CTags const& tags = *tagsPtr;
 
     if (tags.HasTag(request.m_flavor))
     {
@@ -445,8 +452,7 @@ TowerSwirlResult STowerSpawner::CanSwirl(TowerSwirlRequest const& request, Syste
 	}
 
 	// Towers earn each swirl by reaching max level, see TowerVeterancy.h
-	CAbility const* ability = context.GetComponent<CAbility>(request.m_towerEntityID);
-	if (ability && !TowerVeterancy::IsMaxLevel(ability->m_veterancyLevel))
+	if (!TowerVeterancy::IsMaxLevel(ability->m_veterancyLevel))
 	{
 		return TowerSwirlResult::NotMaxLevel;
 	}
@@ -651,6 +657,10 @@ bool STowerSpawner::ProcessTowerPlacementRequest(TowerPlacementRequest const& re
 
         runData.OnTowerPlacementSuccess(request);
     }
+    else if (request.m_isPainted)
+    {
+        return false; // The brush passes over lots of spots that can't take a tower, so no floating text for each
+    }
     else if (!request.m_isGenerated)
     {
         FloatingTextInstance floatingTextInstance;
@@ -692,6 +702,11 @@ bool STowerSpawner::ProcessTowerSwirlRequest(TowerSwirlRequest const& request, S
 	RunData& runData = *context.GetSingleton<SCRunData>().m_data;
 
     TowerSwirlResult result = CanSwirl(request, context);
+
+    if (result != TowerSwirlResult::Success && request.m_isPainted)
+    {
+        return false; // The brush passes over lots of towers that can't take the swirl, so no floating text for each
+    }
 
     if (result != TowerSwirlResult::Success)
     {

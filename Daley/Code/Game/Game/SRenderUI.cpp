@@ -6,10 +6,13 @@
 #include "FlavorDef.h"
 #include "CPlaceable.h"
 #include "CRender.h"
+#include "CTags.h"
 #include "CTransform.h"
 #include "SCRenderer.h"
 #include "SCInputSystem.h"
+#include "SCRunData.h"
 #include "SCWorld.h"
+#include "TowerVeterancy.h"
 #include "Engine/Core/ErrorUtils.h"
 #include "Engine/Core/StringUtils.h"
 #include "Engine/ECS/AdminSystem.h"
@@ -257,11 +260,30 @@ void SRenderUI::RenderTowerPlacementPreview(SystemContext const& context, TowerP
 
 
 //----------------------------------------------------------------------------------------------------------------------
+// How many flavors the tower has, base flavor included, to compare with the SwirlLimit attribute like STowerSpawner::CanSwirl
+//
+static int CountFlavors(CTags const& tags)
+{
+	int numFlavors = 0;
+	for (FlavorDef const& flavor : FlavorDef::GetAllFlavorDefs())
+	{
+		if (tags.HasTag(flavor.m_name))
+		{
+			++numFlavors;
+		}
+	}
+	return numFlavors;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 void SRenderUI::RenderSwirlPreview(SystemContext const& context, TowerSwirlRequest const& placementInfo) const
 {
 	// Read Dependencies
 	SCInputSystem const& scInput = context.GetSingletonConst<SCInputSystem>();
 	SCWorld const& scWorld = context.GetSingletonConst<SCWorld>();
+	RunData const& runData = *context.GetSingletonConst<SCRunData>().m_data;
 
 	// Write Dependencies
 	SCRenderer& scRenderer = context.GetSingleton<SCRenderer>();
@@ -274,12 +296,27 @@ void SRenderUI::RenderSwirlPreview(SystemContext const& context, TowerSwirlReque
 		return;
 	}
 
-	// Todo: render red if the swirl will fail
+	// Red if this swirl can never work on this tower, yellow if it can later. Same checks as STowerSpawner::CanSwirl.
+	// Walls have no abilities, so a flavor can't go into them (yet). Towers earn each swirl by reaching max level, see TowerVeterancy.h
+	CAbility const* ability = context.GetComponentConst<CAbility>(scInput.m_towerUnderCursor);
+	CTags const* tags = context.GetComponentConst<CTags>(scInput.m_towerUnderCursor);
+	bool const isFlavorIntoWall = !ability && placementInfo.m_flavor != Name::Invalid;
+	bool const hasFlavorAlready = tags && tags->HasTag(placementInfo.m_flavor);
+	bool const isAtSwirlLimit = tags && CountFlavors(*tags) >= runData.GetIntAttribute("SwirlLimit", 0);
+	bool const isBelowMaxLevel = ability && !TowerVeterancy::IsMaxLevel(ability->m_veterancyLevel);
+
+	Rgba8 tileTint = Rgba8(0, 255, 0, 127);
+	if (isFlavorIntoWall || hasFlavorAlready || isAtSwirlLimit)
+	{
+		tileTint = Rgba8(255, 0, 0, 127);
+	}
+	else if (!placementInfo.m_canAfford || isBelowMaxLevel)
+	{
+		tileTint = Rgba8(255, 255, 0, 127);
+	}
 
 	scWorld.ForEachPlayableTileInRegion(placeable->m_botLeftTile, placeable->m_botLeftTile + placeable->m_dims + IntVec2(-1, -1), [&](IntVec2 const& tileCoords)
 	{
-		Rgba8 tileTint = Rgba8(0, 255, 0, 127);
-		tileTint = placementInfo.m_canAfford ? tileTint : Rgba8(255, 255, 0, 127); // Yellow if can't afford
 		VertexUtils::AddVertsForAABB2(untexturedVerts, scWorld.GetTileBounds(tileCoords), tileTint);
 		return true;
 	});
