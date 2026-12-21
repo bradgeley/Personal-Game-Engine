@@ -45,7 +45,7 @@ void LaserAbility::Update(SystemContext const& context, CAbility const& ability,
 
 	SCWorld& world = context.GetSingleton<SCWorld>();
 	auto& areaDamage = context.GetSingleton<SCAreaDamage>();
-	DamageRuleFlags damageRules = context.GetSingletonConst<SCRunData>().GetDamageRules();
+	DamageRules const& damageRules = context.GetSingletonConst<SCRunData>().GetDamageRules();
 
 	auto& healthStorage = context.GetArrayStorage<CHealth>();
 	auto& timeStorage = context.GetArrayStorage<CTime>();

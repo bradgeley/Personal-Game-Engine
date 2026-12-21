@@ -146,10 +146,10 @@ std::string AttributeSet::FormatAttribute(Name attr, double value)
 			return FormatDecimal("%+.2f", value);
 
 		case AttributeDisplayType::Percent:
-			return StringUtils::StringF("%.0f%%", value * 100.0);
+			return FormatDecimal("%.1f", value * 100.0) + "%"; // One decimal for small rates like 0.1% interest
 
 		case AttributeDisplayType::PercentSigned:
-			return StringUtils::StringF("%+.0f%%", value * 100.0);
+			return FormatDecimal("%+.1f", value * 100.0) + "%";
 
 		case AttributeDisplayType::Seconds:
 			return StringUtils::StringF("%.1fs", value);

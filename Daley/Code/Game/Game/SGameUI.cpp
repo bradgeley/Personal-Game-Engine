@@ -10,6 +10,7 @@
 #include "CPlaceable.h"
 #include "CTags.h"
 #include "CTime.h"
+#include "CTower.h"
 #include "EntityDef.h"
 #include "FlavorDef.h"
 #include "GameCommon.h"
@@ -315,13 +316,14 @@ static void AddTowerPayloadStat(std::vector<TowerStat>& out_stats, AttributeSet 
 
 //----------------------------------------------------------------------------------------------------------------------
 static void AddTowerCountStat(std::vector<TowerStat>& out_stats, AttributeSet const& attributes, std::string const& label,
-	Name attribute)
+	Name attribute, bool isAtMax)
 {
 	int const value = attributes.GetValue(attribute, 0);
 	if (value > 0)
 	{
 		std::string const valueText = AttributeSet::FormatAttribute(attribute, value);
-		out_stats.push_back({ label, StringUtils::StringF("+%s", valueText.c_str()), GetAttributeTooltip(attribute) });
+		char const* maxSuffix = isAtMax ? " (max)" : "";
+		out_stats.push_back({ label, StringUtils::StringF("+%s%s", valueText.c_str(), maxSuffix), GetAttributeTooltip(attribute) });
 	}
 }
 
@@ -330,8 +332,9 @@ static void AddTowerCountStat(std::vector<TowerStat>& out_stats, AttributeSet co
 //----------------------------------------------------------------------------------------------------------------------
 // What the tower has after run modifiers, before each of its attacks scales it
 //
-static void GetTowerStats(std::vector<TowerStat>& out_stats, AttributeSet const& attributes)
+static void GetTowerStats(std::vector<TowerStat>& out_stats, CAbility const& ability)
 {
+	AttributeSet const& attributes = ability.m_attributes;
 	AddTowerPayloadStat(out_stats, attributes, "Physical", AttributeNames::Physical, AttributeNames::PhysicalMulti);
 	AddTowerPayloadStat(out_stats, attributes, "Burn", AttributeNames::Burn, AttributeNames::BurnMulti);
 	AddTowerPayloadStat(out_stats, attributes, "Poison", AttributeNames::Poison, AttributeNames::PoisonMulti);
@@ -349,8 +352,8 @@ static void GetTowerStats(std::vector<TowerStat>& out_stats, AttributeSet const&
 		out_stats.push_back({ "Crit Multiplier", critMultiplierText, GetAttributeTooltip(AttributeNames::CritMulti) });
 	}
 
-	AddTowerCountStat(out_stats, attributes, "Multishot", AttributeNames::Multishot);
-	AddTowerCountStat(out_stats, attributes, "Chains", AttributeNames::ChainCount);
+	AddTowerCountStat(out_stats, attributes, "Multishot", AttributeNames::Multishot, ability.IsMultishotAtMax());
+	AddTowerCountStat(out_stats, attributes, "Chains", AttributeNames::ChainCount, ability.IsChainCountAtMax());
 }
 
 
@@ -425,18 +428,18 @@ static AABB2 AddInspectionCardFrame(UIContext& ui, float contentHeight, bool isP
 //----------------------------------------------------------------------------------------------------------------------
 // Exp into the current level out of what the level needs, or Max
 //
-static void AddVeterancyBar(UIContext& ui, AABB2 const& bounds, CAbility const& ability)
+static void AddVeterancyBar(UIContext& ui, AABB2 const& bounds, CTower const& tower)
 {
-	if (TowerVeterancy::IsMaxLevel(ability.m_veterancyLevel))
+	if (TowerVeterancy::IsMaxLevel(tower.m_veterancyLevel))
 	{
 		ui.ProgressBar(bounds, 1.f, "Max", VETERANCY_BAR_TINT);
 		return;
 	}
 
-	float const levelStart = TowerVeterancy::GetExperienceForLevel(ability.m_veterancyLevel);
-	float const levelEnd = TowerVeterancy::GetExperienceForLevel(ability.m_veterancyLevel + 1);
-	float const fraction = (ability.m_experience - levelStart) / (levelEnd - levelStart);
-	float const experienceIntoLevel = std::floor(ability.m_experience - levelStart);
+	float const levelStart = TowerVeterancy::GetExperienceForLevel(tower.m_veterancyLevel);
+	float const levelEnd = TowerVeterancy::GetExperienceForLevel(tower.m_veterancyLevel + 1);
+	float const fraction = (tower.m_experience - levelStart) / (levelEnd - levelStart);
+	float const experienceIntoLevel = std::floor(tower.m_experience - levelStart);
 	ui.ProgressBar(bounds, fraction, StringUtils::StringF("%.0f/%.0f", experienceIntoLevel, levelEnd - levelStart), VETERANCY_BAR_TINT);
 }
 
@@ -496,24 +499,21 @@ static void AddTowerCard(SystemContext const& context, SCUserInterface& userInte
 	CAbility const* ability = context.GetComponentConst<CAbility>(tower); // Walls don't have one
 	if (ability)
 	{
-		GetTowerStats(stats, ability->m_attributes);
+		GetTowerStats(stats, *ability);
 	}
 
-	// The base flavor is always first, it's added when the tower is placed. Walls have none
-	std::array<FlavorDef const*, StaticGameSettings::s_absoluteSwirlLimit> const flavorDefs = tags->GetFlavorDefs();
+	// The base flavor is always first, it's added when the tower is placed. Walls have no CTower
+	CTower const* towerComp = context.GetComponentConst<CTower>(tower);
 	int numSwirls = 0;
-	for (size_t flavorIndex = 1; flavorIndex < flavorDefs.size(); ++flavorIndex)
+	if (towerComp)
 	{
-		if (flavorDefs[flavorIndex])
-		{
-			++numSwirls;
-		}
+		numSwirls = MathUtils::Max(towerComp->m_flavors.GetCount() - 1, 0);
 	}
 
 	int const numSellsLeft = MathUtils::Max(runData.GetIntAttribute(AttributeNames::SellLimit, 0) - runData.GetIntAttribute(AttributeNames::SellsUsed, 0), 0);
 
 	float contentHeight = INSPECTION_CARD_TITLE_HEIGHT + sectionGap + rowHeight * 2.f; // With the 2 rows about selling
-	if (ability)
+	if (towerComp)
 	{
 		contentHeight += rowHeight; // Exp bar
 	}
@@ -540,7 +540,11 @@ static void AddTowerCard(SystemContext const& context, SCUserInterface& userInte
 	InspectionCardHover hover;
 
 	AABB2 const titleRow = UILayout::CutTop(card, INSPECTION_CARD_TITLE_HEIGHT);
-	FlavorDef const* baseFlavorDef = flavorDefs[0];
+	FlavorDef const* baseFlavorDef = nullptr;
+	if (towerComp)
+	{
+		baseFlavorDef = towerComp->m_flavors.GetBase();
+	}
 	if (baseFlavorDef)
 	{
 		AddFlavorRow(userInterface, assetManager, titleRow, *baseFlavorDef, INSPECTION_CARD_TITLE_TEXT_SIZE);
@@ -551,14 +555,14 @@ static void AddTowerCard(SystemContext const& context, SCUserInterface& userInte
 		ui.Label(titleRow, entityName->m_defName.ToString(), Font::AlignLeftCenter, INSPECTION_CARD_TITLE_TEXT_SIZE, ui.m_style.m_textTint);
 	}
 
-	if (ability)
+	if (towerComp)
 	{
 		AABB2 veterancyRow = UILayout::CutTop(card, rowHeight);
 		AABB2 const levelLabel = UILayout::CutRight(veterancyRow, VETERANCY_LEVEL_LABEL_WIDTH, INSPECTION_CARD_SECTION_GAP);
-		ui.Label(levelLabel, StringUtils::StringF("Lv %i", ability->m_veterancyLevel), Font::AlignRightCenter, ui.m_style.m_textSize, VETERANCY_BAR_TINT);
+		ui.Label(levelLabel, StringUtils::StringF("Lv %i", towerComp->m_veterancyLevel), Font::AlignRightCenter, ui.m_style.m_textSize, VETERANCY_BAR_TINT);
 		UILayout::CutTop(veterancyRow, 4.f);
 		UILayout::CutBottom(veterancyRow, 4.f);
-		AddVeterancyBar(ui, veterancyRow, *ability);
+		AddVeterancyBar(ui, veterancyRow, *towerComp);
 	}
 
 	if (showsTargetPriority)
@@ -579,7 +583,7 @@ static void AddTowerCard(SystemContext const& context, SCUserInterface& userInte
 		ui.Label(UILayout::CutTop(card, swirlHeight), "Swirls", Font::AlignLeftCenter, swirlTextSize, ui.m_style.m_textTint);
 		for (int swirlIndex = 0; swirlIndex < numSwirls; ++swirlIndex)
 		{
-			FlavorDef const& swirlFlavorDef = *flavorDefs[swirlIndex + 1];
+			FlavorDef const& swirlFlavorDef = *towerComp->m_flavors.Get(swirlIndex + 1);
 			AABB2 row = UILayout::CutTop(card, swirlHeight);
 			UILayout::CutLeft(row, swirlIndent);
 			AddFlavorRow(userInterface, assetManager, row, swirlFlavorDef, swirlTextSize);
@@ -851,6 +855,7 @@ static void AddModifierCards(SCUserInterface& userInterface, AssetManager& asset
 	constexpr float cardWidth = 420.f;
 	constexpr float cardHeight = 640.f;
 	constexpr float cardGap = 20.f;
+	constexpr float rerollButtonHeight = 50.f;
 
 	UIContext& ui = userInterface.m_ui;
 	ui.Panel(ui.GetBounds(), Rgba8(0, 0, 0, 120));
@@ -862,10 +867,28 @@ static void AddModifierCards(SCUserInterface& userInterface, AssetManager& asset
 	}
 
 	float const rowWidth = static_cast<float>(numCards) * (cardWidth + cardGap) - cardGap;
-	AABB2 const row = UILayout::Anchor(ui.GetBounds(), Vec2(rowWidth, cardHeight), Font::AlignCentered);
-	for (int choiceIndex = 0; choiceIndex < numCards; ++choiceIndex)
+	AABB2 const row = UILayout::Anchor(ui.GetBounds(), Vec2(rowWidth, cardHeight + cardGap + rerollButtonHeight), Font::AlignCentered);
+	std::array<AABB2, MAX_MODIFIER_CHOICES> rerollButtonBounds;
+	for (int choiceIndex = 0; choiceIndex < numCards && choiceIndex < MAX_MODIFIER_CHOICES; ++choiceIndex)
 	{
-		AddModifierCard(userInterface, assetManager, font, runData, choiceIndex, UILayout::GetColumn(row, choiceIndex, numCards, cardGap));
+		AABB2 column = UILayout::GetColumn(row, choiceIndex, numCards, cardGap);
+		AABB2 const cardBounds = UILayout::CutTop(column, cardHeight, cardGap);
+		AddModifierCard(userInterface, assetManager, font, runData, choiceIndex, cardBounds);
+		rerollButtonBounds[choiceIndex] = UILayout::Anchor(column, Vec2(cardWidth / 3.f, rerollButtonHeight), Font::AlignTopCenter);
+	}
+
+	// After every card, so a tooltip isn't drawn under the card to its right
+	std::string const rerollTooltip = StringUtils::StringF("Swap this card for a different modifier.\nRerolls left: %i", runData.GetRerollsLeft());
+	for (int choiceIndex = 0; choiceIndex < numCards && choiceIndex < MAX_MODIFIER_CHOICES; ++choiceIndex)
+	{
+		AABB2 const& buttonBounds = rerollButtonBounds[choiceIndex];
+		UIButtonParams params;
+		params.m_isEnabled = runData.CanRerollModifierChoice(choiceIndex);
+		if (ui.Button(UIID("ModifierReroll", choiceIndex), buttonBounds, "Reroll", params))
+		{
+			userInterface.m_requests.m_modifierReroll = choiceIndex;
+		}
+		ui.Tooltip(buttonBounds, rerollTooltip);
 	}
 }
 

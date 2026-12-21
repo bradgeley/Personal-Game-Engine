@@ -1,8 +1,6 @@
 // Bradley Christensen - 2022-2026
 #include "CTags.h"
 #include "Engine/Core/BinaryArchive.h"
-#include "Engine/Math/MathUtils.h"
-#include "FlavorDef.h"
 #include "Engine/Core/StringUtils.h"
 #include "Engine/Core/XmlUtils.h"
 #include "Engine/Debug/DevConsoleUtils.h"
@@ -102,85 +100,6 @@ int CTags::FindTag(Name const& tag) const
 		}
 	}
 	return -1;
-}
-
-
-
-//----------------------------------------------------------------------------------------------------------------------
-int CTags::GetNumFlavorTags() const
-{
-	auto const& allFlavorDefs = FlavorDef::GetAllFlavorDefs();
-
-	int result = 0;
-	for (auto const& flavorDef : allFlavorDefs)
-	{
-		if (HasTag(flavorDef.m_name))
-		{
-			result++;
-		}
-	}
-	return result;
-}
-
-
-
-//----------------------------------------------------------------------------------------------------------------------
-std::array<FlavorDef const*, StaticGameSettings::s_absoluteSwirlLimit> CTags::GetFlavorDefs() const
-{
-	std::array<FlavorDef const*, StaticGameSettings::s_absoluteSwirlLimit> result;
-	result.fill(nullptr);
-
-	int resultIndex = 0;
-	for (int i = 0; i < m_tagCount && resultIndex < static_cast<int>(result.size()); ++i)
-	{
-		FlavorDef const* flavorDef = FlavorDef::GetFlavorDef(m_tags[i]);
-		if (flavorDef != nullptr)
-		{
-			result[resultIndex] = flavorDef;
-			resultIndex++;
-		}
-	}
-
-	return result;
-}
-
-
-
-//----------------------------------------------------------------------------------------------------------------------
-Rgba8 CTags::GetFlavorTint() const
-{
-	auto const& ownerFlavors = GetFlavorDefs();
-	if (ownerFlavors.empty())
-	{
-		return Rgba8::White;
-	}
-
-	int numFlavors = MathUtils::Min(GetNumFlavorTags(), StaticGameSettings::s_absoluteSwirlLimit); // flavorTints below holds s_absoluteSwirlLimit
-	if (numFlavors == 0)
-	{
-		return Rgba8::White;
-	}
-
-	Rgba8 ownerColor = Rgba8::White;
-	if (numFlavors > 1)
-	{
-		Rgba8 flavorTints[StaticGameSettings::s_absoluteSwirlLimit] = {};
-		for (int flavorIndex = 0; flavorIndex < numFlavors; ++flavorIndex)
-		{
-			if (ownerFlavors[flavorIndex])
-			{
-				flavorTints[flavorIndex] = ownerFlavors[flavorIndex]->m_tint;
-			}
-		}
-
-		ownerColor = Rgba8::Blend(flavorTints, numFlavors);
-	}
-	else
-	{
-		ownerColor = ownerFlavors[0]->m_tint;
-	}
-
-	return ownerColor;
 }
 
 

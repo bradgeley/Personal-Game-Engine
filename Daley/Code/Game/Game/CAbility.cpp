@@ -2,7 +2,7 @@
 #include "CAbility.h"
 #include "Ability.h"
 #include "AbilityDef.h"
-#include "CTags.h"
+#include "CTower.h"
 #include "FlavorDef.h"
 #include "RunModifierDef.h"
 #include "SCRunData.h"
@@ -58,8 +58,6 @@ CAbility::CAbility(CAbility const& copyFrom)
 	: m_needsAttributeRebuild(copyFrom.m_needsAttributeRebuild)
 	, m_globalFlags(copyFrom.m_globalFlags)
 	, m_attributes(copyFrom.m_attributes)
-	, m_experience(copyFrom.m_experience)
-	, m_veterancyLevel(copyFrom.m_veterancyLevel)
 {
 	m_abilities.reserve(copyFrom.m_abilities.size());
 	for (Ability const* ability : copyFrom.m_abilities)
@@ -80,8 +78,6 @@ CAbility::CAbility(CAbility&& moveFrom) noexcept
 	: m_needsAttributeRebuild(moveFrom.m_needsAttributeRebuild)
 	, m_globalFlags(std::move(moveFrom.m_globalFlags))
 	, m_attributes(std::move(moveFrom.m_attributes))
-	, m_experience(moveFrom.m_experience)
-	, m_veterancyLevel(moveFrom.m_veterancyLevel)
 	, m_abilities(std::move(moveFrom.m_abilities))
 {
 	moveFrom.m_abilities.clear();
@@ -97,36 +93,33 @@ void CAbility::RebuildAttributes(SystemContext const& context, EntityID entityID
 		return;
 	}
 
-	CTags const* tags = context.GetComponent<CTags>(entityID);
-	if (!tags)
+	// Only towers rebuild from flavors and run modifiers. Enemy abilities keep the attributes they spawned with
+	CTower const* tower = context.GetComponent<CTower>(entityID);
+	if (!tower)
 	{
-		DevConsoleUtils::LogError("CAbility::RebuildAttributes - Entity %i does not have a CTags component, cannot rebuild attributes.", entityID.GetIndex());
+		m_needsAttributeRebuild = false;
 		return;
 	}
 
-	RebuildAttributes(*tags, *context.GetSingletonConst<SCRunData>().m_data);
+	RebuildAttributes(*tower, *context.GetSingletonConst<SCRunData>().m_data);
 }
 
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void CAbility::RebuildAttributes(CTags const& tags, RunData const& runData)
+void CAbility::RebuildAttributes(CTower const& tower, RunData const& runData)
 {
-	auto const& flavorDefs = FlavorDef::GetAllFlavorDefs();
-
 	m_attributes.Clear();
 
-	for (auto const& flavorDef : flavorDefs)
+	for (int flavorIndex = 0; flavorIndex < tower.m_flavors.GetCount(); ++flavorIndex)
 	{
-		if (tags.HasTag(flavorDef.m_name))
-		{
-			m_attributes += flavorDef.m_attributes;
-		}
+		FlavorDef const* flavorDef = tower.m_flavors.Get(flavorIndex);
+		m_attributes += flavorDef->m_attributes;
 	}
 
 	for (auto const* modifier : runData.m_activeRunModifiers)
 	{
-		modifier->ApplyToAbility(*this, tags);
+		modifier->ApplyToAbility(*this, tower);
 	}
 
 	// Range may have changed, so sleeping abilities need to check again whether anything is in range
@@ -183,8 +176,6 @@ CAbility& CAbility::operator=(CAbility&& moveFrom) noexcept
 
 		m_needsAttributeRebuild = moveFrom.m_needsAttributeRebuild;
 		m_attributes = std::move(moveFrom.m_attributes);
-		m_experience = moveFrom.m_experience;
-		m_veterancyLevel = moveFrom.m_veterancyLevel;
 		m_globalFlags = std::move(moveFrom.m_globalFlags);
 		m_abilities = std::move(moveFrom.m_abilities);
 
@@ -196,13 +187,12 @@ CAbility& CAbility::operator=(CAbility&& moveFrom) noexcept
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void CAbility::Serialize(BinaryArchive& archive, CTags const* tags, RunData const& runData)
+void CAbility::Serialize(BinaryArchive& archive, CTower const* tower, RunData const& runData)
 {
 	bool hasAttributes = m_attributes.m_count > 0;
 	bool needsAttributeRebuild = m_needsAttributeRebuild;
 	uint32_t numAbilities = static_cast<uint32_t>(m_abilities.size());
 	archive.Serialize(m_globalFlags.m_flags, hasAttributes, needsAttributeRebuild, numAbilities);
-	archive.Serialize(m_experience, m_veterancyLevel);
 
 	if (archive.IsWriting())
 	{
@@ -223,9 +213,9 @@ void CAbility::Serialize(BinaryArchive& archive, CTags const* tags, RunData cons
 	m_attributes.Clear();
 
 	// Before the abilities are added, since rebuilding wakes them
-	if (hasAttributes && tags != nullptr)
+	if (hasAttributes && tower != nullptr)
 	{
-		RebuildAttributes(*tags, runData);
+		RebuildAttributes(*tower, runData);
 	}
 	m_needsAttributeRebuild = needsAttributeRebuild;
 
@@ -254,6 +244,36 @@ bool CAbility::UsesTargetPriority() const
 	for (Ability const* ability : m_abilities)
 	{
 		if (ability != nullptr && ability->UsesTargetPriority())
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+bool CAbility::IsMultishotAtMax() const
+{
+	for (Ability const* ability : m_abilities)
+	{
+		if (ability != nullptr && ability->IsMultishotAtMax(*this))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+bool CAbility::IsChainCountAtMax() const
+{
+	for (Ability const* ability : m_abilities)
+	{
+		if (ability != nullptr && ability->IsChainCountAtMax(*this))
 		{
 			return true;
 		}

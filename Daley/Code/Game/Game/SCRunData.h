@@ -88,6 +88,10 @@ public:
 	bool CanOfferModifier(RunModifierDef const& runModifierDef) const;
 	bool HasModifiersToOffer() const;
 	void GenerateModifierChoices();
+	int GetRerollsLeft() const;
+	bool CanRerollModifierChoice(int choiceIndex) const; // Needs a reroll left and another modifier that isn't showing
+	void RerollModifierChoice(int choiceIndex); // Swaps one card for a different modifier and spends a reroll
+	void GetRerollCandidates(std::vector<RunModifierDef const*>& out_candidates, float& out_combinedWeight) const;
 	void ResetModifiableAttributes();
 	void ResetStateAttributes();
 	void PrepareForMissionStart();
@@ -123,7 +127,7 @@ public:
 	// Attributes
 	AttributeSet m_attributes;
 	AttributeSet m_baseAttributes; // Unchanged for the duration of the run
-	DamageRuleFlags m_damageRules = DamageRule::None; // Rebuilt with the attributes whenever run modifiers change
+	DamageRules m_damageRules; // Rebuilt with the attributes whenever run modifiers change, not saved
 
 	// Persistent Data (carries over from mission to mission)
 	int			m_numModifierChoicesCompleted	= 0;
@@ -151,7 +155,7 @@ public:
 struct SCRunData
 {
 	// Damage systems read this once per run and pass it to CHealth::TakePayload
-	DamageRuleFlags GetDamageRules() const { return m_data ? m_data->m_damageRules : DamageRule::None; }
+	DamageRules const& GetDamageRules() const;
 
 	RunData* m_data = nullptr; // Pointer to the current run, which is held in the RunState.
 };

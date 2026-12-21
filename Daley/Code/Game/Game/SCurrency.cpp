@@ -1,6 +1,8 @@
 ﻿// Bradley Christensen - 2022-2026
 #include "SCurrency.h"
 #include "CDeath.h"
+#include "CEnemy.h"
+#include "CommonNames.h"
 #include "SCRunData.h"
 #include "Engine/ECS/SystemContext.h"
 #include "Engine/Core/NamedProperties.h"
@@ -11,7 +13,7 @@
 //----------------------------------------------------------------------------------------------------------------------
 void SCurrency::Startup()
 {
-	AddReadDependencies<CDeath>();
+	AddReadDependencies<CDeath, CEnemy>();
 	AddWriteDependencies<SCRunData>();
 
 	DevConsoleUtils::AddDevConsoleCommand("GrantGold", &SCurrency::GrantGold, "gold", DevConsoleArgType::Float);
@@ -39,14 +41,25 @@ void SCurrency::Run(SystemContext const& context) const
 	auto& scRunData = context.GetSingleton<SCRunData>();
 	RunData& runData = *scRunData.m_data;
 
+	// Bounty Hunter run modifier: extra gold for each affix a magic or rare enemy had
+	float const bountyPerAffix = runData.m_attributes.GetValue(AttributeNames::BountyPerAffix, 0.f);
+
 	// Go through all entities who died this frame and add their gold to player gold
 	for (GroupIter it = context.Iterate<CDeath>(); it.IsValid(); ++it)
 	{
 		CDeath const& death = deathComponents[it];
-		if (death.GetDiedThisFrame())
+		if (!death.GetDiedThisFrame())
 		{
-			runData.AddGold(death.m_goldReward);
+			continue;
 		}
+
+		float gold = death.m_goldReward;
+		CEnemy const* enemy = context.GetComponentConst<CEnemy>(it);
+		if (enemy != nullptr)
+		{
+			gold += bountyPerAffix * static_cast<float>(enemy->m_numAffixes);
+		}
+		runData.AddGold(gold);
 	}
 
 	// Tick player health regen (maybe move to separate system later?)

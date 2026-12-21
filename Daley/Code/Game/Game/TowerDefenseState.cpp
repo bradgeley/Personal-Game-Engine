@@ -367,6 +367,7 @@ void TowerDefenseState::ConfigureECS()
     g_ecs->RegisterComponentArray<CPuddle>();
     g_ecs->RegisterComponentArray<CDeath>();
     g_ecs->RegisterComponentArray<CEnemy>();
+    g_ecs->RegisterComponentArray<CTower>();
     g_ecs->RegisterComponentArray<CHealth>();
     g_ecs->RegisterComponentArray<CLifetime>();
     g_ecs->RegisterComponentArray<CMovement>();

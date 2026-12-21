@@ -4,7 +4,7 @@
 #include "AttributeSet.h"
 #include "CAbility.h"
 #include "CommonNames.h"
-#include "CTags.h"
+#include "CTower.h"
 #include "FlavorDef.h"
 #include "SCRunData.h"
 #include "Engine/ECS/SystemContext.h"
@@ -150,7 +150,7 @@ RunModifier::RunModifier(RunModifierDef const& def) : m_def(def)
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void RunModifier::ApplyToAbility(CAbility&, CTags const&) const
+void RunModifier::ApplyToAbility(CAbility&, CTower const&) const
 {
 	// Empty Base
 }
@@ -159,6 +159,14 @@ void RunModifier::ApplyToAbility(CAbility&, CTags const&) const
 
 //----------------------------------------------------------------------------------------------------------------------
 void RunModifier::ApplyToRunData(RunData&) const
+{
+	// Empty Base
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void RunModifier::ApplyOverridesToRunData(RunData&) const
 {
 	// Empty Base
 }
@@ -336,15 +344,78 @@ FlavorAbilityRunModifierDef::FlavorAbilityRunModifierDef(XmlElement const& modEl
 	std::string payloadTypesString = XmlUtils::ParseXmlAttribute(modElement, "type", "");
 	Strings payloadTypeStrings = StringUtils::SplitStringOnDelimiter(payloadTypesString, ',');
 
-	std::string tagRequirementsString = XmlUtils::ParseXmlAttribute(modElement, "tagRequirement", "");
-	Strings tagRequirementStrings = StringUtils::SplitStringOnDelimiter(tagRequirementsString, ',');
+	std::string flavorRequirementsString = XmlUtils::ParseXmlAttribute(modElement, "flavorRequirement", "");
+	Strings flavorRequirementStrings = StringUtils::SplitStringOnDelimiter(flavorRequirementsString, ',');
 
-	ASSERT_OR_DIE(tagRequirementStrings.size() <= s_maxRequirements, StringUtils::StringF("RunModifierDef \"%s\" has too many tag requirements. Max is %d", m_name.ToString().c_str(), s_maxRequirements));
+	ASSERT_OR_DIE(flavorRequirementStrings.size() <= s_maxRequirements, StringUtils::StringF("RunModifierDef \"%s\" has too many flavor requirements. Max is %d", m_name.ToString().c_str(), s_maxRequirements));
 
-	m_tagRequirements.fill(Name::Invalid);
-	for (size_t i = 0; i < tagRequirementStrings.size() && i < s_maxRequirements; ++i)
+	m_flavorRequirements.fill(Name::Invalid);
+	for (size_t i = 0; i < flavorRequirementStrings.size() && i < s_maxRequirements; ++i)
 	{
-		m_tagRequirements[i] = Name(tagRequirementStrings[i]);
+		m_flavorRequirements[i] = Name(flavorRequirementStrings[i]);
+	}
+
+	int const flavorCount = XmlUtils::ParseXmlAttribute(modElement, "flavorCount", 0);
+	if (flavorCount > 0)
+	{
+		m_minFlavors = flavorCount;
+		m_maxFlavors = flavorCount;
+	}
+	m_minFlavors = XmlUtils::ParseXmlAttribute(modElement, "minFlavors", m_minFlavors);
+	m_maxFlavors = XmlUtils::ParseXmlAttribute(modElement, "maxFlavors", m_maxFlavors);
+	ASSERT_OR_DIE(m_minFlavors <= m_maxFlavors, StringUtils::StringF("RunModifierDef \"%s\" has minFlavors above maxFlavors", m_name.ToCStr()));
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+bool FlavorAbilityRunModifierDef::AppliesTo(CTower const& tower) const
+{
+	int const numFlavors = tower.m_flavors.GetCount();
+	if (numFlavors < m_minFlavors || numFlavors > m_maxFlavors)
+	{
+		return false;
+	}
+
+	for (Name const& flavor : m_flavorRequirements)
+	{
+		if (flavor.IsValid() && !tower.m_flavors.Has(flavor))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void FlavorAbilityRunModifierDef::AppendCondition(std::string& outStr) const
+{
+	bool const hasMin = m_minFlavors > 1;
+	bool const hasMax = m_maxFlavors < StaticGameSettings::s_absoluteSwirlLimit;
+	if (m_minFlavors == m_maxFlavors)
+	{
+		if (m_minFlavors == 1)
+		{
+			outStr += "Towers with 1 flavor:\n";
+		}
+		else
+		{
+			outStr += StringUtils::StringF("Towers with exactly %d flavors:\n", m_minFlavors);
+		}
+	}
+	else if (hasMin && hasMax)
+	{
+		outStr += StringUtils::StringF("Towers with %d to %d flavors:\n", m_minFlavors, m_maxFlavors);
+	}
+	else if (hasMin)
+	{
+		outStr += StringUtils::StringF("Towers with %d+ flavors:\n", m_minFlavors);
+	}
+	else if (hasMax)
+	{
+		outStr += StringUtils::StringF("Towers with up to %d flavors:\n", m_maxFlavors);
 	}
 }
 
@@ -361,18 +432,8 @@ RunModifier* FlavorAbilityRunModifierDef::MakeModifierInstance() const
 //----------------------------------------------------------------------------------------------------------------------
 void FlavorAbilityRunModifierDef::GetDescription(std::string& outStr) const
 {
-	for (int attributeIndex = 0; attributeIndex < m_modifiers.m_count; ++attributeIndex)
-	{
-		double value = m_modifiers.m_values[attributeIndex];
-		if (value == 0.0)
-		{
-			continue;
-		}
-
-		std::string formattedValue = AttributeSet::FormatAttribute(m_modifiers.m_keys[attributeIndex], value);
-
-		outStr += StringUtils::StringF("Value: %s\n", formattedValue.c_str());
-	}
+	AppendCondition(outStr);
+	AppendAttributes(outStr, m_modifiers);
 
 	if (m_maxLevel > 1)
 	{
@@ -400,27 +461,18 @@ AttributeSet FlavorAbilityRunModifier::GetValue() const
 
 
 //----------------------------------------------------------------------------------------------------------------------
+// Only towers get flavor modifiers, enemies (which also have CAbility) keep their own attributes
+//
 void FlavorAbilityRunModifier::Apply(SystemContext const& context) const
 {
 	auto& abilityStorage = context.GetMapStorage<CAbility>();
-	auto const& tagStorage = context.GetArrayStorageConst<CTags>();
+	auto const& towerStorage = context.GetArrayStorageConst<CTower>();
+	FlavorAbilityRunModifierDef const& def = GetDef();
 
-	for (auto it = context.Iterate<CAbility, CTags>(); it.IsValid(); it.Next())
+	for (auto it = context.Iterate<CAbility, CTower>(); it.IsValid(); it.Next())
 	{
-		CTags const& tagComponent = tagStorage[it];
-
-		bool matchesTagRequirement = true;
-		for (int tagIndex = 0; tagIndex < RunModifierDef::s_maxRequirements; ++tagIndex)
-		{
-			Name const& tagRequirement = GetDef().m_tagRequirements[tagIndex];
-			if (tagRequirement.IsValid() && !tagComponent.HasTag(tagRequirement))
-			{
-				matchesTagRequirement = false;
-				break;
-			}
-		}
-
-		if (!matchesTagRequirement)
+		CTower const& tower = towerStorage[it];
+		if (!def.AppliesTo(tower))
 		{
 			continue;
 		}
@@ -433,21 +485,14 @@ void FlavorAbilityRunModifier::Apply(SystemContext const& context) const
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void FlavorAbilityRunModifier::ApplyToAbility(CAbility& ability, CTags const& tags) const
+void FlavorAbilityRunModifier::ApplyToAbility(CAbility& ability, CTower const& tower) const
 {
-	auto& def = GetDef();
-
-	for (Name const& tag : def.m_tagRequirements)
+	if (!GetDef().AppliesTo(tower))
 	{
-		if (tag.IsValid() && !tags.HasTag(tag))
-		{
-			return;
-		}
+		return;
 	}
 
-	AttributeSet valuesToAdd = def.m_modifiers + (def.m_modifiersPerLevel * static_cast<float>(m_level - 1));
-
-	ability.m_attributes += valuesToAdd;
+	ability.m_attributes += GetValue();
 }
 
 
@@ -455,6 +500,8 @@ void FlavorAbilityRunModifier::ApplyToAbility(CAbility& ability, CTags const& ta
 //----------------------------------------------------------------------------------------------------------------------
 void FlavorAbilityRunModifier::GetDescription(std::string& outStr) const
 {
+	GetDef().AppendCondition(outStr);
+
 	AttributeSet const& perLevel = GetDef().m_modifiersPerLevel;
 	AttributeSet const currentValues = GetValue();
 	AttributeSet const nextValues = GetDef().m_modifiers + (perLevel * static_cast<float>(m_level));
@@ -484,6 +531,7 @@ void FlavorAbilityRunModifier::GetDescription(std::string& outStr) const
 //----------------------------------------------------------------------------------------------------------------------
 void FlavorAbilityRunModifier::GetCurrentDescription(std::string& outStr) const
 {
+	GetDef().AppendCondition(outStr);
 	AppendAttributes(outStr, GetValue());
 }
 
@@ -546,7 +594,7 @@ void CapabilityRunModifier::Apply(SystemContext const& context) const
 //----------------------------------------------------------------------------------------------------------------------
 void CapabilityRunModifier::ApplyToRunData(RunData& runData) const
 {
-	runData.m_damageRules |= GetDef().m_damageRule;
+	runData.m_damageRules.m_flags |= GetDef().m_damageRule;
 }
 
 
@@ -580,6 +628,27 @@ MetaRunModifierDef::MetaRunModifierDef(XmlElement const& modElement) : RunModifi
 	if (XmlElement const* perLevelAttributesElem = modElement.FirstChildElement("AttributesPerLevel"))
 	{
 		m_modifiersPerLevel = AttributeSet(perLevelAttributesElem);
+	}
+
+	if (XmlElement const* overridesElem = modElement.FirstChildElement("AttributeOverrides"))
+	{
+		m_overrides = AttributeSet(overridesElem);
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// The downside of a kiss-curse modifier, eg. "Income: set to 0"
+//
+static void AppendOverrides(std::string& outStr, AttributeSet const& overrides)
+{
+	for (int i = 0; i < overrides.m_count; ++i)
+	{
+		Name const& key = overrides.m_keys[i];
+		AttributeDef const* attributeDef = AttributeDef::GetAttributeDef(key);
+		char const* displayName = attributeDef ? attributeDef->m_displayInfo.m_displayName.ToCStr() : key.ToCStr();
+		outStr += StringUtils::StringF("%s: set to %s\n", displayName, AttributeSet::FormatAttribute(key, overrides.m_values[i]).c_str());
 	}
 }
 
@@ -624,6 +693,7 @@ void MetaRunModifierDef::GetDescription(std::string& outStr) const
 			outStr += StringUtils::StringF("Per Level: %s\n", perLevelFormatted.c_str());
 		}
 	}
+	AppendOverrides(outStr, m_overrides);
 
 	if (m_maxLevel > 1)
 	{
@@ -670,6 +740,18 @@ void MetaRunModifier::ApplyToRunData(RunData& runData) const
 
 
 //----------------------------------------------------------------------------------------------------------------------
+void MetaRunModifier::ApplyOverridesToRunData(RunData& runData) const
+{
+	AttributeSet const& overrides = GetDef().m_overrides;
+	for (int i = 0; i < overrides.m_count; ++i)
+	{
+		runData.m_attributes.SetValue(overrides.m_keys[i], overrides.m_values[i]);
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 void MetaRunModifier::GetDescription(std::string& outStr) const
 {
 	MetaRunModifierDef const& def = GetDef();
@@ -699,11 +781,13 @@ void MetaRunModifier::GetDescription(std::string& outStr) const
 			outStr += StringUtils::StringF("%s: %s -> %s\n", displayName, currentFormatted.c_str(), nextFormatted.c_str());
 		}
 
+		AppendOverrides(outStr, def.m_overrides);
 		outStr += StringUtils::StringF("Level: %d/%d\n", m_level, def.m_maxLevel);
 	}
 	else
 	{
 		AppendAttributes(outStr, currentValues);
+		AppendOverrides(outStr, def.m_overrides);
 	}
 }
 
@@ -718,6 +802,7 @@ void MetaRunModifier::GetCurrentDescription(std::string& outStr) const
 		return;
 	}
 	AppendAttributes(outStr, GetValue());
+	AppendOverrides(outStr, GetDef().m_overrides);
 }
 
 

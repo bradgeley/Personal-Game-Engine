@@ -1,6 +1,7 @@
 // Bradley Christensen - 2022-2026
 #include "ProjectileHitAbility.h"
 #include "CProjectile.h"
+#include "CTower.h"
 #include "EntityDef.h"
 #include "FlavorDef.h"
 #include "ProjectileHitAbilityDef.h"
@@ -80,17 +81,15 @@ void ProjectileHitAbility::Update(SystemContext const& context, CAbility const& 
 	// Write Dependencies
 	auto& projectileStorage = context.GetPoolStorage<CProjectile>();
 	auto& animStorage = context.GetArrayStorage<CAnimation>();
-	auto& tagStorage = context.GetArrayStorage<CTags>();
     RandomNumberGenerator& rng = *context.GetSingleton<SCRandomNumberGenerator>().GetRNG();
-	DamageRuleFlags damageRules = context.GetSingletonConst<SCRunData>().GetDamageRules();
+	DamageRules const& damageRules = context.GetSingletonConst<SCRunData>().GetDamageRules();
 	SCAudioSystem& audio = context.GetSingleton<SCAudioSystem>();
 	SCVeterancy& veterancy = context.GetSingleton<SCVeterancy>();
 	float attackExperience = TowerVeterancy::GetAttackExperience(ability, m_cooldownComp.m_cooldownSeconds);
 
-    CTags const& ownerTags = tagStorage[m_owner];
-	Rgba8 flavorTint = ownerTags.GetFlavorTint();
-	auto const& ownerFlavors = ownerTags.GetFlavorDefs();
-	int numOwnerFlavors = ownerTags.GetNumFlavorTags();
+	// Null for enemy-owned abilities, which shoot unflavored projectiles
+	CTower const* ownerTower = context.GetComponentConst<CTower>(m_owner);
+	Rgba8 flavorTint = CTower::GetFlavorTint(ownerTower);
 
 	EntityDef const* projDef = EntityDef::GetEntityDef(m_projectileDefName);
 
@@ -136,16 +135,13 @@ void ProjectileHitAbility::Update(SystemContext const& context, CAbility const& 
 			projComp.m_onHitComp.m_puddleOnHit.m_renderComp.m_tint = flavorTint;
 			projComp.m_onHitComp.m_puddleOnHit.m_renderComp.m_tint.a = 50;
 
-			CTags& projTags = tagStorage[projectileID];
-			for (auto& flavor : ownerFlavors)
+			if (ownerTower == nullptr)
 			{
-				if (flavor != nullptr)
-				{
-					projTags.AddTag(flavor->m_name);
-				}
+				continue;
 			}
-            
-            if (numOwnerFlavors > 1)
+
+			projComp.m_flavors = ownerTower->m_flavors;
+            if (projComp.m_flavors.GetCount() > 1)
             {
                 CAnimation& projAnimComp = animStorage[projectileID];
 				projAnimComp.m_renderStyle = SpriteRenderStyle::Swirl;
@@ -218,7 +214,7 @@ void ProjectileHitAbility::AppendDebugString(EntityDebugContext& debugContext) c
 
 
 //----------------------------------------------------------------------------------------------------------------------
-RolledOnHitComponent ProjectileHitAbility::RollDamageAndEffects(CAbility const& ability, RandomNumberGenerator& rng, DamageRuleFlags damageRules) const
+RolledOnHitComponent ProjectileHitAbility::RollDamageAndEffects(CAbility const& ability, RandomNumberGenerator& rng, DamageRules const& damageRules) const
 {
 	RolledOnHitComponent rolledHitResult;
 

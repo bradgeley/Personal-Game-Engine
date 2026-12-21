@@ -1,6 +1,7 @@
 // Bradley Christensen - 2022-2026
 #include "AoEHitAbility.h"
 #include "AoEHitAbilityDef.h"
+#include "CTower.h"
 #include "CTime.h"
 #include "DiscShaderCPU.h"
 #include "EntityDef.h"
@@ -64,7 +65,7 @@ void AoEHitAbility::Update(SystemContext const& context, CAbility const& ability
 	auto& areaDamage = context.GetSingleton<SCAreaDamage>();
 	auto& puddleStorage = context.GetArrayStorage<CPuddle>();
     RandomNumberGenerator& rng = *context.GetSingleton<SCRandomNumberGenerator>().GetRNG();
-	DamageRuleFlags damageRules = context.GetSingletonConst<SCRunData>().GetDamageRules();
+	DamageRules const& damageRules = context.GetSingletonConst<SCRunData>().GetDamageRules();
 	SCAudioSystem& audio = context.GetSingleton<SCAudioSystem>();
 	SCVeterancy& veterancy = context.GetSingleton<SCVeterancy>();
 	// CAbility (bc this is an ability in a CAbility that can update itself)
@@ -72,10 +73,7 @@ void AoEHitAbility::Update(SystemContext const& context, CAbility const& ability
 
 	BitMask puddleBit = context.GetComponentBitMask<CPuddle>();
 
-	CTags const& ownerTags = *context.GetComponentUnsafe<CTags>(m_owner);
-    Rgba8 flavorTint = ownerTags.GetFlavorTint();
-    //auto const& ownerFlavors = ownerTags.GetFlavorDefs();
-    //int numOwnerFlavors = ownerTags.GetNumFlavorTags();
+	Rgba8 flavorTint = CTower::GetFlavorTint(context.GetComponentConst<CTower>(m_owner));
 
     // Cache tiles in range as optimization, so we never search non path tiles that are out of range
 	m_targetingComp.UpdateCachedTiles(context, ability, location);
@@ -165,8 +163,7 @@ void AoEHitAbility::Render(SystemContext const& context, CAbility const& ability
 		return;
 	}
 
-	CTags const& ownerTags = *context.GetComponentUnsafe<CTags>(m_owner);
-	Rgba8 flavorTint = ownerTags.GetFlavorTint();
+	Rgba8 flavorTint = CTower::GetFlavorTint(context.GetComponentConst<CTower>(m_owner));
 
     constexpr float maxAlpha = 50;
 
@@ -252,7 +249,7 @@ void AoEHitAbility::AppendDebugString(EntityDebugContext& debugContext) const
 
 
 //----------------------------------------------------------------------------------------------------------------------
-RolledOnHitComponent AoEHitAbility::RollDamageAndEffects(CAbility const& ability, RandomNumberGenerator& rng, DamageRuleFlags damageRules) const
+RolledOnHitComponent AoEHitAbility::RollDamageAndEffects(CAbility const& ability, RandomNumberGenerator& rng, DamageRules const& damageRules) const
 {
 	RolledOnHitComponent result;
 

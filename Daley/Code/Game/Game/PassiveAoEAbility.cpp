@@ -1,7 +1,7 @@
 // Bradley Christensen - 2022-2026
 #include "PassiveAoEAbility.h"
 #include "CAbility.h"
-#include "CTags.h"
+#include "CTower.h"
 #include "CTime.h"
 #include "CTransform.h"
 #include "SCAreaDamage.h"
@@ -113,8 +113,7 @@ void PassiveAoEAbility::Render(SystemContext const& context, CAbility const& abi
 		return;
 	}
 
-	CTags const& ownerTags = *context.GetComponentUnsafe<CTags>(m_owner);
-	Rgba8 flavorTint = ownerTags.GetFlavorTint();
+	Rgba8 flavorTint = CTower::GetFlavorTint(context.GetComponentConst<CTower>(m_owner));
 
     DiscRenderInstance discInstance;
     discInstance.m_position = Vec3(location, RenderDepth::s_groundEffects);

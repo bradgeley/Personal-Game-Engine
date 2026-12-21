@@ -49,7 +49,7 @@ void SProjectile::Run(SystemContext const& context) const
 {
 	// Read Dependencies
 	SCWorld const& world = context.GetSingletonConst<SCWorld>();
-	DamageRuleFlags damageRules = context.GetSingletonConst<SCRunData>().GetDamageRules();
+	DamageRules const& damageRules = context.GetSingletonConst<SCRunData>().GetDamageRules();
 
 	// Write Dependencies
 	auto& factory = context.GetSingleton<SCEntityFactory>();

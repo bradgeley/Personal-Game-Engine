@@ -61,7 +61,7 @@ void CHealth::TakeHealing(float healing)
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void CHealth::TakePayload(HitPayload const& payload, DamageRuleFlags damageRules)
+void CHealth::TakePayload(HitPayload const& payload, DamageRules const& damageRules)
 {
 	if (GetIsProtected() || GetIsImmune())
 	{
@@ -69,8 +69,9 @@ void CHealth::TakePayload(HitPayload const& payload, DamageRuleFlags damageRules
 	}
 
 	float physicalDealt = payload.m_physical;
-	float burnDealt = payload.m_burn; ;
+	float burnDealt = payload.m_burn;
 	float poisonDealt = payload.m_poison;
+	float vulnerabilityDealt = payload.m_vulnerability;
 
 	if (payload.GetMultiplyByMaxHealth())
 	{
@@ -80,16 +81,35 @@ void CHealth::TakePayload(HitPayload const& payload, DamageRuleFlags damageRules
 		physicalDealt *= maxHealth;
 	}
 
+	// Negative burn, poison or vulnerability is an enemy cleansing it (eg. HealBurn). Those ignore resistances, so the
+	// affix counter run modifiers weaken them here, before the resistance check
+	if (burnDealt < 0.f)
+	{
+		burnDealt *= 1.f - damageRules.m_burnCleanseReduction;
+	}
+	if (poisonDealt < 0.f)
+	{
+		poisonDealt *= 1.f - damageRules.m_poisonCleanseReduction;
+	}
+	if (vulnerabilityDealt < 0.f)
+	{
+		vulnerabilityDealt *= 1.f - damageRules.m_vulnerabilityCleanseReduction;
+	}
+
 	if (!payload.GetIgnoreResistances())
 	{
-		physicalDealt *= (1.f - m_physicalResist) * m_physTakenMultiplier;
-		burnDealt *= (1.f - m_burnResist) * (GetIsSuppressingBurn() ? StaticGameSettings::s_burnSuppressionRatio : 1.f);
-		if (damageRules & DamageRule::VulnAffectsBurn)
+		float const physicalResist = m_physicalResist * (1.f - damageRules.m_physicalPenetration);
+		float const burnResist = m_burnResist * (1.f - damageRules.m_burnPenetration);
+		float const poisonResist = m_poisonResist * (1.f - damageRules.m_poisonPenetration);
+
+		physicalDealt *= (1.f - physicalResist) * m_physTakenMultiplier;
+		burnDealt *= (1.f - burnResist) * (GetIsSuppressingBurn() ? StaticGameSettings::s_burnSuppressionRatio : 1.f);
+		if (damageRules.m_flags & DamageRule::VulnAffectsBurn)
 		{
 			burnDealt *= m_physTakenMultiplier;
 		}
-		poisonDealt *= (1.f - m_poisonResist) * (GetIsSuppressingPoison() ? StaticGameSettings::s_poisonSuppressionRatio : 1.f);
-		if (damageRules & DamageRule::VulnAffectsPoison)
+		poisonDealt *= (1.f - poisonResist) * (GetIsSuppressingPoison() ? StaticGameSettings::s_poisonSuppressionRatio : 1.f);
+		if (damageRules.m_flags & DamageRule::VulnAffectsPoison)
 		{
 			poisonDealt *= m_physTakenMultiplier;
 		}
@@ -107,7 +127,7 @@ void CHealth::TakePayload(HitPayload const& payload, DamageRuleFlags damageRules
 		m_currentPoison = 0.f;
 	}
 
-	m_currentVulnerability += payload.m_vulnerability;
+	m_currentVulnerability += vulnerabilityDealt;
 	if (m_currentVulnerability < 0.f)
 	{
 		m_currentVulnerability = 0.f;

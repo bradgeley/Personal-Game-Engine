@@ -530,6 +530,10 @@ static void HandleUIRequests(SystemContext const& context)
 	{
 		scInput.m_modifierChoice = requests.m_modifierChoice;
 	}
+	if (requests.m_modifierReroll != -1)
+	{
+		scInput.m_modifierReroll = requests.m_modifierReroll;
+	}
 	if (requests.m_targetPriority.has_value())
 	{
 		CPlaceable* placeable = GetTargetPriorityPlaceable(context, scInput.m_pinnedEntity);
@@ -770,6 +774,7 @@ void SInput::Run(SystemContext const& context) const
 	scInput.m_towerSwirlRequest = TowerSwirlRequest();
 	scInput.m_towerPlacementRequest = TowerPlacementRequest();
 	scInput.m_modifierChoice = -1;
+	scInput.m_modifierReroll = -1;
 	if (!IsStillInspectable(context, scInput.m_pinnedEntity))
 	{
 		scInput.m_pinnedEntity = EntityID::Invalid;

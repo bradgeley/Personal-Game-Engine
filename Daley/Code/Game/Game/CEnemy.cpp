@@ -8,4 +8,5 @@
 void CEnemy::Serialize(BinaryArchive& archive)
 {
 	archive.Serialize(m_rarity);
+	archive.Serialize(m_numAffixes);
 }

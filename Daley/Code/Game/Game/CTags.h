@@ -9,7 +9,6 @@
 
 
 class BinaryArchive;
-struct FlavorDef;
 
 
 
@@ -28,11 +27,6 @@ public:
 	int FindTag(Name const& tag) const; // returns the index of the tag
 
     void Serialize(BinaryArchive& archive);
-
-	// Utility funcs
-	int GetNumFlavorTags() const;
-	std::array<FlavorDef const*, StaticGameSettings::s_absoluteSwirlLimit> GetFlavorDefs() const;
-	Rgba8 GetFlavorTint() const;
 
 	void AppendDebugString(std::string& out) const;
 

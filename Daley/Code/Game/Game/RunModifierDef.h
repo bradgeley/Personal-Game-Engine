@@ -11,7 +11,7 @@
 
 
 struct CAbility;
-struct CTags;
+struct CTower;
 struct RunData;
 struct RunModifier;
 struct SCRunData;
@@ -69,8 +69,9 @@ public:
 	virtual ~RunModifier() = default;
 
 	virtual void Apply(SystemContext const& context) const = 0;
-	virtual void ApplyToAbility(CAbility& ability, CTags const& tags) const;
+	virtual void ApplyToAbility(CAbility& ability, CTower const& tower) const;
 	virtual void ApplyToRunData(RunData& runData) const;
+	virtual void ApplyOverridesToRunData(RunData& runData) const; // After every modifier's ApplyToRunData, so a set value wins over additions
 
 	virtual void GetDescription(std::string& outStr) const = 0; // What the next level would change, for choosing it
 	virtual void GetCurrentDescription(std::string& outStr) const; // What it does at its current level
@@ -133,12 +134,19 @@ public:
 
 	virtual void GetDescription(std::string& outStr) const override;
 
+	bool AppliesTo(CTower const& tower) const;
+	void AppendCondition(std::string& outStr) const; // Eg. "Towers with 1 flavor:", nothing if it applies to every tower
+
 public:
 
 	// Linear increase per level of one attribute
 	AttributeSet m_modifiers;
 	AttributeSet m_modifiersPerLevel;
-	std::array<Name, s_maxRequirements> m_tagRequirements; // this modifier applies to towers with these tags
+	std::array<Name, s_maxRequirements> m_flavorRequirements; // Applies to towers with all of these flavors (XML flavorRequirement)
+
+	// Applies to towers with this many flavors, base flavor included (XML minFlavors/maxFlavors, or flavorCount for both)
+	int m_minFlavors = 0;
+	int m_maxFlavors = StaticGameSettings::s_absoluteSwirlLimit;
 };
 
 
@@ -153,7 +161,7 @@ public:
 	AttributeSet GetValue() const;
 
 	virtual void Apply(SystemContext const& context) const override;
-	virtual void ApplyToAbility(CAbility& ability, CTags const& tags) const override;
+	virtual void ApplyToAbility(CAbility& ability, CTower const& tower) const override;
 
 	virtual void GetDescription(std::string& outStr) const override;
 	virtual void GetCurrentDescription(std::string& outStr) const override;
@@ -216,6 +224,7 @@ public:
 
 	AttributeSet m_modifiers;
 	AttributeSet m_modifiersPerLevel;
+	AttributeSet m_overrides; // <AttributeOverrides>: sets these, after every modifier has added its values (eg. Bounty Hunter sets Income to 0)
 	std::string m_description; // Optional, shown instead of the attributes
 };
 
@@ -232,6 +241,7 @@ public:
 
 	virtual void Apply(SystemContext const& context) const override;
 	virtual void ApplyToRunData(RunData& runData) const override;
+	virtual void ApplyOverridesToRunData(RunData& runData) const override;
 
 	virtual void GetDescription(std::string& outStr) const override;
 	virtual void GetCurrentDescription(std::string& outStr) const override;

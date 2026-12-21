@@ -44,6 +44,7 @@ public:
 	std::vector<EntityID> m_paintedSwirls;			// Towers swirled this stroke, so each is tried once
 
 	int m_modifierChoice = -1; // Picked this frame while the modifier choice screen was open, -1 if none. Updated by SInput
+	int m_modifierReroll = -1; // Card whose Reroll button was clicked this frame, -1 if none. Updated by SInput
 
 private:
 

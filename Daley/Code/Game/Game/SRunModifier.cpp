@@ -60,6 +60,11 @@ void SRunModifier::Run(SystemContext const& context) const
 		return;
 	}
 
+	if (scInput.m_modifierReroll != -1)
+	{
+		runData.RerollModifierChoice(scInput.m_modifierReroll); // Does nothing if it can't
+	}
+
 	int choice = scInput.m_modifierChoice;
 	if (choice == -1)
 	{

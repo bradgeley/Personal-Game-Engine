@@ -28,6 +28,7 @@ void RunData::InitAttributes()
 
 	m_baseAttributes.SetValue(AttributeNames::Health, 0.0);								// State
 	m_baseAttributes.SetValue(AttributeNames::SellsUsed, 0.0);							// State
+	m_baseAttributes.SetValue(AttributeNames::RerollsUsed, 0.0);						// Persistent
 
 	// Rest Modifiable
 	m_baseAttributes.SetValue(AttributeNames::ModifierChoices, StaticGameSettings::s_baseModifierChoices);
@@ -44,6 +45,14 @@ void RunData::InitAttributes()
 	m_baseAttributes.SetValue(AttributeNames::SavingsInterestRate, StaticGameSettings::s_baseSavingsInterestRate);
 	m_baseAttributes.SetValue(AttributeNames::DebtInterestRate, StaticGameSettings::s_baseDebtInterestRate);
 	m_baseAttributes.SetValue(AttributeNames::TowerCostRamp, StaticGameSettings::s_baseTowerCostRamp);
+	m_baseAttributes.SetValue(AttributeNames::RerollLimit, StaticGameSettings::s_baseModifierRerolls);
+	m_baseAttributes.SetValue(AttributeNames::BountyPerAffix, 0.0);
+	m_baseAttributes.SetValue(AttributeNames::PhysicalPenetration, 0.0);
+	m_baseAttributes.SetValue(AttributeNames::BurnPenetration, 0.0);
+	m_baseAttributes.SetValue(AttributeNames::PoisonPenetration, 0.0);
+	m_baseAttributes.SetValue(AttributeNames::BurnCleanseReduction, 0.0);
+	m_baseAttributes.SetValue(AttributeNames::PoisonCleanseReduction, 0.0);
+	m_baseAttributes.SetValue(AttributeNames::VulnerabilityCleanseReduction, 0.0);
 
 	SetAllAttributesToBase();
 }
@@ -143,15 +152,37 @@ bool RunData::IsBossMission() const
 
 
 //----------------------------------------------------------------------------------------------------------------------
+// Penetration and cleanse reduction are fractions, kept between 0 and 1 so a resist or cleanse never flips sign
+//
+static float GetDamageRuleFraction(AttributeSet const& attributes, Name const& attribute)
+{
+	return MathUtils::Clamp(attributes.GetValue(attribute, 0.f), 0.f, 1.f);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 void RunData::RecalculateModifiedAttributes()
 {
 	ResetModifiableAttributes();
-	m_damageRules = DamageRule::None;
+	m_damageRules = DamageRules();
 	for (RunModifier* mod : m_activeRunModifiers)
 	{
 		mod->ApplyToRunData(*this);
 	}
+	for (RunModifier* mod : m_activeRunModifiers)
+	{
+		mod->ApplyOverridesToRunData(*this);
+	}
 	PostModifiersApplied();
+
+	m_damageRules.m_physicalPenetration = GetDamageRuleFraction(m_attributes, AttributeNames::PhysicalPenetration);
+	m_damageRules.m_burnPenetration = GetDamageRuleFraction(m_attributes, AttributeNames::BurnPenetration);
+	m_damageRules.m_poisonPenetration = GetDamageRuleFraction(m_attributes, AttributeNames::PoisonPenetration);
+	m_damageRules.m_burnCleanseReduction = GetDamageRuleFraction(m_attributes, AttributeNames::BurnCleanseReduction);
+	m_damageRules.m_poisonCleanseReduction = GetDamageRuleFraction(m_attributes, AttributeNames::PoisonCleanseReduction);
+	m_damageRules.m_vulnerabilityCleanseReduction = GetDamageRuleFraction(m_attributes, AttributeNames::VulnerabilityCleanseReduction);
+
 	m_needsModifierRecalculation = false;
 }
 
@@ -226,6 +257,31 @@ bool RunData::HasModifiersToOffer() const
 
 
 //----------------------------------------------------------------------------------------------------------------------
+// Weighted random pick, randomZeroToOne from Noise so runs stay deterministic. -1 if there's nothing to pick.
+//
+static int PickWeightedModifier(std::vector<RunModifierDef const*> const& modifiers, float combinedWeight, float randomZeroToOne)
+{
+	float randomValue = MathUtils::RangeMapClamped(randomZeroToOne, 0.f, 1.f, 0.f, combinedWeight);
+	int numModifiers = static_cast<int>(modifiers.size());
+	for (int modIndex = 0; modIndex < numModifiers; ++modIndex)
+	{
+		RunModifierDef const* runModifierDef = modifiers[modIndex];
+		randomValue -= runModifierDef->m_weight;
+
+		// Float rounding (combinedWeight is a running sum, minus picked weights) can leave randomValue a hair above 0
+		// after the last modifier, so the last one always takes the roll
+		bool isLastModifier = (modIndex == numModifiers - 1);
+		if (randomValue <= 0.f || isLastModifier)
+		{
+			return modIndex;
+		}
+	}
+	return -1;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 void RunData::GenerateModifierChoices()
 {
 	std::vector<RunModifierDef const*> const& allRunModifiers = m_runModifierPool.m_runModifierDefs;
@@ -251,27 +307,18 @@ void RunData::GenerateModifierChoices()
 	for (int choiceIndex = 0; choiceIndex < MAX_MODIFIER_CHOICES; ++choiceIndex)
 	{
 		float randomValue = Noise::GetNoiseZeroToOne1D(choiceIndex, m_seed + m_numModifierChoicesCompleted);
-		randomValue = MathUtils::RangeMapClamped(randomValue, 0.f, 1.f, 0.f, combinedWeight);
-		int numFilteredModifiers = static_cast<int>(filteredModifiers.size());
-		for (int filteredModIndex = 0; filteredModIndex < numFilteredModifiers; ++filteredModIndex)
+		int pickedIndex = PickWeightedModifier(filteredModifiers, combinedWeight, randomValue);
+		if (pickedIndex < 0)
 		{
-			RunModifierDef const* runModifierDef = filteredModifiers[filteredModIndex];
-
-			randomValue -= runModifierDef->m_weight;
-
-			// Float rounding (combinedWeight is a running sum, minus picked weights) can leave randomValue a hair above 0
-			// after the last modifier, so the last one always takes the roll
-			bool isLastModifier = (filteredModIndex == numFilteredModifiers - 1);
-			if (randomValue <= 0.f || isLastModifier)
-			{
-				m_modifierChoices[choiceIndex] = runModifierDef;
-				m_numActiveModifierChoices++;
-				filteredModifiers[filteredModIndex] = filteredModifiers.back();
-				filteredModifiers.pop_back();
-				combinedWeight -= runModifierDef->m_weight;
-				break;
-			}
+			break;
 		}
+
+		RunModifierDef const* runModifierDef = filteredModifiers[pickedIndex];
+		m_modifierChoices[choiceIndex] = runModifierDef;
+		m_numActiveModifierChoices++;
+		filteredModifiers[pickedIndex] = filteredModifiers.back();
+		filteredModifiers.pop_back();
+		combinedWeight -= runModifierDef->m_weight;
 	}
 
 	if (m_numActiveModifierChoices == 0)
@@ -279,6 +326,84 @@ void RunData::GenerateModifierChoices()
 		// For now, just remove any extra choices after all options are exhausted
 		m_attributes.SetValue(AttributeNames::ModifierChoices, 0);
 	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+int RunData::GetRerollsLeft() const
+{
+	return MathUtils::Max(GetIntAttribute(AttributeNames::RerollLimit, 0) - GetIntAttribute(AttributeNames::RerollsUsed, 0), 0);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Modifiers that could be offered and aren't already one of the cards
+//
+void RunData::GetRerollCandidates(std::vector<RunModifierDef const*>& out_candidates, float& out_combinedWeight) const
+{
+	out_combinedWeight = 0.f;
+	for (RunModifierDef const* runModifierDef : m_runModifierPool.m_runModifierDefs)
+	{
+		if (!CanOfferModifier(*runModifierDef))
+		{
+			continue;
+		}
+		if (std::find(m_modifierChoices.begin(), m_modifierChoices.end(), runModifierDef) != m_modifierChoices.end())
+		{
+			continue;
+		}
+		out_candidates.push_back(runModifierDef);
+		out_combinedWeight += runModifierDef->m_weight;
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+bool RunData::CanRerollModifierChoice(int choiceIndex) const
+{
+	if (choiceIndex < 0 || choiceIndex >= MAX_MODIFIER_CHOICES || m_modifierChoices[choiceIndex] == nullptr)
+	{
+		return false;
+	}
+	if (GetRerollsLeft() <= 0)
+	{
+		return false;
+	}
+
+	std::vector<RunModifierDef const*> candidates;
+	float combinedWeight = 0.f;
+	GetRerollCandidates(candidates, combinedWeight);
+	return !candidates.empty();
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void RunData::RerollModifierChoice(int choiceIndex)
+{
+	if (!CanRerollModifierChoice(choiceIndex))
+	{
+		return;
+	}
+
+	std::vector<RunModifierDef const*> candidates;
+	float combinedWeight = 0.f;
+	GetRerollCandidates(candidates, combinedWeight);
+
+	// A different roll for every reroll of the run, so rerolling the same card twice can give different results
+	int const rerollsUsed = GetIntAttribute(AttributeNames::RerollsUsed, 0);
+	float randomValue = Noise::GetNoiseZeroToOne1D(choiceIndex, m_seed + m_numModifierChoicesCompleted + 1000 * (rerollsUsed + 1));
+	int pickedIndex = PickWeightedModifier(candidates, combinedWeight, randomValue);
+	if (pickedIndex < 0)
+	{
+		return;
+	}
+
+	m_modifierChoices[choiceIndex] = candidates[pickedIndex];
+	m_attributes.AddValue(AttributeNames::RerollsUsed, 1.f);
 }
 
 
@@ -570,10 +695,14 @@ void RunData::Serialize(BinaryArchive& archive)
 {
 	SerializeSummary(archive);
 	archive.Serialize(m_missionGenData);
-	archive.Serialize(m_attributes, m_baseAttributes, m_damageRules);
+	archive.Serialize(m_attributes, m_baseAttributes);
 	archive.Serialize(m_numModifierChoicesCompleted, m_placeableTowers, m_towerPlacementKeyBindings);
 	archive.Serialize(m_incomeIntervalSecondsRemaining, m_numActiveModifierChoices, m_currentTimeDilation);
 	archive.Serialize(m_wantsModifierChoice, m_needsModifierRecalculation);
+	if (archive.IsReading())
+	{
+		m_needsModifierRecalculation = true; // m_damageRules isn't saved
+	}
 
 	// Active modifiers are saved as name and level. Don't call Apply when loading them, what it changed is already saved.
 	uint32_t numActiveModifiers = static_cast<uint32_t>(m_activeRunModifiers.size());
@@ -617,4 +746,17 @@ void RunData::Serialize(BinaryArchive& archive)
 			modifierChoice = modifierName.IsValid() ? FindSavedRunModifierDef(archive, m_runModifierPool, modifierName) : nullptr;
 		}
 	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+DamageRules const& SCRunData::GetDamageRules() const
+{
+	static DamageRules const s_noDamageRules;
+	if (m_data == nullptr)
+	{
+		return s_noDamageRules;
+	}
+	return m_data->m_damageRules;
 }

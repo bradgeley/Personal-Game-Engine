@@ -1,6 +1,7 @@
 ﻿// Bradley Christensen - 2022-2026
 #pragma once
 #include "AbilityComponents.h"
+#include "FlavorList.h"
 #include "HitPayload.h"
 #include "GameCommon.h"
 #include "SoundEffectDef.h"
@@ -43,6 +44,9 @@ public:
     float m_projSpeed = 1.f;
 
     RolledOnHitComponent m_onHitComp;
+
+    // The flavors of the tower that shot it, for the swirl look
+    FlavorList m_flavors;
 
     // From the ability that shot it. Not saved, so projectiles in flight when a save is loaded land without a sound.
     SoundEffectDef m_hitSound;

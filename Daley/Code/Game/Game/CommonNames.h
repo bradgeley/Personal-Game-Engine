@@ -91,6 +91,7 @@ namespace AttributeNames
 	// Meta - Persistent State
 	inline Name const Experience = Name("Experience");
 	inline Name const ModifierChoices = Name("ModifierChoices");
+	inline Name const RerollsUsed = Name("RerollsUsed");
 
 	// Meta - Transient State
 	inline Name const Gold = Name("Gold");
@@ -110,6 +111,16 @@ namespace AttributeNames
 	inline Name const SavingsInterestRate = Name("SavingsInterestRate");
 	inline Name const DebtInterestRate = Name("DebtInterestRate");
 	inline Name const TowerCostRamp = Name("TowerCostRamp");
+	inline Name const RerollLimit = Name("RerollLimit");
+	inline Name const BountyPerAffix = Name("BountyPerAffix");
+
+	// Meta - Affix Counters (see DamageRules)
+	inline Name const PhysicalPenetration = Name("PhysicalPenetration");
+	inline Name const BurnPenetration = Name("BurnPenetration");
+	inline Name const PoisonPenetration = Name("PoisonPenetration");
+	inline Name const BurnCleanseReduction = Name("BurnCleanseReduction");
+	inline Name const PoisonCleanseReduction = Name("PoisonCleanseReduction");
+	inline Name const VulnerabilityCleanseReduction = Name("VulnerabilityCleanseReduction");
 
 	// Meta - Multipliers
 	inline Name const ExpMulti = Name("ExpMulti");

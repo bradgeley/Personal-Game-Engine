@@ -6,7 +6,7 @@
 #include "FlavorDef.h"
 #include "CPlaceable.h"
 #include "CRender.h"
-#include "CTags.h"
+#include "CTower.h"
 #include "CTransform.h"
 #include "SCRenderer.h"
 #include "SCInputSystem.h"
@@ -205,7 +205,7 @@ void SRenderUI::RenderTowerPlacementPreview(SystemContext const& context, TowerP
 
 	EntityDef const* def = EntityDef::GetEntityDef(placementInfo.m_towerEntityName);
 	CPlaceable const& placeable = def->m_placeable.value();
-	CTags tagsCopy = def->m_tags.has_value() ? *def->m_tags : CTags();
+	CTower towerCopy = def->m_tower.has_value() ? *def->m_tower : CTower();
 
 	CPlaceable placeableCopy = placeable;
 	placeableCopy.m_botLeftTile = scInput.m_towerPlacementRequest.m_botLeftTileCoords;
@@ -221,9 +221,9 @@ void SRenderUI::RenderTowerPlacementPreview(SystemContext const& context, TowerP
 
 	if (placementInfo.m_flavorName != Name::Invalid)
 	{
-		tagsCopy.AddTag(placementInfo.m_flavorName);
 		FlavorDef const* flavorDef = FlavorDef::GetFlavorDef(placementInfo.m_flavorName);
 		ASSERT_OR_DIE(flavorDef, StringUtils::StringF("SRenderUI::RenderTowerPlacementPreview: FlavorDef not found for flavor: %s", placementInfo.m_flavorName.ToCStr()).c_str());
+		towerCopy.m_flavors.Add(*flavorDef);
 		for (Name ability : flavorDef->m_abilities)
 		{
 			if (ability == Name::Invalid)
@@ -239,7 +239,7 @@ void SRenderUI::RenderTowerPlacementPreview(SystemContext const& context, TowerP
 
 	for (auto& mod : runData.m_activeRunModifiers)
 	{
-		mod->ApplyToAbility(tempAbilityComp, tagsCopy);
+		mod->ApplyToAbility(tempAbilityComp, towerCopy);
 	}
 
 	for (auto& ability : tempAbilityComp.m_abilities)
@@ -255,24 +255,6 @@ void SRenderUI::RenderTowerPlacementPreview(SystemContext const& context, TowerP
 		VertexUtils::AddVertsForAABB2(untexturedVerts, scWorld.GetTileBounds(tileCoords), tileTint);
 		return true;
 	});
-}
-
-
-
-//----------------------------------------------------------------------------------------------------------------------
-// How many flavors the tower has, base flavor included, to compare with the SwirlLimit attribute like STowerSpawner::CanSwirl
-//
-static int CountFlavors(CTags const& tags)
-{
-	int numFlavors = 0;
-	for (FlavorDef const& flavor : FlavorDef::GetAllFlavorDefs())
-	{
-		if (tags.HasTag(flavor.m_name))
-		{
-			++numFlavors;
-		}
-	}
-	return numFlavors;
 }
 
 
@@ -299,11 +281,11 @@ void SRenderUI::RenderSwirlPreview(SystemContext const& context, TowerSwirlReque
 	// Red if this swirl can never work on this tower, yellow if it can later. Same checks as STowerSpawner::CanSwirl.
 	// Walls have no abilities, so a flavor can't go into them (yet). Towers earn each swirl by reaching max level, see TowerVeterancy.h
 	CAbility const* ability = context.GetComponentConst<CAbility>(scInput.m_towerUnderCursor);
-	CTags const* tags = context.GetComponentConst<CTags>(scInput.m_towerUnderCursor);
-	bool const isFlavorIntoWall = !ability && placementInfo.m_flavor != Name::Invalid;
-	bool const hasFlavorAlready = tags && tags->HasTag(placementInfo.m_flavor);
-	bool const isAtSwirlLimit = tags && CountFlavors(*tags) >= runData.GetIntAttribute("SwirlLimit", 0);
-	bool const isBelowMaxLevel = ability && !TowerVeterancy::IsMaxLevel(ability->m_veterancyLevel);
+	CTower const* tower = context.GetComponentConst<CTower>(scInput.m_towerUnderCursor);
+	bool const isFlavorIntoWall = (!ability || !tower) && placementInfo.m_flavor != Name::Invalid;
+	bool const hasFlavorAlready = tower && tower->m_flavors.Has(placementInfo.m_flavor);
+	bool const isAtSwirlLimit = tower && tower->m_flavors.GetCount() >= runData.GetIntAttribute("SwirlLimit", 0);
+	bool const isBelowMaxLevel = tower && !TowerVeterancy::IsMaxLevel(tower->m_veterancyLevel);
 
 	Rgba8 tileTint = Rgba8(0, 255, 0, 127);
 	if (isFlavorIntoWall || hasFlavorAlready || isAtSwirlLimit)

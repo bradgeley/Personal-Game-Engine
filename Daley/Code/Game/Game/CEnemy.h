@@ -34,4 +34,5 @@ public:
 public:
 
 	EnemyRarity m_rarity = EnemyRarity::Normal;
+	uint8_t m_numAffixes = 0; // Set in SpawnEntity. Bounty Hunter pays BountyPerAffix gold for each one
 };

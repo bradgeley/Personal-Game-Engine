@@ -66,6 +66,7 @@
   <!-- Persistent State -->
   <Attribute name="Experience"          persistent="true"     displayName="Experience" displayType="Integer"/>
   <Attribute name="ModifierChoices"     persistent="true"     displayName="Modifier Choices" displayType="Integer"/>
+  <Attribute name="RerollsUsed"         persistent="true"     displayName="Rerolls Used" displayType="Integer"/>
 
   <!-- Transient State -->
   <Attribute name="Gold"           state="true"     displayName="Gold"              displayType="Decimal"/>
@@ -85,6 +86,16 @@
   <Attribute name="SavingsInterestRate" displayName="Savings Interest Rate" displayType="Percent"/>
   <Attribute name="DebtInterestRate"    displayName="Debt Interest Rate"    displayType="Percent"/>
   <Attribute name="TowerCostRamp"       displayName="Tower Cost Ramp"       displayType="Decimal"/>
+  <Attribute name="RerollLimit"         displayName="Reroll Limit"          displayType="Integer"/>
+  <Attribute name="BountyPerAffix"      displayName="Bounty per Affix"      displayType="Integer"/>
+
+  <!-- Affix Counters (DamageRules) -->
+  <Attribute name="PhysicalPenetration"           displayName="Physical Penetration"            displayType="Percent"/>
+  <Attribute name="BurnPenetration"               displayName="Burn Penetration"                displayType="Percent"/>
+  <Attribute name="PoisonPenetration"             displayName="Poison Penetration"              displayType="Percent"/>
+  <Attribute name="BurnCleanseReduction"          displayName="Burn Cleanse Reduction"          displayType="Percent"/>
+  <Attribute name="PoisonCleanseReduction"        displayName="Poison Cleanse Reduction"        displayType="Percent"/>
+  <Attribute name="VulnerabilityCleanseReduction" displayName="Vulnerability Cleanse Reduction" displayType="Percent"/>
 
   <!-- Meta Multipliers -->
   <Attribute name="ExpMulti"            displayName="Experience Multiplier" displayType="PercentSigned"/>

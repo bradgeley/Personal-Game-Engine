@@ -54,6 +54,10 @@ public:
 	// Whether the tower card offers a target priority, see CPlaceable::m_targetPriority
 	virtual bool UsesTargetPriority() const { return false; }
 
+	// Whether more Multishot or ChainCount attributes would be clamped away, so the tower card can say "(max)"
+	virtual bool IsMultishotAtMax(CAbility const&) const { return false; }
+	virtual bool IsChainCountAtMax(CAbility const&) const { return false; }
+
 	// For abilities with nothing they could ever target from where they are (e.g. a tower with no path tiles in range):
 	// SAbility stops updating them until their attributes are rebuilt, which may change their range.
 	inline void SleepUntilRangeChanges()	{ m_isSleeping = true; }

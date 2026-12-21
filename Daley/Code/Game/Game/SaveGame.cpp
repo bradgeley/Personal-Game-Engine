@@ -275,7 +275,7 @@ static void SerializeAbilities(BinaryArchive& archive, AdminSystem& ecs, RunData
 		{
 			EntityID entityID = it.GetEntityID();
 			SerializeComponentOwner(archive, ecs, entityID);
-			abilityStorage[it].Serialize(archive, ecs.GetComponent<CTags>(entityID), runData);
+			abilityStorage[it].Serialize(archive, ecs.GetComponent<CTower>(entityID), runData);
 		}
 	}
 	else
@@ -287,7 +287,7 @@ static void SerializeAbilities(BinaryArchive& archive, AdminSystem& ecs, RunData
 			{
 				break;
 			}
-			ecs.AddComponent<CAbility>(entityID)->Serialize(archive, ecs.GetComponent<CTags>(entityID), runData);
+			ecs.AddComponent<CAbility>(entityID)->Serialize(archive, ecs.GetComponent<CTower>(entityID), runData);
 		}
 	}
 
@@ -622,6 +622,7 @@ void SaveGame::SerializeMission(BinaryArchive& archive, AdminSystem& ecs)
 	SerializeComponents(archive, ecs, "Placeable", &EntityDef::m_placeable);
 	SerializeComponents(archive, ecs, "Puddle", &EntityDef::m_puddle);
 	SerializeComponents(archive, ecs, "Projectile", &EntityDef::m_proj);
+	SerializeComponents(archive, ecs, "Tower", &EntityDef::m_tower); // Before abilities: rebuilding their attributes reads the flavors
 	SerializeAbilities(archive, ecs, runData);
 
 	archive.BeginSection("World");

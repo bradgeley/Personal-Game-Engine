@@ -61,4 +61,5 @@ void CProjectile::AppendDebugString(EntityDebugContext& debugContext) const
 void CProjectile::Serialize(BinaryArchive& archive)
 {
     archive.Serialize(m_currentTargetIndex, m_numChains, m_targets, m_targetPos, m_accumulatedTime, m_projSpeed, m_onHitComp);
+    archive.Serialize(m_flavors);
 }

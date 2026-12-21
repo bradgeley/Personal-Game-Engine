@@ -33,6 +33,7 @@
 #include "CRender.h"
 #include "CTags.h"
 #include "CTime.h"
+#include "CTower.h"
 #include "CTransform.h"
 
 

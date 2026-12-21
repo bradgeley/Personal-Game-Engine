@@ -178,6 +178,13 @@ EntityDef::EntityDef(XmlElement const* xmlElement)
         m_enemy.emplace();
     }
 
+    // CTower
+    elem = xmlElement->FirstChildElement("Tower");
+    if (elem)
+    {
+        m_tower.emplace();
+    }
+
     // CHealth
     elem = xmlElement->FirstChildElement("Health");
     if (elem)

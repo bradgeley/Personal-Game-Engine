@@ -2,7 +2,8 @@
 #include "SRenderSwirls.h"
 #include "CAnimation.h"
 #include "CRender.h"
-#include "CTags.h"
+#include "CProjectile.h"
+#include "CTower.h"
 #include "FlavorDef.h"
 #include "GameCommon.h"
 #include "SCAssetManager.h"
@@ -28,7 +29,7 @@
 void SRenderSwirls::Startup()
 {
 	m_runOnMainThread = true; // Draws
-    AddReadDependencies<CAnimation, CRender, CTags>();
+    AddReadDependencies<CAnimation, CRender, CTower, CProjectile>();
     AddWriteDependencies<SCAssetManager, SCRenderer>();
 
 	SCAssetManager& scAssetManager = g_ecs->GetSingleton<SCAssetManager>();
@@ -89,7 +90,6 @@ void SRenderSwirls::Run(SystemContext const& context) const
 {
     // Read Dependencies
     auto& animStorage = context.GetArrayStorageConst<CAnimation>();
-    auto& tagsStorage = context.GetArrayStorageConst<CTags>();
     auto& renderStorage = context.GetArrayStorageConst<CRender>();
 
 	// Write Dependencies
@@ -124,7 +124,26 @@ void SRenderSwirls::Run(SystemContext const& context) const
             continue;
         }
 
-		CTags const& tags = tagsStorage[it];
+		// Towers and the projectiles they shoot carry flavors
+		FlavorList const* flavors = nullptr;
+		CTower const* tower = context.GetComponentConst<CTower>(it);
+		if (tower != nullptr)
+		{
+			flavors = &tower->m_flavors;
+		}
+		else
+		{
+			CProjectile const* projectile = context.GetComponentConst<CProjectile>(it);
+			if (projectile != nullptr)
+			{
+				flavors = &projectile->m_flavors;
+			}
+		}
+
+		if (flavors == nullptr)
+		{
+			continue;
+		}
 
         GridSpriteSheet const* spriteSheet = assetManager.Get<GridSpriteSheet>(anim.m_gridSpriteSheet);
         if (!spriteSheet)
@@ -152,7 +171,7 @@ void SRenderSwirls::Run(SystemContext const& context) const
         instance.m_spriteIndex = anim.m_animInstance.GetCurrentSpriteIndex();
         instance.m_swirlOffset = anim.m_swirlOffset;
 
-        instance.m_numFlavors = static_cast<uint8_t>(MathUtils::Min(tags.GetNumFlavorTags(), StaticGameSettings::s_absoluteSwirlLimit)); // Shader only reads s_absoluteSwirlLimit flavor indices
+        instance.m_numFlavors = static_cast<uint8_t>(MathUtils::Min(flavors->GetCount(), StaticGameSettings::s_absoluteSwirlLimit)); // Shader only reads s_absoluteSwirlLimit flavor indices
         if (instance.m_numFlavors == 2)
         {
             instance.m_numSwirls = 3;
@@ -164,12 +183,12 @@ void SRenderSwirls::Run(SystemContext const& context) const
             instance.m_swirlRotation = 180.f;
         }
 
-		auto const& flavorDefs = tags.GetFlavorDefs();
 		for (int i = 0; i < StaticGameSettings::s_absoluteSwirlLimit; ++i)
 		{
-            if (flavorDefs[i])
+			FlavorDef const* flavorDef = flavors->Get(i);
+            if (flavorDef)
             {
-                instance.m_flavorIndices[i] = static_cast<uint8_t>(flavorDefs[i]->m_flavorIndex);
+                instance.m_flavorIndices[i] = static_cast<uint8_t>(flavorDef->m_flavorIndex);
             }
 		}
 

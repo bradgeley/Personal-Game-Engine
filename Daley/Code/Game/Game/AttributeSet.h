@@ -49,7 +49,7 @@ private:
 
 public:
 
-    static constexpr int s_maxAttributes = 24;
+    static constexpr int s_maxAttributes = 32;
 
 public:
 

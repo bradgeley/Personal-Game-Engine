@@ -25,7 +25,7 @@ void SAreaDamage::Run(SystemContext const& context) const
 {
 	// Read Dependencies
 	SCCollision const& scCollision = context.GetSingletonConst<SCCollision>();
-	DamageRuleFlags damageRules = context.GetSingletonConst<SCRunData>().GetDamageRules();
+	DamageRules const& damageRules = context.GetSingletonConst<SCRunData>().GetDamageRules();
 
 	// Write Dependencies
 	auto& areaDamage = context.GetSingleton<SCAreaDamage>();

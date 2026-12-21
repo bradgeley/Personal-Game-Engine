@@ -3,6 +3,7 @@
 #include "Ability.h"
 #include "AbilityDef.h"
 #include "CAbility.h"
+#include "CTower.h"
 #include "CommonNames.h"
 #include "EntityDef.h"
 #include "FlavorDef.h"
@@ -27,7 +28,7 @@
 //----------------------------------------------------------------------------------------------------------------------
 static constexpr uint8_t s_ghostAlpha = 110;
 
-Name GetRandomFlavor(RandomNumberGenerator& rng, CTags const* excludedFlavors);
+Name GetRandomFlavor(RandomNumberGenerator& rng, CTower const* excludedFlavors);
 bool AddFlavorToTower(EntityID entity, Name flavorName, bool isBaseFlavor, SystemContext const& context);
 
 
@@ -417,42 +418,27 @@ TowerSwirlResult STowerSpawner::CanSwirl(TowerSwirlRequest const& request, Syste
 		return TowerSwirlResult::PlaceableCannotSwirl;
     }
 
-    // Walls are placeables tagged "tower" too, but have no abilities for a flavor to go into
-    CTags const* tagsPtr = context.GetComponent<CTags>(request.m_towerEntityID);
-    CAbility const* ability = context.GetComponent<CAbility>(request.m_towerEntityID);
-    if (!tagsPtr || !ability)
+    // Walls and obstacles are placeables too, but have no CTower for a flavor to go into
+    CTower const* towerPtr = context.GetComponent<CTower>(request.m_towerEntityID);
+    if (!towerPtr || !context.HasComponent<CAbility>(request.m_towerEntityID))
     {
         return TowerSwirlResult::PlaceableCannotSwirl;
     }
-    CTags const& tags = *tagsPtr;
+    CTower const& tower = *towerPtr;
 
-    if (tags.HasTag(request.m_flavor))
+    if (tower.m_flavors.Has(request.m_flavor))
     {
 		return TowerSwirlResult::AlreadyHasFlavor;
     }
 
-    if (tags.HasTag(CommonNames::Obstacle))
-    {
-        return TowerSwirlResult::PlaceableCannotSwirl;
-    }
-
-	int numFlavors = 0;
-    for (FlavorDef const& flavor : allFlavors)
-    {
-		if (tags.HasTag(flavor.m_name))
-		{
-			numFlavors++;
-		}
-    }
-
 	RunData const& runData = *context.GetSingleton<SCRunData>().m_data;
-    if (numFlavors >= runData.GetIntAttribute("SwirlLimit", 0))
+    if (tower.m_flavors.GetCount() >= runData.GetIntAttribute(AttributeNames::SwirlLimit, 0))
 	{
 		return TowerSwirlResult::TowerAtSwirlLimit;
 	}
 
 	// Towers earn each swirl by reaching max level, see TowerVeterancy.h
-	if (!TowerVeterancy::IsMaxLevel(ability->m_veterancyLevel))
+	if (!TowerVeterancy::IsMaxLevel(tower.m_veterancyLevel))
 	{
 		return TowerSwirlResult::NotMaxLevel;
 	}
@@ -638,7 +624,7 @@ bool STowerSpawner::ProcessTowerPlacementRequest(TowerPlacementRequest const& re
 			Name flavor = request.m_flavorName;
 			if (request.m_flavorName == Name("RandomFlavor"))
 			{
-				flavor = GetRandomFlavor(rng, context.GetComponentUnsafe<CTags>(tower));
+				flavor = GetRandomFlavor(rng, context.GetComponent<CTower>(tower));
 			}
             AddFlavorToTower(tower, flavor, true, context);
         }
@@ -752,7 +738,7 @@ bool STowerSpawner::ProcessTowerSwirlRequest(TowerSwirlRequest const& request, S
     if (flavor == Name("RandomFlavor"))
     {
 		RandomNumberGenerator& rng = *context.GetSingleton<SCRandomNumberGenerator>().GetRNG();
-		flavor = GetRandomFlavor(rng, context.GetComponentUnsafe<CTags>(request.m_towerEntityID));
+		flavor = GetRandomFlavor(rng, context.GetComponent<CTower>(request.m_towerEntityID));
     }
     AddFlavorToTower(request.m_towerEntityID, flavor, false, context);
 
@@ -764,11 +750,11 @@ bool STowerSpawner::ProcessTowerSwirlRequest(TowerSwirlRequest const& request, S
 	placeableComp.m_costOfPurchase += request.m_cost;
 
 	// The tower earns its next swirl from level 1 again
-	CAbility* ability = context.GetComponent<CAbility>(request.m_towerEntityID);
-	if (ability)
+	CTower* towerComp = context.GetComponent<CTower>(request.m_towerEntityID);
+	if (towerComp)
 	{
-		ability->m_experience = 0.f;
-		ability->m_veterancyLevel = 1;
+		towerComp->m_experience = 0.f;
+		towerComp->m_veterancyLevel = 1;
 	}
     return true;
 }
@@ -868,14 +854,14 @@ bool STowerSpawner::ProcessTowerRemovalRequest(TowerRemovalRequest const& reques
 
 
 //----------------------------------------------------------------------------------------------------------------------
-Name GetRandomFlavor(RandomNumberGenerator& rng, CTags const* excludedFlavors)
+Name GetRandomFlavor(RandomNumberGenerator& rng, CTower const* excludedFlavors)
 {
     std::vector<FlavorDef> const& allFlavors = FlavorDef::GetAllFlavorDefs();
 	std::vector<FlavorDef const*> validFlavors;
 
 	for (FlavorDef const& flavor : allFlavors)
 	{
-		if ((!excludedFlavors || !excludedFlavors->HasTag(flavor.m_name)) && flavor.m_name != "RandomFlavor")
+		if ((!excludedFlavors || !excludedFlavors->m_flavors.Has(flavor.m_name)) && flavor.m_name != "RandomFlavor")
 		{
 			validFlavors.push_back(&flavor);
 		}
@@ -900,15 +886,16 @@ bool AddFlavorToTower(EntityID tower, Name flavorName, bool isBaseFlavor, System
 
 	ASSERT_OR_DIE(context.IsValid(tower), StringUtils::StringF("AddFlavorToTower: Invalid tower entity: %u", tower.GetIndex()).c_str());
 
-	CTags* tags = context.GetComponent<CTags>(tower);
-    if (!tags)
+	CTower* towerComp = context.GetComponent<CTower>(tower);
+    if (!towerComp)
     {
-        return false; // not a tower?
+        return false; // A wall or obstacle
     }
 
-	//ASSERT_OR_DIE(tags, StringUtils::StringF("AddFlavorToTower: CTags component not found for tower entity: %u", tower.GetIndex()).c_str());
-
-	tags->AddTag(flavorName);
+	if (!towerComp->m_flavors.Add(*flavorDef))
+	{
+		return false; // Already has it, or is full
+	}
 
     if (!isBaseFlavor)
     {

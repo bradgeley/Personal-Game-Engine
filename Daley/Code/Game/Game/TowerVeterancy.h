@@ -11,7 +11,7 @@ struct CAbility;
 // Tower Veterancy
 //
 // Towers earn exp each time they attack, and level up to StaticGameSettings::s_towerMaxLevel. A tower can only be
-// swirled at max level, and swirling resets it to level 1. Exp and level live on CAbility, and SCVeterancy queues up
+// swirled at max level, and swirling resets it to level 1. Exp and level live on CTower, and SCVeterancy queues up
 // the exp earned each frame.
 //
 // Every tower earns about s_experiencePerSecond while attacking at its base attack speed, however it attacks: an attack

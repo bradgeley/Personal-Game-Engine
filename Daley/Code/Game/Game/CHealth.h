@@ -40,7 +40,7 @@ public:
 
     void TakeDamage(float damage);
     void TakeHealing(float healing);
-    void TakePayload(HitPayload const& payload, DamageRuleFlags damageRules);
+    void TakePayload(HitPayload const& payload, DamageRules const& damageRules);
 
 	float GetHealthFraction() const;
 	float GetTotalBurnDamageRemaining() const;

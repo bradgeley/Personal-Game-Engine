@@ -1,7 +1,6 @@
 // Bradley Christensen - 2022-2026
 #include "SVeterancy.h"
-#include "CAbility.h"
-#include "CPlaceable.h"
+#include "CTower.h"
 #include "CTransform.h"
 #include "SCFloatingText.h"
 #include "SCInputSystem.h"
@@ -43,8 +42,8 @@ static void AddLevelUpText(SCFloatingText& scFloatingText, Vec2 const& pos, int 
 //----------------------------------------------------------------------------------------------------------------------
 void SVeterancy::Startup()
 {
-	AddReadDependencies<CTransform, CPlaceable>();
-	AddWriteDependencies<SCVeterancy, CAbility, SCFloatingText>();
+	AddReadDependencies<CTransform>();
+	AddWriteDependencies<SCVeterancy, CTower, SCFloatingText>();
 
 	m_runWhilePaused = true; // So TowerExp works from the console while paused
 
@@ -62,32 +61,31 @@ void SVeterancy::Run(SystemContext const& context) const
 	// Write Dependencies
 	SCVeterancy& scVeterancy = context.GetSingleton<SCVeterancy>();
 	SCFloatingText& scFloatingText = context.GetSingleton<SCFloatingText>();
-	auto& abilityStorage = context.GetMapStorage<CAbility>();
+	auto& towerStorage = context.GetArrayStorage<CTower>();
 
 	for (ExperienceGrant const& grant : scVeterancy.m_pendingGrants)
 	{
-		// Enemies have abilities too (and can be pinned for TowerExp), but only towers level up
-		if (!context.IsValid(grant.m_tower) || !context.HasComponent<CAbility>(grant.m_tower) ||
-			!context.HasComponent<CPlaceable>(grant.m_tower))
+		// Only towers level up (enemies and walls can be pinned for TowerExp too)
+		if (!context.IsValid(grant.m_tower) || !context.HasComponent<CTower>(grant.m_tower))
 		{
 			continue;
 		}
 
-		CAbility& ability = abilityStorage[grant.m_tower];
-		if (TowerVeterancy::IsMaxLevel(ability.m_veterancyLevel))
+		CTower& tower = towerStorage[grant.m_tower];
+		if (TowerVeterancy::IsMaxLevel(tower.m_veterancyLevel))
 		{
 			continue;
 		}
 
-		ability.m_experience += grant.m_experience;
+		tower.m_experience += grant.m_experience;
 
-		int newLevel = TowerVeterancy::GetLevelForExperience(ability.m_experience);
-		if (newLevel > ability.m_veterancyLevel)
+		int newLevel = TowerVeterancy::GetLevelForExperience(tower.m_experience);
+		if (newLevel > tower.m_veterancyLevel)
 		{
-			ability.m_veterancyLevel = newLevel;
+			tower.m_veterancyLevel = newLevel;
 			if (TowerVeterancy::IsMaxLevel(newLevel))
 			{
-				ability.m_experience = TowerVeterancy::GetExperienceForLevel(newLevel);
+				tower.m_experience = TowerVeterancy::GetExperienceForLevel(newLevel);
 			}
 
 			if (context.HasComponent<CTransform>(grant.m_tower))

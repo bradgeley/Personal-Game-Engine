@@ -331,6 +331,8 @@
     <ClCompile Include="Game\CPuddle.cpp" />
     <ClCompile Include="Game\CDeath.cpp" />
     <ClCompile Include="Game\CEnemy.cpp" />
+    <ClCompile Include="Game\CTower.cpp" />
+    <ClCompile Include="Game\FlavorList.cpp" />
     <ClCompile Include="Game\CEntityName.cpp" />
     <ClCompile Include="Game\CHealth.cpp" />
     <ClCompile Include="Game\CLifetime.cpp" />
@@ -478,6 +480,8 @@
     <ClInclude Include="Game\CPuddle.h" />
     <ClInclude Include="Game\CDeath.h" />
     <ClInclude Include="Game\CEnemy.h" />
+    <ClInclude Include="Game\CTower.h" />
+    <ClInclude Include="Game\FlavorList.h" />
     <ClInclude Include="Game\CEntityName.h" />
     <ClInclude Include="Game\CHealth.h" />
     <ClInclude Include="Game\CLifetime.h" />

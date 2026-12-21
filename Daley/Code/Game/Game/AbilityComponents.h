@@ -233,7 +233,7 @@ public:
 	AbilityScalingComponent(AbilityScalingComponentDef const& def);
 
 	bool IsRelevant() const { return m_physical != 0.f || m_burn != 0.f || m_poison != 0.f || m_vulnerability != 0.f || m_slow != 0.f || m_haste != 0.f; }
-	HitPayload CalculateHitPayload(CAbility const& ability, bool didCrit, float critMultiplier, DamageRuleFlags damageRules) const;
+	HitPayload CalculateHitPayload(CAbility const& ability, bool didCrit, float critMultiplier, DamageRules const& damageRules) const;
 	HitPayload CalculateDotPayload(CAbility const& ability, float deltaSeconds) const;
 
 	float GetPhysicalScaling(CAbility const& ability) const;
@@ -269,6 +269,7 @@ public:
 	AbilityChainComponent(AbilityChainComponentDef const& def);
 
 	int GetMaxChains(CAbility const& ability) const;
+	bool IsAtMaxChains(CAbility const& ability) const;
 	float GetChainDistance(CAbility const& ability) const;
 	float GetChainPayloadMulti(CAbility const& ability) const;
 	float GetChainChance(CAbility const& ability) const;
@@ -294,6 +295,7 @@ public:
 	AbilityMultishotComponent(AbilityMultishotComponentDef const& def);
 
 	int GetAdditionalTargets(CAbility const& ability) const;
+	bool IsAtMaxAdditionalTargets(CAbility const& ability) const;
 
 	void AppendDebugString(EntityDebugContext& debugContext) const;
 
@@ -354,7 +356,7 @@ public:
 
 	bool IsRelevant() const;
 	float GetRadius(CAbility const& ability) const;
-	RolledSplashComponent CalculateSplashPayload(CAbility const& ability, bool didCrit, float critMultiplier, DamageRuleFlags damageRules) const;
+	RolledSplashComponent CalculateSplashPayload(CAbility const& ability, bool didCrit, float critMultiplier, DamageRules const& damageRules) const;
 	RolledSplashComponent CalculateDotPayload(CAbility const& ability, float deltaSeconds) const;
 
 	void AppendDebugString(EntityDebugContext& debugContext) const;

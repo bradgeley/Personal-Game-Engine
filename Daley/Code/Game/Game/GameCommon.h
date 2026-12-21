@@ -100,6 +100,7 @@ namespace StaticGameSettings
 	static constexpr float s_baseSellRefundRatio			= 0.5f;
 	static constexpr float s_baseTowerCostRamp				= 0.0f;
 	static constexpr int   s_baseModifierChoices			= 1;
+	static constexpr int   s_baseModifierRerolls			= 2;
 
 	// Tower Veterancy (see TowerVeterancy.h)
 	static constexpr int   s_towerMaxLevel					= 5;

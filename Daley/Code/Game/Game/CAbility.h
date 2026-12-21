@@ -11,7 +11,7 @@ class Ability;
 class BinaryArchive;
 struct AbilityDef;
 struct AbilityBuff;
-struct CTags;
+struct CTower;
 struct EntityDebugContext;
 struct RunData;
 struct SystemContext;
@@ -32,16 +32,20 @@ public:
     ~CAbility();
 
 	void RebuildAttributes(SystemContext const& context, EntityID entityID);
-	void RebuildAttributes(CTags const& tags, RunData const& runData);
+	void RebuildAttributes(CTower const& tower, RunData const& runData);
 
 	// Abilities are saved as their def's name plus their runtime state. Attributes aren't saved, loading rebuilds them
-	// from the flavors in the tags and the run's active modifiers, so load both of those first. Tags can be null.
-	void Serialize(BinaryArchive& archive, CTags const* tags, RunData const& runData);
+	// from the tower's flavors and the run's active modifiers, so load both of those first. Tower is null for enemies.
+	void Serialize(BinaryArchive& archive, CTower const* tower, RunData const& runData);
 
 	void AppendDebugString(EntityDebugContext& debugContext) const;
 
 	// Whether any ability picks targets by the tower's target priority (CPlaceable::m_targetPriority)
 	bool UsesTargetPriority() const;
+
+	// Whether any ability is at its Multishot or ChainCount cap
+	bool IsMultishotAtMax() const;
+	bool IsChainCountAtMax() const;
 
     CAbility& operator=(CAbility const& copyFrom);
     CAbility& operator=(CAbility&& moveFrom) noexcept;
@@ -52,9 +56,5 @@ public:
     AbilityFlags m_globalFlags; // Enable features of abilities globally
 
     AttributeSet m_attributes;
-	// Veterancy: earned by attacking, see TowerVeterancy.h. Kept through attribute rebuilds,
-	// and reset when the tower is swirled
-	float m_experience = 0.f;
-	int m_veterancyLevel = 1;
 	std::vector<Ability*> m_abilities;
 };

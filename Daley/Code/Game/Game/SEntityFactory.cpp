@@ -80,6 +80,7 @@ EntityID SEntityFactory::CreateEntityFromDef(SystemContext const& context, Entit
     if (def->m_puddle.has_value())              context.AddComponentUnsafe<CPuddle>(id, *def->m_puddle);
     if (def->m_death.has_value())               context.AddComponentUnsafe<CDeath>(id, *def->m_death);
     if (def->m_enemy.has_value())               context.AddComponentUnsafe<CEnemy>(id, *def->m_enemy);
+    if (def->m_tower.has_value())               context.AddComponentUnsafe<CTower>(id, *def->m_tower);
     if (def->m_health.has_value())              context.AddComponentUnsafe<CHealth>(id, *def->m_health);
     if (def->m_lifetime.has_value())            context.AddComponentUnsafe<CLifetime>(id, *def->m_lifetime);
     if (def->m_movement.has_value())            context.AddComponentUnsafe<CMovement>(id, *def->m_movement);
@@ -213,6 +214,11 @@ EntityID SEntityFactory::SpawnEntity(SystemContext const& context, SpawnInfo con
     if (enemy != nullptr && enemy->m_rarity != EnemyRarity::Boss)
     {
         enemy->m_rarity = spawnInfo.m_rarity;
+    }
+
+    if (enemy != nullptr)
+    {
+        enemy->m_numAffixes = static_cast<uint8_t>(spawnInfo.m_numAffixes);
     }
 
     bool isRare = spawnInfo.m_rarity == EnemyRarity::Rare;

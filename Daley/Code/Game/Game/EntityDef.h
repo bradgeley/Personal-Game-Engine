@@ -41,6 +41,7 @@ public:
 	std::optional<CCollision>           m_collision;
 	std::optional<CDeath>               m_death;
 	std::optional<CEnemy>               m_enemy;
+	std::optional<CTower>               m_tower;
     std::optional<CHealth>              m_health;
 	std::optional<CLifetime>			m_lifetime;
     std::optional<CMovement>            m_movement;

@@ -31,6 +31,8 @@ public:
 	virtual void AddDebugVertsAtLocation(VertexBuffer& out_vbo, SystemContext const& context, CAbility const& ability, Vec2 const& location) const override;
 	virtual void AppendDebugString(EntityDebugContext& debugContext) const override;
 	virtual bool UsesTargetPriority() const override { return true; }
+	virtual bool IsMultishotAtMax(CAbility const& ability) const override { return m_multishotComp.IsAtMaxAdditionalTargets(ability); }
+	virtual bool IsChainCountAtMax(CAbility const& ability) const override { return m_chainComp.IsAtMaxChains(ability); }
 
 	RolledOnHitComponent RollDamageAndEffects(CAbility const& ability, float deltaSeconds) const;
 

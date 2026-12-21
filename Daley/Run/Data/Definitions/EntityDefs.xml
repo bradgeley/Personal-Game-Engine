@@ -320,6 +320,7 @@
     <Render scale="2" tint="243,229,171"></Render>
     <Tags tags="tower"></Tags>
     <Time></Time>
+    <Tower/>
     <Transform></Transform>
   </EntityDef>
 

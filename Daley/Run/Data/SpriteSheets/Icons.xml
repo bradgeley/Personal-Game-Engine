@@ -1,7 +1,7 @@
 
 
 
-<GridSpriteSheet name="Icons" texture="Data/SpriteSheets/Icons.png" layout="27,1" edgePadding="0,0" innerPadding="0,0">
+<GridSpriteSheet name="Icons" texture="Data/SpriteSheets/Icons.png" layout="30,1" edgePadding="0,0" innerPadding="0,0">
   
     <SpriteAnimation name="Slow" frames="0"></SpriteAnimation>
     <SpriteAnimation name="Void" frames="1"></SpriteAnimation>
@@ -30,5 +30,8 @@
     <SpriteAnimation name="Armored" frames="24"></SpriteAnimation>
     <SpriteAnimation name="ColdBlooded" frames="25"></SpriteAnimation>
     <SpriteAnimation name="IronStomach" frames="26"></SpriteAnimation>
+    <SpriteAnimation name="Scoops1" frames="27"></SpriteAnimation>
+    <SpriteAnimation name="Scoops2" frames="28"></SpriteAnimation>
+    <SpriteAnimation name="Scoops3" frames="29"></SpriteAnimation>
   
 </GridSpriteSheet>
