@@ -18,8 +18,9 @@ class BinaryArchive;
 //
 namespace SaveMigration
 {
-	// Saves older than this can't be upgraded. 5 is when migration started, 8 dropped older saves (flavors moved to CTower).
-	constexpr uint32_t s_oldestMigratableVersion = 8;
+	// Saves older than this can't be upgraded. 5 is when migration started, 8 dropped older saves (flavors moved to CTower),
+	// 9 dropped version 8 (CPlaceable saves whether a random ghost's flavor is hidden).
+	constexpr uint32_t s_oldestMigratableVersion = 9;
 
 	// True for the current version too, since there's nothing to do
 	bool CanMigrate(uint32_t fromVersion);

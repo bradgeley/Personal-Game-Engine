@@ -403,6 +403,9 @@
     <ClCompile Include="Game\LaserAbility.cpp">
       <Filter>Definitions\AbilityDefs\Ability\TowerAbilities</Filter>
     </ClCompile>
+    <ClCompile Include="Game\LightningAbility.cpp">
+      <Filter>Definitions\AbilityDefs\Ability\TowerAbilities</Filter>
+    </ClCompile>
     <ClCompile Include="Game\PassiveAoEAbility.cpp">
       <Filter>Definitions\AbilityDefs\Ability\TowerAbilities</Filter>
     </ClCompile>
@@ -419,6 +422,9 @@
       <Filter>Definitions\AbilityDefs\Ability\TowerAbilities\TowerAbilityDefs</Filter>
     </ClCompile>
     <ClCompile Include="Game\LaserAbilityDef.cpp">
+      <Filter>Definitions\AbilityDefs\Ability\TowerAbilities\TowerAbilityDefs</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\LightningAbilityDef.cpp">
       <Filter>Definitions\AbilityDefs\Ability\TowerAbilities\TowerAbilityDefs</Filter>
     </ClCompile>
     <ClCompile Include="Game\PassiveAoEAbilityDef.cpp">
@@ -915,6 +921,9 @@
     <ClInclude Include="Game\LaserAbility.h">
       <Filter>Definitions\AbilityDefs\Ability\TowerAbilities</Filter>
     </ClInclude>
+    <ClInclude Include="Game\LightningAbility.h">
+      <Filter>Definitions\AbilityDefs\Ability\TowerAbilities</Filter>
+    </ClInclude>
     <ClInclude Include="Game\PassiveAoEAbility.h">
       <Filter>Definitions\AbilityDefs\Ability\TowerAbilities</Filter>
     </ClInclude>
@@ -934,6 +943,9 @@
       <Filter>Definitions\AbilityDefs\Ability\TowerAbilities\TowerAbilityDefs</Filter>
     </ClInclude>
     <ClInclude Include="Game\LaserAbilityDef.h">
+      <Filter>Definitions\AbilityDefs\Ability\TowerAbilities\TowerAbilityDefs</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\LightningAbilityDef.h">
       <Filter>Definitions\AbilityDefs\Ability\TowerAbilities\TowerAbilityDefs</Filter>
     </ClInclude>
     <ClInclude Include="Game\PassiveAoEAbilityDef.h">

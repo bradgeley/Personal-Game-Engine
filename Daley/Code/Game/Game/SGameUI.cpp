@@ -495,9 +495,12 @@ static void AddTowerCard(SystemContext const& context, SCUserInterface& userInte
 		return;
 	}
 
+	// A Random Flavor ghost hides what it rolled until it turns real, so no stats or target priority give it away either
+	bool const isFlavorHidden = placeable->m_isFlavorHidden;
+
 	std::vector<TowerStat> stats;
 	CAbility const* ability = context.GetComponentConst<CAbility>(tower); // Walls don't have one
-	if (ability)
+	if (ability && !isFlavorHidden)
 	{
 		GetTowerStats(stats, *ability);
 	}
@@ -517,7 +520,7 @@ static void AddTowerCard(SystemContext const& context, SCUserInterface& userInte
 	{
 		contentHeight += rowHeight; // Exp bar
 	}
-	bool const showsTargetPriority = ability && ability->UsesTargetPriority();
+	bool const showsTargetPriority = ability && ability->UsesTargetPriority() && !isFlavorHidden;
 	if (showsTargetPriority)
 	{
 		contentHeight += rowHeight;
@@ -541,7 +544,11 @@ static void AddTowerCard(SystemContext const& context, SCUserInterface& userInte
 
 	AABB2 const titleRow = UILayout::CutTop(card, INSPECTION_CARD_TITLE_HEIGHT);
 	FlavorDef const* baseFlavorDef = nullptr;
-	if (towerComp)
+	if (isFlavorHidden)
+	{
+		baseFlavorDef = FlavorDef::GetFlavorDef(Name("RandomFlavor"));
+	}
+	else if (towerComp)
 	{
 		baseFlavorDef = towerComp->m_flavors.GetBase();
 	}

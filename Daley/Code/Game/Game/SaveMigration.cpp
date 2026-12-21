@@ -93,7 +93,7 @@ struct SaveMigrationStep
 // One step per version, oldest first
 //
 static constexpr std::array<SaveMigrationStep, SaveGame::s_currentVersion - SaveMigration::s_oldestMigratableVersion> s_steps = {
-	// Empty since version 8, which moved flavors and veterancy to CTower and dropped older saves
+	// Empty since version 9, which dropped version 8 saves (CPlaceable saves whether a random ghost's flavor is hidden)
 };
 
 

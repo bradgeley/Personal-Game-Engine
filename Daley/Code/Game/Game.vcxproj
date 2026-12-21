@@ -358,6 +358,8 @@
     <ClCompile Include="Game\DamageRules.cpp" />
     <ClCompile Include="Game\LaserAbility.cpp" />
     <ClCompile Include="Game\LaserAbilityDef.cpp" />
+    <ClCompile Include="Game\LightningAbility.cpp" />
+    <ClCompile Include="Game\LightningAbilityDef.cpp" />
     <ClCompile Include="Game\MainMenuState.cpp" />
     <ClCompile Include="Game\SettingsMenu.cpp" />
     <ClCompile Include="Game\MapGenerator.cpp" />
@@ -501,6 +503,8 @@
     <ClInclude Include="Game\DamageRules.h" />
     <ClInclude Include="Game\LaserAbility.h" />
     <ClInclude Include="Game\LaserAbilityDef.h" />
+    <ClInclude Include="Game\LightningAbility.h" />
+    <ClInclude Include="Game\LightningAbilityDef.h" />
     <ClInclude Include="Game\MainMenuState.h" />
     <ClInclude Include="Game\SettingsMenu.h" />
     <ClInclude Include="Game\MapGenerator.h" />

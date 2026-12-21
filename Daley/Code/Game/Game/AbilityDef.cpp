@@ -4,6 +4,7 @@
 #include "AoEHitAbilityDef.h"
 #include "AuraAbilityDef.h"
 #include "LaserAbilityDef.h"
+#include "LightningAbilityDef.h"
 #include "PassiveAoEAbilityDef.h"
 #include "ProjectileHitAbilityDef.h"
 #include "Engine/Core/XmlUtils.h"
@@ -104,6 +105,21 @@ void AbilityDef::LoadFromXML(Name filepath)
         LaserAbilityDef* newDef = new LaserAbilityDef(laserAbilityDefElem);
         s_abilityDefs.push_back(newDef);
         laserAbilityDefElem = laserAbilityDefElem->NextSiblingElement("LaserAbilityDef");
+	}
+
+    // Lightning Abilities
+	XmlElement* lightningAbilityDefElem = root->FirstChildElement("LightningAbilityDef");
+    while (lightningAbilityDefElem)
+    {
+        Name name = XmlUtils::ParseXmlAttribute(*lightningAbilityDefElem, "name", Name::Invalid);
+        if (GetAbilityDefID(name) != -1)
+        {
+            DevConsoleUtils::LogError("Duplicate Ability Def: %s", name.ToCStr());
+        }
+
+        LightningAbilityDef* newDef = new LightningAbilityDef(lightningAbilityDefElem);
+        s_abilityDefs.push_back(newDef);
+        lightningAbilityDefElem = lightningAbilityDefElem->NextSiblingElement("LightningAbilityDef");
 	}
 
     // Aura Abilities (enemy)

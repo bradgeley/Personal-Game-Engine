@@ -174,7 +174,8 @@ void UIContext::ProgressBar(AABB2 const& bounds, float fraction, std::string con
 	AABB2 fillBounds = bounds;
 	fillBounds.maxs.x = bounds.mins.x + bounds.GetWidth() * MathUtils::Clamp(fraction, 0.f, 1.f);
 
-	Panel(bounds, m_style.m_sliderTrackTint);
+	// Not solid: it can't be clicked, so it shouldn't take the mouse from what's under a see-through panel
+	m_drawList.AddQuad(bounds, m_style.m_sliderTrackTint);
 	m_drawList.AddQuad(fillBounds, fillTint);
 	FittedLabel(bounds, text, Font::AlignCentered, m_style.m_textPadding, m_style.m_textTint);
 }

@@ -38,4 +38,5 @@ void CPlaceable::Serialize(BinaryArchive& archive)
 {
     archive.Serialize(m_costOfPurchase, m_botLeftTile);
     archive.Serialize(m_targetPriority);
+    archive.Serialize(m_isFlavorHidden);
 }

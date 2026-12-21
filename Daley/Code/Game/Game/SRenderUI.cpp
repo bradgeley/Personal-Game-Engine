@@ -283,7 +283,7 @@ void SRenderUI::RenderSwirlPreview(SystemContext const& context, TowerSwirlReque
 	CAbility const* ability = context.GetComponentConst<CAbility>(scInput.m_towerUnderCursor);
 	CTower const* tower = context.GetComponentConst<CTower>(scInput.m_towerUnderCursor);
 	bool const isFlavorIntoWall = (!ability || !tower) && placementInfo.m_flavor != Name::Invalid;
-	bool const hasFlavorAlready = tower && tower->m_flavors.Has(placementInfo.m_flavor);
+	bool const hasFlavorAlready = tower && tower->m_flavors.Has(placementInfo.m_flavor) && !placeable->m_isFlavorHidden; // Don't give away a Random Flavor ghost's roll
 	bool const isAtSwirlLimit = tower && tower->m_flavors.GetCount() >= runData.GetIntAttribute("SwirlLimit", 0);
 	bool const isBelowMaxLevel = tower && !TowerVeterancy::IsMaxLevel(tower->m_veterancyLevel);
 

@@ -66,5 +66,11 @@
     <Attributes Haste="1" AttackSpeedMulti="0.5" RangeMulti="0.1" Multishot="1" ChainCount="1"/>
     <DisplayData displayName="Coffee" spriteSheet="Data/SpriteSheets/Towers.xml" anim="iceCreamScoop" tint="165,130,90" desc="Hastes adjacent towers"></DisplayData>
   </FlavorDef>
-  
+
+  <FlavorDef name="CottonCandy" abilities="CottonCandyAttack">
+    <Attributes Physical="100" Vulnerability="10" CritChance="0.15" CritMulti="0.5" ChainCount="1"/>
+    <AbilityFlags flags="Hit,Splash"/>
+    <DisplayData displayName="Cotton Candy" spriteSheet="Data/SpriteSheets/Towers.xml" anim="iceCreamScoop" tint="255,183,213" desc="Slowly calls down lightning that chains around unpredictably"></DisplayData>
+  </FlavorDef>
+
 </FlavorDefs>

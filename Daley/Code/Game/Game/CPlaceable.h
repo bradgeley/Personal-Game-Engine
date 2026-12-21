@@ -31,4 +31,8 @@ public:
 	// can make it a real tower. Its tiles are occupied but not solid, which is how loading a save knows it's a ghost.
 	bool m_isGhost = false;
 	uint32_t m_blockedPathVersion = UINT32_MAX; // SCWorld::m_pathSolidnessVersion when this ghost was last found to block the path
+
+	// A Random Flavor ghost: it's grey and its card says Random Flavor until it turns real. Otherwise selling ghosts for
+	// a full refund would let you reroll until you got the flavor you wanted.
+	bool m_isFlavorHidden = false;
 };

@@ -62,6 +62,10 @@ public:
 	void ForEachTileInListWithEnemies(EnemyLayer layer, std::vector<int> const& tileIndices, bool reverseOrder,
 		Func const& func) const;
 
+	// The range of m_sortedEnemies holding the enemies in a tile, end exclusive. False (and an empty range) if there are none.
+	// For picking from a tile at random instead of walking the whole tile.
+	bool GetEnemyRangeInTile(EnemyLayer layer, int tileIndex, int& out_start, int& out_end) const;
+
 	EnemyLayerBuckets const& GetLayer(EnemyLayer layer) const { return m_layers[static_cast<int>(layer)]; }
 	EnemyLayerBuckets& GetLayer(EnemyLayer layer) { return m_layers[static_cast<int>(layer)]; }
 

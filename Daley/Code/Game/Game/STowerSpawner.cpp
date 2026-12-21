@@ -27,6 +27,7 @@
 
 //----------------------------------------------------------------------------------------------------------------------
 static constexpr uint8_t s_ghostAlpha = 110;
+static Rgba8 const s_hiddenFlavorTint = Rgba8(150, 150, 150, s_ghostAlpha); // Random Flavor ghosts, see CPlaceable::m_isFlavorHidden
 
 Name GetRandomFlavor(RandomNumberGenerator& rng, CTower const* excludedFlavors);
 bool AddFlavorToTower(EntityID entity, Name flavorName, bool isBaseFlavor, SystemContext const& context);
@@ -426,6 +427,13 @@ TowerSwirlResult STowerSpawner::CanSwirl(TowerSwirlRequest const& request, Syste
     }
     CTower const& tower = *towerPtr;
 
+    // A Random Flavor ghost would give away its flavor through AlreadyHasFlavor. It's always level 1 anyway.
+    CPlaceable const* placeable = context.GetComponent<CPlaceable>(request.m_towerEntityID);
+    if (placeable && placeable->m_isFlavorHidden)
+    {
+        return TowerSwirlResult::NotMaxLevel;
+    }
+
     if (tower.m_flavors.Has(request.m_flavor))
     {
 		return TowerSwirlResult::AlreadyHasFlavor;
@@ -548,6 +556,7 @@ void STowerSpawner::UpdateGhostTowers(SystemContext const& context) const
         });
 
         placeable.m_isGhost = false;
+        placeable.m_isFlavorHidden = false;
         if (CRender* render = context.GetComponent<CRender>(it.GetEntityID()))
         {
             render->m_tint = render->m_baseTint;
@@ -619,10 +628,11 @@ bool STowerSpawner::ProcessTowerPlacementRequest(TowerPlacementRequest const& re
         });
 
         // Pass data to tower
+        bool const isRandomFlavor = request.m_flavorName == Name("RandomFlavor");
         if (request.m_flavorName != Name::Invalid)
         {
 			Name flavor = request.m_flavorName;
-			if (request.m_flavorName == Name("RandomFlavor"))
+			if (isRandomFlavor)
 			{
 				flavor = GetRandomFlavor(rng, context.GetComponent<CTower>(tower));
 			}
@@ -632,12 +642,20 @@ bool STowerSpawner::ProcessTowerPlacementRequest(TowerPlacementRequest const& re
         placeableComp.m_botLeftTile = request.m_botLeftTileCoords;
         placeableComp.m_costOfPurchase = request.m_cost;
         placeableComp.m_isGhost = isGhost;
+        placeableComp.m_isFlavorHidden = isGhost && isRandomFlavor;
 
         if (isGhost)
         {
             if (CRender* render = context.GetComponent<CRender>(tower)) // After adding the flavor, which sets the tint
             {
-                render->m_tint.a = s_ghostAlpha;
+                if (placeableComp.m_isFlavorHidden)
+                {
+                    render->m_tint = s_hiddenFlavorTint; // m_baseTint keeps the rolled flavor's tint for when it turns real
+                }
+                else
+                {
+                    render->m_tint.a = s_ghostAlpha;
+                }
             }
         }
 

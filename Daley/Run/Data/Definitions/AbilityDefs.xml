@@ -59,6 +59,24 @@
     </OnHit>
   </LaserAbilityDef>
 
+  <LightningAbilityDef name="Rainbow_LightningAbility" strikeSound="Data/Sounds/SFX/AoESlam.wav" chainSound="Data/Sounds/SFX/ProjectileHit.wav">
+    <Cooldown cooldown="3"/>
+    <Targeting maxRange="15"/>
+    <Crit critChance="0.5" critMulti="0.5"/>
+    <Chain maxChains="3" chainDistance="6" chainPayloadMulti="0.8"/>
+    <Multishot additionalTargets="2"/>
+    <OnHit>
+      <Scaling physical="1" burn="1" poison="1" vulnerability="1" slow="1" haste="1"/>
+      <Splash radius="1.5">
+        <Scaling physical="1" burn="1" poison="1" vulnerability="1" slow="1" haste="1"/>
+      </Splash>
+      <Puddle radius="1" duration="0.75">
+        <Scaling physical="1" burn="1" poison="1" vulnerability="1" slow="1" haste="1"/>
+        <Render tint="255,0,255,25"/>
+      </Puddle>
+    </OnHit>
+  </LightningAbilityDef>
+
   <!-- ==================================================================================================================== -->
   <!-- Projectile Attacks -->
 
@@ -195,6 +213,27 @@
       </Splash>
     </OnHit>
   </LaserAbilityDef>
+
+  <!-- ==================================================================================================================== -->
+  <!-- Lightning Attacks -->
+
+  <LightningAbilityDef name="CottonCandyAttack" strikeSound="Data/Sounds/SFX/AoESlam.wav" chainSound="Data/Sounds/SFX/ProjectileHit.wav" chainSoundVolume="0.5">
+    <Lightning chainIntervalMin="0.15" chainIntervalMax="0.45" chainMinDistanceRatio="0.3" boltDuration="0.25"/>
+    <Cooldown cooldown="4"/>
+    <Targeting maxRange="14"/>
+    <Crit critChance="0.15" critMulti="0.5"/>
+    <Chain maxChains="0" chainDistance="6" chainPayloadMulti="0.8"/>
+    <OnHit>
+      <Scaling physical="3" vulnerability="2"/>
+      <Splash radius="1.5">
+        <Scaling physical="1" vulnerability="0.5"/>
+      </Splash>
+      <Puddle radius="1" duration="0.75">
+        <Scaling physical="0.25"/>
+        <Render/>
+      </Puddle>
+    </OnHit>
+  </LightningAbilityDef>
 
   <!-- ==================================================================================================================== -->
   <!-- Enemy Auras -->
