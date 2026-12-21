@@ -73,8 +73,7 @@ bool SDebugCommands::Spawn(NamedProperties& args)
 		spawnInfo.m_def = def;
 		spawnInfo.m_spawnPos = world.GetRandomSpawnLocation(rng);
 
-		CTags tags = spawnInfo.m_def->m_tags.has_value() ? *spawnInfo.m_def->m_tags : CTags();
-		bool isBoss = tags.HasTag("boss");
+		bool isBoss = spawnInfo.m_def->IsBoss();
 
 		if (!isBoss)
 		{
@@ -86,7 +85,7 @@ bool SDebugCommands::Spawn(NamedProperties& args)
 				spawnInfo.m_spawnHealthMultiplier = StaticGameSettings::s_rareEnemyHealthMultiplier;
 				spawnInfo.m_spawnSpeedMultiplier = StaticGameSettings::s_rareEnemySpeedMultiplier;
 				spawnInfo.m_spawnScale = StaticGameSettings::s_rareEnemySizeMultiplier;
-				spawnInfo.AddSpawnTag("rare");
+				spawnInfo.m_rarity = EnemyRarity::Rare;
 			}
 			else if (rarityRoll < StaticGameSettings::s_baseMagicEnemyChance)
 			{
@@ -94,7 +93,7 @@ bool SDebugCommands::Spawn(NamedProperties& args)
 				spawnInfo.m_spawnHealthMultiplier = StaticGameSettings::s_magicEnemyHealthMultiplier;
 				spawnInfo.m_spawnSpeedMultiplier = StaticGameSettings::s_magicEnemySpeedMultiplier;
 				spawnInfo.m_spawnScale = StaticGameSettings::s_magicEnemySizeMultiplier;
-				spawnInfo.AddSpawnTag("magic");
+				spawnInfo.m_rarity = EnemyRarity::Magic;
 			}
 		}
 

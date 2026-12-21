@@ -45,7 +45,7 @@ namespace SaveGame
 
 	// Raise this whenever anything saved is added, removed or reordered, and add a step to SaveMigration.cpp that upgrades
 	// the previous version's saves. Also the third number of the game version (see GameVersion.h).
-	constexpr uint32_t s_currentVersion = 5;
+	constexpr uint32_t s_currentVersion = 6;
 	constexpr float s_secondsBetweenAutoSaves = 30.f; // Real time, not counting time spent paused
 
 	//------------------------------------------------------

@@ -79,6 +79,7 @@ EntityID SEntityFactory::CreateEntityFromDef(SystemContext const& context, Entit
     if (def->m_collision.has_value())           context.AddComponentUnsafe<CCollision>(id, *def->m_collision);
     if (def->m_puddle.has_value())              context.AddComponentUnsafe<CPuddle>(id, *def->m_puddle);
     if (def->m_death.has_value())               context.AddComponentUnsafe<CDeath>(id, *def->m_death);
+    if (def->m_enemy.has_value())               context.AddComponentUnsafe<CEnemy>(id, *def->m_enemy);
     if (def->m_health.has_value())              context.AddComponentUnsafe<CHealth>(id, *def->m_health);
     if (def->m_lifetime.has_value())            context.AddComponentUnsafe<CLifetime>(id, *def->m_lifetime);
     if (def->m_movement.has_value())            context.AddComponentUnsafe<CMovement>(id, *def->m_movement);
@@ -91,6 +92,13 @@ EntityID SEntityFactory::CreateEntityFromDef(SystemContext const& context, Entit
 
     CEntityName* nameComponent = context.AddComponentUnsafe<CEntityName>(id);
     nameComponent->m_defName = def->m_name;
+
+    // Magic and rare are rolled per spawn, see SpawnEntity
+    if (def->IsBoss())
+    {
+        CEnemy* enemy = context.GetComponentUnsafe<CEnemy>(id);
+        enemy->m_rarity = EnemyRarity::Boss;
+    }
 
     return id;
 }
@@ -200,7 +208,14 @@ EntityID SEntityFactory::SpawnEntity(SystemContext const& context, SpawnInfo con
     }
 
 	ASSERT_OR_DIE(spawnInfo.m_numAffixes <= StaticGameSettings::s_maxEnemyAffixes, StringUtils::StringF("SpawnEntity - spawn info has too many affixes (%i), max is %i", spawnInfo.m_numAffixes, StaticGameSettings::s_maxEnemyAffixes));
-    bool isRare = spawnInfo.m_numAffixes == StaticGameSettings::s_rareEnemyBaseNumAffixes; // janky way to know its rare, change if design changes later
+    // Bosses are never also magic or rare
+    CEnemy* enemy = context.GetComponentUnsafe<CEnemy>(id);
+    if (enemy != nullptr && enemy->m_rarity != EnemyRarity::Boss)
+    {
+        enemy->m_rarity = spawnInfo.m_rarity;
+    }
+
+    bool isRare = spawnInfo.m_rarity == EnemyRarity::Rare;
 
     Name firstAffixName = Name::Invalid;
 	for (int affixIndex = 0; affixIndex < spawnInfo.m_numAffixes; ++affixIndex)

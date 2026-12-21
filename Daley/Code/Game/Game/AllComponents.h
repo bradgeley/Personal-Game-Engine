@@ -22,6 +22,7 @@
 #include "CAnimation.h"
 #include "CCollision.h"
 #include "CDeath.h"
+#include "CEnemy.h"
 #include "CEntityName.h"
 #include "CHealth.h"
 #include "CLifetime.h"

@@ -2,6 +2,7 @@
 #include "SWorld.h"
 #include "BiomeDef.h"
 #include "CCollision.h"
+#include "CEnemy.h"
 #include "MapGeneratorDef.h"
 #include "MapGenerator.h"
 #include "SCEntityFactory.h"
@@ -19,7 +20,7 @@
 void SWorld::Startup()
 {
 	AddWriteDependencies<SCWorld>();
-	AddReadDependencies<CCollision>();
+	AddReadDependencies<CCollision, CEnemy>();
 
 	DevConsoleUtils::AddDevConsoleCommand("GenerateMap", &SWorld::GenerateMap, "mapGenName", DevConsoleArgType::Name, "seed", DevConsoleArgType::UInt);
 
@@ -47,7 +48,7 @@ void SWorld::Run(SystemContext const& context) const
 
 	scWorld.m_numEnemiesInTile.SetAll(0);
 
-	for (auto it = context.Iterate<CCollision>(); it.IsValid(); ++it)
+	for (auto it = context.Iterate<CEnemy, CCollision>(); it.IsValid(); ++it)
 	{
 		CCollision const& collision = collisionStorage[it];
 		if (collision.m_spatialPartitionTileIndex == -1 || !collision.IsCollisionEnabled())
@@ -55,10 +56,7 @@ void SWorld::Run(SystemContext const& context) const
 			continue;
 		}
 
-		if (collision.m_collisionChannel == CollisionChannel::Enemy)
-		{
-			scWorld.m_numEnemiesInTile.GetRef(collision.m_spatialPartitionTileIndex) += 1;
-		}
+		scWorld.m_numEnemiesInTile.GetRef(collision.m_spatialPartitionTileIndex) += 1;
 	}
 }
 

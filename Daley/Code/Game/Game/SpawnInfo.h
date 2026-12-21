@@ -1,5 +1,6 @@
 ﻿// Bradley Christensen - 2022-2026
 #pragma once
+#include "CEnemy.h"
 #include "Engine/Core/Name.h"
 #include "Engine/Math/Vec2.h"
 #include "Engine/Renderer/Rgba8.h"
@@ -39,5 +40,6 @@ struct SpawnInfo
 	Rgba8 m_outlineTint				= Rgba8::TransparentWhite;
 	int m_numSpawnTags				= 0;
 	std::array<Name, MAX_SPAWN_TAGS> m_spawnTags = { Name::Invalid };
+	EnemyRarity m_rarity			= EnemyRarity::Normal; // Rolled by the wave spawner. Ignored for bosses
 	EntityDef const* m_def = nullptr;
 };

@@ -102,9 +102,7 @@ void SWaveSpawner::Run(SystemContext const& context) const
 		SpawnInfo spawnInfo;
 		spawnInfo.m_def = EntityDef::GetEntityDef(stream.m_entityStream.m_entityName);
 
-		CTags tags = spawnInfo.m_def->m_tags.has_value() ? *spawnInfo.m_def->m_tags : CTags();
-		bool isBoss = tags.HasTag(CommonNames::Boss);
-		bool canHaveRarity = (waves.m_waveGenDef.m_waveGenModifiers.m_canBossesHaveRarity) ? true : !isBoss;
+		bool canHaveRarity = !spawnInfo.m_def->IsBoss(); // Bosses are never also magic or rare
 
 		float magicEnemyChance = stream.m_entityStream.m_magicEnemyChance; // Already includes the base chance (see LevelWaveGenModifiers)
 		float rareEnemyChance = stream.m_entityStream.m_rareEnemyChance;
@@ -116,6 +114,9 @@ void SWaveSpawner::Run(SystemContext const& context) const
 			spawnInfo.m_spawnHealthMultiplier = streamHealthMultiplier;
 			spawnInfo.m_spawnSpeedMultiplier = streamSpeedMultiplier;
 			spawnInfo.m_spawnScale = 1.f;
+			spawnInfo.m_spawnExpMultiplier = 1.f;
+			spawnInfo.m_numAffixes = 0;
+			spawnInfo.m_rarity = EnemyRarity::Normal;
 
 			if (canHaveRarity)
 			{
@@ -130,7 +131,7 @@ void SWaveSpawner::Run(SystemContext const& context) const
 					spawnInfo.m_spawnSpeedMultiplier = streamSpeedMultiplier * StaticGameSettings::s_rareEnemySpeedMultiplier;
 					spawnInfo.m_spawnScale = StaticGameSettings::s_rareEnemySizeMultiplier;
 					spawnInfo.m_spawnExpMultiplier = StaticGameSettings::s_rareEnemyExpMultiplier;
-					spawnInfo.AddSpawnTag(CommonNames::Rare);
+					spawnInfo.m_rarity = EnemyRarity::Rare;
 				}
 				else if (rarityRoll < magicEnemyChance)
 				{
@@ -140,7 +141,7 @@ void SWaveSpawner::Run(SystemContext const& context) const
 					spawnInfo.m_spawnSpeedMultiplier = streamSpeedMultiplier * StaticGameSettings::s_magicEnemySpeedMultiplier;
 					spawnInfo.m_spawnScale = StaticGameSettings::s_magicEnemySizeMultiplier;
 					spawnInfo.m_spawnExpMultiplier = StaticGameSettings::s_magicEnemyExpMultiplier;
-					spawnInfo.AddSpawnTag(CommonNames::Magic);
+					spawnInfo.m_rarity = EnemyRarity::Magic;
 				}
 			}
 
@@ -157,7 +158,7 @@ void SWaveSpawner::Run(SystemContext const& context) const
 		}
 	}
 
-	waves.m_remainingEnemies = context.CountComponents<CDeath>(); // Death component is unique to enemies
+	waves.m_remainingEnemies = context.CountComponents<CEnemy>();
 
 	if (waves.m_activeStreams.size() == 0 && waves.m_currentWaveIndex == waves.m_waves.size() && waves.m_remainingEnemies == 0)
 	{

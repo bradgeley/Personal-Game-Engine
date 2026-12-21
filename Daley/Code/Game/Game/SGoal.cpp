@@ -1,5 +1,6 @@
 ﻿// Bradley Christensen - 2022-2026
 #include "SGoal.h"
+#include "CEnemy.h"
 #include "CHealth.h"
 #include "CommonNames.h"
 #include "CTags.h"
@@ -14,7 +15,7 @@
 //----------------------------------------------------------------------------------------------------------------------
 void SGoal::Startup()
 {
-	AddReadDependencies<CHealth, CTags, SCCollision, SCWorld>();
+	AddReadDependencies<CEnemy, CHealth, CTags, SCCollision, SCWorld>();
 	AddWriteDependencies<SCEntityFactory, SCRunData>();
 
 	m_runWhilePaused = false;
@@ -52,8 +53,9 @@ void SGoal::Run(SystemContext const& context) const
 //----------------------------------------------------------------------------------------------------------------------
 void SGoal::HandleEnemyInGoal(SystemContext const& context, EntityID enemy, bool godMode, SCEntityFactory& entityFactory, RunData& runData)
 {
+	CEnemy const* enemyComp = context.GetComponentConst<CEnemy>(enemy);
 	CTags const* tags = context.GetComponentConst<CTags>(enemy);
-	if (!tags || !tags->HasTag(CommonNames::Enemy))
+	if (!enemyComp || !tags)
 	{
 		return;
 	}
@@ -69,7 +71,7 @@ void SGoal::HandleEnemyInGoal(SystemContext const& context, EntityID enemy, bool
 
 	if (!godMode)
 	{
-		float damage = GetDamageToPlayerByTags(*tags);
+		float damage = GetDamageToPlayer(*tags, enemyComp->m_rarity);
 		runData.ApplyPlayerDamage(damage);
 	}
 }
@@ -77,7 +79,7 @@ void SGoal::HandleEnemyInGoal(SystemContext const& context, EntityID enemy, bool
 
 
 //----------------------------------------------------------------------------------------------------------------------
-float SGoal::GetDamageToPlayerByTags(CTags const& tags)
+float SGoal::GetDamageToPlayer(CTags const& tags, EnemyRarity rarity)
 {
 	float damage = 0.f;
 	if (tags.HasTag(CommonNames::Small))
@@ -92,15 +94,15 @@ float SGoal::GetDamageToPlayerByTags(CTags const& tags)
 	{
 		damage += 9.f;
 	}
-	else if (tags.HasTag(CommonNames::Boss))
+	else if (rarity == EnemyRarity::Boss)
 	{
 		damage += 80.f;
 	}
-	if (tags.HasTag(CommonNames::Magic))
+	if (rarity == EnemyRarity::Magic)
 	{
 		damage *= 2.f;
 	}
-	else if (tags.HasTag(CommonNames::Rare))
+	else if (rarity == EnemyRarity::Rare)
 	{
 		damage *= 5.f;
 	}

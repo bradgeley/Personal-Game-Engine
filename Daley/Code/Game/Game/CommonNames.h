@@ -11,8 +11,6 @@ namespace CommonNames
 	inline Name const Tower2x2 = Name("Tower2x2");
 	inline Name const Boss = Name("Boss");
 	inline Name const Enemy = Name("Enemy");
-	inline Name const Rare = Name("Rare");
-	inline Name const Magic = Name("Magic");
 	inline Name const Small = Name("Small");
 	inline Name const Medium = Name("Medium");
 	inline Name const Large = Name("Large");

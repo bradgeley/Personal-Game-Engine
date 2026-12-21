@@ -2,6 +2,7 @@
 #include "SGameUI.h"
 #include "AttributeSet.h"
 #include "CAbility.h"
+#include "CEnemy.h"
 #include "CHealth.h"
 #include "CEntityName.h"
 #include "CommonNames.h"
@@ -585,19 +586,19 @@ static void AddEnemyCard(SystemContext const& context, SCUserInterface& userInte
 	UIContext& ui = userInterface.m_ui;
 	char const* rarityText = nullptr;
 	Rgba8 titleTint = ui.m_style.m_textTint;
-	if (CTags const* tags = context.GetComponentConst<CTags>(enemy))
+	if (CEnemy const* enemyComp = context.GetComponentConst<CEnemy>(enemy))
 	{
-		if (tags->HasTag(CommonNames::Boss))
+		if (enemyComp->m_rarity == EnemyRarity::Boss)
 		{
 			rarityText = "Boss";
 			titleTint = StaticGameSettings::s_rareEnemyOutlineTint;
 		}
-		else if (tags->HasTag(CommonNames::Rare))
+		else if (enemyComp->m_rarity == EnemyRarity::Rare)
 		{
 			rarityText = "Rare";
 			titleTint = StaticGameSettings::s_rareEnemyOutlineTint;
 		}
-		else if (tags->HasTag(CommonNames::Magic))
+		else if (enemyComp->m_rarity == EnemyRarity::Magic)
 		{
 			rarityText = "Magic";
 			titleTint = MAGIC_ENEMY_TEXT_TINT;

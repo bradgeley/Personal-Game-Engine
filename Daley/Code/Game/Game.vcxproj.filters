@@ -133,6 +133,9 @@
     <ClCompile Include="Game\CDeath.cpp">
       <Filter>ECS\Components</Filter>
     </ClCompile>
+    <ClCompile Include="Game\CEnemy.cpp">
+      <Filter>ECS\Components</Filter>
+    </ClCompile>
     <ClCompile Include="Game\SAnimation.cpp">
       <Filter>ECS\Systems\Animation</Filter>
     </ClCompile>
@@ -601,6 +604,9 @@
       <Filter>ECS\Systems\Gameplay</Filter>
     </ClInclude>
     <ClInclude Include="Game\CDeath.h">
+      <Filter>ECS\Components</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\CEnemy.h">
       <Filter>ECS\Components</Filter>
     </ClInclude>
     <ClInclude Include="Game\SAnimation.h">

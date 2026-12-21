@@ -146,7 +146,9 @@ void LevelWaveGenModifiers::Serialize(BinaryArchive& archive)
 	archive.Serialize(m_numEntitiesMultiplier, m_entityMultiplierIncreasePerWave, m_waveSpawnRateMultiplier);
 	archive.Serialize(m_healthMultiplier, m_healthMultiplierIncreasePerWave, m_healthExponentialScalingPerWave, m_speedMultiplierIncreasePerWave);
 	archive.Serialize(m_magicEnemyChance, m_magicEnemyChanceIncreasePerWave, m_rareEnemyChance, m_rareEnemyChanceIncreasePerWave);
-	archive.Serialize(m_canBossesHaveRarity);
+	// Was whether bosses could be magic or rare. They never can now, but the save layout stays the same
+	bool unusedCanBossesHaveRarity = false;
+	archive.Serialize(unusedCanBossesHaveRarity);
 }
 
 

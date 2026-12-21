@@ -1,10 +1,9 @@
 ﻿// Bradley Christensen - 2022-2026
 #include "SInput.h"
+#include "CEnemy.h"
 #include "CHealth.h"
-#include "CommonNames.h"
 #include "CPlaceable.h"
 #include "CRender.h"
-#include "CTags.h"
 #include "EntityDef.h"
 #include "GameCommon.h"
 #include "GameState.h"
@@ -135,18 +134,13 @@ static EntityID GetTowerAtWorldPos(SystemContext const& context, Vec2 const& wor
 //----------------------------------------------------------------------------------------------------------------------
 // How much more likely a player is to mean this enemy than a normal one the same distance away
 //
-static float GetEnemyRarityWeight(SystemContext const& context, EntityID enemy)
+static float GetEnemyRarityWeight(CEnemy const& enemy)
 {
-	CTags const* tags = context.GetComponentConst<CTags>(enemy);
-	if (!tags)
-	{
-		return 1.f;
-	}
-	if (tags->HasTag(CommonNames::Boss) || tags->HasTag(CommonNames::Rare))
+	if (enemy.m_rarity == EnemyRarity::Boss || enemy.m_rarity == EnemyRarity::Rare)
 	{
 		return RARE_ENEMY_PICK_WEIGHT;
 	}
-	if (tags->HasTag(CommonNames::Magic))
+	if (enemy.m_rarity == EnemyRarity::Magic)
 	{
 		return MAGIC_ENEMY_PICK_WEIGHT;
 	}
@@ -163,10 +157,11 @@ static EntityID GetEnemyAtWorldPos(SystemContext const& context, Vec2 const& wor
 {
 	auto& healthStorage = context.GetArrayStorageConst<CHealth>();
 	auto& renderStorage = context.GetArrayStorageConst<CRender>();
+	auto& enemyStorage = context.GetArrayStorageConst<CEnemy>();
 
 	EntityID bestEnemy = EntityID::Invalid;
 	float bestScore = FLT_MAX;
-	for (auto it = context.Iterate<CHealth, CRender>(); it.IsValid(); ++it)
+	for (auto it = context.Iterate<CEnemy, CHealth, CRender>(); it.IsValid(); ++it)
 	{
 		CRender const& render = renderStorage[it];
 		if (!render.GetIsInCameraView())
@@ -187,8 +182,8 @@ static EntityID GetEnemyAtWorldPos(SystemContext const& context, Vec2 const& wor
 			continue;
 		}
 
-		// Tags are slow to check, so only for the few enemies under the mouse
-		float const score = normalizedDistance / GetEnemyRarityWeight(context, it.GetEntityID());
+		CEnemy const& enemy = enemyStorage[it];
+		float const score = normalizedDistance / GetEnemyRarityWeight(enemy);
 		if (score < bestScore)
 		{
 			bestScore = score;

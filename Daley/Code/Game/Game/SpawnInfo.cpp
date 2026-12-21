@@ -26,6 +26,7 @@ void SpawnInfo::Serialize(BinaryArchive& archive)
     archive.Serialize(m_randomSeed, m_spawnPos, m_spawnOrientation, m_spawnScale, m_spawnLifetime);
     archive.Serialize(m_spawnHealthMultiplier, m_spawnSpeedMultiplier, m_spawnExpMultiplier, m_numAffixes);
     archive.Serialize(m_baseTint, m_outlineTint, m_numSpawnTags, m_spawnTags);
+    archive.Serialize(m_rarity);
 
     Name defName = m_def ? m_def->m_name : Name::Invalid;
     archive.Serialize(defName);

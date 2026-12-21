@@ -19,7 +19,7 @@ class BinaryArchive;
 namespace SaveMigration
 {
 	// Saves older than this can't be upgraded. 5 is when migration started.
-	constexpr uint32_t s_oldestMigratableVersion = 5;
+	constexpr uint32_t s_oldestMigratableVersion = 6;
 
 	// True for the current version too, since there's nothing to do
 	bool CanMigrate(uint32_t fromVersion);

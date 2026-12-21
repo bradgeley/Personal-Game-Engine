@@ -23,6 +23,8 @@ public:
     static int GetEntityDefID(Name name);
 	static bool GetAllEntityDefsWithTags(std::vector<Name> const& tags, std::vector<Name>& out_entityDefNames);
 
+	bool IsBoss() const; // An enemy with the Boss tag. Bosses are never also magic or rare
+
 private:
 
     static std::vector<EntityDef> s_entityDefs;
@@ -38,6 +40,7 @@ public:
 	std::optional<CAnimation>           m_animation;
 	std::optional<CCollision>           m_collision;
 	std::optional<CDeath>               m_death;
+	std::optional<CEnemy>               m_enemy;
     std::optional<CHealth>              m_health;
 	std::optional<CLifetime>			m_lifetime;
     std::optional<CMovement>            m_movement;

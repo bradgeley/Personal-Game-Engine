@@ -366,6 +366,7 @@ void TowerDefenseState::ConfigureECS()
     g_ecs->RegisterComponentArray<CCollision>();
     g_ecs->RegisterComponentArray<CPuddle>();
     g_ecs->RegisterComponentArray<CDeath>();
+    g_ecs->RegisterComponentArray<CEnemy>();
     g_ecs->RegisterComponentArray<CHealth>();
     g_ecs->RegisterComponentArray<CLifetime>();
     g_ecs->RegisterComponentArray<CMovement>();
@@ -504,13 +505,9 @@ bool TowerDefenseState::Win(NamedProperties&)
     waves.m_wavesFinished = true;
 	waves.m_activeStreams.clear();
 
-    for (auto it = g_ecs->IterateAll<CTags>(); it.IsValid(); ++it)
+    for (auto it = g_ecs->IterateAll<CEnemy>(); it.IsValid(); ++it)
     {
-		CTags const* tags = g_ecs->GetComponent<CTags>(it);
-		if (tags && tags->HasTag(CommonNames::Enemy))
-		{
-			g_ecs->DestroyEntity(it.GetEntityID());
-		}
+		g_ecs->DestroyEntity(it.GetEntityID());
     }
 
     waves.m_remainingEnemies = 0;
@@ -573,13 +570,9 @@ bool TowerDefenseState::Restart(NamedProperties&)
     }
 
     // Destroy all enemies (alive or corpses)
-    for (auto it = g_ecs->IterateAll<CTags>(); it.IsValid(); ++it)
+    for (auto it = g_ecs->IterateAll<CEnemy>(); it.IsValid(); ++it)
     {
-		CTags const& tags = *g_ecs->GetComponent<CTags>(it);
-		if (tags.HasTag(CommonNames::Enemy))
-		{
-			factory.m_entitiesToDestroy.push_back(it.GetEntityID());
-		}
+		factory.m_entitiesToDestroy.push_back(it.GetEntityID());
     }
 
 	SCEventSystem& scEventSystem = g_ecs->GetSingleton<SCEventSystem>();

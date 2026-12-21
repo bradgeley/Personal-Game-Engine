@@ -2,6 +2,7 @@
 #include "SCollisionHash.h"
 #include "CollisionChannel.h"
 #include "CCollision.h"
+#include "CEnemy.h"
 #include "CMovement.h"
 #include "CTransform.h"
 #include "SCWorld.h"
@@ -23,7 +24,7 @@ void ValidateEnemyBuckets(SystemContext const& context);
 //----------------------------------------------------------------------------------------------------------------------
 void SCollisionHash::Startup()
 {
-    AddReadDependencies<CMovement, CTransform, SCWorld>();
+    AddReadDependencies<CEnemy, CMovement, CTransform, SCWorld>();
 	AddWriteDependencies<CCollision, SCCollision>();
 
     m_runWhilePaused = false;
@@ -106,16 +107,11 @@ void SCollisionHash::BuildEnemyBuckets(AdminSystem& ecs)
     scCollision.m_activeEnemyBuckets.clear();
 
     // Build buckets
-    for (auto it = ecs.IterateAll<CCollision>(); it.IsValid(); ++it)
+    for (auto it = ecs.IterateAll<CEnemy, CCollision>(); it.IsValid(); ++it)
     {
         CCollision const& collision = collStorage[it];
 
         if (!collision.IsCollisionEnabled())
-        {
-            continue;
-        }
-
-        if (collision.m_collisionChannel != CollisionChannel::Enemy)
         {
             continue;
         }
@@ -199,7 +195,7 @@ void ValidateEnemyBuckets(SystemContext const& context)
 
         // Validate entity properties
         ASSERT_OR_DIE(collision.IsCollisionEnabled(), "Collision is not enabled for entity");
-        ASSERT_OR_DIE(collision.m_collisionChannel == CollisionChannel::Enemy, "Collision channel is not Enemy");
+        ASSERT_OR_DIE(context.HasComponent<CEnemy>(id), "Entity is not an enemy");
 
         int tile = collision.m_spatialPartitionTileIndex;
 

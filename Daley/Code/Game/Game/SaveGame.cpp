@@ -608,6 +608,7 @@ void SaveGame::SerializeMission(BinaryArchive& archive, AdminSystem& ecs)
 		CheckEntityDefsExist(archive, ecs);
 	}
 	SerializeComponents(archive, ecs, "Tags", &EntityDef::m_tags);
+	SerializeComponents(archive, ecs, "Enemy", &EntityDef::m_enemy);
 	SerializeComponents(archive, ecs, "Transform", &EntityDef::m_transform);
 	SerializeComponents(archive, ecs, "AIController", &EntityDef::m_ai);
 	SerializeComponents(archive, ecs, "Movement", &EntityDef::m_movement);

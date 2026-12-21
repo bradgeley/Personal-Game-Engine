@@ -3,6 +3,7 @@
 #include "AttributeDef.h"
 #include "CAbility.h"
 #include "CCollision.h"
+#include "CEnemy.h"
 #include "CEntityName.h"
 #include "CHealth.h"
 #include "CMovement.h"
@@ -310,7 +311,8 @@ void SDebugOverlay::Run(SystemContext const& context) const
 				proj.AppendDebugString(debugContext);
 			}
 
-			float damage = SGoal::GetDamageToPlayerByTags(tags);
+			CEnemy const* enemy = context.GetComponent<CEnemy>(it.GetEntityID());
+			float damage = (enemy != nullptr) ? SGoal::GetDamageToPlayer(tags, enemy->m_rarity) : 0.f;
 			if (damage > 0.f)
 			{
 				debugContext.m_debugString += StringUtils::StringF("Player Damage: %.1f\n", damage);

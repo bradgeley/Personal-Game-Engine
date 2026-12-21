@@ -1,5 +1,6 @@
 // Bradley Christensen - 2022-2026
 #include "EntityDef.h"
+#include "CommonNames.h"
 #include "Engine/Debug/DevConsoleUtils.h"
 
 
@@ -44,6 +45,14 @@ void EntityDef::LoadFromXML()
 void EntityDef::Shutdown()
 {
     s_entityDefs.clear();
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+bool EntityDef::IsBoss() const
+{
+	return m_enemy.has_value() && m_tags.has_value() && m_tags->HasTag(CommonNames::Boss);
 }
 
 
@@ -160,6 +169,13 @@ EntityDef::EntityDef(XmlElement const* xmlElement)
     if (elem)
     {
         m_death.emplace(elem);
+    }
+
+    // CEnemy
+    elem = xmlElement->FirstChildElement("Enemy");
+    if (elem)
+    {
+        m_enemy.emplace();
     }
 
     // CHealth

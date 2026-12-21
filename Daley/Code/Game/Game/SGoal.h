@@ -6,6 +6,7 @@
 
 
 struct CTags;
+enum class EnemyRarity : uint8_t;
 struct RunData;
 struct SCEntityFactory;
 
@@ -20,7 +21,7 @@ public:
     void Startup() override;
     void Run(SystemContext const& context) const override;
 
-    static float GetDamageToPlayerByTags(CTags const& tags);
+    static float GetDamageToPlayer(CTags const& tags, EnemyRarity rarity); // Size from the tags
 
 private:
 
