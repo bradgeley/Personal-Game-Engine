@@ -141,7 +141,7 @@ public:
 	VkDevice GetDevice() const;
 	VkPhysicalDevice GetPhysicalDevice() const;
 	uint64_t GetFrameSerial() const;
-	bool IsUploadMemoryStillValid(uint64_t frameSerial) const;
+	bool IsUploadMemoryFromThisFrame(uint64_t frameSerial) const;
 	VulkanBufferSlice AllocateUploadMemory(size_t numBytes, uint8_t*& out_mapped);
 	VulkanBufferAllocation CreateHostVisibleBuffer(size_t numBytes, VkBufferUsageFlags usage = 0);
 	VulkanImage CreateImage(IntVec2 const& dims, VkFormat format, VkImageUsageFlags usage, VkSampleCountFlagBits samples, uint32_t mipLevels, VkImageAspectFlags aspect);

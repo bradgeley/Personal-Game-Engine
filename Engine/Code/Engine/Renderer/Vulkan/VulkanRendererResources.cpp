@@ -143,9 +143,11 @@ VulkanRenderer* VulkanRenderer::Get()
 
 
 //----------------------------------------------------------------------------------------------------------------------
-bool VulkanRenderer::IsUploadMemoryStillValid(uint64_t frameSerial) const
+// Only the frame that wrote to the ring may read it. A later frame can't: when the frame after that starts, it only waits
+// for the writing frame to finish before reusing its ring, while the later frame may still be reading it on the GPU.
+bool VulkanRenderer::IsUploadMemoryFromThisFrame(uint64_t frameSerial) const
 {
-	return m_frameSerial - frameSerial < (uint64_t) NUM_FRAMES_IN_FLIGHT;
+	return frameSerial == m_frameSerial;
 }
 
 

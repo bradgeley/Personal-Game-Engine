@@ -68,6 +68,15 @@ void VulkanGPUBuffer::UploadToRing()
 		return;
 	}
 
+	CopyToRing();
+	m_dataFrameSerial = m_sliceFrameSerial;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void VulkanGPUBuffer::CopyToRing()
+{
 	VulkanRenderer* renderer = VulkanRenderer::Get();
 	ASSERT_OR_DIE(renderer, "VulkanGPUBuffer used without a Vulkan renderer");
 
@@ -94,12 +103,19 @@ VulkanBufferSlice VulkanGPUBuffer::GetSliceForDraw()
 	}
 
 	VulkanRenderer* renderer = VulkanRenderer::Get();
-	if (renderer->IsUploadMemoryStillValid(m_sliceFrameSerial))
+	if (renderer->IsUploadMemoryFromThisFrame(m_sliceFrameSerial))
 	{
 		return m_slice;
 	}
 
-	// Unchanged for a full trip around the frames in flight, so it's probably static: give it a buffer of its own
+	if (m_dataFrameSerial == m_sliceFrameSerial)
+	{
+		// Unchanged since an earlier frame, whose ring this frame can't read: copy it forward once
+		CopyToRing();
+		return m_slice;
+	}
+
+	// Still unchanged after being copied forward, so it's probably static: give it a buffer of its own
 	m_dedicated = renderer->CreateHostVisibleBuffer(m_cpuBuffer.size());
 	memcpy(m_dedicated.m_mapped, m_cpuBuffer.data(), m_cpuBuffer.size());
 	m_slice.m_buffer = m_dedicated.m_buffer;

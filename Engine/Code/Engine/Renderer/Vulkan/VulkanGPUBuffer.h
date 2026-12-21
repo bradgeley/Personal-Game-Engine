@@ -58,12 +58,14 @@ public:
 private:
 
 	void UploadToRing();
+	void CopyToRing();
 	void ReleaseDedicatedBuffer();
 
 private:
 
 	VulkanBufferSlice		m_slice;
 	uint64_t				m_sliceFrameSerial	= 0;	// Frame whose upload ring holds m_slice, when not dedicated
+	uint64_t				m_dataFrameSerial	= 0;	// Frame the data last changed in. Older than m_sliceFrameSerial once it's been copied forward
 	VulkanBufferAllocation	m_dedicated;				// Set once the data stopped changing
 };
 
