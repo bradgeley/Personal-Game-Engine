@@ -1,11 +1,14 @@
 ﻿// Bradley Christensen - 2022-2026
 #include "SDebugCommands.h"
+#include "CAbility.h"
+#include "CPlaceable.h"
 #include "EntityDef.h"
 #include "GameCommon.h"
 #include "SCEntityFactory.h"
 #include "SCRunData.h"
 #include "Engine/Core/NamedProperties.h"
 #include "Engine/Core/NameTable.h"
+#include "Engine/Core/StringUtils.h"
 #include "Engine/Debug/DevConsoleUtils.h"
 #include "Engine/ECS/AdminSystem.h"
 #include "Engine/Events/EventSystem.h"
@@ -27,6 +30,7 @@ void SDebugCommands::Startup()
 	DevConsoleUtils::AddDevConsoleCommand("Unlock", &SDebugCommands::Unlock, "name", DevConsoleArgType::Name);
 	DevConsoleUtils::AddDevConsoleCommand("DumpNameTable", &SDebugCommands::DumpNameTable);
 	DevConsoleUtils::AddDevConsoleCommand("SetSeed", &SDebugCommands::SetSeed, "seed", DevConsoleArgType::UInt, "mapGenName", DevConsoleArgType::Name);
+	DevConsoleUtils::AddDevConsoleCommand("SetTargetPriority", &SDebugCommands::SetTargetPriority, "priority", DevConsoleArgType::String);
 
 	m_ignoreRun = true;
 }
@@ -47,6 +51,7 @@ void SDebugCommands::Shutdown() const
 	DevConsoleUtils::RemoveDevConsoleCommand("Unlock", &SDebugCommands::Unlock);
 	DevConsoleUtils::RemoveDevConsoleCommand("DumpNameTable", &SDebugCommands::DumpNameTable);
 	DevConsoleUtils::RemoveDevConsoleCommand("SetSeed", &SDebugCommands::SetSeed);
+	DevConsoleUtils::RemoveDevConsoleCommand("SetTargetPriority", &SDebugCommands::SetTargetPriority);
 }
 
 
@@ -336,5 +341,47 @@ bool SDebugCommands::SetSeed(NamedProperties& args)
 	g_eventSystem->FireEvent("GenerateMap", generateMapArgs);
 
 	DevConsoleUtils::Log(Rgba8::AliceBlue, "SetSeed - seed %u, map '%s'", runData.m_seed, missionGenData.m_mapName.ToCStr());
+	return false;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Only towers whose attacks pick a target, the same ones that show the Target row on their card
+//
+bool SDebugCommands::SetTargetPriority(NamedProperties& args)
+{
+	std::string priorityName = args.Get("priority", "");
+
+	TargetPriority priority = TargetPriority::Count;
+	for (int priorityIndex = 0; priorityIndex < static_cast<int>(TargetPriority::Count); ++priorityIndex)
+	{
+		TargetPriority candidate = static_cast<TargetPriority>(priorityIndex);
+		if (StringUtils::CaseInsensitiveStringEquals()(priorityName, TargetPriorityUtils::GetName(candidate)))
+		{
+			priority = candidate;
+			break;
+		}
+	}
+	if (priority == TargetPriority::Count)
+	{
+		DevConsoleUtils::LogError("SetTargetPriority - \"%s\" isn't a priority, use First, Last or Rare", priorityName.c_str());
+		return false;
+	}
+
+	int numTowers = 0;
+	for (auto it = g_ecs->IterateAll<CPlaceable, CAbility>(); it.IsValid(); ++it)
+	{
+		CAbility const* ability = g_ecs->GetComponent<CAbility>(it);
+		if (!ability->UsesTargetPriority())
+		{
+			continue;
+		}
+		CPlaceable* placeable = g_ecs->GetComponent<CPlaceable>(it);
+		placeable->m_targetPriority = priority;
+		++numTowers;
+	}
+
+	DevConsoleUtils::Log(Rgba8::AliceBlue, "SetTargetPriority - %i towers set to %s", numTowers, TargetPriorityUtils::GetName(priority));
 	return false;
 }

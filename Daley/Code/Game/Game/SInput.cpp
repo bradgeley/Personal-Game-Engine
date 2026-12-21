@@ -1,5 +1,6 @@
 ﻿// Bradley Christensen - 2022-2026
 #include "SInput.h"
+#include "CAbility.h"
 #include "CEnemy.h"
 #include "CHealth.h"
 #include "CPlaceable.h"
@@ -470,6 +471,45 @@ static void UpdateTowerPainting(SystemContext const& context, bool isMouseOverUI
 
 
 //----------------------------------------------------------------------------------------------------------------------
+// The tower's placeable, if it's a tower with a target priority, else null
+//
+static CPlaceable* GetTargetPriorityPlaceable(SystemContext const& context, EntityID tower)
+{
+	if (!context.IsValid(tower))
+	{
+		return nullptr;
+	}
+	CAbility const* ability = context.GetComponentConst<CAbility>(tower);
+	if (ability == nullptr || !ability->UsesTargetPriority())
+	{
+		return nullptr;
+	}
+	return context.GetComponent<CPlaceable>(tower);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// The pinned tower's, or the one under the mouse if the pinned entity doesn't have one and the mouse isn't over the UI
+//
+static void CycleTargetPriority(SystemContext const& context, Vec2 const& mouseWorldPos, bool isMouseOverUI)
+{
+	SCInputSystem const& scInput = context.GetSingletonConst<SCInputSystem>();
+	CPlaceable* placeable = GetTargetPriorityPlaceable(context, scInput.m_pinnedEntity);
+	if (placeable == nullptr && !isMouseOverUI)
+	{
+		placeable = GetTargetPriorityPlaceable(context, GetTowerAtWorldPos(context, mouseWorldPos));
+	}
+	if (placeable == nullptr)
+	{
+		return;
+	}
+	placeable->m_targetPriority = TargetPriorityUtils::GetNext(placeable->m_targetPriority);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 // Does what was clicked in the UI this frame, see SGameUI
 //
 static void HandleUIRequests(SystemContext const& context)
@@ -489,6 +529,14 @@ static void HandleUIRequests(SystemContext const& context)
 	if (requests.m_modifierChoice != -1)
 	{
 		scInput.m_modifierChoice = requests.m_modifierChoice;
+	}
+	if (requests.m_targetPriority.has_value())
+	{
+		CPlaceable* placeable = GetTargetPriorityPlaceable(context, scInput.m_pinnedEntity);
+		if (placeable != nullptr)
+		{
+			placeable->m_targetPriority = *requests.m_targetPriority;
+		}
 	}
 	if (requests.m_speedUp)
 	{
@@ -687,6 +735,12 @@ static bool HandleInputEvent(InputEvent const& event, SystemContext const& conte
 		{
 			factory.m_towerRemovals.push_back(TowerRemovalRequest{ tower, mouseWorldLocation, true });
 		}
+	}
+
+	// Target priority
+	if (event.WasKeyJustPressed('F'))
+	{
+		CycleTargetPriority(context, mouseWorldLocation, isMouseOverUI);
 	}
 	return true;
 }

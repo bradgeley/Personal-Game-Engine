@@ -214,7 +214,7 @@ void SDebugRender::Run(SystemContext const& context) const
     // Render Collision Hash Data
     if (scDebug.m_debugRenderCollisionHash)
     {
-		for (int tileIndex = 0; tileIndex < scCollision.m_enemyBucketIndices.size(); ++tileIndex)
+		for (int tileIndex = 0; tileIndex < (int) scCollision.GetLayer(EnemyLayer::All).m_bucketIndices.size(); ++tileIndex)
 		{
 			int numEnemiesInBucket = world.m_numEnemiesInTile.Get(tileIndex);
             if (numEnemiesInBucket == 0)

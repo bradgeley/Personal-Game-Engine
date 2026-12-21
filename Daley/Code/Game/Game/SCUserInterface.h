@@ -1,5 +1,6 @@
 // Bradley Christensen - 2022-2026
 #pragma once
+#include "TargetPriority.h"
 #include "UserSettings.h"
 #include "Engine/Assets/AssetID.h"
 #include "Engine/Core/Name.h"
@@ -24,6 +25,7 @@ struct UserInterfaceRequests
 	bool m_leaveFinishedMission = false;	// After victory or defeat
 	int m_towerIndex = -1;		// Index into RunData::m_placeableTowers, -1 if none
 	int m_modifierChoice = -1;	// Index into RunData::m_modifierChoices, -1 if none
+	std::optional<TargetPriority> m_targetPriority; // For the pinned tower
 };
 
 

@@ -3,6 +3,8 @@
 #include "SaveGame.h"
 #include "Engine/Core/BinaryArchive.h"
 #include "Engine/Debug/DevConsoleUtils.h"
+#include "Engine/ECS/EntityID.h"
+#include "Engine/Math/IntVec2.h"
 #include <array>
 
 
@@ -88,9 +90,43 @@ struct SaveMigrationStep
 
 
 //----------------------------------------------------------------------------------------------------------------------
+// CPlaceable saves the tower's target priority after its other fields
+//
+static void MigrateFrom6(BinaryArchive& reader, BinaryArchive& writer)
+{
+	CopySectionsUntil(reader, writer, "Placeable");
+
+	reader.BeginSection("Placeable");
+	writer.BeginSection("Placeable");
+	int numComponents = 0;
+	reader.Serialize(numComponents);
+	writer.Serialize(numComponents);
+	for (int i = 0; i < numComponents && !reader.HasError(); ++i)
+	{
+		EntityID entityID;
+		float costOfPurchase = 0.f;
+		IntVec2 botLeftTile = IntVec2::ZeroVector;
+		reader.Serialize(entityID);
+		reader.Serialize(costOfPurchase, botLeftTile);
+
+		uint8_t targetPriority = 0; // TargetPriority::First
+		writer.Serialize(entityID);
+		writer.Serialize(costOfPurchase, botLeftTile);
+		writer.Serialize(targetPriority);
+	}
+	reader.EndSection();
+	writer.EndSection();
+
+	CopyRemainingSections(reader, writer);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 // One step per version, oldest first
 //
 static constexpr std::array<SaveMigrationStep, SaveGame::s_currentVersion - SaveMigration::s_oldestMigratableVersion> s_steps = {{
+	{ 6, "CPlaceable saves the tower's target priority", &MigrateFrom6 },
 }};
 
 

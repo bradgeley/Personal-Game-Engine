@@ -40,6 +40,9 @@ public:
 
 	void AppendDebugString(EntityDebugContext& debugContext) const;
 
+	// Whether any ability picks targets by the tower's target priority (CPlaceable::m_targetPriority)
+	bool UsesTargetPriority() const;
+
     CAbility& operator=(CAbility const& copyFrom);
     CAbility& operator=(CAbility&& moveFrom) noexcept;
     

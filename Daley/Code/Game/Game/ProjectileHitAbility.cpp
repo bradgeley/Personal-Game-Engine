@@ -69,7 +69,7 @@ void ProjectileHitAbility::Update(SystemContext const& context, CAbility const& 
 
 	// todo: chain chance and payload multi
 
-    if (!m_targetingComp.FindTargets(context, maxTargets, maxChains, chainDistance))
+    if (!m_targetingComp.FindTargets(context, m_owner, maxTargets, maxChains, chainDistance))
     {
         m_cooldownComp.SleepAfterFailedSearch(timeBetweenAttacks, m_owner);
         return;

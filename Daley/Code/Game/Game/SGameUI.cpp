@@ -60,6 +60,8 @@ static Rgba8 const MAGIC_ENEMY_TEXT_TINT = Rgba8(120, 160, 255, 255); // Lighter
 static Name const HEALTH_BAR_ICONS_SPRITE_SHEET = Name("Data/SpriteSheets/HealthBarIcons.xml");
 static Rgba8 const VETERANCY_BAR_TINT = Rgba8(230, 180, 40, 230);
 static constexpr float VETERANCY_LEVEL_LABEL_WIDTH = 56.f;
+static constexpr float TARGET_PRIORITY_BUTTON_WIDTH = 64.f;
+static constexpr float TARGET_PRIORITY_BUTTON_GAP = 4.f;
 
 
 
@@ -422,6 +424,33 @@ static void AddVeterancyBar(UIContext& ui, AABB2 const& bounds, CAbility const& 
 
 
 //----------------------------------------------------------------------------------------------------------------------
+// The buttons only work on a pinned card, since that's the tower SInput sets the priority on. F works on either.
+//
+static void AddTargetPriorityRow(SCUserInterface& userInterface, AABB2 row, CPlaceable const& placeable, bool isPinned)
+{
+	UIContext& ui = userInterface.m_ui;
+	ui.Label(row, "Target (F)", Font::AlignLeftCenter);
+	UILayout::CutTop(row, 3.f);
+	UILayout::CutBottom(row, 3.f);
+
+	// Cut from the right, so the last one goes first
+	for (int priorityIndex = static_cast<int>(TargetPriority::Count) - 1; priorityIndex >= 0; --priorityIndex)
+	{
+		TargetPriority const priority = static_cast<TargetPriority>(priorityIndex);
+		AABB2 const buttonBounds = UILayout::CutRight(row, TARGET_PRIORITY_BUTTON_WIDTH, TARGET_PRIORITY_BUTTON_GAP);
+		UIButtonParams params;
+		params.m_isEnabled = isPinned;
+		params.m_isSelected = placeable.m_targetPriority == priority;
+		if (ui.Button(UIID("TargetPriority", priorityIndex), buttonBounds, TargetPriorityUtils::GetName(priority), params))
+		{
+			userInterface.m_requests.m_targetPriority = priority;
+		}
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 // Its base flavor as the title, its exp bar and level, then its swirls, stats, and what it sells for. SInput handles
 // the Z key, which sells the tower under the mouse, so the sell rows are grey on a pinned tower the mouse isn't on.
 //
@@ -466,6 +495,11 @@ static void AddTowerCard(SystemContext const& context, SCUserInterface& userInte
 	{
 		contentHeight += rowHeight; // Exp bar
 	}
+	bool const showsTargetPriority = ability && ability->UsesTargetPriority();
+	if (showsTargetPriority)
+	{
+		contentHeight += rowHeight;
+	}
 	if (placeable->m_isGhost)
 	{
 		contentHeight += rowHeight;
@@ -503,6 +537,11 @@ static void AddTowerCard(SystemContext const& context, SCUserInterface& userInte
 		UILayout::CutTop(veterancyRow, 4.f);
 		UILayout::CutBottom(veterancyRow, 4.f);
 		AddVeterancyBar(ui, veterancyRow, *ability);
+	}
+
+	if (showsTargetPriority)
+	{
+		AddTargetPriorityRow(userInterface, UILayout::CutTop(card, rowHeight), *placeable, isPinned);
 	}
 
 	if (placeable->m_isGhost)

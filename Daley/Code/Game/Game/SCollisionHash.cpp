@@ -81,23 +81,75 @@ void SCollisionHash::PostRun(SystemContext const& context) const
 
 
 //----------------------------------------------------------------------------------------------------------------------
+// Which layer an enemy is in besides All. All means none.
+//
+static EnemyLayer GetRarityLayer(EnemyRarity rarity)
+{
+    switch (rarity)
+    {
+        case EnemyRarity::Boss:     return EnemyLayer::Boss;
+        case EnemyRarity::Rare:     return EnemyLayer::Rare;
+        case EnemyRarity::Magic:    return EnemyLayer::Magic;
+        default:                    return EnemyLayer::All;
+    }
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Fill tiles with no enemies with the next tile's index, so that our query algorithm works
+// The query algorithm relies on the fact that m_bucketIndices[tileIndex] and m_bucketIndices[tileIndex+1] 
+// will have a range of 0 if there are no enemies in the tile, so they need to match.
+//
+static void FillBucketIndices(EnemyLayerBuckets& buckets, ArrayStorage<CCollision> const& collStorage)
+{
+    int sortedIndex = 0;
+    int const numEnemies = static_cast<int>(buckets.m_sortedEnemies.size());
+
+    for (int tileIndex = 0; tileIndex < StaticWorldSettings::s_numTilesInWorld; ++tileIndex)
+    {
+        while (sortedIndex < numEnemies)
+        {
+            CCollision const& collision = collStorage[buckets.m_sortedEnemies[sortedIndex]];
+
+            if (collision.m_spatialPartitionTileIndex >= tileIndex)
+            {
+                break;
+            }
+
+            ++sortedIndex;
+        }
+
+        buckets.m_bucketIndices[tileIndex] = sortedIndex;
+    }
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 void SCollisionHash::BuildEnemyBuckets(AdminSystem& ecs)
 {
     SCCollision& scCollision = ecs.GetSingleton<SCCollision>();
 
     // Read Dependencies
     auto const& collStorage = ecs.GetArrayStorage<CCollision>();
+    auto const& enemyStorage = ecs.GetArrayStorage<CEnemy>();
+
+    // Only the All layer reserves room for every entity, the rarity layers are small and grow as needed
+    scCollision.GetLayer(EnemyLayer::All).m_sortedEnemies.reserve(MAX_ENTITIES);
+    for (EnemyLayerBuckets& layer : scCollision.m_layers)
+    {
+        layer.m_sortedEnemies.clear();
+        layer.m_bucketIndices.resize(StaticWorldSettings::s_numTilesInWorld);
+    }
 
     // Create sorted entity list
-    scCollision.m_sortedEnemies.reserve(MAX_ENTITIES);
     scCollision.m_activeEnemyBuckets.reserve(StaticWorldSettings::s_numTilesInWorld);
     scCollision.m_enemySortBuckets.resize(StaticWorldSettings::s_numTilesInWorld);
-    scCollision.m_enemyBucketIndices.resize(StaticWorldSettings::s_numTilesInWorld);
-
-    scCollision.m_sortedEnemies.clear();
 
     auto& sortBuckets = scCollision.m_enemySortBuckets;
     auto& activeBuckets = scCollision.m_activeEnemyBuckets;
+    EnemyLayerBuckets& allEnemies = scCollision.GetLayer(EnemyLayer::All);
 
     // Clear previous frame buckets
     for (int tileIndex : activeBuckets)
@@ -143,44 +195,56 @@ void SCollisionHash::BuildEnemyBuckets(AdminSystem& ecs)
             continue;
         }
 
-        scCollision.m_sortedEnemies.insert(scCollision.m_sortedEnemies.end(), bucket.begin(), bucket.end());
+        allEnemies.m_sortedEnemies.insert(allEnemies.m_sortedEnemies.end(), bucket.begin(), bucket.end());
     }
 
-	// Fill tiles with no enemies with the next tile's index, so that our query algorithm works
-    // The query algorithm relies on the fact that m_enemyBucketIndices[tileIndex] and m_enemyBucketIndices[tileIndex+1] 
-    // will have a range of 0 if there are no enemies in the tile, so they need to match.
-    int sortedIndex = 0;
-    int const numEnemies = static_cast<int>(scCollision.m_sortedEnemies.size());
+    FillBucketIndices(allEnemies, collStorage);
 
-    for (int tileIndex = 0; tileIndex < StaticWorldSettings::s_numTilesInWorld; ++tileIndex)
+    // The rarity layers are copied out of the All layer in order, so they're already sorted by tile
+    for (EntityID entityID : allEnemies.m_sortedEnemies)
     {
-        while (sortedIndex < numEnemies)
+        CEnemy const& enemy = enemyStorage[entityID];
+        EnemyLayer layer = GetRarityLayer(enemy.m_rarity);
+        if (layer == EnemyLayer::All)
         {
-            CCollision const& collision = collStorage[scCollision.m_sortedEnemies[sortedIndex]];
-
-            if (collision.m_spatialPartitionTileIndex >= tileIndex)
-            {
-                break;
-            }
-
-            ++sortedIndex;
+            continue;
         }
+        EnemyLayerBuckets& rarityLayer = scCollision.GetLayer(layer);
+        rarityLayer.m_sortedEnemies.push_back(entityID);
+    }
 
-        scCollision.m_enemyBucketIndices[tileIndex] = sortedIndex;
+    int const numLayers = static_cast<int>(EnemyLayer::Count);
+    for (int layerIndex = static_cast<int>(EnemyLayer::All) + 1; layerIndex < numLayers; ++layerIndex)
+    {
+        EnemyLayerBuckets& rarityLayer = scCollision.m_layers[layerIndex];
+
+        // Usually there are none of these, and queries check for an empty layer before using its bucket indices
+        if (rarityLayer.m_sortedEnemies.empty())
+        {
+            continue;
+        }
+        FillBucketIndices(rarityLayer, collStorage);
     }
 }
 
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void ValidateEnemyBuckets(SystemContext const& context)
+static void ValidateEnemyLayer(SystemContext const& context, EnemyLayer layer)
 {
     auto const& scCollision = context.GetSingletonConst<SCCollision>();
     auto const& collStorage = context.GetArrayStorageConst<CCollision>();
     int numTiles = StaticWorldSettings::s_numTilesInWorld;
 
-    auto const& sortedEnemies = scCollision.m_sortedEnemies;
-    auto const& bucketIndices = scCollision.m_enemyBucketIndices;
+    EnemyLayerBuckets const& buckets = scCollision.GetLayer(layer);
+    auto const& sortedEnemies = buckets.m_sortedEnemies;
+    auto const& bucketIndices = buckets.m_bucketIndices;
+
+    // An empty rarity layer's bucket indices aren't filled in, see EnemyLayerBuckets::m_bucketIndices
+    if (layer != EnemyLayer::All && sortedEnemies.empty())
+    {
+        return;
+    }
 
     // Track duplicates
     std::unordered_set<EntityID> seen;
@@ -195,7 +259,10 @@ void ValidateEnemyBuckets(SystemContext const& context)
 
         // Validate entity properties
         ASSERT_OR_DIE(collision.IsCollisionEnabled(), "Collision is not enabled for entity");
-        ASSERT_OR_DIE(context.HasComponent<CEnemy>(id), "Entity is not an enemy");
+        CEnemy const* enemy = context.GetComponentConst<CEnemy>(id);
+        ASSERT_OR_DIE(enemy != nullptr, "Entity is not an enemy");
+        bool isInRightLayer = layer == EnemyLayer::All || GetRarityLayer(enemy->m_rarity) == layer;
+        ASSERT_OR_DIE(isInRightLayer, "Entity is in the wrong rarity layer");
 
         int tile = collision.m_spatialPartitionTileIndex;
 
@@ -251,5 +318,15 @@ void ValidateEnemyBuckets(SystemContext const& context)
         {
             ASSERT_OR_DIE(collStorage[sortedEnemies[j]].m_spatialPartitionTileIndex == tile, "Entity does not belong to the expected tile");
         }
+    }
+}
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void ValidateEnemyBuckets(SystemContext const& context)
+{
+    for (int layerIndex = 0; layerIndex < static_cast<int>(EnemyLayer::Count); ++layerIndex)
+    {
+        ValidateEnemyLayer(context, static_cast<EnemyLayer>(layerIndex));
     }
 }

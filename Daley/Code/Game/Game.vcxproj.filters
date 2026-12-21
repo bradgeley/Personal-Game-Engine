@@ -636,6 +636,9 @@
     <ClInclude Include="Game\TowerVeterancy.h">
       <Filter>Game\Gameplay</Filter>
     </ClInclude>
+    <ClInclude Include="Game\TargetPriority.h">
+      <Filter>Game\Gameplay</Filter>
+    </ClInclude>
     <ClInclude Include="Game\CProjectile.h">
       <Filter>ECS\Components</Filter>
     </ClInclude>

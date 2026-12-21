@@ -1,5 +1,6 @@
 // Bradley Christensen - 2022-2026
 #pragma once
+#include "CollisionChannel.h"
 #include "DamageRules.h"
 #include "EntityDebugContext.h"
 #include "GameCommon.h"
@@ -31,14 +32,6 @@ struct AbilityRenderComponentDef;
 struct AbilityScalingComponentDef;
 struct AbilityTargetingComponentDef;
 struct SystemContext;
-
-
-
-//----------------------------------------------------------------------------------------------------------------------
-enum class AbilityTargetingMode
-{
-	ClosestToGoal,
-};
 
 
 
@@ -84,8 +77,6 @@ public:
 public:
 
 	float m_maxRange = 0.f;
-
-	AbilityTargetingMode m_targetingMode = AbilityTargetingMode::ClosestToGoal;
 
 	float m_cachedMaxRange = 0.f;
 	uint8_t m_needsCacheUpdate = 1;
@@ -193,8 +184,17 @@ public:
 	AbilityPrecisionTargetingComponent() = default;
 	AbilityPrecisionTargetingComponent(AbilityTargetingComponentDef const& def);
 
-	bool FindTargets(SystemContext const& context, int maxTargets = 1, int maxChains = 0, float maxChainDistance = 1.f);
+	// Searches in the order of the owner's target priority (CPlaceable::m_targetPriority), First for owners without one
+	bool FindTargets(SystemContext const& context, EntityID owner, int maxTargets = 1, int maxChains = 0,
+		float maxChainDistance = 1.f);
 	EntityID FindChainTarget(SystemContext const& context, Vec2 const& pos, float maxDistance);
+
+private:
+
+	// Adds targets from one enemy layer, in the cached tiles' order (closest to goal first) or reversed, until numTargets
+	// reaches maxTargets. Skips enemies already in the volley.
+	void AddTargetsInLayer(SystemContext const& context, EnemyLayer layer, bool reverseOrder, int maxTargets, int maxChains,
+		float maxChainDistance, int& numTargets);
 
 public:
 

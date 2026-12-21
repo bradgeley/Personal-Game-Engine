@@ -58,7 +58,7 @@ void LaserAbility::Update(SystemContext const& context, CAbility const& ability,
     int maxChains = m_chainComp.GetMaxChains(ability);
     float chainDistance = m_chainComp.GetChainDistance(ability);
 
-    if (!m_targetingComp.FindTargets(context, maxTargets, maxChains, chainDistance))
+    if (!m_targetingComp.FindTargets(context, m_owner, maxTargets, maxChains, chainDistance))
     {
         return;
     }

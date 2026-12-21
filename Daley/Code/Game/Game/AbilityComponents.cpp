@@ -82,15 +82,13 @@ void AbilityTargetingComponent::UpdateCachedTiles(SystemContext const& context, 
             return true;
         });
 
-        if (m_targetingMode == AbilityTargetingMode::ClosestToGoal)
+        // Sort closest to the goal first, so target searches can stop at the first enemies found. Searching for the
+        // enemies furthest from the goal walks the list backwards.
+        SCFlowField const& flowfield = context.GetSingletonConst<SCFlowField>();
+        std::sort(m_cachedTilesInRange.begin(), m_cachedTilesInRange.end(), [&](int a, int b)
         {
-            // Sort by distance so that when we go to find targets, the best target is first in the list.
-            SCFlowField const& flowfield = context.GetSingletonConst<SCFlowField>();
-            std::sort(m_cachedTilesInRange.begin(), m_cachedTilesInRange.end(), [&](int a, int b)
-            {
-                return flowfield.m_toGoalFlowField.m_distanceField.Get(a) < flowfield.m_toGoalFlowField.m_distanceField.Get(b);
-            });
-        }       
+            return flowfield.m_toGoalFlowField.m_distanceField.Get(a) < flowfield.m_toGoalFlowField.m_distanceField.Get(b);
+        });
     }
 }
 
@@ -216,72 +214,103 @@ AbilityPrecisionTargetingComponent::AbilityPrecisionTargetingComponent(AbilityTa
 
 
 //----------------------------------------------------------------------------------------------------------------------
-bool AbilityPrecisionTargetingComponent::FindTargets(SystemContext const& context, int maxTargets /*= 1*/, int maxChains /*= 0*/, float maxChainDistance /*= 1.f*/)
+bool AbilityPrecisionTargetingComponent::FindTargets(SystemContext const& context, EntityID owner, int maxTargets /*= 1*/,
+    int maxChains /*= 0*/, float maxChainDistance /*= 1.f*/)
 {
     if (maxTargets <= 0)
     {
         return false;
 	}
 
-    SCCollision const& scCollision = context.GetSingletonConst<SCCollision>();
-    auto& healthStorage = context.GetArrayStorageConst<CHealth>();
-	auto& transStorage = context.GetArrayStorageConst<CTransform>();
-
     m_targetChains.Initialize(IntVec2(maxTargets, 1 + maxChains));
     maxTargets = m_targetChains.GetDimensions().x; // May have been clamped to the volley limits
     maxChains = m_targetChains.GetDimensions().y - 1;
 
+    TargetPriority priority = TargetPriority::First;
+    CPlaceable const* placeable = context.GetComponentConst<CPlaceable>(owner);
+    if (placeable != nullptr)
+    {
+        priority = placeable->m_targetPriority;
+    }
+
     int numTargets = 0;
 
-    if (m_targetingMode == AbilityTargetingMode::ClosestToGoal)
+    if (priority == TargetPriority::Rare)
     {
-        // Tiles are sorted closest to the goal first, so the first enemies found are the best targets
-        scCollision.ForEachTileInListWithEnemies(m_cachedTilesInRange, [&](int tileIndex)
+        // Each rarity layer only has the few enemies of that rarity, so searching them first is cheap
+        EnemyLayer const rarityLayers[] = { EnemyLayer::Boss, EnemyLayer::Rare, EnemyLayer::Magic };
+        for (EnemyLayer layer : rarityLayers)
         {
-            scCollision.ForEachEnemyInTile(tileIndex, [&](EntityID entityID)
+            if (numTargets >= maxTargets)
             {
-                if (!context.IsValid(entityID))
-                {
-                    return true;
-                }
-                if (m_targetChains.Contains(entityID))
-                {
-                    return true;
-                }
+                break;
+            }
+            AddTargetsInLayer(context, layer, false, maxTargets, maxChains, maxChainDistance, numTargets);
+        }
+    }
 
-                CHealth const& healthComp = healthStorage[entityID];
-				if (!healthComp.GetIsTargetable())
-				{
-					return true;
-				}
-
-                IntVec2 targetCoords = IntVec2(numTargets, 0);
-                m_targetChains.Set(targetCoords, entityID);
-
-                Vec2 currentChainPosition = transStorage[entityID].m_pos;
-
-                for (int chainIndex = 0; chainIndex < maxChains; ++chainIndex)
-                {
-                    IntVec2 chainTargetCoords = IntVec2(numTargets, chainIndex + 1);
-                    EntityID chainTarget = FindChainTarget(context, currentChainPosition, maxChainDistance);
-                    if (chainTarget == EntityID::Invalid)
-                    {
-                        break;
-                    }
-                    m_targetChains.Set(chainTargetCoords, chainTarget);
-                    currentChainPosition = transStorage[chainTarget].m_pos;
-                }
-
-                numTargets++;
-
-                return numTargets < maxTargets;
-            });
-
-            return numTargets < maxTargets;
-        });
+    if (numTargets < maxTargets)
+    {
+        bool reverseOrder = (priority == TargetPriority::Last);
+        AddTargetsInLayer(context, EnemyLayer::All, reverseOrder, maxTargets, maxChains, maxChainDistance, numTargets);
     }
 
     return numTargets > 0;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void AbilityPrecisionTargetingComponent::AddTargetsInLayer(SystemContext const& context, EnemyLayer layer, bool reverseOrder,
+    int maxTargets, int maxChains, float maxChainDistance, int& numTargets)
+{
+    SCCollision const& scCollision = context.GetSingletonConst<SCCollision>();
+    auto& healthStorage = context.GetArrayStorageConst<CHealth>();
+	auto& transStorage = context.GetArrayStorageConst<CTransform>();
+
+    scCollision.ForEachTileInListWithEnemies(layer, m_cachedTilesInRange, reverseOrder, [&](int tileIndex)
+    {
+        scCollision.ForEachEnemyInTile(layer, tileIndex, [&](EntityID entityID)
+        {
+            if (!context.IsValid(entityID))
+            {
+                return true;
+            }
+            if (m_targetChains.Contains(entityID))
+            {
+                return true;
+            }
+
+            CHealth const& healthComp = healthStorage[entityID];
+			if (!healthComp.GetIsTargetable())
+			{
+				return true;
+			}
+
+            IntVec2 targetCoords = IntVec2(numTargets, 0);
+            m_targetChains.Set(targetCoords, entityID);
+
+            Vec2 currentChainPosition = transStorage[entityID].m_pos;
+
+            for (int chainIndex = 0; chainIndex < maxChains; ++chainIndex)
+            {
+                IntVec2 chainTargetCoords = IntVec2(numTargets, chainIndex + 1);
+                EntityID chainTarget = FindChainTarget(context, currentChainPosition, maxChainDistance);
+                if (chainTarget == EntityID::Invalid)
+                {
+                    break;
+                }
+                m_targetChains.Set(chainTargetCoords, chainTarget);
+                currentChainPosition = transStorage[chainTarget].m_pos;
+            }
+
+            numTargets++;
+
+            return numTargets < maxTargets;
+        });
+
+        return numTargets < maxTargets;
+    });
 }
 
 

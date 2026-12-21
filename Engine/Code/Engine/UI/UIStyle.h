@@ -27,6 +27,7 @@ struct UIStyle
 	Rgba8 m_imageButtonDisabledTint	= Rgba8(110, 110, 110, 160);
 
 	Rgba8 m_toggleOnTint		= Rgba8(45, 110, 65, 230);
+	Rgba8 m_toggleOnDisabledTint = Rgba8(45, 110, 65, 130);	// Selected, but can't be clicked right now
 	Rgba8 m_sliderTrackTint		= Rgba8(30, 32, 42, 230);	// Progress bars use these too
 	Rgba8 m_sliderFillTint		= Rgba8(45, 110, 65, 230);
 	float m_sliderHandleWidth	= 20.f;

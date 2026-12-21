@@ -398,7 +398,8 @@ int UIContext::AddButton(UIID const& id, AABB2 const& bounds, std::string const&
 	Rgba8 tint = normalTint;
 	if (!params.m_isEnabled)
 	{
-		tint = m_style.m_buttonDisabledTint;
+		// Still shows which one is selected, e.g. a setting that can only be changed somewhere else
+		tint = params.m_isSelected ? m_style.m_toggleOnDisabledTint : m_style.m_buttonDisabledTint;
 	}
 	else if (isPressed)
 	{
@@ -434,7 +435,8 @@ int UIContext::AddButton(UIID const& id, AABB2 const& bounds, std::string const&
 		m_drawList.AddBorder(bounds, m_style.m_borderThickness, isHovered ? m_style.m_borderHoveredTint : m_style.m_borderTint);
 	}
 	float const textPadding = params.m_textPadding > 0.f ? params.m_textPadding : m_style.m_textPadding;
-	FittedLabel(bounds, text, params.m_textAlignment, textPadding, params.m_isEnabled ? m_style.m_textTint : m_style.m_disabledTextTint);
+	bool const isTextBright = params.m_isEnabled || params.m_isSelected;
+	FittedLabel(bounds, text, params.m_textAlignment, textPadding, isTextBright ? m_style.m_textTint : m_style.m_disabledTextTint);
 
 	return numClicks;
 }

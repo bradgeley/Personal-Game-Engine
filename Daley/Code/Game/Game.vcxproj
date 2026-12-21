@@ -547,6 +547,7 @@
     <ClInclude Include="Game\SCVeterancy.h" />
     <ClInclude Include="Game\SVeterancy.h" />
     <ClInclude Include="Game\TowerVeterancy.h" />
+    <ClInclude Include="Game\TargetPriority.h" />
     <ClInclude Include="Game\SPuddle.h" />
     <ClInclude Include="Game\SCRandomNumberGenerator.h" />
     <ClInclude Include="Game\SCRenderer.h" />

@@ -30,6 +30,7 @@ public:
 	virtual void AddDebugVerts(VertexBuffer& out_vbo, SystemContext const& context, CAbility const& ability) const override;
 	virtual void AddDebugVertsAtLocation(VertexBuffer& out_vbo, SystemContext const& context, CAbility const& ability, Vec2 const& location) const override;
 	virtual void AppendDebugString(EntityDebugContext& debugContext) const override;
+	virtual bool UsesTargetPriority() const override { return true; }
 
 	RolledOnHitComponent RollDamageAndEffects(CAbility const& ability, float deltaSeconds) const;
 

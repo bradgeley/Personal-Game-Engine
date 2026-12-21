@@ -51,6 +51,9 @@ public:
 	virtual void AddDebugVertsAtLocation(VertexBuffer& out_vbo, SystemContext const& context, CAbility const& ability, Vec2 const& location) const;
 	virtual void AppendDebugString(EntityDebugContext& debugContext) const;
 
+	// Whether the tower card offers a target priority, see CPlaceable::m_targetPriority
+	virtual bool UsesTargetPriority() const { return false; }
+
 	// For abilities with nothing they could ever target from where they are (e.g. a tower with no path tiles in range):
 	// SAbility stops updating them until their attributes are rebuilt, which may change their range.
 	inline void SleepUntilRangeChanges()	{ m_isSleeping = true; }

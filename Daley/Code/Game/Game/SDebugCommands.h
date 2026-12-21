@@ -30,4 +30,5 @@ protected:
 	static bool Unlock(NamedProperties& args);
 	static bool DumpNameTable(NamedProperties& args);
 	static bool SetSeed(NamedProperties& args); // Sets the run seed and regenerates the map from it (optionally a specific map). No towers, no waves.
+	static bool SetTargetPriority(NamedProperties& args); // First, Last or Rare, for every tower that uses target priority
 };

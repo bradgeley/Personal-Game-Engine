@@ -245,3 +245,18 @@ void CAbility::Serialize(BinaryArchive& archive, CTags const* tags, RunData cons
 		ability->SerializeRuntimeState(archive);
 	}
 }
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+bool CAbility::UsesTargetPriority() const
+{
+	for (Ability const* ability : m_abilities)
+	{
+		if (ability != nullptr && ability->UsesTargetPriority())
+		{
+			return true;
+		}
+	}
+	return false;
+}
