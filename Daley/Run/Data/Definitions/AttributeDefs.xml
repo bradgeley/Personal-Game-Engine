@@ -9,18 +9,27 @@
   <!-- Ability (Towers) -->
 
   <!-- Base Payload Values -->
-  <Attribute name="Physical"            displayName="Physical"                  displayType="Decimal"/>
-  <Attribute name="Burn"                displayName="Burn"                      displayType="Decimal"/>
-  <Attribute name="Poison"              displayName="Poison"                    displayType="Decimal"/>
-  <Attribute name="Vulnerability"       displayName="Vulnerability"             displayType="Decimal"/>
-  <Attribute name="Slow"                displayName="Slow Duration"             displayType="Seconds"/>
-  <Attribute name="Haste"               displayName="Haste Duration"            displayType="Seconds"/>
+  <Attribute name="Physical"            displayName="Physical"                  displayType="Decimal"
+             desc="Base physical damage the tower deals on hit, scaled by the ability"/>
+  <Attribute name="Burn"                displayName="Burn"                      displayType="Decimal"
+             desc="Base burn the tower applies on hit, scaled by the ability. Burn deals damage over time and fades"/>
+  <Attribute name="Poison"              displayName="Poison"                    displayType="Decimal"
+             desc="Base poison the tower applies on hit, scaled by the ability. Poison drains health every second"/>
+  <Attribute name="Vulnerability"       displayName="Vulnerability"             displayType="Decimal"
+             desc="Base vulnerability the tower applies on hit, scaled by the ability. Vulnerable enemies take more physical damage"/>
+  <Attribute name="Slow"                displayName="Slow Duration"             displayType="Seconds"
+             desc="Seconds of slow the tower applies to enemies on hit, scaled by the ability"/>
+  <Attribute name="Haste"               displayName="Haste Duration"            displayType="Seconds"
+             desc="Seconds of haste the tower gives other towers, scaled by the ability. Hasted towers attack faster"/>
 
   <!-- Base Ability Values -->
-  <Attribute name="CritChance"          displayName="Critical Chance"           displayType="PercentSigned"/>
-  <Attribute name="ChainCount"          displayName="Chain Count"               displayType="Integer"/>
+  <Attribute name="CritChance"          displayName="Critical Chance"           displayType="PercentSigned"
+             desc="Chance for each hit to be a critical hit"/>
+  <Attribute name="ChainCount"          displayName="Chain Count"               displayType="Integer"
+             desc="Extra times each hit jumps to a nearby enemy"/>
   <Attribute name="ChainChance"         displayName="Chain Chance"              displayType="PercentSigned"/>
-  <Attribute name="Multishot"           displayName="Multishot"                 displayType="Integer"/>
+  <Attribute name="Multishot"           displayName="Multishot"                 displayType="Integer"
+             desc="Extra enemies each attack hits"/>
 
   <!-- Ability Multipliers -->
   <Attribute name="PhysicalMulti"       displayName="Physical Multiplier"         displayType="PercentSigned"/>
@@ -35,7 +44,8 @@
   <Attribute name="AreaOfEffectMulti"   displayName="Area of Effect Multiplier"   displayType="PercentSigned"/>
   <Attribute name="AreaDamageMulti"     displayName="Area Damage Multiplier"      displayType="PercentSigned"/>
   <Attribute name="ProjSpeedMulti"      displayName="Projectile Speed Multiplier" displayType="PercentSigned"/>
-  <Attribute name="CritMulti"           displayName="Critical Multiplier"         displayType="PercentSigned"/>
+  <Attribute name="CritMulti"           displayName="Critical Multiplier"         displayType="PercentSigned"
+             desc="How much a critical hit multiplies the damage"/>
   <Attribute name="ChainDistanceMulti"  displayName="Chain Distance Multiplier"   displayType="PercentSigned"/>
 
   <!-- Enemies -->

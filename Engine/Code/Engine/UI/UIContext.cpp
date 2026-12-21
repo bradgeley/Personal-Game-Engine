@@ -427,12 +427,15 @@ int UIContext::AddButton(UIID const& id, AABB2 const& bounds, std::string const&
 			imageTint = m_style.m_imageButtonHoveredTint;
 		}
 		m_drawList.AddSprite(bounds, *params.m_image, 0, imageTint);
-		m_solidBounds.push_back(bounds);
 	}
 	else
 	{
-		Panel(bounds, tint);
+		m_drawList.AddQuad(bounds, tint);
 		m_drawList.AddBorder(bounds, m_style.m_borderThickness, isHovered ? m_style.m_borderHoveredTint : m_style.m_borderTint);
+	}
+	if (params.m_isSolid)
+	{
+		m_solidBounds.push_back(bounds);
 	}
 	float const textPadding = params.m_textPadding > 0.f ? params.m_textPadding : m_style.m_textPadding;
 	bool const isTextBright = params.m_isEnabled || params.m_isSelected;

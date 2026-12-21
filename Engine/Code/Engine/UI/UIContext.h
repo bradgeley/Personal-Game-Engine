@@ -25,6 +25,7 @@ struct UIButtonParams
 	int m_hotkey = 0; // Key code that does the same as clicking it. 0 means none
 	bool m_isEnabled = true;
 	bool m_isSelected = false; // Highlighted
+	bool m_isSolid = true; // False lets the mouse through, e.g. a disabled button on a see-through panel
 	Vec2 m_textAlignment = Vec2(0.f, 0.f); // See Font::AlignLeftCenter etc
 	float m_textPadding = 0.f; // Between the text and the sides. 0 means the same as UIStyle::m_textPadding
 	GridSpriteSheet const* m_image = nullptr; // Sprite 0 is stretched over the button instead of the panel and border. Has to stay loaded until it's drawn

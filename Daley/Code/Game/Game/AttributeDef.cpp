@@ -154,6 +154,7 @@ AttributeDef::AttributeDef(void const* xmlElement)
 	SetIsState(state);
 
 	m_displayInfo.m_displayName = XmlUtils::ParseXmlAttribute(elem, "displayName", m_displayInfo.m_displayName);
+	m_desc = XmlUtils::ParseXmlAttribute(elem, "desc", m_desc);
 	Name displayTypeName = XmlUtils::ParseXmlAttribute(elem, "displayType", Name::Invalid);
 
 	if (displayTypeName == Name("Integer"))

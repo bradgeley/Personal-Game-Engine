@@ -3,6 +3,7 @@
 #include "AttributeDisplayInfo.h"
 #include "Engine/Core/Name.h"
 #include <cstdint>
+#include <string>
 #include <vector>
 
 
@@ -48,4 +49,5 @@ public:
 	Name m_name = Name::Invalid;
 	uint8_t m_tags = 0; // AttributeTag
 	AttributeDisplayInfo m_displayInfo;
+	std::string m_desc; // What the attribute does, for tooltips. Empty if it has none
 };

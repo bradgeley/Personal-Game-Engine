@@ -1,5 +1,6 @@
 // Bradley Christensen - 2022-2026
 #include "SGameUI.h"
+#include "AttributeDef.h"
 #include "AttributeSet.h"
 #include "CAbility.h"
 #include "CEnemy.h"
@@ -70,6 +71,7 @@ struct TowerStat
 {
 	std::string m_label;
 	std::string m_value;
+	std::string m_tooltip;
 };
 
 
@@ -287,24 +289,39 @@ static void AddTowerBar(SCUserInterface& userInterface, AssetManager& assetManag
 //----------------------------------------------------------------------------------------------------------------------
 // With the tower's percent multiplier included. Left out if the tower has none.
 //
-static void AddTowerPayloadStat(std::vector<TowerStat>& out_stats, AttributeSet const& attributes, std::string const& label, Name attribute, Name multiplierAttribute)
+//----------------------------------------------------------------------------------------------------------------------
+// The attribute's desc from AttributeDefs.xml, for its row's tooltip
+//
+static std::string GetAttributeTooltip(Name attribute)
+{
+	AttributeDef const* def = AttributeDef::GetAttributeDef(attribute);
+	return def ? def->m_desc : std::string();
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static void AddTowerPayloadStat(std::vector<TowerStat>& out_stats, AttributeSet const& attributes, std::string const& label,
+	Name attribute, Name multiplierAttribute)
 {
 	float const value = attributes.GetValue(attribute, 0.f) * (1.f + attributes.GetValue(multiplierAttribute, 0.f));
 	if (value > 0.f)
 	{
-		out_stats.push_back({ label, AttributeSet::FormatAttribute(attribute, value) });
+		out_stats.push_back({ label, AttributeSet::FormatAttribute(attribute, value), GetAttributeTooltip(attribute) });
 	}
 }
 
 
 
 //----------------------------------------------------------------------------------------------------------------------
-static void AddTowerCountStat(std::vector<TowerStat>& out_stats, AttributeSet const& attributes, std::string const& label, Name attribute)
+static void AddTowerCountStat(std::vector<TowerStat>& out_stats, AttributeSet const& attributes, std::string const& label,
+	Name attribute)
 {
 	int const value = attributes.GetValue(attribute, 0);
 	if (value > 0)
 	{
-		out_stats.push_back({ label, StringUtils::StringF("+%s", AttributeSet::FormatAttribute(attribute, value).c_str()) });
+		std::string const valueText = AttributeSet::FormatAttribute(attribute, value);
+		out_stats.push_back({ label, StringUtils::StringF("+%s", valueText.c_str()), GetAttributeTooltip(attribute) });
 	}
 }
 
@@ -326,8 +343,10 @@ static void GetTowerStats(std::vector<TowerStat>& out_stats, AttributeSet const&
 	if (critChance > 0.f)
 	{
 		float const critMultiplier = 1.f + StaticGameSettings::s_baseCritMultiplier + attributes.GetValue(AttributeNames::CritMulti, 0.f);
-		out_stats.push_back({ "Crit Chance", AttributeSet::FormatAttribute(AttributeNames::CritChance, critChance) });
-		out_stats.push_back({ "Crit Multiplier", StringUtils::StringF("x%.2f", critMultiplier) });
+		std::string const critChanceText = AttributeSet::FormatAttribute(AttributeNames::CritChance, critChance);
+		out_stats.push_back({ "Crit Chance", critChanceText, GetAttributeTooltip(AttributeNames::CritChance) });
+		std::string const critMultiplierText = StringUtils::StringF("x%.2f", critMultiplier);
+		out_stats.push_back({ "Crit Multiplier", critMultiplierText, GetAttributeTooltip(AttributeNames::CritMulti) });
 	}
 
 	AddTowerCountStat(out_stats, attributes, "Multishot", AttributeNames::Multishot);
@@ -426,7 +445,8 @@ static void AddVeterancyBar(UIContext& ui, AABB2 const& bounds, CAbility const& 
 //----------------------------------------------------------------------------------------------------------------------
 // The buttons only work on a pinned card, since that's the tower SInput sets the priority on. F works on either.
 //
-static void AddTargetPriorityRow(SCUserInterface& userInterface, AABB2 row, CPlaceable const& placeable, bool isPinned)
+static void AddTargetPriorityRow(SCUserInterface& userInterface, AABB2 row, CPlaceable const& placeable, bool isPinned,
+	InspectionCardHover& out_hover)
 {
 	UIContext& ui = userInterface.m_ui;
 	ui.Label(row, "Target (F)", Font::AlignLeftCenter);
@@ -440,11 +460,13 @@ static void AddTargetPriorityRow(SCUserInterface& userInterface, AABB2 row, CPla
 		AABB2 const buttonBounds = UILayout::CutRight(row, TARGET_PRIORITY_BUTTON_WIDTH, TARGET_PRIORITY_BUTTON_GAP);
 		UIButtonParams params;
 		params.m_isEnabled = isPinned;
+		params.m_isSolid = isPinned; // The hovered card lets the mouse through to the tower, or the card would flicker
 		params.m_isSelected = placeable.m_targetPriority == priority;
 		if (ui.Button(UIID("TargetPriority", priorityIndex), buttonBounds, TargetPriorityUtils::GetName(priority), params))
 		{
 			userInterface.m_requests.m_targetPriority = priority;
 		}
+		TrackHoveredRow(ui, buttonBounds, TargetPriorityUtils::GetDescription(priority), out_hover);
 	}
 }
 
@@ -541,7 +563,7 @@ static void AddTowerCard(SystemContext const& context, SCUserInterface& userInte
 
 	if (showsTargetPriority)
 	{
-		AddTargetPriorityRow(userInterface, UILayout::CutTop(card, rowHeight), *placeable, isPinned);
+		AddTargetPriorityRow(userInterface, UILayout::CutTop(card, rowHeight), *placeable, isPinned, hover);
 	}
 
 	if (placeable->m_isGhost)
@@ -571,6 +593,7 @@ static void AddTowerCard(SystemContext const& context, SCUserInterface& userInte
 		AABB2 const row = UILayout::CutTop(card, rowHeight);
 		ui.Label(row, stat.m_label, Font::AlignLeftCenter);
 		ui.Label(row, stat.m_value, Font::AlignRightCenter);
+		TrackHoveredRow(ui, row, stat.m_tooltip, hover);
 	}
 	if (!stats.empty())
 	{
