@@ -1,14 +1,33 @@
 <!--Bradley Christensen - 2022-2026-->
 
 <!-- The order here is the z order: the first topping is drawn at the bottom, and the last one on top of all the others.
-     E.g. whipped cream goes above ChocolateChips in this file, so the chips sit on top of it.
+     E.g. WhippedCream is above ChocolateChips in this file, so the chips sit on top of it.
 
-     ability replaces the tower's abilities for good. Leave it out for a topping that keeps them. -->
+     ability replaces the tower's abilities for good. Leave it out for a topping that keeps them.
+
+     Toppings with an ability can't share a tower: the last one added would win. Nothing checks for that yet, because the
+     limit is 1 topping per tower (ToppingLimit). -->
 <ToppingDefs>
+
+  <ToppingDef name="WhippedCream" ability="WhippedCreamAttack">
+    <DisplayData displayName="Whipped Cream" spriteSheet="Data/SpriteSheets/Toppings.xml" towerAnim="whippedCreamTower" desc="Turns the tower's attack into an aura that constantly affects nearby enemies"></DisplayData>
+  </ToppingDef>
+
+  <ToppingDef name="CookieDough" ability="CookieDoughAttack">
+    <DisplayData displayName="Cookie Dough" spriteSheet="Data/SpriteSheets/Toppings.xml" towerAnim="cookieDoughTower" desc="Turns the tower's attack into a slam that hits every nearby enemy"></DisplayData>
+  </ToppingDef>
 
   <ToppingDef name="ChocolateChips" ability="ChocolateChipAttack">
     <Attributes CritChance="0.1" CritMulti="0.1"/>
     <DisplayData displayName="Chocolate Chips" spriteSheet="Data/SpriteSheets/Toppings.xml" towerAnim="chocolateChipsTower" projectileAnim="chocolateChipsProj" desc="Turns the tower's attack into projectiles. +10% crit chance and crit multiplier"></DisplayData>
+  </ToppingDef>
+
+  <ToppingDef name="SourCandy" ability="SourCandyAttack">
+    <DisplayData displayName="Sour Candy" spriteSheet="Data/SpriteSheets/Toppings.xml" towerAnim="sourCandyTower" desc="Turns the tower's attack into slow, heavy lightning that chains around"></DisplayData>
+  </ToppingDef>
+
+  <ToppingDef name="GummyWorms" ability="GummyWormAttack">
+    <DisplayData displayName="Gummy Worms" spriteSheet="Data/SpriteSheets/Toppings.xml" towerAnim="gummyWormsTower" desc="Turns the tower's attack into a laser that chains to another enemy"></DisplayData>
   </ToppingDef>
 
 </ToppingDefs>

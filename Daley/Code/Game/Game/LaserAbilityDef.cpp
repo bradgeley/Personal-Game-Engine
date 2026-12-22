@@ -23,6 +23,7 @@ LaserAbilityDef::LaserAbilityDef(void const* xmlElement) : AbilityDef(xmlElement
     if (XmlElement const* renderElem = elem.FirstChildElement("Render"))
     {
         m_renderDef = AbilityRenderComponentDef(renderElem);
+        m_usesFlavorTint = XmlUtils::ParseXmlAttribute(*renderElem, "useFlavorTint", m_usesFlavorTint);
 	}
     if (XmlElement const* chainElem = elem.FirstChildElement("Chain"))
     {

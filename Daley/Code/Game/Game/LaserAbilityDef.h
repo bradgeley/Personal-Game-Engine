@@ -22,6 +22,7 @@ public:
 	AbilityTargetingComponentDef	m_targetingDef;
 	AbilityOnHitComponentDef		m_onHitDef;
 	AbilityRenderComponentDef		m_renderDef;
+	bool							m_usesFlavorTint = false; // Only takes the alpha from m_renderDef's tint, and the color from the tower's flavors
 	AbilityChainComponentDef		m_chainDef;
 	AbilityMultishotComponentDef	m_multishotDef;
 };

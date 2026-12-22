@@ -44,6 +44,7 @@ public:
 	AbilityCritComponent 				m_critComp;
 	AbilityOnHitComponent				m_onHitComp;
 	AbilityRenderComponent				m_renderComp;
+	bool								m_usesFlavorTint = false; // See LaserAbilityDef
 	AbilityChainComponent				m_chainComp;
 	AbilityMultishotComponent			m_multishotComp;
 };

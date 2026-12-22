@@ -1,7 +1,11 @@
-<GridSpriteSheet name="Toppings" texture="Data/SpriteSheets/Toppings.png" layout="2,1" edgePadding="0,0" innerPadding="0,0">
+<GridSpriteSheet name="Toppings" texture="Data/SpriteSheets/Toppings.png" layout="6,1" edgePadding="0,0" innerPadding="0,0">
 
     <!-- Overlays, lined up with iceCreamScoop and iceCreamProj in Towers.xml -->
     <SpriteAnimation name="chocolateChipsTower" frames="0"></SpriteAnimation>
     <SpriteAnimation name="chocolateChipsProj" frames="1"></SpriteAnimation>
+    <SpriteAnimation name="gummyWormsTower" frames="2"></SpriteAnimation>
+    <SpriteAnimation name="whippedCreamTower" frames="3"></SpriteAnimation>
+    <SpriteAnimation name="cookieDoughTower" frames="4"></SpriteAnimation>
+    <SpriteAnimation name="sourCandyTower" frames="5"></SpriteAnimation>
 
 </GridSpriteSheet>

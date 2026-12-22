@@ -1,6 +1,7 @@
 // Bradley Christensen - 2022-2026
 #include "LaserAbility.h"
 #include "CTime.h"
+#include "CTower.h"
 #include "EntityDef.h"
 #include "LaserAbilityDef.h"
 #include "RenderDepth.h"
@@ -25,6 +26,7 @@ LaserAbility::LaserAbility(LaserAbilityDef const& def) : Ability(def)
     m_targetingComp = def.m_targetingDef;
 	m_onHitComp = def.m_onHitDef;
 	m_renderComp = def.m_renderDef;
+	m_usesFlavorTint = def.m_usesFlavorTint;
 	m_chainComp = def.m_chainDef;
 	m_multishotComp = def.m_multishotDef;
 	m_loopSound = def.m_loopSound;
@@ -124,6 +126,13 @@ void LaserAbility::Render(SystemContext const& context, CAbility const&, Vec2 co
     constexpr float laserThickness = 0.25f;
     VertexBuffer& vbo = *renderContext.m_laserVBO;
 
+    Rgba8 tint = m_renderComp.m_tint;
+    if (m_usesFlavorTint)
+    {
+        tint = CTower::GetFlavorTint(context.GetComponentConst<CTower>(m_owner));
+        tint.a = m_renderComp.m_tint.a;
+    }
+
     for (int targetIndex = 0; targetIndex < m_targetingComp.m_targetChains.GetDimensions().x; ++targetIndex)
     {
         Vec2 currentChainStartLocation = location;
@@ -141,7 +150,7 @@ void LaserAbility::Render(SystemContext const& context, CAbility const&, Vec2 co
                 bool isOnScreen = GeometryUtils::DoesLineIntersectAABB2(currentChainStartLocation, transform->m_pos, renderContext.m_cameraBounds);
                 if (isOnScreen)
                 {
-                    VertexUtils::AddVertsForLine2D(vbo, currentChainStartLocation, transform->m_pos, laserThickness, m_renderComp.m_tint, RenderDepth::s_lasers);
+                    VertexUtils::AddVertsForLine2D(vbo, currentChainStartLocation, transform->m_pos, laserThickness, tint, RenderDepth::s_lasers);
                 }
                 currentChainStartLocation = transform->m_pos; // The next link starts here even if this one was off screen
             }
