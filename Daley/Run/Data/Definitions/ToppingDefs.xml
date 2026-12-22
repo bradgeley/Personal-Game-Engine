@@ -10,11 +10,13 @@
 <ToppingDefs>
 
   <ToppingDef name="WhippedCream" ability="WhippedCreamAttack">
-    <DisplayData displayName="Whipped Cream" spriteSheet="Data/SpriteSheets/Toppings.xml" towerAnim="whippedCreamTower" desc="Turns the tower's attack into an aura that constantly affects nearby enemies"></DisplayData>
+    <Attributes AreaOfEffectMulti="0.1" VulnerabilityMulti="0.25" BurnMulti="0.25" PoisonMulti="0.25"/>
+    <DisplayData displayName="Whipped Cream" spriteSheet="Data/SpriteSheets/Toppings.xml" towerAnim="whippedCreamTower" desc="Turns the tower's attack into an aura that constantly affects nearby enemies. +10% area of effect, +25% burn, poison and vulnerability"></DisplayData>
   </ToppingDef>
 
   <ToppingDef name="CookieDough" ability="CookieDoughAttack">
-    <DisplayData displayName="Cookie Dough" spriteSheet="Data/SpriteSheets/Toppings.xml" towerAnim="cookieDoughTower" desc="Turns the tower's attack into a slam that hits every nearby enemy"></DisplayData>
+    <Attributes AreaOfEffectMulti="-0.25" PhysicalMulti="0.5" BurnMulti="0.5" PoisonMulti="0.5"/>
+    <DisplayData displayName="Cookie Dough" spriteSheet="Data/SpriteSheets/Toppings.xml" towerAnim="cookieDoughTower" desc="Turns the tower's attack into a slam that hits every nearby enemy. +50% physical, burn and poison, -25% area of effect"></DisplayData>
   </ToppingDef>
 
   <ToppingDef name="ChocolateChips" ability="ChocolateChipAttack">
@@ -23,11 +25,13 @@
   </ToppingDef>
 
   <ToppingDef name="SourCandy" ability="SourCandyAttack">
-    <DisplayData displayName="Sour Candy" spriteSheet="Data/SpriteSheets/Toppings.xml" towerAnim="sourCandyTower" desc="Turns the tower's attack into slow, heavy lightning that chains around"></DisplayData>
+    <Attributes Multishot="1" ChainCount="1" PhysicalMulti="-0.15" BurnMulti="-0.15" PoisonMulti="-0.15"/>
+    <DisplayData displayName="Sour Candy" spriteSheet="Data/SpriteSheets/Toppings.xml" towerAnim="sourCandyTower" desc="Turns the tower's attack into slow, heavy lightning that chains around. +1 multishot, +1 chain, -15% physical, burn and poison"></DisplayData>
   </ToppingDef>
 
   <ToppingDef name="GummyWorms" ability="GummyWormAttack">
-    <DisplayData displayName="Gummy Worms" spriteSheet="Data/SpriteSheets/Toppings.xml" towerAnim="gummyWormsTower" desc="Turns the tower's attack into a laser that chains to another enemy"></DisplayData>
+    <Attributes PhysicalMulti="0.25" BurnMulti="0.25" PoisonMulti="0.25" ChainCount="1"/>
+    <DisplayData displayName="Gummy Worms" spriteSheet="Data/SpriteSheets/Toppings.xml" towerAnim="gummyWormsTower" desc="Turns the tower's attack into a laser that chains to other enemies. +25% physical, burn and poison, +1 chain"></DisplayData>
   </ToppingDef>
 
 </ToppingDefs>

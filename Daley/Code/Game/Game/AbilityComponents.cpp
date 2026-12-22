@@ -664,15 +664,6 @@ int AbilityChainComponent::GetMaxChains(CAbility const& ability) const
 
 
 //----------------------------------------------------------------------------------------------------------------------
-bool AbilityChainComponent::IsAtMaxChains(CAbility const& ability) const
-{
-	int const maxChains = m_maxChains + static_cast<int>(ability.m_attributes.GetValue(AttributeNames::ChainCount, 0));
-	return maxChains >= StaticGameSettings::s_maxChainTargets;
-}
-
-
-
-//----------------------------------------------------------------------------------------------------------------------
 float AbilityChainComponent::GetChainDistance(CAbility const& ability) const
 {
 	return m_chainDistance * (1.f + ability.m_attributes.GetValue(AttributeNames::ChainDistanceMulti, 0.f));
@@ -723,15 +714,6 @@ int AbilityMultishotComponent::GetAdditionalTargets(CAbility const& ability) con
 	// Clamped: a volley only has room for s_maxVolleyTargets targets (including the first), and Multishot attributes stack on top of the def
     int additionalTargets = m_additionalTargets + static_cast<int>(ability.m_attributes.GetValue(AttributeNames::Multishot, 0));
     return MathUtils::Clamp(additionalTargets, 0, StaticGameSettings::s_maxVolleyTargets - 1);
-}
-
-
-
-//----------------------------------------------------------------------------------------------------------------------
-bool AbilityMultishotComponent::IsAtMaxAdditionalTargets(CAbility const& ability) const
-{
-	int const additionalTargets = m_additionalTargets + static_cast<int>(ability.m_attributes.GetValue(AttributeNames::Multishot, 0));
-	return additionalTargets >= StaticGameSettings::s_maxVolleyTargets - 1;
 }
 
 

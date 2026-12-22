@@ -13,6 +13,7 @@
 #include "Engine/Core/XmlUtils.h"
 #include "Engine/Debug/DevConsoleUtils.h"
 #include "Engine/ECS/SystemContext.h"
+#include "Engine/Math/MathUtils.h"
 
 
 
@@ -261,29 +262,31 @@ bool CAbility::UsesTargetPriority() const
 
 
 //----------------------------------------------------------------------------------------------------------------------
-bool CAbility::IsMultishotAtMax() const
+int CAbility::GetMultishotCount() const
 {
+	int multishotCount = -1;
 	for (Ability const* ability : m_abilities)
 	{
-		if (ability != nullptr && ability->IsMultishotAtMax(*this))
+		if (ability != nullptr)
 		{
-			return true;
+			multishotCount = MathUtils::Max(multishotCount, ability->GetMultishotCount(*this));
 		}
 	}
-	return false;
+	return multishotCount;
 }
 
 
 
 //----------------------------------------------------------------------------------------------------------------------
-bool CAbility::IsChainCountAtMax() const
+int CAbility::GetChainCount() const
 {
+	int chainCount = -1;
 	for (Ability const* ability : m_abilities)
 	{
-		if (ability != nullptr && ability->IsChainCountAtMax(*this))
+		if (ability != nullptr)
 		{
-			return true;
+			chainCount = MathUtils::Max(chainCount, ability->GetChainCount(*this));
 		}
 	}
-	return false;
+	return chainCount;
 }

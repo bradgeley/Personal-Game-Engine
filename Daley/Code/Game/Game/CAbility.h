@@ -43,9 +43,9 @@ public:
 	// Whether any ability picks targets by the tower's target priority (CPlaceable::m_targetPriority)
 	bool UsesTargetPriority() const;
 
-	// Whether any ability is at its Multishot or ChainCount cap
-	bool IsMultishotAtMax() const;
-	bool IsChainCountAtMax() const;
+	// The most any ability has, see Ability::GetMultishotCount. Negative if none of them can multishot or chain.
+	int GetMultishotCount() const;
+	int GetChainCount() const;
 
     CAbility& operator=(CAbility const& copyFrom);
     CAbility& operator=(CAbility&& moveFrom) noexcept;

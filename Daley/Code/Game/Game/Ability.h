@@ -54,9 +54,10 @@ public:
 	// Whether the tower card offers a target priority, see CPlaceable::m_targetPriority
 	virtual bool UsesTargetPriority() const { return false; }
 
-	// Whether more Multishot or ChainCount attributes would be clamped away, so the tower card can say "(max)"
-	virtual bool IsMultishotAtMax(CAbility const&) const { return false; }
-	virtual bool IsChainCountAtMax(CAbility const&) const { return false; }
+	// How many extra targets each attack has, and how many times it chains. Includes the ability's own on top of the tower's
+	// attributes, and stops at the cap. Negative if the ability can't do it at all.
+	virtual int GetMultishotCount(CAbility const&) const { return -1; }
+	virtual int GetChainCount(CAbility const&) const { return -1; }
 
 	// For abilities with nothing they could ever target from where they are (e.g. a tower with no path tiles in range):
 	// SAbility stops updating them until their attributes are rebuilt, which may change their range.

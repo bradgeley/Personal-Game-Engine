@@ -322,14 +322,17 @@ static void AddTowerPayloadStat(std::vector<TowerStat>& out_stats, AbilityAttrib
 
 
 //----------------------------------------------------------------------------------------------------------------------
+// What the tower's attack really does: count includes the ability's own on top of the attribute, and stops at maxCount. If
+// the ability can't do it (count is negative), shows the attribute, since it would still count after getting a topping.
+//
 static void AddTowerCountStat(std::vector<TowerStat>& out_stats, AbilityAttributes const& attributes, std::string const& label,
-	Name attribute, bool isAtMax)
+	Name attribute, int count, int maxCount)
 {
-	int const value = attributes.GetValue(attribute, 0);
+	int const value = count >= 0 ? count : attributes.GetValue(attribute, 0);
 	if (value > 0)
 	{
 		std::string const valueText = AttributeUtils::FormatAttribute(attribute, value);
-		char const* maxSuffix = isAtMax ? " (max)" : "";
+		char const* maxSuffix = count >= maxCount ? " (max)" : "";
 		out_stats.push_back({ label, StringUtils::StringF("+%s%s", valueText.c_str(), maxSuffix), GetAttributeTooltip(attribute) });
 	}
 }
@@ -359,8 +362,9 @@ static void GetTowerStats(std::vector<TowerStat>& out_stats, CAbility const& abi
 		out_stats.push_back({ "Crit Multiplier", critMultiplierText, GetAttributeTooltip(AttributeNames::CritMulti) });
 	}
 
-	AddTowerCountStat(out_stats, attributes, "Multishot", AttributeNames::Multishot, ability.IsMultishotAtMax());
-	AddTowerCountStat(out_stats, attributes, "Chains", AttributeNames::ChainCount, ability.IsChainCountAtMax());
+	int const maxMultishot = StaticGameSettings::s_maxVolleyTargets - 1; // The main target isn't an extra one
+	AddTowerCountStat(out_stats, attributes, "Multishot", AttributeNames::Multishot, ability.GetMultishotCount(), maxMultishot);
+	AddTowerCountStat(out_stats, attributes, "Chains", AttributeNames::ChainCount, ability.GetChainCount(), StaticGameSettings::s_maxChainTargets);
 }
 
 

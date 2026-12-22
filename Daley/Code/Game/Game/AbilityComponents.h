@@ -269,7 +269,6 @@ public:
 	AbilityChainComponent(AbilityChainComponentDef const& def);
 
 	int GetMaxChains(CAbility const& ability) const;
-	bool IsAtMaxChains(CAbility const& ability) const;
 	float GetChainDistance(CAbility const& ability) const;
 	float GetChainPayloadMulti(CAbility const& ability) const;
 	float GetChainChance(CAbility const& ability) const;
@@ -295,7 +294,6 @@ public:
 	AbilityMultishotComponent(AbilityMultishotComponentDef const& def);
 
 	int GetAdditionalTargets(CAbility const& ability) const;
-	bool IsAtMaxAdditionalTargets(CAbility const& ability) const;
 
 	void AppendDebugString(EntityDebugContext& debugContext) const;
 
