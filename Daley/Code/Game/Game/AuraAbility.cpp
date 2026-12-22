@@ -128,6 +128,12 @@ void AuraAbility::Update(SystemContext const& context, CAbility const& ability, 
 						health.TakeHealing(healing);
 						break;
                     }
+                    case AuraType::SlowImmunity:
+                    {
+                        CTime& time = timeStorage[entityID];
+                        time.SetIsSlowImmuneThisFrame(true);
+                        break;
+                    }
 					default:
 						break;
 				}

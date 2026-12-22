@@ -19,11 +19,11 @@
   <EnemyAffix name="Healer" ability="HealingAura" weight="0.5" rare="true"/>
   
   <EnemyAffix name="Bulky" weight="10">
-    <Attributes MaxHealthMulti="0.5"></Attributes>
+    <Attributes MaxHealthMulti="0.5" MoveSpeedMulti="-0.15"></Attributes>
   </EnemyAffix>
   
   <EnemyAffix name="Speedy" weight="10">
-    <Attributes MoveSpeedMulti="0.5"></Attributes>
+    <Attributes MoveSpeedMulti="0.5" MaxHealthMulti="-0.15"></Attributes>
   </EnemyAffix>
 
   <EnemyAffix name="Armored" weight="10">
@@ -37,6 +37,14 @@
   <EnemyAffix name="IronStomach" weight="10">
     <Attributes PoisonResist="0.5"></Attributes>
   </EnemyAffix>
+
+  <EnemyAffix name="Resistant" weight="10">
+    <Attributes PhysicalResist="0.3" BurnResist="0.3" PoisonResist="0.3"></Attributes>
+  </EnemyAffix>
+
+  <EnemyAffix name="SlowImmunityAura" ability="SlowImmunityAura" weight="1" rare="true"/>
+  <EnemyAffix name="Splitter" ability="Split" weight="1" rare="true"/>
+  <EnemyAffix name="Summoner" ability="Summon" weight="1" rare="true"/>
 
   <EnemyAffix name="HealBurn" ability="HealBurn" weight="0.5" rare="true"/>
   <EnemyAffix name="HealPoison" ability="HealPoison" weight="0.5" rare="true"/>

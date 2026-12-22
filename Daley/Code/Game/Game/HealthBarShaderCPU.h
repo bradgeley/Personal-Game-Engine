@@ -10,7 +10,7 @@
 //----------------------------------------------------------------------------------------------------------------------
 // This list must match the order and count of the icons in the HealthBarIcons sprite sheet
 //
-constexpr int s_healthBarIconCount = 20;
+constexpr int s_healthBarIconCount = 25;
 
 enum class HealthBarIconBit : uint32_t
 {
@@ -36,6 +36,12 @@ enum class HealthBarIconBit : uint32_t
 	HealBurn = 1 << 17,
 	HealPoison = 1 << 18,
 	HealVulnerability = 1 << 19,
+
+	SlowImmunityAura = 1 << 20,
+	SlowImmune = 1 << 21,
+	Splitter = 1 << 22,
+	Summoner = 1 << 23,
+	Resistant = 1 << 24,
 };
 
 // Not an icon: the top bit of the icon mask tells the shader to draw only the icons, not the bar (eg. at full health).
@@ -75,6 +81,12 @@ inline uint32_t GetHealthBarIconBitForName(Name const& name)
 		"HealBurn",
 		"HealPoison",
 		"HealVulnerability",
+
+		"SlowImmunityAura",
+		"SlowImmune",
+		"Splitter",
+		"Summoner",
+		"Resistant",
 	};
 
 	for (int iconIndex = 0; iconIndex < s_healthBarIconCount; ++iconIndex)

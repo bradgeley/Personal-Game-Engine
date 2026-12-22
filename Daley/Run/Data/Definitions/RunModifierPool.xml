@@ -680,22 +680,22 @@
 
     <!-- Level 15 -->
     <MetaRunModifier name="ArmorPiercing" weight="0.3" levelRequirement="15" maxLevel="3">
-      <Attributes physicalPenetration="0.1"/>
-      <AttributesPerLevel physicalPenetration="0.1"/>
+      <Attributes physicalPenetration="0.2"/>
+      <AttributesPerLevel physicalPenetration="0.2"/>
       <DisplayData displayName="Armor Piercing" spriteSheet="Data/SpriteSheets/Icons.xml" anim="Damage"></DisplayData>
       <DisplayData spriteSheet="Data/SpriteSheets/Icons.xml" anim="Armored"></DisplayData>
     </MetaRunModifier>
 
     <MetaRunModifier name="Scorching" weight="0.3" levelRequirement="15" maxLevel="3">
-      <Attributes burnPenetration="0.1"/>
-      <AttributesPerLevel burnPenetration="0.1"/>
+      <Attributes burnPenetration="0.2"/>
+      <AttributesPerLevel burnPenetration="0.2"/>
       <DisplayData displayName="Scorching" spriteSheet="Data/SpriteSheets/Icons.xml" anim="Burn"></DisplayData>
       <DisplayData spriteSheet="Data/SpriteSheets/Icons.xml" anim="ColdBlooded"></DisplayData>
     </MetaRunModifier>
 
     <MetaRunModifier name="PotentToxins" weight="0.3" levelRequirement="15" maxLevel="3">
-      <Attributes poisonPenetration="0.1"/>
-      <AttributesPerLevel poisonPenetration="0.1"/>
+      <Attributes poisonPenetration="0.2"/>
+      <AttributesPerLevel poisonPenetration="0.2"/>
       <DisplayData displayName="Potent Toxins" spriteSheet="Data/SpriteSheets/Icons.xml" anim="Poison"></DisplayData>
       <DisplayData spriteSheet="Data/SpriteSheets/Icons.xml" anim="IronStomach"></DisplayData>
     </MetaRunModifier>

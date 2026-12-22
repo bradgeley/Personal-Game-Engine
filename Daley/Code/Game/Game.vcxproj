@@ -317,7 +317,11 @@
     <ClCompile Include="Game\AdjacentHitAbility.cpp" />
     <ClCompile Include="Game\AdjacentHitAbilityDef.cpp" />
     <ClCompile Include="Game\AuraAbility.cpp" />
+    <ClCompile Include="Game\SplitAbility.cpp" />
+    <ClCompile Include="Game\SummonAbility.cpp" />
     <ClCompile Include="Game\AuraAbilityDef.cpp" />
+    <ClCompile Include="Game\SplitAbilityDef.cpp" />
+    <ClCompile Include="Game\SummonAbilityDef.cpp" />
     <ClCompile Include="Game\EnemyAffixDef.cpp" />
     <ClCompile Include="Game\HealthBarIconDef.cpp" />
     <ClCompile Include="Game\AoEHitAbility.cpp" />
@@ -468,7 +472,11 @@
     <ClInclude Include="Game\AdjacentHitAbility.h" />
     <ClInclude Include="Game\AdjacentHitAbilityDef.h" />
     <ClInclude Include="Game\AuraAbility.h" />
+    <ClInclude Include="Game\SplitAbility.h" />
+    <ClInclude Include="Game\SummonAbility.h" />
     <ClInclude Include="Game\AuraAbilityDef.h" />
+    <ClInclude Include="Game\SplitAbilityDef.h" />
+    <ClInclude Include="Game\SummonAbilityDef.h" />
     <ClInclude Include="Game\EnemyAffixDef.h" />
     <ClInclude Include="Game\HealthBarIconDef.h" />
     <ClInclude Include="Game\AllComponents.h" />

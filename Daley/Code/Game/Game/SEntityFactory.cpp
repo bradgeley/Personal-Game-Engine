@@ -8,6 +8,7 @@
 #include "Engine/Core/StringUtils.h"
 #include "Engine/Debug/DevConsoleUtils.h"
 #include "Engine/ECS/SystemContext.h"
+#include "Engine/Math/MathUtils.h"
 
 
 
@@ -102,6 +103,60 @@ EntityID SEntityFactory::CreateEntityFromDef(SystemContext const& context, Entit
     }
 
     return id;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Returns how many it applied. That's less than m_numAffixes if there were no more the enemy could roll.
+//
+static int ApplyAffixes(SystemContext const& context, EntityID id, SpawnInfo const& spawnInfo)
+{
+    bool const isRare = spawnInfo.m_rarity == EnemyRarity::Rare;
+
+    uint32_t appliedIconMask = 0;
+    int numApplied = 0;
+    for (int affixIndex = 0; affixIndex < spawnInfo.m_numAffixes; ++affixIndex)
+    {
+        bool const isForced = affixIndex == 0 && spawnInfo.m_forcedAffixName.IsValid();
+        EnemyAffixDef const* affixDef = isForced ? EnemyAffixDef::GetAffixDef(spawnInfo.m_forcedAffixName) : EnemyAffixDef::GetRandom(spawnInfo.m_randomSeed, affixIndex, isRare, appliedIconMask);
+        if (affixDef == nullptr)
+        {
+            break;
+        }
+
+        affixDef->ApplyToEntity(id, context);
+        appliedIconMask |= affixDef->m_healthBarIconBit;
+        ++numApplied;
+    }
+    return numApplied;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static float GetBaseResistForRarity(EnemyRarity rarity)
+{
+    switch (rarity)
+    {
+        case EnemyRarity::Magic:    return StaticGameSettings::s_magicEnemyBaseResist;
+        case EnemyRarity::Rare:     return StaticGameSettings::s_rareEnemyBaseResist;
+        case EnemyRarity::Boss:     return StaticGameSettings::s_bossEnemyBaseResist;
+        default:                    return 0.f;
+    }
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Call after the affixes are applied, since they add resistances too
+//
+static void AddBaseResistsAndClamp(CHealth& health, EnemyRarity rarity)
+{
+    float const baseResist = GetBaseResistForRarity(rarity);
+    health.m_physicalResist = MathUtils::Min(health.m_physicalResist + baseResist, StaticGameSettings::s_maxEnemyResist);
+    health.m_burnResist = MathUtils::Min(health.m_burnResist + baseResist, StaticGameSettings::s_maxEnemyResist);
+    health.m_poisonResist = MathUtils::Min(health.m_poisonResist + baseResist, StaticGameSettings::s_maxEnemyResist);
 }
 
 
@@ -208,33 +263,24 @@ EntityID SEntityFactory::SpawnEntity(SystemContext const& context, SpawnInfo con
         }
     }
 
-	ASSERT_OR_DIE(spawnInfo.m_numAffixes <= StaticGameSettings::s_maxEnemyAffixes, StringUtils::StringF("SpawnEntity - spawn info has too many affixes (%i), max is %i", spawnInfo.m_numAffixes, StaticGameSettings::s_maxEnemyAffixes));
-    // Bosses are never also magic or rare
     CEnemy* enemy = context.GetComponentUnsafe<CEnemy>(id);
-    if (enemy != nullptr && enemy->m_rarity != EnemyRarity::Boss)
+    if (enemy == nullptr)
+    {
+        return id;
+    }
+
+    // Bosses are never also magic or rare
+    if (enemy->m_rarity != EnemyRarity::Boss)
     {
         enemy->m_rarity = spawnInfo.m_rarity;
     }
+    enemy->m_leakDamageMultiplier = spawnInfo.m_leakDamageMultiplier;
+    enemy->m_numAffixes = static_cast<uint8_t>(ApplyAffixes(context, id, spawnInfo));
 
-    if (enemy != nullptr)
+    if (CHealth* health = context.GetComponentUnsafe<CHealth>(id))
     {
-        enemy->m_numAffixes = static_cast<uint8_t>(spawnInfo.m_numAffixes);
+        AddBaseResistsAndClamp(*health, enemy->m_rarity);
     }
-
-    bool isRare = spawnInfo.m_rarity == EnemyRarity::Rare;
-
-    Name firstAffixName = Name::Invalid;
-	for (int affixIndex = 0; affixIndex < spawnInfo.m_numAffixes; ++affixIndex)
-	{
-		EnemyAffixDef const* randomAffixDef = EnemyAffixDef::GetRandom(spawnInfo.m_randomSeed + affixIndex, isRare, firstAffixName); // Change func if we allow 3+ affixes in the future
-		ASSERT_OR_DIE(randomAffixDef != nullptr, StringUtils::StringF("SpawnEntity - failed to roll random affix for entity %s", spawnInfo.m_def->m_name.ToCStr()));
-		randomAffixDef->ApplyToEntity(id, context);
-
-		if (affixIndex == 0)
-		{
-			firstAffixName = randomAffixDef->m_name;
-		}
-	}
 
     return id;
 }

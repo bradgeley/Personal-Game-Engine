@@ -11,7 +11,7 @@
     <Animation spriteSheet="Data/SpriteSheets/DarkAnt.xml"></Animation>
     <Collision radius="0.5" singleHash="true" type="enemy" ></Collision>
     <Death baseExpReward="1"></Death>
-    <Enemy></Enemy>
+    <Enemy family="ant"></Enemy>
     <Health maxHealth="100" healthRegen="1"></Health>
     <Lifetime></Lifetime>
     <Movement moveSpeed="3" pathOnly="true" moveSound="Data/Sounds/SFX/AntSkitter.wav" moveSoundPitch="1.15" moveSoundVolume="1"></Movement>
@@ -26,7 +26,7 @@
     <Animation spriteSheet="Data/SpriteSheets/DarkAnt.xml"></Animation>
     <Collision radius="0.75" singleHash="true" type="enemy"></Collision>
     <Death baseExpReward="2"></Death>
-    <Enemy></Enemy>
+    <Enemy family="ant"></Enemy>
     <Health maxHealth="500" healthRegen="1"></Health>
     <Lifetime></Lifetime>
     <Movement moveSpeed="1.5" pathOnly="true" moveSound="Data/Sounds/SFX/AntSkitter.wav" moveSoundPitch="1" moveSoundVolume="1"></Movement>
@@ -41,7 +41,7 @@
     <Animation spriteSheet="Data/SpriteSheets/DarkAnt.xml"></Animation>
     <Collision radius="1" singleHash="true" type="enemy"></Collision>
     <Death baseExpReward="5"></Death>
-    <Enemy></Enemy>
+    <Enemy family="ant"></Enemy>
     <Health maxHealth="1000" healthRegen="1"></Health>
     <Lifetime></Lifetime>
     <Movement moveSpeed="1" pathOnly="true" moveSound="Data/Sounds/SFX/AntSkitter.wav" moveSoundPitch="0.85" moveSoundVolume="1.2"></Movement>
@@ -56,7 +56,7 @@
     <Animation spriteSheet="Data/SpriteSheets/DarkAnt.xml"></Animation>
     <Collision radius="3" singleHash="true" type="enemy"></Collision>
     <Death baseExpReward="100"></Death>
-    <Enemy></Enemy>
+    <Enemy family="ant"></Enemy>
     <Health maxHealth="5000" healthRegen="1"></Health>
     <Lifetime></Lifetime>
     <Movement moveSpeed="0.75" pathOnly="true" moveSound="Data/Sounds/SFX/AntSkitter.wav" moveSoundPitch="0.7" moveSoundVolume="1.5"></Movement>
@@ -71,7 +71,7 @@
     <Animation spriteSheet="Data/SpriteSheets/Scorpion.xml"></Animation>
     <Collision radius="0.5" singleHash="true" type="enemy" ></Collision>
     <Death baseExpReward="1"></Death>
-    <Enemy></Enemy>
+    <Enemy family="scorpion"></Enemy>
     <Health maxHealth="150" healthRegen="1"></Health>
     <Lifetime></Lifetime>
     <Movement moveSpeed="2.6" pathOnly="true" moveSound="Data/Sounds/SFX/ScorpionSkitter.wav" moveSoundPitch="1.15" moveSoundVolume="1"></Movement>
@@ -86,7 +86,7 @@
     <Animation spriteSheet="Data/SpriteSheets/Scorpion.xml"></Animation>
     <Collision radius="0.75" singleHash="true" type="enemy"></Collision>
     <Death baseExpReward="2"></Death>
-    <Enemy></Enemy>
+    <Enemy family="scorpion"></Enemy>
     <Health maxHealth="700" healthRegen="1"></Health>
     <Lifetime></Lifetime>
     <Movement moveSpeed="1.35" pathOnly="true" moveSound="Data/Sounds/SFX/ScorpionSkitter.wav" moveSoundPitch="1" moveSoundVolume="1"></Movement>
@@ -101,7 +101,7 @@
     <Animation spriteSheet="Data/SpriteSheets/Scorpion.xml"></Animation>
     <Collision radius="1" singleHash="true" type="enemy"></Collision>
     <Death baseExpReward="5"></Death>
-    <Enemy></Enemy>
+    <Enemy family="scorpion"></Enemy>
     <Health maxHealth="1500" healthRegen="1"></Health>
     <Lifetime></Lifetime>
     <Movement moveSpeed="0.9" pathOnly="true" moveSound="Data/Sounds/SFX/ScorpionSkitter.wav" moveSoundPitch="0.85" moveSoundVolume="1.2"></Movement>
@@ -116,7 +116,7 @@
     <Animation spriteSheet="Data/SpriteSheets/Scorpion.xml"></Animation>
     <Collision radius="3" singleHash="true" type="enemy"></Collision>
     <Death baseExpReward="100"></Death>
-    <Enemy></Enemy>
+    <Enemy family="scorpion"></Enemy>
     <Health maxHealth="7500" healthRegen="1"></Health>
     <Lifetime></Lifetime>
     <Movement moveSpeed="0.68" pathOnly="true" moveSound="Data/Sounds/SFX/ScorpionSkitter.wav" moveSoundPitch="0.7" moveSoundVolume="1.5"></Movement>
@@ -131,7 +131,7 @@
     <Animation spriteSheet="Data/SpriteSheets/WaterBug.xml"></Animation>
     <Collision radius="0.5" singleHash="true" type="enemy" ></Collision>
     <Death baseExpReward="1"></Death>
-    <Enemy></Enemy>
+    <Enemy family="waterBug"></Enemy>
     <Health maxHealth="220" healthRegen="1"></Health>
     <Lifetime></Lifetime>
     <Movement moveSpeed="2.2" pathOnly="true" moveSound="Data/Sounds/SFX/WaterBugSkitter.wav" moveSoundPitch="1.15" moveSoundVolume="1"></Movement>
@@ -146,7 +146,7 @@
     <Animation spriteSheet="Data/SpriteSheets/WaterBug.xml"></Animation>
     <Collision radius="0.75" singleHash="true" type="enemy"></Collision>
     <Death baseExpReward="2"></Death>
-    <Enemy></Enemy>
+    <Enemy family="waterBug"></Enemy>
     <Health maxHealth="950" healthRegen="1"></Health>
     <Lifetime></Lifetime>
     <Movement moveSpeed="1.2" pathOnly="true" moveSound="Data/Sounds/SFX/WaterBugSkitter.wav" moveSoundPitch="1" moveSoundVolume="1"></Movement>
@@ -161,7 +161,7 @@
     <Animation spriteSheet="Data/SpriteSheets/WaterBug.xml"></Animation>
     <Collision radius="1" singleHash="true" type="enemy"></Collision>
     <Death baseExpReward="5"></Death>
-    <Enemy></Enemy>
+    <Enemy family="waterBug"></Enemy>
     <Health maxHealth="2100" healthRegen="1"></Health>
     <Lifetime></Lifetime> 
     <Movement moveSpeed="0.8" pathOnly="true" moveSound="Data/Sounds/SFX/WaterBugSkitter.wav" moveSoundPitch="0.85" moveSoundVolume="1.2"></Movement>
@@ -176,7 +176,7 @@
     <Animation spriteSheet="Data/SpriteSheets/WaterBug.xml"></Animation>
     <Collision radius="3" singleHash="true" type="enemy"></Collision>
     <Death baseExpReward="100"></Death>
-    <Enemy></Enemy>
+    <Enemy family="waterBug"></Enemy>
     <Health maxHealth="11000" healthRegen="1"></Health>
     <Lifetime></Lifetime>
     <Movement moveSpeed="0.6" pathOnly="true" moveSound="Data/Sounds/SFX/WaterBugSkitter.wav" moveSoundPitch="0.7" moveSoundVolume="1.5"></Movement>
@@ -191,7 +191,7 @@
     <Animation spriteSheet="Data/SpriteSheets/Pig.xml"></Animation>
     <Collision radius="0.5" singleHash="true" type="enemy"></Collision>
     <Death baseExpReward="1" corpseDurationSeconds="1.5"></Death>
-    <Enemy></Enemy>
+    <Enemy family="pig"></Enemy>
     <Health maxHealth="180" healthRegen="1"></Health>
     <Lifetime></Lifetime>
     <Movement moveSpeed="2.4" pathOnly="true" moveSound="Data/Sounds/SFX/PigTrot.wav" moveSoundPitch="1.15" moveSoundVolume="1"></Movement>
@@ -206,7 +206,7 @@
     <Animation spriteSheet="Data/SpriteSheets/Pig.xml"></Animation>
     <Collision radius="0.75" singleHash="true" type="enemy"></Collision>
     <Death baseExpReward="2" corpseDurationSeconds="1.5"></Death>
-    <Enemy></Enemy>
+    <Enemy family="pig"></Enemy>
     <Health maxHealth="820" healthRegen="1"></Health>
     <Lifetime></Lifetime>
     <Movement moveSpeed="1.28" pathOnly="true" moveSound="Data/Sounds/SFX/PigTrot.wav" moveSoundPitch="1" moveSoundVolume="1"></Movement>
@@ -221,7 +221,7 @@
     <Animation spriteSheet="Data/SpriteSheets/Pig.xml"></Animation>
     <Collision radius="1" singleHash="true" type="enemy"></Collision>
     <Death baseExpReward="5" corpseDurationSeconds="1.5"></Death>
-    <Enemy></Enemy>
+    <Enemy family="pig"></Enemy>
     <Health maxHealth="1800" healthRegen="1"></Health>
     <Lifetime></Lifetime>
     <Movement moveSpeed="0.85" pathOnly="true" moveSound="Data/Sounds/SFX/PigTrot.wav" moveSoundPitch="0.85" moveSoundVolume="1.2"></Movement>
@@ -236,7 +236,7 @@
     <Animation spriteSheet="Data/SpriteSheets/Pig.xml"></Animation>
     <Collision radius="3" singleHash="true" type="enemy"></Collision>
     <Death baseExpReward="100" corpseDurationSeconds="1.5"></Death>
-    <Enemy></Enemy>
+    <Enemy family="pig"></Enemy>
     <Health maxHealth="9200" healthRegen="1"></Health>
     <Lifetime></Lifetime>
     <Movement moveSpeed="0.64" pathOnly="true" moveSound="Data/Sounds/SFX/PigTrot.wav" moveSoundPitch="0.7" moveSoundVolume="1.5"></Movement>

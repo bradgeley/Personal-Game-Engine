@@ -6,11 +6,12 @@
 <HealthBarIconDefs>
 
   <!-- Affixes that change the enemy itself -->
-  <HealthBarIcon name="Bulky" displayName="Bulky" desc="50% more max health."/>
-  <HealthBarIcon name="Speedy" displayName="Speedy" desc="Moves 50% faster."/>
+  <HealthBarIcon name="Bulky" displayName="Bulky" desc="50% more max health, but moves 15% slower."/>
+  <HealthBarIcon name="Speedy" displayName="Speedy" desc="Moves 50% faster, but has 15% less max health."/>
   <HealthBarIcon name="Armored" displayName="Armored" desc="Takes 50% less physical damage."/>
   <HealthBarIcon name="ColdBlooded" displayName="Cold Blooded" desc="Takes 50% less burn damage."/>
   <HealthBarIcon name="IronStomach" displayName="Iron Stomach" desc="Takes 50% less poison damage."/>
+  <HealthBarIcon name="Resistant" displayName="Resistant" desc="Takes 30% less physical, burn and poison damage."/>
 
   <!-- Aura affixes, then the state each one puts on other enemies -->
   <HealthBarIcon name="Protective" displayName="Protective" desc="Enemies within 2 tiles can't take damage. Can't be protected itself."/>
@@ -25,6 +26,13 @@
   <HealthBarIcon name="SuppressingPoison" displayName="Inoculated" desc="A Doctor is nearby, so it takes 50% less poison damage."/>
   <HealthBarIcon name="Healer" displayName="Healer" desc="Enemies within 3 tiles heal 1% of their max health per second."/>
   <HealthBarIcon name="BeingHealed" displayName="Being Healed" desc="A Healer is nearby, healing it 1% of its max health per second."/>
+
+  <HealthBarIcon name="SlowImmunityAura" displayName="Unstoppable" desc="Enemies within 4 tiles, including itself, can't be slowed."/>
+  <HealthBarIcon name="SlowImmune" displayName="Slow Immune" desc="An Unstoppable enemy is nearby, so it can't be slowed."/>
+
+  <!-- Affixes that make more enemies -->
+  <HealthBarIcon name="Splitter" displayName="Splitter" desc="When it dies, splits into 4 smaller enemies with 25% of its max health each."/>
+  <HealthBarIcon name="Summoner" displayName="Summoner" desc="Every second, summons a small enemy of its own kind."/>
 
   <!-- Cleanse affixes -->
   <HealthBarIcon name="HealBurn" displayName="Clear Burn" desc="Every 10 seconds, clears all burn from enemies within 3 tiles."/>

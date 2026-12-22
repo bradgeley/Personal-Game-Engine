@@ -424,6 +424,12 @@
     <ClCompile Include="Game\AuraAbility.cpp">
       <Filter>Definitions\AbilityDefs\Ability\EnemyAbilities</Filter>
     </ClCompile>
+    <ClCompile Include="Game\SplitAbility.cpp">
+      <Filter>Definitions\AbilityDefs\Ability\EnemyAbilities</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\SummonAbility.cpp">
+      <Filter>Definitions\AbilityDefs\Ability\EnemyAbilities</Filter>
+    </ClCompile>
     <ClCompile Include="Game\AdjacentHitAbilityDef.cpp">
       <Filter>Definitions\AbilityDefs\Ability\TowerAbilities\TowerAbilityDefs</Filter>
     </ClCompile>
@@ -443,6 +449,12 @@
       <Filter>Definitions\AbilityDefs\Ability\TowerAbilities\TowerAbilityDefs</Filter>
     </ClCompile>
     <ClCompile Include="Game\AuraAbilityDef.cpp">
+      <Filter>Definitions\AbilityDefs\Ability\EnemyAbilities\EnemyAbilityDefs</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\SplitAbilityDef.cpp">
+      <Filter>Definitions\AbilityDefs\Ability\EnemyAbilities\EnemyAbilityDefs</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\SummonAbilityDef.cpp">
       <Filter>Definitions\AbilityDefs\Ability\EnemyAbilities\EnemyAbilityDefs</Filter>
     </ClCompile>
     <ClCompile Include="Game\AttributeDef.cpp">
@@ -951,6 +963,12 @@
     <ClInclude Include="Game\AuraAbility.h">
       <Filter>Definitions\AbilityDefs\Ability\EnemyAbilities</Filter>
     </ClInclude>
+    <ClInclude Include="Game\SplitAbility.h">
+      <Filter>Definitions\AbilityDefs\Ability\EnemyAbilities</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\SummonAbility.h">
+      <Filter>Definitions\AbilityDefs\Ability\EnemyAbilities</Filter>
+    </ClInclude>
     <ClInclude Include="Game\ProjectileHitAbilityDef.h">
       <Filter>Definitions\AbilityDefs\Ability\TowerAbilities\TowerAbilityDefs</Filter>
     </ClInclude>
@@ -970,6 +988,12 @@
       <Filter>Definitions\AbilityDefs\Ability\TowerAbilities\TowerAbilityDefs</Filter>
     </ClInclude>
     <ClInclude Include="Game\AuraAbilityDef.h">
+      <Filter>Definitions\AbilityDefs\Ability\EnemyAbilities\EnemyAbilityDefs</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\SplitAbilityDef.h">
+      <Filter>Definitions\AbilityDefs\Ability\EnemyAbilities\EnemyAbilityDefs</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\SummonAbilityDef.h">
       <Filter>Definitions\AbilityDefs\Ability\EnemyAbilities\EnemyAbilityDefs</Filter>
     </ClInclude>
     <ClInclude Include="Game\AttributeDef.h">

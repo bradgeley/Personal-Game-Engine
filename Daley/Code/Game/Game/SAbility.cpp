@@ -60,6 +60,7 @@ void SAbility::Run(SystemContext const& context) const
 			CTime& time = timeStorage[it];
 			time.SetIsHastedThisFrame(false);
 			time.SetIsSlowedThisFrame(false);
+			time.SetIsSlowImmuneThisFrame(false);
 		}
 	}
 

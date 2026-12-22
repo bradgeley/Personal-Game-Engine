@@ -15,6 +15,7 @@ enum class AuraType : uint8_t
 	BurnSuppression,
 	PoisonSuppression,
 	Healing,
+	SlowImmunity,
 };
 
 

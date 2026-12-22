@@ -110,7 +110,9 @@ namespace StaticGameSettings
 	static constexpr int   s_towerMaxLevel					= 5;
 
 	// Difficulty Settings
-	static constexpr int   s_maxEnemyAffixes				= 2;
+	static constexpr float s_maxEnemyResist					= 0.9f; // Resistances from rarity and affixes add together, up to this
+	static constexpr int   s_endlessMagicAffixWaveInterval	= 100;	// In endless, magic enemies get 1 more affix every this many waves
+	static constexpr int   s_endlessRareAffixWaveInterval	= 50;	// The same for rare enemies
 	static constexpr float s_endlessEntityMultiplierIncreasePerWave = 1.1f;
 
 	// Magic/Rare Enemy Settings
@@ -121,6 +123,7 @@ namespace StaticGameSettings
 	static constexpr float s_magicEnemySpeedMultiplier		= 0.9f;
 	static constexpr float s_magicEnemyExpMultiplier		= 3.f;
 	static constexpr int   s_magicEnemyBaseNumAffixes		= 1;
+	static constexpr float s_magicEnemyBaseResist			= 0.1f; // To physical, burn and poison
 
 	static constexpr float s_baseRareEnemyChance			= 0.01f;
 	static constexpr float s_rareEnemyChanceIncreasePerWave	= 0.001f;
@@ -129,6 +132,10 @@ namespace StaticGameSettings
 	static constexpr float s_rareEnemySpeedMultiplier		= 0.75f;
 	static constexpr float s_rareEnemyExpMultiplier			= 5.f;
 	static constexpr int   s_rareEnemyBaseNumAffixes		= 2;
+	static constexpr float s_rareEnemyBaseResist			= 0.2f; // To physical, burn and poison
+
+	// Boss Settings
+	static constexpr float s_bossEnemyBaseResist			= 0.3f; // To physical, burn and poison
 
 	// Enemy Affixes
 	static constexpr float s_healingAuraPercentHealthPerSec	= 0.01f;

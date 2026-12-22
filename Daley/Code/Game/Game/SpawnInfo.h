@@ -42,4 +42,8 @@ struct SpawnInfo
 	std::array<Name, MAX_SPAWN_TAGS> m_spawnTags = { Name::Invalid };
 	EnemyRarity m_rarity			= EnemyRarity::Normal; // Rolled by the wave spawner. Ignored for bosses
 	EntityDef const* m_def = nullptr;
+
+	// Not saved: these are only used by enemies, which are queued and spawned within the same frame
+	Name m_forcedAffixName			= Name::Invalid; // If set, it's the first of m_numAffixes, and the rest are random
+	float m_leakDamageMultiplier	= 1.f;
 };

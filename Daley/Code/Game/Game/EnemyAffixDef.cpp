@@ -6,7 +6,6 @@
 #include "CHealth.h"
 #include "CMovement.h"
 #include "CommonNames.h"
-#include "CTags.h"
 #include "CTime.h"
 #include "HealthBarShaderCPU.h"
 #include "Engine/Core/ErrorUtils.h"
@@ -30,6 +29,7 @@ EnemyAffixDef::EnemyAffixDef(XmlElement const& affixElement)
 	m_weight = XmlUtils::ParseXmlAttribute(affixElement, "weight", m_weight);
 	m_rare = XmlUtils::ParseXmlAttribute(affixElement, "rare", m_rare);
 	m_healthBarIconBit = GetHealthBarIconBitForName(m_name);
+	ASSERT_OR_DIE(m_healthBarIconBit != 0, StringUtils::StringF("Enemy affix \"%s\" needs a health bar icon with the same name", m_name.ToCStr()));
 
 	if (XmlElement const* healthFlagsElement = affixElement.FirstChildElement("HealthFlags"))
 	{
@@ -63,12 +63,6 @@ bool EnemyAffixDef::ApplyToEntity(EntityID id, SystemContext const& context) con
 	bool relevantToMovement = (moveSpeedMultiplier != 0.0f);
 	bool relevantToTime = (slowResist != 0.0f);
 
-	CTags* tags = context.GetComponentUnsafe<CTags>(id);
-	if (tags)
-	{
-		tags->AddTag(m_name);
-	}
-
 	if (relevantToHealth)
 	{
 		CHealth* health = context.GetComponentUnsafe<CHealth>(id);
@@ -89,7 +83,7 @@ bool EnemyAffixDef::ApplyToEntity(EntityID id, SystemContext const& context) con
 		CMovement* movement = context.GetComponentUnsafe<CMovement>(id);
 		if (movement)
 		{
-			movement->m_movementSpeedMultiplier += moveSpeedMultiplier;
+			movement->m_movementSpeedMultiplier *= (1.f + moveSpeedMultiplier);
 		}
 	}
 
@@ -173,51 +167,46 @@ EnemyAffixDef const* EnemyAffixDef::GetAffixDef(Name name)
 
 
 //----------------------------------------------------------------------------------------------------------------------
-EnemyAffixDef const* EnemyAffixDef::GetRandom(int seed, bool rare /*= false*/, Name ignoreAffix /*= Name::Invalid*/)
+bool EnemyAffixDef::CanRoll(bool rare, uint32_t ignoredIconMask) const
 {
-	if (s_affixDefs.empty())
+	if (m_weight <= 0.f || (m_healthBarIconBit & ignoredIconMask) != 0)
 	{
-		return nullptr;
+		return false;
 	}
+	return rare || !m_rare;
+}
 
-	int totalWeight = 0;
+
+
+//----------------------------------------------------------------------------------------------------------------------
+EnemyAffixDef const* EnemyAffixDef::GetRandom(int seed, int rollIndex, bool rare, uint32_t ignoredIconMask)
+{
+	float totalWeight = 0.f;
 	for (EnemyAffixDef const* affixDef : s_affixDefs)
 	{
-		if (affixDef->m_name == ignoreAffix)
+		if (affixDef->CanRoll(rare, ignoredIconMask))
 		{
-			continue;
+			totalWeight += affixDef->m_weight;
 		}
-		if (affixDef->m_rare && !rare)
-		{
-			continue;
-		}
-		totalWeight += affixDef->m_weight;
 	}
 
-	if (totalWeight <= 0)
-	{
-		return nullptr; // Nothing eligible (or all weights 0)
-	}
+	float const roll = Noise::GetNoiseZeroToOne1D(rollIndex, seed) * totalWeight;
 
-	int randomInt = Noise::GetRandomIntInRange(0, totalWeight - 1, 0, seed);
-
-	int runningWeight = 0;
+	EnemyAffixDef const* lastRollable = nullptr;
+	float runningWeight = 0.f;
 	for (EnemyAffixDef const* affixDef : s_affixDefs)
 	{
-		if (affixDef->m_name == ignoreAffix)
+		if (!affixDef->CanRoll(rare, ignoredIconMask))
 		{
 			continue;
 		}
-		if (affixDef->m_rare && !rare)
-		{
-			continue;
-		}
+		lastRollable = affixDef;
 		runningWeight += affixDef->m_weight;
-		if (randomInt < runningWeight)
+		if (roll < runningWeight)
 		{
 			return affixDef;
 		}
 	}
 
-	return nullptr;
+	return lastRollable; // The roll can be exactly the total weight. Null if nothing could be rolled
 }

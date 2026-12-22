@@ -16,6 +16,7 @@ enum class TimeFlags : uint8_t
 {
 	SlowedThisFrame = 1 << 0,
 	HastedThisFrame = 1 << 1,
+	SlowImmuneThisFrame = 1 << 2,
 };
 
 
@@ -34,9 +35,11 @@ public:
 
 	bool GetIsSlowedThisFrame() const;
 	bool GetIsHastedThisFrame() const;
+	bool GetIsSlowImmuneThisFrame() const;
 
 	void SetIsSlowedThisFrame(bool isSlowed);
 	void SetIsHastedThisFrame(bool isHasted);
+	void SetIsSlowImmuneThisFrame(bool isSlowImmune);
 
     void Serialize(BinaryArchive& archive);
 

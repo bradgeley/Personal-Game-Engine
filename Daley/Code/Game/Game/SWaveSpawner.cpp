@@ -125,7 +125,7 @@ void SWaveSpawner::Run(SystemContext const& context) const
 
 				if (rarityRoll < rareEnemyChance)
 				{
-					spawnInfo.m_numAffixes = StaticGameSettings::s_rareEnemyBaseNumAffixes;
+					spawnInfo.m_numAffixes = stream.m_entityStream.m_numRareAffixes;
 					spawnInfo.m_outlineTint = StaticGameSettings::s_rareEnemyOutlineTint;
 					spawnInfo.m_spawnHealthMultiplier = streamHealthMultiplier * StaticGameSettings::s_rareEnemyHealthMultiplier;
 					spawnInfo.m_spawnSpeedMultiplier = streamSpeedMultiplier * StaticGameSettings::s_rareEnemySpeedMultiplier;
@@ -135,7 +135,7 @@ void SWaveSpawner::Run(SystemContext const& context) const
 				}
 				else if (rarityRoll < magicEnemyChance)
 				{
-					spawnInfo.m_numAffixes = StaticGameSettings::s_magicEnemyBaseNumAffixes;
+					spawnInfo.m_numAffixes = stream.m_entityStream.m_numMagicAffixes;
 					spawnInfo.m_outlineTint = StaticGameSettings::s_magicEnemyOutlineTint;
 					spawnInfo.m_spawnHealthMultiplier = streamHealthMultiplier * StaticGameSettings::s_magicEnemyHealthMultiplier;
 					spawnInfo.m_spawnSpeedMultiplier = streamSpeedMultiplier * StaticGameSettings::s_magicEnemySpeedMultiplier;
@@ -391,6 +391,8 @@ void SWaveSpawner::GenerateWaves(SCWaves& waves, LevelWaveGenDef const& def, Run
 				stream.m_speedMultiplier = waves.m_waveGenDef.GetSpeedScaling(waveIndex);
 				stream.m_magicEnemyChance = waves.m_waveGenDef.GetMagicEnemyChance(waveIndex);
 				stream.m_rareEnemyChance = waves.m_waveGenDef.GetRareEnemyChance(waveIndex);
+				stream.m_numMagicAffixes = waves.m_waveGenDef.GetNumMagicAffixes(waveIndex);
+				stream.m_numRareAffixes = waves.m_waveGenDef.GetNumRareAffixes(waveIndex);
 				wave.m_waveStreams.push_back(stream);
 			}
 		}
@@ -442,6 +444,8 @@ void SWaveSpawner::GenerateWaves(SCWaves& waves, LevelWaveGenDef const& def, Run
 		stream.m_speedMultiplier = waves.m_waveGenDef.GetSpeedScaling(waveIndex);
 		stream.m_magicEnemyChance = waves.m_waveGenDef.GetMagicEnemyChance(waveIndex);
 		stream.m_rareEnemyChance = waves.m_waveGenDef.GetRareEnemyChance(waveIndex);
+		stream.m_numMagicAffixes = waves.m_waveGenDef.GetNumMagicAffixes(waveIndex);
+		stream.m_numRareAffixes = waves.m_waveGenDef.GetNumRareAffixes(waveIndex);
 		wave.m_waveStreams.push_back(stream);
 		waves.m_waves.push_back(wave);
 
@@ -468,6 +472,8 @@ void SWaveSpawner::GenerateEndlessWaves(SCWaves& waves, RunData const& runData, 
 	waveGenDef.m_waveGenModifiers.m_magicEnemyChanceIncreasePerWave		= StaticGameSettings::s_magicEnemyChanceIncreasePerWave;
 	waveGenDef.m_waveGenModifiers.m_rareEnemyChance						= StaticGameSettings::s_baseRareEnemyChance;
 	waveGenDef.m_waveGenModifiers.m_rareEnemyChanceIncreasePerWave		= StaticGameSettings::s_rareEnemyChanceIncreasePerWave;
+	waveGenDef.m_waveGenModifiers.m_magicAffixWaveInterval				= StaticGameSettings::s_endlessMagicAffixWaveInterval;
+	waveGenDef.m_waveGenModifiers.m_rareAffixWaveInterval				= StaticGameSettings::s_endlessRareAffixWaveInterval;
 	waveGenDef.m_waveGenModifiers.m_waveSpawnRateMultiplier				= 1.f;
 
 	// First waves fixed to avoid bad RNG

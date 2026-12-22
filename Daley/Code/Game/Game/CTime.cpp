@@ -10,6 +10,10 @@
 //----------------------------------------------------------------------------------------------------------------------
 bool CTime::IsSlowed() const
 {
+	if (GetIsSlowImmuneThisFrame())
+	{
+		return false;
+	}
 	return m_remainingSlowDuration > 0.f || GetIsSlowedThisFrame();
 }
 
@@ -67,6 +71,14 @@ bool CTime::GetIsHastedThisFrame() const
 
 
 //----------------------------------------------------------------------------------------------------------------------
+bool CTime::GetIsSlowImmuneThisFrame() const
+{
+	return (static_cast<uint8_t>(m_timeFlags) & static_cast<uint8_t>(TimeFlags::SlowImmuneThisFrame)) != 0;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 void CTime::SetIsSlowedThisFrame(bool isSlowed)
 {
 	if (isSlowed)
@@ -97,11 +109,30 @@ void CTime::SetIsHastedThisFrame(bool isHasted)
 
 
 //----------------------------------------------------------------------------------------------------------------------
+void CTime::SetIsSlowImmuneThisFrame(bool isSlowImmune)
+{
+	if (isSlowImmune)
+	{
+		m_timeFlags = static_cast<TimeFlags>(static_cast<uint8_t>(m_timeFlags) | static_cast<uint8_t>(TimeFlags::SlowImmuneThisFrame));
+	}
+	else
+	{
+		m_timeFlags = static_cast<TimeFlags>(static_cast<uint8_t>(m_timeFlags) & ~static_cast<uint8_t>(TimeFlags::SlowImmuneThisFrame));
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 void CTime::AppendDebugString(std::string& out_string) const
 {
 	if (IsSlowed())
 	{
 		out_string += StringUtils::StringF("Slow: %.1f\n", m_remainingSlowDuration);
+	}
+	if (GetIsSlowImmuneThisFrame())
+	{
+		out_string += "Slow Immune\n";
 	}
 	if (IsHasted())
 	{

@@ -1,5 +1,6 @@
 // Bradley Christensen - 2022-2026
 #pragma once
+#include "GameCommon.h"
 #include "Engine/Core/Name.h"
 #include "Engine/Core/XmlUtils.h"
 #include "Engine/Time/Timer.h"
@@ -28,6 +29,8 @@ public:
 	float m_speedMultiplier		= 1.f;
 	float m_magicEnemyChance	= 0.f;
 	float m_rareEnemyChance		= 0.f;
+	int m_numMagicAffixes		= StaticGameSettings::s_magicEnemyBaseNumAffixes; // How many each magic enemy in the stream gets
+	int m_numRareAffixes		= StaticGameSettings::s_rareEnemyBaseNumAffixes;
 };
 
 
@@ -118,6 +121,8 @@ struct LevelWaveGenModifiers
 	float m_magicEnemyChanceIncreasePerWave = 0.005f;		// Increase magic enemy chance by this amount per wave
 	float m_rareEnemyChance = 0.02f;						// Chance for each enemy in the wave to be rare rarity, base chance included (0.01 + s_baseRareEnemyChance)
 	float m_rareEnemyChanceIncreasePerWave = 0.002f;		// Increase rare enemy chance by this amount per wave
+	int m_magicAffixWaveInterval = 0;						// Magic enemies get 1 more affix every this many waves, 0 to never get more
+	int m_rareAffixWaveInterval = 0;						// Rare enemies get 1 more affix every this many waves, 0 to never get more
 };
 
 
@@ -147,6 +152,8 @@ struct LevelWaveGenDef
 	float GetSpeedScaling(int waveIndex) const;
 	float GetMagicEnemyChance(int waveIndex) const;
 	float GetRareEnemyChance(int waveIndex) const;
+	int GetNumMagicAffixes(int waveIndex) const;
+	int GetNumRareAffixes(int waveIndex) const;
 
 	void Serialize(BinaryArchive& archive);
 

@@ -12,6 +12,35 @@
 
 
 //----------------------------------------------------------------------------------------------------------------------
+Vec2 GetWalkableLocationNear(SCWorld const& world, Vec2 const& start, Vec2 const& direction, float distance)
+{
+    WorldRaycast raycast(start, direction, distance);
+    raycast.m_allowedTiles = SCWorld::GetWalkableTileTagQuery();
+
+    WorldRaycastResult const result = Raycast(world, raycast);
+    if (result.m_immediateHit)
+    {
+        return start;
+    }
+
+    Vec2 location = result.m_hitLocation;
+    if (result.m_blockingHit)
+    {
+        location += result.m_hitNormal * StaticWorldSettings::s_collisionEntityWallBuffer;
+    }
+
+    // Tiles outside the playable world exist, but nothing can be out there
+    IntVec2 const tileCoords = SCWorld::GetTileCoordsAtWorldPos(location);
+    if (!SCWorld::IsTileInPlayableWorld(tileCoords) || !world.DoesTileMatchTagQuery(tileCoords, raycast.m_allowedTiles))
+    {
+        return start;
+    }
+    return location;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 WorldRaycastResult Raycast(SCWorld const& world, WorldRaycast const& raycast)
 {
     WorldRaycastResult result;

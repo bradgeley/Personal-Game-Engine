@@ -38,6 +38,10 @@ void SEntityTime::Run(SystemContext const& context) const
 	{
 		CTime& cTime = timeStorage[it];
 
+		if (cTime.GetIsSlowImmuneThisFrame())
+		{
+			cTime.m_remainingSlowDuration = 0.f; // So slows taken while immune don't start once the immunity ends
+		}
 		cTime.m_remainingSlowDuration = std::max(0.f, cTime.m_remainingSlowDuration - context.m_deltaSeconds);
 		cTime.m_remainingHasteDuration = std::max(0.f, cTime.m_remainingHasteDuration - context.m_deltaSeconds);
 

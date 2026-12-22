@@ -83,5 +83,9 @@ uint32_t GetHealthBarIconMask(CHealth const& health, CTime const& time)
 	{
 		iconMask |= static_cast<uint32_t>(HealthBarIconBit::SuppressingPoison);
 	}
+	if (time.GetIsSlowImmuneThisFrame())
+	{
+		iconMask |= static_cast<uint32_t>(HealthBarIconBit::SlowImmune);
+	}
 	return iconMask;
 }

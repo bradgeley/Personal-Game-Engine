@@ -36,6 +36,10 @@ AuraAbilityDef::AuraAbilityDef(void const* xmlElement) : AbilityDef(xmlElement)
 	{
 		m_auraType = AuraType::Healing;
 	}
+	else if (typeStr == "SlowImmunity")
+	{
+		m_auraType = AuraType::SlowImmunity;
+	}
 
     if (XmlElement const* targetingElem = elem.FirstChildElement("Targeting"))
     {

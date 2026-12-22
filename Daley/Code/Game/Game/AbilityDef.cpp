@@ -7,6 +7,8 @@
 #include "LightningAbilityDef.h"
 #include "PassiveAoEAbilityDef.h"
 #include "ProjectileHitAbilityDef.h"
+#include "SplitAbilityDef.h"
+#include "SummonAbilityDef.h"
 #include "Engine/Core/XmlUtils.h"
 #include "Engine/Debug/DevConsoleUtils.h"
 
@@ -135,6 +137,36 @@ void AbilityDef::LoadFromXML(Name filepath)
         AuraAbilityDef* newDef = new AuraAbilityDef(auraAbilityDefElem);
         s_abilityDefs.push_back(newDef);
         auraAbilityDefElem = auraAbilityDefElem->NextSiblingElement("AuraAbilityDef");
+    }
+
+    // Split Abilities (enemy)
+    XmlElement* splitAbilityDefElem = root->FirstChildElement("SplitAbilityDef");
+    while (splitAbilityDefElem)
+    {
+        Name name = XmlUtils::ParseXmlAttribute(*splitAbilityDefElem, "name", Name::Invalid);
+        if (GetAbilityDefID(name) != -1)
+        {
+            DevConsoleUtils::LogError("Duplicate Ability Def: %s", name.ToCStr());
+        }
+
+        SplitAbilityDef* newDef = new SplitAbilityDef(splitAbilityDefElem);
+        s_abilityDefs.push_back(newDef);
+        splitAbilityDefElem = splitAbilityDefElem->NextSiblingElement("SplitAbilityDef");
+    }
+
+    // Summon Abilities (enemy)
+    XmlElement* summonAbilityDefElem = root->FirstChildElement("SummonAbilityDef");
+    while (summonAbilityDefElem)
+    {
+        Name name = XmlUtils::ParseXmlAttribute(*summonAbilityDefElem, "name", Name::Invalid);
+        if (GetAbilityDefID(name) != -1)
+        {
+            DevConsoleUtils::LogError("Duplicate Ability Def: %s", name.ToCStr());
+        }
+
+        SummonAbilityDef* newDef = new SummonAbilityDef(summonAbilityDefElem);
+        s_abilityDefs.push_back(newDef);
+        summonAbilityDefElem = summonAbilityDefElem->NextSiblingElement("SummonAbilityDef");
     }
 }
 

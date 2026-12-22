@@ -90,10 +90,39 @@ float LevelWaveGenDef::GetRareEnemyChance(int waveIndex) const
 
 
 //----------------------------------------------------------------------------------------------------------------------
+static int GetNumAffixesForWave(int baseNumAffixes, int waveIndex, int waveInterval)
+{
+	if (waveInterval <= 0)
+	{
+		return baseNumAffixes;
+	}
+	return baseNumAffixes + waveIndex / waveInterval;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+int LevelWaveGenDef::GetNumMagicAffixes(int waveIndex) const
+{
+	return GetNumAffixesForWave(StaticGameSettings::s_magicEnemyBaseNumAffixes, waveIndex, m_waveGenModifiers.m_magicAffixWaveInterval);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+int LevelWaveGenDef::GetNumRareAffixes(int waveIndex) const
+{
+	return GetNumAffixesForWave(StaticGameSettings::s_rareEnemyBaseNumAffixes, waveIndex, m_waveGenModifiers.m_rareAffixWaveInterval);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 void WaveStream::Serialize(BinaryArchive& archive)
 {
 	archive.Serialize(m_id, m_entityName, m_numEntities, m_overTimeSeconds);
 	archive.Serialize(m_healthMultiplier, m_speedMultiplier, m_magicEnemyChance, m_rareEnemyChance);
+	archive.Serialize(m_numMagicAffixes, m_numRareAffixes);
 }
 
 
@@ -146,6 +175,7 @@ void LevelWaveGenModifiers::Serialize(BinaryArchive& archive)
 	archive.Serialize(m_numEntitiesMultiplier, m_entityMultiplierIncreasePerWave, m_waveSpawnRateMultiplier);
 	archive.Serialize(m_healthMultiplier, m_healthMultiplierIncreasePerWave, m_healthExponentialScalingPerWave, m_speedMultiplierIncreasePerWave);
 	archive.Serialize(m_magicEnemyChance, m_magicEnemyChanceIncreasePerWave, m_rareEnemyChance, m_rareEnemyChanceIncreasePerWave);
+	archive.Serialize(m_magicAffixWaveInterval, m_rareAffixWaveInterval);
 	// Was whether bosses could be magic or rare. They never can now, but the save layout stays the same
 	bool unusedCanBossesHaveRarity = false;
 	archive.Serialize(unusedCanBossesHaveRarity);

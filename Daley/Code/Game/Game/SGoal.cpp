@@ -71,7 +71,7 @@ void SGoal::HandleEnemyInGoal(SystemContext const& context, EntityID enemy, bool
 
 	if (!godMode)
 	{
-		float damage = GetDamageToPlayer(*tags, enemyComp->m_rarity);
+		float damage = GetDamageToPlayer(*tags, enemyComp->m_rarity) * enemyComp->m_leakDamageMultiplier;
 		runData.ApplyPlayerDamage(damage);
 	}
 }

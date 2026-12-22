@@ -175,7 +175,7 @@ EntityDef::EntityDef(XmlElement const* xmlElement)
     elem = xmlElement->FirstChildElement("Enemy");
     if (elem)
     {
-        m_enemy.emplace();
+        m_enemy.emplace(elem);
     }
 
     // CTower

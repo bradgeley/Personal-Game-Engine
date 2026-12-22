@@ -312,7 +312,7 @@ void SDebugOverlay::Run(SystemContext const& context) const
 			}
 
 			CEnemy const* enemy = context.GetComponent<CEnemy>(it.GetEntityID());
-			float damage = (enemy != nullptr) ? SGoal::GetDamageToPlayer(tags, enemy->m_rarity) : 0.f;
+			float damage = (enemy != nullptr) ? SGoal::GetDamageToPlayer(tags, enemy->m_rarity) * enemy->m_leakDamageMultiplier : 0.f;
 			if (damage > 0.f)
 			{
 				debugContext.m_debugString += StringUtils::StringF("Player Damage: %.1f\n", damage);

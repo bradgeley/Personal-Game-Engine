@@ -68,6 +68,9 @@ struct WorldDiscCastResult
 //----------------------------------------------------------------------------------------------------------------------
 WorldRaycastResult Raycast(SCWorld const& world, WorldRaycast const& raycast);
 WorldDiscCastResult DiscCast(SCWorld const& world, WorldDiscCast const& discCast);
+
+// The point this far from start, or as close to it as enemies can get without walls or the edge of the map in the way
+Vec2 GetWalkableLocationNear(SCWorld const& world, Vec2 const& start, Vec2 const& direction, float distance);
 void DebugDrawRaycast(WorldRaycastResult const& result, Renderer& renderer);
 void AddVertsForRaycast(VertexBuffer& vbo, WorldRaycastResult const& result, float scaleMultiplier = 1.f);
 void AddVertsForDiscCast(VertexBuffer& vbo, WorldDiscCastResult const& result, float scaleMultiplier = 1.f);

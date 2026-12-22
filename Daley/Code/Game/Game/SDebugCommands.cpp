@@ -2,6 +2,7 @@
 #include "SDebugCommands.h"
 #include "CAbility.h"
 #include "CPlaceable.h"
+#include "EnemyAffixDef.h"
 #include "EntityDef.h"
 #include "GameCommon.h"
 #include "SCEntityFactory.h"
@@ -19,7 +20,7 @@
 //----------------------------------------------------------------------------------------------------------------------
 void SDebugCommands::Startup()
 {
-	DevConsoleUtils::AddDevConsoleCommand("Spawn", &SDebugCommands::Spawn, "name", DevConsoleArgType::String, "count", DevConsoleArgType::Int);
+	DevConsoleUtils::AddDevConsoleCommand("Spawn", &SDebugCommands::Spawn, "name", DevConsoleArgType::String, "count", DevConsoleArgType::Int, "affix", DevConsoleArgType::Name); // With an affix, spawns rare enemies that all have it
 	DevConsoleUtils::AddDevConsoleCommand("DumpEntityDebug", &SDebugCommands::DumpEntityDebug);
 	DevConsoleUtils::AddDevConsoleCommand("SetDebugPlacementEntity", &SDebugCommands::SetDebugPlacementEntity, "name", DevConsoleArgType::String);
 	DevConsoleUtils::AddDevConsoleCommand("SlowAllEnemies", &SDebugCommands::SlowAllEnemies, "duration", DevConsoleArgType::Float);
@@ -66,6 +67,15 @@ bool SDebugCommands::Spawn(NamedProperties& args)
 		DevConsoleUtils::LogError("No EntityDef found with name \"%s\"", name.c_str());
 		return true;
 	}
+
+	Name const affixName = args.Get<Name>("affix", Name::Invalid);
+	bool const hasForcedAffix = affixName.IsValid();
+	if (hasForcedAffix && EnemyAffixDef::GetAffixDef(affixName) == nullptr)
+	{
+		DevConsoleUtils::LogError("No enemy affix found with name \"%s\"", affixName.ToCStr());
+		return true;
+	}
+
 	SCWorld& world = g_ecs->GetSingleton<SCWorld>();
 	SCEntityFactory& factory = g_ecs->GetSingleton<SCEntityFactory>();
 	RandomNumberGenerator& rng = *g_ecs->GetSingleton<SCRandomNumberGenerator>().GetRNG();
@@ -84,8 +94,10 @@ bool SDebugCommands::Spawn(NamedProperties& args)
 		{
 			float rarityRoll = rng.GetRandomFloatZeroToOne();
 
-			if (rarityRoll < StaticGameSettings::s_baseRareEnemyChance)
+			if (hasForcedAffix || rarityRoll < StaticGameSettings::s_baseRareEnemyChance)
 			{
+				spawnInfo.m_forcedAffixName = affixName;
+				spawnInfo.m_numAffixes = hasForcedAffix ? 1 : 0;
 				spawnInfo.m_outlineTint = StaticGameSettings::s_rareEnemyOutlineTint;
 				spawnInfo.m_spawnHealthMultiplier = StaticGameSettings::s_rareEnemyHealthMultiplier;
 				spawnInfo.m_spawnSpeedMultiplier = StaticGameSettings::s_rareEnemySpeedMultiplier;

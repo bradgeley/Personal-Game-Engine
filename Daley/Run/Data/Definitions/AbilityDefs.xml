@@ -284,6 +284,23 @@
     <Targeting maxRange="3"/>
     <Render tint="0,255,0,25"/>
   </AuraAbilityDef>
+
+  <AuraAbilityDef name="SlowImmunityAura" type="SlowImmunity">
+    <Targeting maxRange="4"/>
+    <Render tint="0,200,255,25"/>
+  </AuraAbilityDef>
+
+  <!-- ==================================================================================================================== -->
+  <!-- Enemies that make more enemies. Their descriptions in HealthBarIconDefs.xml mention these numbers, so change both -->
+
+  <!-- On death, splits into numSplits normal enemies of the same type. Each gets healthRatio of its max health, and starts
+       spacing (a fraction of its radius) away from where it died -->
+  <SplitAbilityDef name="Split" numSplits="4" healthRatio="0.25" sizeMultiplier="0.6" spacing="0.75"/>
+
+  <!-- Every cooldown, spawns the small enemy of its own family (see <Enemy family> in EntityDefs.xml) next to it -->
+  <SummonAbilityDef name="Summon" spacing="0.75">
+    <Cooldown cooldown="1"/>
+  </SummonAbilityDef>
   
   <!-- ==================================================================================================================== -->
   <!-- Enemy Splash Abilities -->
