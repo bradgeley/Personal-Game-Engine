@@ -9,6 +9,7 @@ void CTower::Serialize(BinaryArchive& archive)
 {
 	archive.Serialize(m_flavors);
 	archive.Serialize(m_experience, m_veterancyLevel);
+	archive.Serialize(m_toppings);
 }
 
 

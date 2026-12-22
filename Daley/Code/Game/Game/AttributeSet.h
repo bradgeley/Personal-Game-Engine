@@ -4,6 +4,7 @@
 #include "Engine/Core/Name.h"
 #include <array>
 #include <cstdint>
+#include <string>
 
 
 
@@ -13,13 +14,26 @@ struct EntityDebugContext;
 
 
 //----------------------------------------------------------------------------------------------------------------------
-// Set of attributes and their values. All attributes are stored locally, up to a max count 
+namespace AttributeUtils
+{
+	std::string FormatAttribute(Name attr, double value); // The way the attribute's displayType says to
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Set of attributes and their values. All attributes are stored locally, up to MaxAttributes.
 //
+// Use one of the names below instead of picking a size. A new size also has to be added at the end of AttributeSet.cpp.
+//
+template <int MaxAttributes>
 struct AttributeSet
 {
+	static_assert(MaxAttributes > 0 && MaxAttributes <= UINT8_MAX, "AttributeSet - m_count is a uint8_t");
+
 public:
 
-    AttributeSet();
+    AttributeSet() = default;
     explicit AttributeSet(void const* xmlElement);
 
 	template <typename T>
@@ -41,28 +55,32 @@ public:
 	AttributeSet operator+(AttributeSet const& other) const;
 	AttributeSet operator*(double value) const;
 
-    static std::string FormatAttribute(Name attr, double value);
-
 private:
 
 	void Error(const char* message, Name attribute) const;
 
 public:
 
-    static constexpr int s_maxAttributes = 32;
-
-public:
-
     uint8_t m_count = 0;
-    std::array<Name, s_maxAttributes> m_keys = {};
-    std::array<double, s_maxAttributes> m_values = {};
+    std::array<Name, MaxAttributes> m_keys = {};
+    std::array<double, MaxAttributes> m_values = {};
 };
 
 
 
 //----------------------------------------------------------------------------------------------------------------------
-template<typename T>
-inline T AttributeSet::GetValue(Name attribute, T defaultValue, bool errorIfNotFound) const
+// Every tower, and every enemy with abilities, has its own set, so they're kept small. The most a tower can have so far is
+// 19, with every flavor, topping and modifier that can go on it. There's only one run, so its size matters less.
+//
+using AbilityAttributes = AttributeSet<24>;
+using RunAttributes = AttributeSet<32>;
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+template <int MaxAttributes>
+template <typename T>
+inline T AttributeSet<MaxAttributes>::GetValue(Name attribute, T defaultValue, bool errorIfNotFound) const
 {
 	static_assert(std::is_arithmetic<T>::value, "AttributeSet::GetValue - T must be an arithmetic type");
 
@@ -85,8 +103,9 @@ inline T AttributeSet::GetValue(Name attribute, T defaultValue, bool errorIfNotF
 
 
 //----------------------------------------------------------------------------------------------------------------------
-template<typename T>
-inline void AttributeSet::SetValue(Name attribute, T value)
+template <int MaxAttributes>
+template <typename T>
+inline void AttributeSet<MaxAttributes>::SetValue(Name attribute, T value)
 {
 	static_assert(std::is_arithmetic<T>::value, "AttributeSet::SetValue - T must be an arithmetic type");
 
@@ -99,9 +118,9 @@ inline void AttributeSet::SetValue(Name attribute, T value)
 		}
 	}
 
-	if (m_count >= s_maxAttributes)
+	if (m_count >= MaxAttributes)
 	{
-		Error("AttributeSet::SetValue - exceeded s_maxAttributes, raise the cap or reduce the number of attributes on this ability.", attribute);
+		Error("AttributeSet::SetValue - exceeded the max for this kind of set, raise it in AttributeSet.h or use fewer attributes.", attribute);
 	}
 
 	m_keys[m_count] = attribute;
@@ -112,8 +131,9 @@ inline void AttributeSet::SetValue(Name attribute, T value)
 
 
 //----------------------------------------------------------------------------------------------------------------------
-template<typename T>
-inline T AttributeSet::AddValue(Name attribute, T delta)
+template <int MaxAttributes>
+template <typename T>
+inline T AttributeSet<MaxAttributes>::AddValue(Name attribute, T delta)
 {
 	static_assert(std::is_arithmetic<T>::value, "AttributeSet::AddValue - T must be an arithmetic type");
 
@@ -126,9 +146,9 @@ inline T AttributeSet::AddValue(Name attribute, T delta)
 		}
 	}
 
-	if (m_count >= s_maxAttributes)
+	if (m_count >= MaxAttributes)
 	{
-		Error("AttributeSet::AddValue - exceeded s_maxAttributes, raise the cap or reduce the number of attributes on this ability.", attribute);
+		Error("AttributeSet::AddValue - exceeded the max for this kind of set, raise it in AttributeSet.h or use fewer attributes.", attribute);
 	}
 
 	m_keys[m_count] = attribute;

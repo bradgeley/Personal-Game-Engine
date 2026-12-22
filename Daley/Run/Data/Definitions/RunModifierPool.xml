@@ -576,6 +576,12 @@
       <DisplayData displayName="Second Thoughts" spriteSheet="Data/SpriteSheets/Icons.xml" anim="Void"></DisplayData>
     </MetaRunModifier>
 
+    <MetaRunModifier name="OffTheMenu" weight="0.5" levelRequirement="5" maxLevel="3">
+      <Attributes banishLimit="3"/>
+      <AttributesPerLevel banishLimit="3"/>
+      <DisplayData displayName="Off the Menu" spriteSheet="Data/SpriteSheets/Icons.xml" anim="Void"></DisplayData>
+    </MetaRunModifier>
+
     <MetaRunModifier name="ExpGain" weight="0.75" levelRequirement="5" maxLevel="2">
       <Attributes expMulti="0.1"/>
       <AttributesPerLevel expMulti="0.1"/>

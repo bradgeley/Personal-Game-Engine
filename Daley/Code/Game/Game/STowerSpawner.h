@@ -9,6 +9,7 @@ struct NamedProperties;
 struct SCEntityFactory;
 struct TowerPlacementRequest;
 struct TowerSwirlRequest;
+struct TowerToppingRequest;
 class SCWorld;
 
 
@@ -36,6 +37,20 @@ enum class TowerSwirlResult
     AlreadyHasFlavor,
     PlaceableCannotSwirl, // For when trying to swirl a wall1x1 into a tower, for example
     NotMaxLevel, // Towers can only be swirled at max veterancy level
+    HasTopping, // A topping finishes a tower
+};
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+enum class TowerToppingResult
+{
+    Success,
+    Invalid, // Walls, obstacles and ghosts
+    AtToppingLimit,
+    NoToppingsLeft, // It already has every topping there is
+    NotMaxLevel,
+    CannotAfford,
 };
 
 
@@ -54,12 +69,14 @@ public:
     TowerPlacementResult TestPathsWithTowerPlaced(TowerPlacementRequest const& request, SCWorld& world) const;
     TowerPlacementResult CheckPathsWithTowerPlaced(TowerPlacementRequest const& request, SCWorld const& world) const;
 	TowerSwirlResult CanSwirl(TowerSwirlRequest const& request, SystemContext const& context) const;
+	static TowerToppingResult CanAddTopping(EntityID tower, SystemContext const& context); // Also used by the tower card
     bool OccupyTilesInWorld(TowerPlacementRequest const& request, SCWorld& world, bool isGhost) const;
 	bool WillChangePath(TowerPlacementRequest const& request, SCWorld const& world) const;
 
 	void UpdateGhostTowers(SystemContext const& context) const;
 	bool ProcessTowerPlacementRequest(TowerPlacementRequest const& request, SystemContext const& context) const;
 	bool ProcessTowerSwirlRequest(TowerSwirlRequest const& request, SystemContext const& context) const;
+	bool ProcessTowerToppingRequest(TowerToppingRequest const& request, SystemContext const& context) const;
 	bool ProcessTowerRemovalRequest(TowerRemovalRequest const& request, SystemContext const& context) const;
 
     static bool FillMapWithTower(NamedProperties& properties);

@@ -55,6 +55,16 @@ struct TowerSwirlRequest
 
 
 //----------------------------------------------------------------------------------------------------------------------
+// Which topping it gets is random, see STowerSpawner
+//
+struct TowerToppingRequest
+{
+	EntityID m_towerEntityID = EntityID::Invalid;
+};
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 struct TowerRemovalRequest
 {
 	void Serialize(BinaryArchive& archive);

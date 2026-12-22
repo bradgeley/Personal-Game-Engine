@@ -11,15 +11,8 @@
 
 
 //----------------------------------------------------------------------------------------------------------------------
-AttributeSet::AttributeSet()
-{
-
-}
-
-
-
-//----------------------------------------------------------------------------------------------------------------------
-AttributeSet::AttributeSet(void const* xmlElement)
+template <int MaxAttributes>
+AttributeSet<MaxAttributes>::AttributeSet(void const* xmlElement)
 {
 	XmlElement const& elem = *reinterpret_cast<XmlElement const*>(xmlElement);
 
@@ -37,7 +30,8 @@ AttributeSet::AttributeSet(void const* xmlElement)
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void AttributeSet::Clear()
+template <int MaxAttributes>
+void AttributeSet<MaxAttributes>::Clear()
 {
 	std::fill(m_keys.begin(), m_keys.end(), Name::Invalid);
 	std::fill(m_values.begin(), m_values.end(), 0.f);
@@ -47,7 +41,8 @@ void AttributeSet::Clear()
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void AttributeSet::AppendDebugString(EntityDebugContext& debugContext) const
+template <int MaxAttributes>
+void AttributeSet<MaxAttributes>::AppendDebugString(EntityDebugContext& debugContext) const
 {
 	if (m_count == 0)
 	{
@@ -60,7 +55,7 @@ void AttributeSet::AppendDebugString(EntityDebugContext& debugContext) const
 	{
 		if (AttributeDef const* def = AttributeDef::GetAttributeDef(m_keys[i]))
 		{
-			std::string formattedValue = FormatAttribute(m_keys[i], m_values[i]);
+			std::string formattedValue = AttributeUtils::FormatAttribute(m_keys[i], m_values[i]);
 			std::string attributeString = StringUtils::StringF("%s: %s\n", def->m_displayInfo.m_displayName.ToCStr(), formattedValue.c_str());
 			debugContext.m_debugString += attributeString;
 			continue;
@@ -73,7 +68,8 @@ void AttributeSet::AppendDebugString(EntityDebugContext& debugContext) const
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void AttributeSet::operator+=(AttributeSet const& other)
+template <int MaxAttributes>
+void AttributeSet<MaxAttributes>::operator+=(AttributeSet const& other)
 {
 	for (int i = 0; i < other.m_count; ++i)
 	{
@@ -84,7 +80,8 @@ void AttributeSet::operator+=(AttributeSet const& other)
 
 
 //----------------------------------------------------------------------------------------------------------------------
-AttributeSet AttributeSet::operator+(AttributeSet const& other) const
+template <int MaxAttributes>
+AttributeSet<MaxAttributes> AttributeSet<MaxAttributes>::operator+(AttributeSet const& other) const
 {
 	AttributeSet result = *this;
 	result += other;
@@ -94,7 +91,8 @@ AttributeSet AttributeSet::operator+(AttributeSet const& other) const
 
 
 //----------------------------------------------------------------------------------------------------------------------
-AttributeSet AttributeSet::operator*(double value) const
+template <int MaxAttributes>
+AttributeSet<MaxAttributes> AttributeSet<MaxAttributes>::operator*(double value) const
 {
 	AttributeSet result = *this;
 	for (int i = 0; i < result.m_count; ++i)
@@ -123,7 +121,7 @@ static std::string FormatDecimal(char const* format, double value)
 
 
 //----------------------------------------------------------------------------------------------------------------------
-std::string AttributeSet::FormatAttribute(Name attr, double value)
+std::string AttributeUtils::FormatAttribute(Name attr, double value)
 {
 	AttributeDef const* def = AttributeDef::GetAttributeDef(attr);
 	if (!def)
@@ -162,7 +160,8 @@ std::string AttributeSet::FormatAttribute(Name attr, double value)
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void AttributeSet::Error(const char* message, Name attribute) const
+template <int MaxAttributes>
+void AttributeSet<MaxAttributes>::Error(const char* message, Name attribute) const
 {
 	std::string errorMessage = StringUtils::StringF("%s: %s", message, attribute.ToCStr());
 	ERROR_AND_DIE(errorMessage.c_str());
@@ -171,12 +170,13 @@ void AttributeSet::Error(const char* message, Name attribute) const
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void AttributeSet::Serialize(BinaryArchive& archive)
+template <int MaxAttributes>
+void AttributeSet<MaxAttributes>::Serialize(BinaryArchive& archive)
 {
     archive.Serialize(m_count);
-    if (m_count > s_maxAttributes)
+    if (m_count > MaxAttributes)
     {
-        archive.SetError(StringUtils::StringF("Attribute set has %i attributes, the max is %i", static_cast<int>(m_count), s_maxAttributes));
+        archive.SetError(StringUtils::StringF("Attribute set has %i attributes, the max is %i", static_cast<int>(m_count), MaxAttributes));
         m_count = 0;
         return;
     }
@@ -186,3 +186,11 @@ void AttributeSet::Serialize(BinaryArchive& archive)
         archive.Serialize(m_keys[i], m_values[i]);
     }
 }
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Every size that's used, since the functions above are only defined in this file
+//
+template struct AttributeSet<24>; // AbilityAttributes
+template struct AttributeSet<32>; // RunAttributes

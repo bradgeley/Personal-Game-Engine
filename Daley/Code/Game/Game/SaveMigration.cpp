@@ -6,6 +6,7 @@
 #include "Engine/ECS/EntityID.h"
 #include "Engine/Math/IntVec2.h"
 #include <array>
+#include <vector>
 
 
 
@@ -90,10 +91,65 @@ struct SaveMigrationStep
 
 
 //----------------------------------------------------------------------------------------------------------------------
+static void MigrateFrom9(BinaryArchive& reader, BinaryArchive& writer)
+{
+	CopySectionsUntil(reader, writer, "Tower");
+
+	reader.BeginSection("Tower");
+	writer.BeginSection("Tower");
+	int numComponents = 0;
+	reader.Serialize(numComponents);
+	writer.Serialize(numComponents);
+	for (int i = 0; i < numComponents && !reader.HasError(); ++i)
+	{
+		EntityID entityID;
+		int numFlavors = 0;
+		std::array<Name, 3> flavorNames;
+		float experience = 0.f;
+		int veterancyLevel = 1;
+		reader.Serialize(entityID);
+		reader.Serialize(numFlavors, flavorNames);
+		reader.Serialize(experience, veterancyLevel);
+
+		// New: no toppings yet
+		int numToppings = 0;
+		std::array<Name, 4> toppingNames;
+		toppingNames.fill(Name::Invalid);
+		writer.Serialize(entityID);
+		writer.Serialize(numFlavors, flavorNames);
+		writer.Serialize(experience, veterancyLevel);
+		writer.Serialize(numToppings, toppingNames);
+	}
+	reader.EndSection();
+	writer.EndSection();
+
+	CopyRemainingSections(reader, writer);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static void MigrateFrom10(BinaryArchive& reader, BinaryArchive& writer)
+{
+	writer.CopySection(reader); // Run, always the first one
+
+	// New section, right after Run: nothing banished yet
+	std::vector<Name> banishedNames;
+	writer.BeginSection("Banishes");
+	writer.Serialize(banishedNames);
+	writer.EndSection();
+
+	CopyRemainingSections(reader, writer);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 // One step per version, oldest first
 //
 static constexpr std::array<SaveMigrationStep, SaveGame::s_currentVersion - SaveMigration::s_oldestMigratableVersion> s_steps = {
-	// Empty since version 9, which dropped version 8 saves (CPlaceable saves whether a random ghost's flavor is hidden)
+	SaveMigrationStep{ 9, "CTower saves its toppings", &MigrateFrom9 },
+	SaveMigrationStep{ 10, "Banished run modifiers are saved", &MigrateFrom10 },
 };
 
 

@@ -198,7 +198,7 @@ void SDebugOverlay::Run(SystemContext const& context) const
 			AttributeDef const* attrDef = AttributeDef::GetAttributeDef(attrName);
 			ASSERT_OR_DIE(attrDef, StringUtils::StringF("AttributeDef not found for attribute name: %s", attrName.ToCStr()));
 			Name const& displayName = attrDef->m_displayInfo.m_displayName;
-			std::string formattedValue = runData.m_attributes.FormatAttribute(attrName, runData.m_attributes.m_values[i]);
+			std::string formattedValue = AttributeUtils::FormatAttribute(attrName, runData.m_attributes.m_values[i]);
 			addDebugOverlayLine(StringUtils::StringF("%s = %s", displayName.ToCStr(), formattedValue.c_str()));
 		}
 

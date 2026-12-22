@@ -5,6 +5,7 @@
 #include "CHealth.h"
 #include "CPlaceable.h"
 #include "CRender.h"
+#include "CTower.h"
 #include "EntityDef.h"
 #include "GameCommon.h"
 #include "GameState.h"
@@ -510,6 +511,31 @@ static void CycleTargetPriority(SystemContext const& context, Vec2 const& mouseW
 
 
 //----------------------------------------------------------------------------------------------------------------------
+// Returns false if it isn't a tower, like a wall or an enemy. STowerSpawner checks the rest, and says why if it can't be done.
+//
+static bool RequestTopping(SystemContext const& context, EntityID tower)
+{
+	if (!context.IsValid(tower) || context.GetComponentConst<CTower>(tower) == nullptr)
+	{
+		return false;
+	}
+
+	// The tower spawner doesn't run while paused, so requests can pile up
+	SCEntityFactory& factory = context.GetSingleton<SCEntityFactory>();
+	for (TowerToppingRequest const& request : factory.m_towerToppings)
+	{
+		if (request.m_towerEntityID == tower)
+		{
+			return true;
+		}
+	}
+	factory.m_towerToppings.push_back(TowerToppingRequest{ tower });
+	return true;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 // Does what was clicked in the UI this frame, see SGameUI
 //
 static void HandleUIRequests(SystemContext const& context)
@@ -534,6 +560,10 @@ static void HandleUIRequests(SystemContext const& context)
 	{
 		scInput.m_modifierReroll = requests.m_modifierReroll;
 	}
+	if (requests.m_modifierBanish != -1)
+	{
+		scInput.m_modifierBanish = requests.m_modifierBanish;
+	}
 	if (requests.m_targetPriority.has_value())
 	{
 		CPlaceable* placeable = GetTargetPriorityPlaceable(context, scInput.m_pinnedEntity);
@@ -541,6 +571,10 @@ static void HandleUIRequests(SystemContext const& context)
 		{
 			placeable->m_targetPriority = *requests.m_targetPriority;
 		}
+	}
+	if (requests.m_addTopping)
+	{
+		RequestTopping(context, scInput.m_pinnedEntity);
 	}
 	if (requests.m_speedUp)
 	{
@@ -746,6 +780,16 @@ static bool HandleInputEvent(InputEvent const& event, SystemContext const& conte
 	{
 		CycleTargetPriority(context, mouseWorldLocation, isMouseOverUI);
 	}
+
+	// Topping, on the pinned tower or else the one under the mouse
+	if (event.WasKeyJustPressed('C'))
+	{
+		bool const isPinnedTower = RequestTopping(context, scInput.m_pinnedEntity);
+		if (!isPinnedTower && !isMouseOverUI)
+		{
+			RequestTopping(context, GetTowerAtWorldPos(context, mouseWorldLocation));
+		}
+	}
 	return true;
 }
 
@@ -775,6 +819,7 @@ void SInput::Run(SystemContext const& context) const
 	scInput.m_towerPlacementRequest = TowerPlacementRequest();
 	scInput.m_modifierChoice = -1;
 	scInput.m_modifierReroll = -1;
+	scInput.m_modifierBanish = -1;
 	if (!IsStillInspectable(context, scInput.m_pinnedEntity))
 	{
 		scInput.m_pinnedEntity = EntityID::Invalid;
@@ -904,6 +949,16 @@ bool SInput::CanAffordSwirl(PlaceableTower const& tower, RunData const& runData)
 	float creditLimit = runData.GetFloatAttribute(AttributeNames::CreditLimit, 0.f);
 	float swirlCost = StaticGameSettings::s_baseSwirlCost + tower.m_cost;
 	return (gold + creditLimit) >= swirlCost;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+bool SInput::CanAffordTopping(RunData const& runData)
+{
+	float const gold = runData.GetFloatAttribute(AttributeNames::Gold, 0.f);
+	float const creditLimit = runData.GetFloatAttribute(AttributeNames::CreditLimit, 0.f);
+	return gold + creditLimit >= StaticGameSettings::s_baseToppingCost;
 }
 
 

@@ -6,6 +6,7 @@
 #include "FlavorDef.h"
 #include "RunModifierDef.h"
 #include "SCRunData.h"
+#include "ToppingDef.h"
 #include "EntityDebugContext.h"
 #include "Engine/Core/BinaryArchive.h"
 #include "Engine/Core/StringUtils.h"
@@ -115,6 +116,12 @@ void CAbility::RebuildAttributes(CTower const& tower, RunData const& runData)
 	{
 		FlavorDef const* flavorDef = tower.m_flavors.Get(flavorIndex);
 		m_attributes += flavorDef->m_attributes;
+	}
+
+	for (int toppingIndex = 0; toppingIndex < tower.m_toppings.GetCount(); ++toppingIndex)
+	{
+		ToppingDef const* toppingDef = tower.m_toppings.Get(toppingIndex);
+		m_attributes += toppingDef->m_attributes;
 	}
 
 	for (auto const* modifier : runData.m_activeRunModifiers)

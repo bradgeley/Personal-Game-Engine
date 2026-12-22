@@ -29,6 +29,7 @@ void RunData::InitAttributes()
 	m_baseAttributes.SetValue(AttributeNames::Health, 0.0);								// State
 	m_baseAttributes.SetValue(AttributeNames::SellsUsed, 0.0);							// State
 	m_baseAttributes.SetValue(AttributeNames::RerollsUsed, 0.0);						// Persistent
+	m_baseAttributes.SetValue(AttributeNames::BanishesUsed, 0.0);						// Persistent
 
 	// Rest Modifiable
 	m_baseAttributes.SetValue(AttributeNames::ModifierChoices, StaticGameSettings::s_baseModifierChoices);
@@ -39,6 +40,7 @@ void RunData::InitAttributes()
 	m_baseAttributes.SetValue(AttributeNames::IncomeInterval, StaticGameSettings::s_baseIncomeInterval);
 	m_baseAttributes.SetValue(AttributeNames::FlavorLimit, StaticGameSettings::s_flavorLimit);
 	m_baseAttributes.SetValue(AttributeNames::SwirlLimit, StaticGameSettings::s_baseSwirlLimit);
+	m_baseAttributes.SetValue(AttributeNames::ToppingLimit, StaticGameSettings::s_baseToppingLimit);
 	m_baseAttributes.SetValue(AttributeNames::SellLimit, StaticGameSettings::s_baseSellLimit);
 	m_baseAttributes.SetValue(AttributeNames::SellRefundRatio, StaticGameSettings::s_baseSellRefundRatio);
 	m_baseAttributes.SetValue(AttributeNames::CreditLimit, StaticGameSettings::s_baseCreditLimit);
@@ -46,6 +48,7 @@ void RunData::InitAttributes()
 	m_baseAttributes.SetValue(AttributeNames::DebtInterestRate, StaticGameSettings::s_baseDebtInterestRate);
 	m_baseAttributes.SetValue(AttributeNames::TowerCostRamp, StaticGameSettings::s_baseTowerCostRamp);
 	m_baseAttributes.SetValue(AttributeNames::RerollLimit, StaticGameSettings::s_baseModifierRerolls);
+	m_baseAttributes.SetValue(AttributeNames::BanishLimit, StaticGameSettings::s_baseModifierBanishes);
 	m_baseAttributes.SetValue(AttributeNames::BountyPerAffix, 0.0);
 	m_baseAttributes.SetValue(AttributeNames::PhysicalPenetration, 0.0);
 	m_baseAttributes.SetValue(AttributeNames::BurnPenetration, 0.0);
@@ -154,7 +157,7 @@ bool RunData::IsBossMission() const
 //----------------------------------------------------------------------------------------------------------------------
 // Penetration and cleanse reduction are fractions, kept between 0 and 1 so a resist or cleanse never flips sign
 //
-static float GetDamageRuleFraction(AttributeSet const& attributes, Name const& attribute)
+static float GetDamageRuleFraction(RunAttributes const& attributes, Name const& attribute)
 {
 	return MathUtils::Clamp(attributes.GetValue(attribute, 0.f), 0.f, 1.f);
 }
@@ -220,10 +223,38 @@ void RunData::SetAllAttributesToBase()
 
 
 //----------------------------------------------------------------------------------------------------------------------
-// Not if it requires a higher level, or is already active and at (or somehow past) max level
+void RunData::AddMissingAttributes()
+{
+	RunData defaults;
+	defaults.InitAttributes();
+
+	RunAttributes const& defaultAttributes = defaults.m_baseAttributes;
+	for (int i = 0; i < defaultAttributes.m_count; ++i)
+	{
+		Name const attrName = defaultAttributes.m_keys[i];
+		auto const keysBegin = m_baseAttributes.m_keys.begin();
+		auto const keysEnd = keysBegin + m_baseAttributes.m_count;
+		if (std::find(keysBegin, keysEnd, attrName) == keysEnd)
+		{
+			double const defaultValue = defaultAttributes.m_values[i];
+			m_baseAttributes.SetValue(attrName, defaultValue);
+			m_attributes.SetValue(attrName, defaultValue);
+		}
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Not if it was banished, requires a higher level, or is already active and at (or somehow past) max level
 //
 bool RunData::CanOfferModifier(RunModifierDef const& runModifierDef) const
 {
+	if (IsModifierBanished(runModifierDef))
+	{
+		return false;
+	}
+
 	if (!runModifierDef.AreRequirementsMet(*this))
 	{
 		return false;
@@ -341,7 +372,7 @@ int RunData::GetRerollsLeft() const
 //----------------------------------------------------------------------------------------------------------------------
 // Modifiers that could be offered and aren't already one of the cards
 //
-void RunData::GetRerollCandidates(std::vector<RunModifierDef const*>& out_candidates, float& out_combinedWeight) const
+void RunData::GetReplacementCandidates(std::vector<RunModifierDef const*>& out_candidates, float& out_combinedWeight) const
 {
 	out_combinedWeight = 0.f;
 	for (RunModifierDef const* runModifierDef : m_runModifierPool.m_runModifierDefs)
@@ -362,21 +393,41 @@ void RunData::GetRerollCandidates(std::vector<RunModifierDef const*>& out_candid
 
 
 //----------------------------------------------------------------------------------------------------------------------
-bool RunData::CanRerollModifierChoice(int choiceIndex) const
+bool RunData::HasReplacementForChoice(int choiceIndex) const
 {
 	if (choiceIndex < 0 || choiceIndex >= MAX_MODIFIER_CHOICES || m_modifierChoices[choiceIndex] == nullptr)
-	{
-		return false;
-	}
-	if (GetRerollsLeft() <= 0)
 	{
 		return false;
 	}
 
 	std::vector<RunModifierDef const*> candidates;
 	float combinedWeight = 0.f;
-	GetRerollCandidates(candidates, combinedWeight);
+	GetReplacementCandidates(candidates, combinedWeight);
 	return !candidates.empty();
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+RunModifierDef const* RunData::RollReplacementModifier(int choiceIndex) const
+{
+	std::vector<RunModifierDef const*> candidates;
+	float combinedWeight = 0.f;
+	GetReplacementCandidates(candidates, combinedWeight);
+
+	// A different roll for every card replaced this run, so replacing the same card twice can give different results
+	int const numReplaced = GetIntAttribute(AttributeNames::RerollsUsed, 0) + GetIntAttribute(AttributeNames::BanishesUsed, 0);
+	float const randomValue = Noise::GetNoiseZeroToOne1D(choiceIndex, m_seed + m_numModifierChoicesCompleted + 1000 * (numReplaced + 1));
+	int const pickedIndex = PickWeightedModifier(candidates, combinedWeight, randomValue);
+	return pickedIndex >= 0 ? candidates[pickedIndex] : nullptr;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+bool RunData::CanRerollModifierChoice(int choiceIndex) const
+{
+	return GetRerollsLeft() > 0 && HasReplacementForChoice(choiceIndex);
 }
 
 
@@ -389,21 +440,48 @@ void RunData::RerollModifierChoice(int choiceIndex)
 		return;
 	}
 
-	std::vector<RunModifierDef const*> candidates;
-	float combinedWeight = 0.f;
-	GetRerollCandidates(candidates, combinedWeight);
+	m_modifierChoices[choiceIndex] = RollReplacementModifier(choiceIndex);
+	m_attributes.AddValue(AttributeNames::RerollsUsed, 1.f);
+}
 
-	// A different roll for every reroll of the run, so rerolling the same card twice can give different results
-	int const rerollsUsed = GetIntAttribute(AttributeNames::RerollsUsed, 0);
-	float randomValue = Noise::GetNoiseZeroToOne1D(choiceIndex, m_seed + m_numModifierChoicesCompleted + 1000 * (rerollsUsed + 1));
-	int pickedIndex = PickWeightedModifier(candidates, combinedWeight, randomValue);
-	if (pickedIndex < 0)
+
+
+//----------------------------------------------------------------------------------------------------------------------
+int RunData::GetBanishesLeft() const
+{
+	return MathUtils::Max(GetIntAttribute(AttributeNames::BanishLimit, 0) - GetIntAttribute(AttributeNames::BanishesUsed, 0), 0);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+bool RunData::IsModifierBanished(RunModifierDef const& runModifierDef) const
+{
+	return std::find(m_banishedModifiers.begin(), m_banishedModifiers.end(), &runModifierDef) != m_banishedModifiers.end();
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+bool RunData::CanBanishModifierChoice(int choiceIndex) const
+{
+	return GetBanishesLeft() > 0 && HasReplacementForChoice(choiceIndex);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void RunData::BanishModifierChoice(int choiceIndex)
+{
+	if (!CanBanishModifierChoice(choiceIndex))
 	{
 		return;
 	}
 
-	m_modifierChoices[choiceIndex] = candidates[pickedIndex];
-	m_attributes.AddValue(AttributeNames::RerollsUsed, 1.f);
+	RunModifierDef const* replacement = RollReplacementModifier(choiceIndex);
+	m_banishedModifiers.push_back(m_modifierChoices[choiceIndex]);
+	m_modifierChoices[choiceIndex] = replacement;
+	m_attributes.AddValue(AttributeNames::BanishesUsed, 1.f);
 }
 
 
@@ -744,6 +822,37 @@ void RunData::Serialize(BinaryArchive& archive)
 		if (archive.IsReading())
 		{
 			modifierChoice = modifierName.IsValid() ? FindSavedRunModifierDef(archive, m_runModifierPool, modifierName) : nullptr;
+		}
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Saved as names, in a section of their own
+//
+void RunData::SerializeBanishes(BinaryArchive& archive)
+{
+	std::vector<Name> banishedNames;
+	for (RunModifierDef const* banishedModifier : m_banishedModifiers)
+	{
+		banishedNames.push_back(banishedModifier->m_name);
+	}
+
+	archive.Serialize(banishedNames);
+
+	if (archive.IsWriting())
+	{
+		return;
+	}
+
+	m_banishedModifiers.clear();
+	for (Name const& banishedName : banishedNames)
+	{
+		// One that's no longer in the game can't be offered anyway
+		if (RunModifierDef const* banishedModifier = m_runModifierPool.GetRunModifierDef(banishedName))
+		{
+			m_banishedModifiers.push_back(banishedModifier);
 		}
 	}
 }

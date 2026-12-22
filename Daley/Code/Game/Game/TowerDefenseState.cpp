@@ -482,6 +482,7 @@ void TowerDefenseState::ConfigureECS()
     g_ecs->RegisterSystem<SRenderPuddles>((int) FramePhase::Render);
     g_ecs->RegisterSystem<SRenderDiscs>((int) FramePhase::Render);
     g_ecs->RegisterSystem<SRenderSwirls>((int) FramePhase::Render);
+    g_ecs->RegisterSystem<SRenderToppings>((int) FramePhase::Render); // Before SRenderEntities, which draws them
     g_ecs->RegisterSystem<SRenderEntities>((int) FramePhase::Render);
     g_ecs->RegisterSystem<SRenderLasers>((int) FramePhase::Render);
     g_ecs->RegisterSystem<SRenderHealthBars>((int) FramePhase::Render);

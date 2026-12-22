@@ -28,6 +28,8 @@
 #include "SCWorld.h"
 #include "SettingsMenu.h"
 #include "SInput.h"
+#include "STowerSpawner.h"
+#include "ToppingDef.h"
 #include "TowerVeterancy.h"
 #include "Engine/Assets/AssetManager.h"
 #include "Engine/Assets/Font.h"
@@ -302,26 +304,26 @@ static std::string GetAttributeTooltip(Name attribute)
 
 
 //----------------------------------------------------------------------------------------------------------------------
-static void AddTowerPayloadStat(std::vector<TowerStat>& out_stats, AttributeSet const& attributes, std::string const& label,
+static void AddTowerPayloadStat(std::vector<TowerStat>& out_stats, AbilityAttributes const& attributes, std::string const& label,
 	Name attribute, Name multiplierAttribute)
 {
 	float const value = attributes.GetValue(attribute, 0.f) * (1.f + attributes.GetValue(multiplierAttribute, 0.f));
 	if (value > 0.f)
 	{
-		out_stats.push_back({ label, AttributeSet::FormatAttribute(attribute, value), GetAttributeTooltip(attribute) });
+		out_stats.push_back({ label, AttributeUtils::FormatAttribute(attribute, value), GetAttributeTooltip(attribute) });
 	}
 }
 
 
 
 //----------------------------------------------------------------------------------------------------------------------
-static void AddTowerCountStat(std::vector<TowerStat>& out_stats, AttributeSet const& attributes, std::string const& label,
+static void AddTowerCountStat(std::vector<TowerStat>& out_stats, AbilityAttributes const& attributes, std::string const& label,
 	Name attribute, bool isAtMax)
 {
 	int const value = attributes.GetValue(attribute, 0);
 	if (value > 0)
 	{
-		std::string const valueText = AttributeSet::FormatAttribute(attribute, value);
+		std::string const valueText = AttributeUtils::FormatAttribute(attribute, value);
 		char const* maxSuffix = isAtMax ? " (max)" : "";
 		out_stats.push_back({ label, StringUtils::StringF("+%s%s", valueText.c_str(), maxSuffix), GetAttributeTooltip(attribute) });
 	}
@@ -334,7 +336,7 @@ static void AddTowerCountStat(std::vector<TowerStat>& out_stats, AttributeSet co
 //
 static void GetTowerStats(std::vector<TowerStat>& out_stats, CAbility const& ability)
 {
-	AttributeSet const& attributes = ability.m_attributes;
+	AbilityAttributes const& attributes = ability.m_attributes;
 	AddTowerPayloadStat(out_stats, attributes, "Physical", AttributeNames::Physical, AttributeNames::PhysicalMulti);
 	AddTowerPayloadStat(out_stats, attributes, "Burn", AttributeNames::Burn, AttributeNames::BurnMulti);
 	AddTowerPayloadStat(out_stats, attributes, "Poison", AttributeNames::Poison, AttributeNames::PoisonMulti);
@@ -346,7 +348,7 @@ static void GetTowerStats(std::vector<TowerStat>& out_stats, CAbility const& abi
 	if (critChance > 0.f)
 	{
 		float const critMultiplier = 1.f + StaticGameSettings::s_baseCritMultiplier + attributes.GetValue(AttributeNames::CritMulti, 0.f);
-		std::string const critChanceText = AttributeSet::FormatAttribute(AttributeNames::CritChance, critChance);
+		std::string const critChanceText = AttributeUtils::FormatAttribute(AttributeNames::CritChance, critChance);
 		out_stats.push_back({ "Crit Chance", critChanceText, GetAttributeTooltip(AttributeNames::CritChance) });
 		std::string const critMultiplierText = StringUtils::StringF("x%.2f", critMultiplier);
 		out_stats.push_back({ "Crit Multiplier", critMultiplierText, GetAttributeTooltip(AttributeNames::CritMulti) });
@@ -476,6 +478,48 @@ static void AddTargetPriorityRow(SCUserInterface& userInterface, AABB2 row, CPla
 
 
 //----------------------------------------------------------------------------------------------------------------------
+// Only works on a pinned card, like the target priority buttons. C works on either.
+//
+static void AddToppingButton(SCUserInterface& userInterface, AABB2 row, bool canAfford, bool isPinned, InspectionCardHover& out_hover)
+{
+	UIContext& ui = userInterface.m_ui;
+	UILayout::CutTop(row, 3.f);
+	UILayout::CutBottom(row, 3.f);
+
+	UIButtonParams params;
+	params.m_isEnabled = isPinned && canAfford;
+	params.m_isSolid = isPinned; // The hovered card lets the mouse through to the tower, or the card would flicker
+	std::string const text = StringUtils::StringF("Add Topping (C): %.0f gold", StaticGameSettings::s_baseToppingCost);
+	if (ui.Button("AddTopping", row, text, params))
+	{
+		userInterface.m_requests.m_addTopping = true;
+	}
+	TrackHoveredRow(ui, row, "Adds a random topping. The tower can't be swirled after that", out_hover);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Its icon sits on the tower's base flavor, because the topping's sprite alone is hard to see on the dark card
+//
+static void AddToppingRow(SCUserInterface& userInterface, AssetManager& assetManager, AABB2 const& bounds, ToppingDef const& toppingDef,
+	FlavorDef const* baseFlavorDef, float textSize)
+{
+	UIContext& ui = userInterface.m_ui;
+
+	AABB2 row = bounds;
+	AABB2 const icon = UILayout::CutLeft(row, row.GetHeight(), 10.f);
+	if (baseFlavorDef)
+	{
+		AddIcon(userInterface, assetManager, icon, baseFlavorDef->m_spriteSheetName, baseFlavorDef->m_animName, baseFlavorDef->m_tint);
+	}
+	AddIcon(userInterface, assetManager, icon, toppingDef.m_spriteSheetName, toppingDef.m_towerAnimName, Rgba8::White);
+	ui.Label(row, toppingDef.m_displayName.ToString(), Font::AlignLeftCenter, textSize, ui.m_style.m_textTint);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 // Its base flavor as the title, its exp bar and level, then its swirls, stats, and what it sells for. SInput handles
 // the Z key, which sells the tower under the mouse, so the sell rows are grey on a pinned tower the mouse isn't on.
 //
@@ -508,10 +552,17 @@ static void AddTowerCard(SystemContext const& context, SCUserInterface& userInte
 	// The base flavor is always first, it's added when the tower is placed. Walls have no CTower
 	CTower const* towerComp = context.GetComponentConst<CTower>(tower);
 	int numSwirls = 0;
+	int numToppings = 0;
 	if (towerComp)
 	{
 		numSwirls = MathUtils::Max(towerComp->m_flavors.GetCount() - 1, 0);
+		numToppings = towerComp->m_toppings.GetCount();
 	}
+
+	// Shown once the tower could take one, even if it costs too much right now
+	TowerToppingResult const toppingResult = STowerSpawner::CanAddTopping(tower, context);
+	bool const canAffordTopping = toppingResult == TowerToppingResult::Success;
+	bool const showsToppingButton = canAffordTopping || toppingResult == TowerToppingResult::CannotAfford;
 
 	int const numSellsLeft = MathUtils::Max(runData.GetIntAttribute(AttributeNames::SellLimit, 0) - runData.GetIntAttribute(AttributeNames::SellsUsed, 0), 0);
 
@@ -525,6 +576,10 @@ static void AddTowerCard(SystemContext const& context, SCUserInterface& userInte
 	{
 		contentHeight += rowHeight;
 	}
+	if (showsToppingButton)
+	{
+		contentHeight += rowHeight;
+	}
 	if (placeable->m_isGhost)
 	{
 		contentHeight += rowHeight;
@@ -532,6 +587,10 @@ static void AddTowerCard(SystemContext const& context, SCUserInterface& userInte
 	if (numSwirls > 0)
 	{
 		contentHeight += static_cast<float>(numSwirls + 1) * swirlHeight;
+	}
+	if (numToppings > 0)
+	{
+		contentHeight += static_cast<float>(numToppings + 1) * swirlHeight;
 	}
 	if (!stats.empty())
 	{
@@ -577,6 +636,11 @@ static void AddTowerCard(SystemContext const& context, SCUserInterface& userInte
 		AddTargetPriorityRow(userInterface, UILayout::CutTop(card, rowHeight), *placeable, isPinned, hover);
 	}
 
+	if (showsToppingButton)
+	{
+		AddToppingButton(userInterface, UILayout::CutTop(card, rowHeight), canAffordTopping, isPinned, hover);
+	}
+
 	if (placeable->m_isGhost)
 	{
 		bool const blocksPath = placeable->m_blockedPathVersion == context.GetSingletonConst<SCWorld>().m_pathSolidnessVersion;
@@ -595,6 +659,19 @@ static void AddTowerCard(SystemContext const& context, SCUserInterface& userInte
 			UILayout::CutLeft(row, swirlIndent);
 			AddFlavorRow(userInterface, assetManager, row, swirlFlavorDef, swirlTextSize);
 			TrackHoveredRow(ui, row, swirlFlavorDef.m_desc, hover);
+		}
+	}
+
+	if (numToppings > 0)
+	{
+		ui.Label(UILayout::CutTop(card, swirlHeight), "Toppings", Font::AlignLeftCenter, swirlTextSize, ui.m_style.m_textTint);
+		for (int toppingIndex = 0; toppingIndex < numToppings; ++toppingIndex)
+		{
+			ToppingDef const& toppingDef = *towerComp->m_toppings.Get(toppingIndex);
+			AABB2 row = UILayout::CutTop(card, swirlHeight);
+			UILayout::CutLeft(row, swirlIndent);
+			AddToppingRow(userInterface, assetManager, row, toppingDef, baseFlavorDef, swirlTextSize);
+			TrackHoveredRow(ui, row, toppingDef.m_desc, hover);
 		}
 	}
 	UILayout::CutTop(card, sectionGap);
@@ -617,7 +694,7 @@ static void AddTowerCard(SystemContext const& context, SCUserInterface& userInte
 	Rgba8 const sellTint = canSellWithKey ? refundTint : ui.m_style.m_disabledTextTint;
 	AABB2 const sellRow = UILayout::CutTop(card, rowHeight);
 	ui.Label(sellRow, "Sell (Z)", Font::AlignLeftCenter, ui.m_style.m_textSize, sellTint);
-	ui.Label(sellRow, StringUtils::StringF("+%s gold", AttributeSet::FormatAttribute(AttributeNames::Gold, runData.GetSellRefund(placeable->m_costOfPurchase, placeable->m_isGhost)).c_str()), Font::AlignRightCenter, ui.m_style.m_textSize, sellTint);
+	ui.Label(sellRow, StringUtils::StringF("+%s gold", AttributeUtils::FormatAttribute(AttributeNames::Gold, runData.GetSellRefund(placeable->m_costOfPurchase, placeable->m_isGhost)).c_str()), Font::AlignRightCenter, ui.m_style.m_textSize, sellTint);
 
 	AABB2 const sellsLeftRow = UILayout::CutTop(card, rowHeight);
 	ui.Label(sellsLeftRow, "Sells Left", Font::AlignLeftCenter, ui.m_style.m_textSize, sellsLeftTint);
@@ -862,7 +939,8 @@ static void AddModifierCards(SCUserInterface& userInterface, AssetManager& asset
 	constexpr float cardWidth = 420.f;
 	constexpr float cardHeight = 640.f;
 	constexpr float cardGap = 20.f;
-	constexpr float rerollButtonHeight = 50.f;
+	constexpr float replaceButtonHeight = 50.f; // Reroll and Banish, side by side under each card
+	constexpr float replaceButtonGap = 12.f;
 
 	UIContext& ui = userInterface.m_ui;
 	ui.Panel(ui.GetBounds(), Rgba8(0, 0, 0, 120));
@@ -874,28 +952,47 @@ static void AddModifierCards(SCUserInterface& userInterface, AssetManager& asset
 	}
 
 	float const rowWidth = static_cast<float>(numCards) * (cardWidth + cardGap) - cardGap;
-	AABB2 const row = UILayout::Anchor(ui.GetBounds(), Vec2(rowWidth, cardHeight + cardGap + rerollButtonHeight), Font::AlignCentered);
-	std::array<AABB2, MAX_MODIFIER_CHOICES> rerollButtonBounds;
+	AABB2 const row = UILayout::Anchor(ui.GetBounds(), Vec2(rowWidth, cardHeight + cardGap + replaceButtonHeight), Font::AlignCentered);
+	std::array<AABB2, MAX_MODIFIER_CHOICES> replaceButtonRows;
 	for (int choiceIndex = 0; choiceIndex < numCards && choiceIndex < MAX_MODIFIER_CHOICES; ++choiceIndex)
 	{
 		AABB2 column = UILayout::GetColumn(row, choiceIndex, numCards, cardGap);
 		AABB2 const cardBounds = UILayout::CutTop(column, cardHeight, cardGap);
 		AddModifierCard(userInterface, assetManager, font, runData, choiceIndex, cardBounds);
-		rerollButtonBounds[choiceIndex] = UILayout::Anchor(column, Vec2(cardWidth / 3.f, rerollButtonHeight), Font::AlignTopCenter);
+		replaceButtonRows[choiceIndex] = UILayout::Anchor(column, Vec2(cardWidth * 0.75f, replaceButtonHeight), Font::AlignTopCenter);
 	}
 
 	// After every card, so a tooltip isn't drawn under the card to its right
 	std::string const rerollTooltip = StringUtils::StringF("Swap this card for a different modifier.\nRerolls left: %i", runData.GetRerollsLeft());
+	std::string const banishTooltip = StringUtils::StringF("Swap this card for a different modifier, and never offer this one again this run.\nBanishes left: %i",
+		runData.GetBanishesLeft());
 	for (int choiceIndex = 0; choiceIndex < numCards && choiceIndex < MAX_MODIFIER_CHOICES; ++choiceIndex)
 	{
-		AABB2 const& buttonBounds = rerollButtonBounds[choiceIndex];
-		UIButtonParams params;
-		params.m_isEnabled = runData.CanRerollModifierChoice(choiceIndex);
-		if (ui.Button(UIID("ModifierReroll", choiceIndex), buttonBounds, "Reroll", params))
+		AABB2 const& buttonRow = replaceButtonRows[choiceIndex];
+
+		AABB2 const rerollBounds = UILayout::GetColumn(buttonRow, 0, 2, replaceButtonGap);
+		UIButtonParams rerollParams;
+		rerollParams.m_isEnabled = runData.CanRerollModifierChoice(choiceIndex);
+		if (ui.Button(UIID("ModifierReroll", choiceIndex), rerollBounds, "Reroll", rerollParams))
 		{
 			userInterface.m_requests.m_modifierReroll = choiceIndex;
 		}
-		ui.Tooltip(buttonBounds, rerollTooltip);
+
+		AABB2 const banishBounds = UILayout::GetColumn(buttonRow, 1, 2, replaceButtonGap);
+		UIButtonParams banishParams;
+		banishParams.m_isEnabled = runData.CanBanishModifierChoice(choiceIndex);
+		if (ui.Button(UIID("ModifierBanish", choiceIndex), banishBounds, "Banish", banishParams))
+		{
+			userInterface.m_requests.m_modifierBanish = choiceIndex;
+		}
+	}
+
+	// After every button too, for the same reason
+	for (int choiceIndex = 0; choiceIndex < numCards && choiceIndex < MAX_MODIFIER_CHOICES; ++choiceIndex)
+	{
+		AABB2 const& buttonRow = replaceButtonRows[choiceIndex];
+		ui.Tooltip(UILayout::GetColumn(buttonRow, 0, 2, replaceButtonGap), rerollTooltip);
+		ui.Tooltip(UILayout::GetColumn(buttonRow, 1, 2, replaceButtonGap), banishTooltip);
 	}
 }
 

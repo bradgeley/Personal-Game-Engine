@@ -55,6 +55,6 @@ public:
 	bool m_needsAttributeRebuild = false;
     AbilityFlags m_globalFlags; // Enable features of abilities globally
 
-    AttributeSet m_attributes;
+    AbilityAttributes m_attributes;
 	std::vector<Ability*> m_abilities;
 };

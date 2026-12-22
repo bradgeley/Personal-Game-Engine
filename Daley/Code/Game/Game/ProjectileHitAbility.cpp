@@ -141,6 +141,7 @@ void ProjectileHitAbility::Update(SystemContext const& context, CAbility const& 
 			}
 
 			projComp.m_flavors = ownerTower->m_flavors;
+			projComp.m_toppings = ownerTower->m_toppings;
             if (projComp.m_flavors.GetCount() > 1)
             {
                 CAnimation& projAnimComp = animStorage[projectileID];

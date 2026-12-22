@@ -67,6 +67,7 @@
   <Attribute name="Experience"          persistent="true"     displayName="Experience" displayType="Integer"/>
   <Attribute name="ModifierChoices"     persistent="true"     displayName="Modifier Choices" displayType="Integer"/>
   <Attribute name="RerollsUsed"         persistent="true"     displayName="Rerolls Used" displayType="Integer"/>
+  <Attribute name="BanishesUsed"        persistent="true"     displayName="Banishes Used" displayType="Integer"/>
 
   <!-- Transient State -->
   <Attribute name="Gold"           state="true"     displayName="Gold"              displayType="Decimal"/>
@@ -80,6 +81,7 @@
   <Attribute name="IncomeInterval"      displayName="Income Interval"       displayType="Decimal"/>
   <Attribute name="FlavorLimit"         displayName="Flavor Limit"          displayType="Integer"/>
   <Attribute name="SwirlLimit"          displayName="Swirl Limit"           displayType="Integer"/>
+  <Attribute name="ToppingLimit"        displayName="Topping Limit"         displayType="Integer"/>
   <Attribute name="SellLimit"           displayName="Sell Limit"            displayType="Integer"/>
   <Attribute name="SellRefundRatio"     displayName="Sell Refund Ratio"     displayType="Decimal"/>
   <Attribute name="CreditLimit"         displayName="Credit Limit"          displayType="Integer"/>
@@ -87,6 +89,7 @@
   <Attribute name="DebtInterestRate"    displayName="Debt Interest Rate"    displayType="Percent"/>
   <Attribute name="TowerCostRamp"       displayName="Tower Cost Ramp"       displayType="Decimal"/>
   <Attribute name="RerollLimit"         displayName="Reroll Limit"          displayType="Integer"/>
+  <Attribute name="BanishLimit"         displayName="Banish Limit"          displayType="Integer"/>
   <Attribute name="BountyPerAffix"      displayName="Bounty per Affix"      displayType="Integer"/>
 
   <!-- Affix Counters (DamageRules) -->

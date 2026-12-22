@@ -31,7 +31,7 @@ public:
 	Name m_name	= "Unnamed FlavorDef";
 	int m_flavorIndex = -1;
 	std::array<Name, s_maxAbilities> m_abilities;
-	AttributeSet m_attributes;
+	AbilityAttributes m_attributes;
 	AbilityFlags m_abilityFlags;
 
 	// Display Data

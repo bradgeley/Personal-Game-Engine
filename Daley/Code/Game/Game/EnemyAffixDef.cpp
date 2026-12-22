@@ -43,7 +43,7 @@ EnemyAffixDef::EnemyAffixDef(XmlElement const& affixElement)
 
 	if (XmlElement const* attributeBonusesElement = affixElement.FirstChildElement("Attributes"))
 	{
-		m_attributes = AttributeSet(attributeBonusesElement);
+		m_attributes = AbilityAttributes(attributeBonusesElement);
 	}
 }
 

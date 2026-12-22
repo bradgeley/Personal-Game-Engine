@@ -140,6 +140,23 @@
     </OnHit>
   </ProjectileHitAbilityDef>
 
+  <!-- Replaces a tower's ability when it gets the ChocolateChips topping. Hit is innate because not every flavor turns it on -->
+  <ProjectileHitAbilityDef name="ChocolateChipAttack" projectileDef="TowerProj" projSpeed="50" shootSound="Data/Sounds/SFX/ProjectileShoot.wav" shootSoundVolume="0.5" hitSound="Data/Sounds/SFX/ProjectileHit.wav">
+    <InnateFlags flags="Hit"/>
+    <Cooldown cooldown="0.5"/>
+    <Targeting maxRange="15"/>
+    <OnHit>
+      <Scaling physical="1" burn="0.5" poison="0.25" vulnerability="1" slow="1"/>
+      <Splash radius="1">
+        <Scaling physical="0.25" burn="0.125" poison="0.075" vulnerability="0.25" slow="0.25"/>
+      </Splash>
+      <Puddle radius="0.5" duration="0.5">
+        <Scaling physical="0.25" burn="0.125" poison="0.075" vulnerability="0.125" slow="0.25"/>
+        <Render/>
+      </Puddle>
+    </OnHit>
+  </ProjectileHitAbilityDef>
+
   <!-- ==================================================================================================================== -->
   <!-- AoEHit Attacks -->
   

@@ -140,8 +140,8 @@ public:
 public:
 
 	// Linear increase per level of one attribute
-	AttributeSet m_modifiers;
-	AttributeSet m_modifiersPerLevel;
+	AbilityAttributes m_modifiers;
+	AbilityAttributes m_modifiersPerLevel;
 	std::array<Name, s_maxRequirements> m_flavorRequirements; // Applies to towers with all of these flavors (XML flavorRequirement)
 
 	// Applies to towers with this many flavors, base flavor included (XML minFlavors/maxFlavors, or flavorCount for both)
@@ -158,7 +158,7 @@ public:
 
 	FlavorAbilityRunModifier(FlavorAbilityRunModifierDef const& def);
 
-	AttributeSet GetValue() const;
+	AbilityAttributes GetValue() const;
 
 	virtual void Apply(SystemContext const& context) const override;
 	virtual void ApplyToAbility(CAbility& ability, CTower const& tower) const override;
@@ -222,9 +222,9 @@ public:
 
 public:
 
-	AttributeSet m_modifiers;
-	AttributeSet m_modifiersPerLevel;
-	AttributeSet m_overrides; // <AttributeOverrides>: sets these, after every modifier has added its values (eg. Bounty Hunter sets Income to 0)
+	RunAttributes m_modifiers;
+	RunAttributes m_modifiersPerLevel;
+	RunAttributes m_overrides; // <AttributeOverrides>: sets these, after every modifier has added its values (eg. Bounty Hunter sets Income to 0)
 	std::string m_description; // Optional, shown instead of the attributes
 };
 
@@ -237,7 +237,7 @@ public:
 
 	MetaRunModifier(MetaRunModifierDef const& def);
 
-	AttributeSet GetValue() const;
+	RunAttributes GetValue() const;
 
 	virtual void Apply(SystemContext const& context) const override;
 	virtual void ApplyToRunData(RunData& runData) const override;

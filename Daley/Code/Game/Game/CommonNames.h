@@ -92,6 +92,7 @@ namespace AttributeNames
 	inline Name const Experience = Name("Experience");
 	inline Name const ModifierChoices = Name("ModifierChoices");
 	inline Name const RerollsUsed = Name("RerollsUsed");
+	inline Name const BanishesUsed = Name("BanishesUsed");
 
 	// Meta - Transient State
 	inline Name const Gold = Name("Gold");
@@ -105,6 +106,7 @@ namespace AttributeNames
 	inline Name const IncomeInterval = Name("IncomeInterval");
 	inline Name const FlavorLimit = Name("FlavorLimit");
 	inline Name const SwirlLimit = Name("SwirlLimit");
+	inline Name const ToppingLimit = Name("ToppingLimit");
 	inline Name const SellLimit = Name("SellLimit");
 	inline Name const SellRefundRatio = Name("SellRefundRatio");
 	inline Name const CreditLimit = Name("CreditLimit");
@@ -112,6 +114,7 @@ namespace AttributeNames
 	inline Name const DebtInterestRate = Name("DebtInterestRate");
 	inline Name const TowerCostRamp = Name("TowerCostRamp");
 	inline Name const RerollLimit = Name("RerollLimit");
+	inline Name const BanishLimit = Name("BanishLimit");
 	inline Name const BountyPerAffix = Name("BountyPerAffix");
 
 	// Meta - Affix Counters (see DamageRules)

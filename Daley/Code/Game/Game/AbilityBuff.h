@@ -10,5 +10,5 @@ struct Buff
 {
 	Name m_name;
 	float m_remainingDuration = 0.f; // -1 means infinite duration
-	AttributeSet m_modifiers;
+	AbilityAttributes m_modifiers;
 };

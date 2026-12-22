@@ -1,0 +1,7 @@
+<GridSpriteSheet name="Toppings" texture="Data/SpriteSheets/Toppings.png" layout="2,1" edgePadding="0,0" innerPadding="0,0">
+
+    <!-- Overlays, lined up with iceCreamScoop and iceCreamProj in Towers.xml -->
+    <SpriteAnimation name="chocolateChipsTower" frames="0"></SpriteAnimation>
+    <SpriteAnimation name="chocolateChipsProj" frames="1"></SpriteAnimation>
+
+</GridSpriteSheet>

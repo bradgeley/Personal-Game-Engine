@@ -76,6 +76,8 @@ namespace StaticGameSettings
 	static constexpr int   s_flavorLimit				= 4; // max flavors that can be unlocked in 1 run
 	static constexpr int   s_baseSwirlLimit					= 1; // max flavors that can be put into 1 tower baseline
 	static constexpr int   s_absoluteSwirlLimit				= 3; // max flavors that can ever be put into 1 tower
+	static constexpr int   s_baseToppingLimit				= 1; // max toppings that can be put on 1 tower baseline
+	static constexpr int   s_absoluteToppingLimit			= 4; // max toppings that can ever be put on 1 tower
 
 	// Player Settings
 	static constexpr float s_basePlayerHealth				= 100.f;
@@ -96,11 +98,13 @@ namespace StaticGameSettings
 	static constexpr float s_baseIncomeInterval				= 30.f;
 	static constexpr float s_minIncomeInterval				= 15.f;
 	static constexpr float s_baseSwirlCost					= 50.f;
+	static constexpr float s_baseToppingCost				= 50.f;
 	static constexpr int   s_baseSellLimit					= 5;
 	static constexpr float s_baseSellRefundRatio			= 0.5f;
 	static constexpr float s_baseTowerCostRamp				= 0.0f;
 	static constexpr int   s_baseModifierChoices			= 1;
 	static constexpr int   s_baseModifierRerolls			= 2;
+	static constexpr int   s_baseModifierBanishes			= 2;
 
 	// Tower Veterancy (see TowerVeterancy.h)
 	static constexpr int   s_towerMaxLevel					= 5;

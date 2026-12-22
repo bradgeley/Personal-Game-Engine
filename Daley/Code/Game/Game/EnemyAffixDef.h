@@ -45,5 +45,5 @@ public:
 	uint32_t m_healthBarIconBit = 0; // The health bar icon with this affix's name, 0 if there isn't one
 
 	// Bonuses applied to the enemy that has this affix
-	AttributeSet m_attributes;
+	AbilityAttributes m_attributes;
 };

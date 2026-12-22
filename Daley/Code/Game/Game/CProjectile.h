@@ -5,6 +5,7 @@
 #include "HitPayload.h"
 #include "GameCommon.h"
 #include "SoundEffectDef.h"
+#include "ToppingList.h"
 #include "Engine/ECS/EntityID.h"
 #include "Engine/Math/Vec2.h"
 #include <optional>
@@ -47,6 +48,9 @@ public:
 
     // The flavors of the tower that shot it, for the swirl look
     FlavorList m_flavors;
+
+    // And its toppings, drawn over it. Not saved, so projectiles in flight when a save is loaded lose them.
+    ToppingList m_toppings;
 
     // From the ability that shot it. Not saved, so projectiles in flight when a save is loaded land without a sound.
     SoundEffectDef m_hitSound;

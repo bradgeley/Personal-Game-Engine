@@ -17,5 +17,6 @@ public:
 
 	std::vector<TowerPlacementRequest> m_towerPlacements;	// Managed by STowerSpawner
 	std::vector<TowerSwirlRequest> m_towerSwirls;			// Managed by STowerSpawner
+	std::vector<TowerToppingRequest> m_towerToppings;		// Managed by STowerSpawner. Not saved
 	std::vector<TowerRemovalRequest> m_towerRemovals;		// Managed by STowerSpawner
 };

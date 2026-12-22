@@ -46,6 +46,7 @@ public:
 	AssetID m_iconsSpriteSheet						= AssetID::Invalid;				// Owned by SRenderUI
 	AssetID m_healthBarIconsSpriteSheet				= AssetID::Invalid;				// Owned by SRenderHealthBars
 	AssetID m_statusEffectsSpriteSheet				= AssetID::Invalid;				// Owned by SVisualEffects
+	std::vector<AssetID> m_toppingSpriteSheets;										// Owned by SRenderToppings: by ToppingDef::m_zOrder
 
 	ConstantBufferID m_spriteSheetConstantsBuffer	= RendererUtils::InvalidID;		// Owned by SRenderEntities
 	ConstantBufferID m_flavorConstantsBuffer		= RendererUtils::InvalidID;		// Owned by SRenderSwirls

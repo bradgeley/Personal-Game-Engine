@@ -10,6 +10,7 @@
 #include "RunDef.h"
 #include "SaveGame.h"
 #include "TileDef.h"
+#include "ToppingDef.h"
 #include "MapGeneratorDef.h"
 #include "Engine/Assets/Font.h"
 #include "Engine/Assets/AssetManager.h"
@@ -52,6 +53,7 @@ void RunState::Enter(NamedProperties const& props)
 	AttributeDef::LoadFromXML(s_attributeDefsFilePath);
 	AbilityDef::LoadFromXML(s_abilityDefsFilePath);
 	FlavorDef::LoadFromXML();
+	ToppingDef::LoadFromXML();
 	TileDef::LoadFromXML();
 	BiomeDef::LoadFromXML();
 	MapGeneratorDef::LoadFromXML();
@@ -175,6 +177,7 @@ void RunState::Exit(NamedProperties const& props)
 	MapGeneratorDef::Shutdown();
 	BiomeDef::Shutdown();
 	TileDef::Shutdown();
+	ToppingDef::Shutdown();
 	FlavorDef::Shutdown();
 	AbilityDef::Shutdown();
 	AttributeDef::Shutdown();

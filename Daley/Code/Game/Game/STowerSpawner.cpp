@@ -15,6 +15,7 @@
 #include "SEntityFactory.h"
 #include "SFlowField.h"
 #include "SInput.h"
+#include "ToppingDef.h"
 #include "TowerVeterancy.h"
 #include "WorldSettings.h"
 #include "Engine/Core/StringUtils.h"
@@ -31,6 +32,8 @@ static Rgba8 const s_hiddenFlavorTint = Rgba8(150, 150, 150, s_ghostAlpha); // R
 
 Name GetRandomFlavor(RandomNumberGenerator& rng, CTower const* excludedFlavors);
 bool AddFlavorToTower(EntityID entity, Name flavorName, bool isBaseFlavor, SystemContext const& context);
+ToppingDef const* GetRandomTopping(RandomNumberGenerator& rng, ToppingList const& excludedToppings);
+bool AddToppingToTower(EntityID tower, ToppingDef const& toppingDef, SystemContext const& context);
 
 
 
@@ -117,6 +120,14 @@ void STowerSpawner::Run(SystemContext const& context) const
 
 	factory.m_towerSwirls.clear();
 
+    // Toppings
+
+    for (TowerToppingRequest const& toppingRequest : factory.m_towerToppings)
+    {
+		ProcessTowerToppingRequest(toppingRequest, context);
+    }
+
+	factory.m_towerToppings.clear();
 
     // Tower Placement
 
@@ -434,6 +445,11 @@ TowerSwirlResult STowerSpawner::CanSwirl(TowerSwirlRequest const& request, Syste
         return TowerSwirlResult::NotMaxLevel;
     }
 
+    if (!tower.m_toppings.IsEmpty())
+    {
+        return TowerSwirlResult::HasTopping;
+    }
+
     if (tower.m_flavors.Has(request.m_flavor))
     {
 		return TowerSwirlResult::AlreadyHasFlavor;
@@ -452,6 +468,50 @@ TowerSwirlResult STowerSpawner::CanSwirl(TowerSwirlRequest const& request, Syste
 	}
 
     return TowerSwirlResult::Success;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+TowerToppingResult STowerSpawner::CanAddTopping(EntityID tower, SystemContext const& context)
+{
+    if (!context.IsValid(tower))
+    {
+        return TowerToppingResult::Invalid;
+    }
+
+    CTower const* towerComp = context.GetComponentConst<CTower>(tower);
+    CPlaceable const* placeable = context.GetComponentConst<CPlaceable>(tower);
+    if (!towerComp || !placeable || placeable->m_isGhost)
+    {
+        return TowerToppingResult::Invalid;
+    }
+
+    // Saves from before toppings don't have the limit, so it falls back to the base one
+    RunData const& runData = *context.GetSingletonConst<SCRunData>().m_data;
+    int const numToppings = towerComp->m_toppings.GetCount();
+    int const toppingLimit = runData.GetIntAttribute(AttributeNames::ToppingLimit, StaticGameSettings::s_baseToppingLimit);
+    if (numToppings >= toppingLimit || numToppings >= StaticGameSettings::s_absoluteToppingLimit)
+    {
+        return TowerToppingResult::AtToppingLimit;
+    }
+
+    if (numToppings >= static_cast<int>(ToppingDef::GetAllToppingDefs().size()))
+    {
+        return TowerToppingResult::NoToppingsLeft;
+    }
+
+    if (!TowerVeterancy::IsMaxLevel(towerComp->m_veterancyLevel))
+    {
+        return TowerToppingResult::NotMaxLevel;
+    }
+
+    if (!SInput::CanAffordTopping(runData))
+    {
+        return TowerToppingResult::CannotAfford;
+    }
+
+    return TowerToppingResult::Success;
 }
 
 
@@ -746,6 +806,10 @@ bool STowerSpawner::ProcessTowerSwirlRequest(TowerSwirlRequest const& request, S
         {
             floatingTextInstance.m_text = "Cannot swirl that!";
         }
+        else if (result == TowerSwirlResult::HasTopping)
+        {
+            floatingTextInstance.m_text = "Already topped!";
+        }
 
         scFloatingText.m_floatingTextInstances.push_back(floatingTextInstance);
         return false;
@@ -776,6 +840,72 @@ bool STowerSpawner::ProcessTowerSwirlRequest(TowerSwirlRequest const& request, S
 	}
     return true;
 }
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static char const* GetToppingFailedText(TowerToppingResult result)
+{
+    switch (result)
+    {
+        case TowerToppingResult::AtToppingLimit:    return "Already topped!";
+        case TowerToppingResult::NoToppingsLeft:    return "Has every topping!";
+        case TowerToppingResult::NotMaxLevel:       return "Not max level!";
+        case TowerToppingResult::CannotAfford:      return "Cannot Afford!";
+        default:                                    return "Cannot top that!";
+    }
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+bool STowerSpawner::ProcessTowerToppingRequest(TowerToppingRequest const& request, SystemContext const& context) const
+{
+    EntityID const tower = request.m_towerEntityID;
+    if (!context.IsValid(tower))
+    {
+        return false; // Sold on the same frame
+    }
+
+    SCFloatingText& scFloatingText = context.GetSingleton<SCFloatingText>();
+    CTransform const& transform = *context.GetComponentConst<CTransform>(tower);
+
+    FloatingTextInstance floatingTextInstance;
+    floatingTextInstance.m_pos = transform.m_pos;
+    floatingTextInstance.m_lifetimeSeconds = 2.f;
+    floatingTextInstance.m_velocity = Vec2(0.f, 1.f);
+    floatingTextInstance.m_scale = 1.f;
+
+    TowerToppingResult const result = CanAddTopping(tower, context);
+    if (result != TowerToppingResult::Success)
+    {
+        floatingTextInstance.m_tint = Rgba8::Red;
+        floatingTextInstance.m_text = GetToppingFailedText(result);
+        scFloatingText.m_floatingTextInstances.push_back(floatingTextInstance);
+        return false;
+    }
+
+    RandomNumberGenerator& rng = *context.GetSingleton<SCRandomNumberGenerator>().GetRNG();
+    CTower const& towerComp = *context.GetComponentConst<CTower>(tower);
+    ToppingDef const* toppingDef = GetRandomTopping(rng, towerComp.m_toppings);
+    if (!toppingDef || !AddToppingToTower(tower, *toppingDef, context))
+    {
+        return false;
+    }
+
+    RunData& runData = *context.GetSingleton<SCRunData>().m_data;
+    runData.m_attributes.AddValue(AttributeNames::Gold, -StaticGameSettings::s_baseToppingCost);
+
+    CPlaceable& placeable = *context.GetComponent<CPlaceable>(tower);
+    placeable.m_costOfPurchase += StaticGameSettings::s_baseToppingCost;
+
+    floatingTextInstance.m_tint = Rgba8::Gold;
+    floatingTextInstance.m_hasOutline = true;
+    floatingTextInstance.m_text = StringUtils::StringF("%s!", toppingDef->m_displayName.ToCStr());
+    scFloatingText.m_floatingTextInstances.push_back(floatingTextInstance);
+    return true;
+}
+
 
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -971,6 +1101,67 @@ bool AddFlavorToTower(EntityID tower, Name flavorName, bool isBaseFlavor, System
 
     // Todo: handle swirl cosmetics
 
+	return true;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Null if the tower already has them all
+//
+ToppingDef const* GetRandomTopping(RandomNumberGenerator& rng, ToppingList const& excludedToppings)
+{
+	std::vector<ToppingDef const*> validToppings;
+	for (ToppingDef const& toppingDef : ToppingDef::GetAllToppingDefs())
+	{
+		if (!excludedToppings.Has(toppingDef.m_name))
+		{
+			validToppings.push_back(&toppingDef);
+		}
+	}
+
+	if (validToppings.empty())
+	{
+		return nullptr;
+	}
+	int const randomIndex = rng.GetRandomIntInRange(0, static_cast<int>(validToppings.size()) - 1);
+	return validToppings[randomIndex];
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// If the topping has an ability, it replaces the tower's abilities for good. So with several toppings, the last one added
+// that has an ability wins. The flavors stay, and their attributes and flags still go into whatever ability the tower has.
+//
+bool AddToppingToTower(EntityID tower, ToppingDef const& toppingDef, SystemContext const& context)
+{
+	CTower* towerComp = context.GetComponent<CTower>(tower);
+	CAbility* abilityComp = context.GetComponent<CAbility>(tower);
+	if (!towerComp || !abilityComp || !towerComp->m_toppings.Add(toppingDef))
+	{
+		return false;
+	}
+
+	abilityComp->m_globalFlags.m_flags |= toppingDef.m_abilityFlags.m_flags;
+
+	if (toppingDef.m_ability != Name::Invalid)
+	{
+		AbilityDef const* abilityDef = AbilityDef::GetAbilityDef(toppingDef.m_ability);
+		ASSERT_OR_DIE(abilityDef, StringUtils::StringF("AddToppingToTower: AbilityDef not found for ability: %s", toppingDef.m_ability.ToCStr()).c_str());
+
+		for (Ability* oldAbility : abilityComp->m_abilities)
+		{
+			delete oldAbility;
+		}
+		abilityComp->m_abilities.clear();
+
+		Ability* newAbility = abilityDef->MakeAbilityInstance();
+		newAbility->Initialize(context, tower);
+		abilityComp->m_abilities.push_back(newAbility);
+	}
+
+	abilityComp->RebuildAttributes(context, tower); // Adds the topping's attributes
 	return true;
 }
 

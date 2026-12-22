@@ -285,10 +285,11 @@ void SRenderUI::RenderSwirlPreview(SystemContext const& context, TowerSwirlReque
 	bool const isFlavorIntoWall = (!ability || !tower) && placementInfo.m_flavor != Name::Invalid;
 	bool const hasFlavorAlready = tower && tower->m_flavors.Has(placementInfo.m_flavor) && !placeable->m_isFlavorHidden; // Don't give away a Random Flavor ghost's roll
 	bool const isAtSwirlLimit = tower && tower->m_flavors.GetCount() >= runData.GetIntAttribute("SwirlLimit", 0);
+	bool const hasTopping = tower && !tower->m_toppings.IsEmpty();
 	bool const isBelowMaxLevel = tower && !TowerVeterancy::IsMaxLevel(tower->m_veterancyLevel);
 
 	Rgba8 tileTint = Rgba8(0, 255, 0, 127);
-	if (isFlavorIntoWall || hasFlavorAlready || isAtSwirlLimit)
+	if (isFlavorIntoWall || hasFlavorAlready || isAtSwirlLimit || hasTopping)
 	{
 		tileTint = Rgba8(255, 0, 0, 127);
 	}

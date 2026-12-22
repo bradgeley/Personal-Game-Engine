@@ -187,7 +187,8 @@ void RunModifier::GetCurrentDescription(std::string& outStr) const
 //----------------------------------------------------------------------------------------------------------------------
 // One line per attribute, e.g. "Burn: +15%"
 //
-static void AppendAttributes(std::string& outStr, AttributeSet const& attributes)
+template <int MaxAttributes>
+static void AppendAttributes(std::string& outStr, AttributeSet<MaxAttributes> const& attributes)
 {
 	for (int i = 0; i < attributes.m_count; ++i)
 	{
@@ -199,7 +200,7 @@ static void AppendAttributes(std::string& outStr, AttributeSet const& attributes
 		Name const& key = attributes.m_keys[i];
 		AttributeDef const* attributeDef = AttributeDef::GetAttributeDef(key);
 		char const* displayName = attributeDef ? attributeDef->m_displayInfo.m_displayName.ToCStr() : key.ToCStr();
-		outStr += StringUtils::StringF("%s: %s\n", displayName, AttributeSet::FormatAttribute(key, attributes.m_values[i]).c_str());
+		outStr += StringUtils::StringF("%s: %s\n", displayName, AttributeUtils::FormatAttribute(key, attributes.m_values[i]).c_str());
 	}
 }
 
@@ -333,12 +334,12 @@ FlavorAbilityRunModifierDef::FlavorAbilityRunModifierDef(XmlElement const& modEl
 {
 	if (XmlElement const* baseAttributesElem = modElement.FirstChildElement("Attributes"))
 	{
-		m_modifiers = AttributeSet(baseAttributesElem);
+		m_modifiers = AbilityAttributes(baseAttributesElem);
 	}
 
 	if (XmlElement const* perLevelAttributesElem = modElement.FirstChildElement("AttributesPerLevel"))
 	{
-		m_modifiersPerLevel = AttributeSet(perLevelAttributesElem);
+		m_modifiersPerLevel = AbilityAttributes(perLevelAttributesElem);
 	}
 
 	std::string payloadTypesString = XmlUtils::ParseXmlAttribute(modElement, "type", "");
@@ -452,7 +453,7 @@ FlavorAbilityRunModifier::FlavorAbilityRunModifier(FlavorAbilityRunModifierDef c
 
 
 //----------------------------------------------------------------------------------------------------------------------
-AttributeSet FlavorAbilityRunModifier::GetValue() const
+AbilityAttributes FlavorAbilityRunModifier::GetValue() const
 {
 	FlavorAbilityRunModifierDef const& def = GetDef();
 	return def.m_modifiers + (def.m_modifiersPerLevel * static_cast<float>(m_level - 1));
@@ -502,9 +503,9 @@ void FlavorAbilityRunModifier::GetDescription(std::string& outStr) const
 {
 	GetDef().AppendCondition(outStr);
 
-	AttributeSet const& perLevel = GetDef().m_modifiersPerLevel;
-	AttributeSet const currentValues = GetValue();
-	AttributeSet const nextValues = GetDef().m_modifiers + (perLevel * static_cast<float>(m_level));
+	AbilityAttributes const& perLevel = GetDef().m_modifiersPerLevel;
+	AbilityAttributes const currentValues = GetValue();
+	AbilityAttributes const nextValues = GetDef().m_modifiers + (perLevel * static_cast<float>(m_level));
 
 	// Only the attributes that scale per level can change, so they are the only ones worth showing
 	for (int i = 0; i < perLevel.m_count; ++i)
@@ -519,8 +520,8 @@ void FlavorAbilityRunModifier::GetDescription(std::string& outStr) const
 		AttributeDef const* def = AttributeDef::GetAttributeDef(key);
 		char const* displayName = def ? def->m_displayInfo.m_displayName.ToCStr() : key.ToCStr();
 
-		std::string const currentFormatted = AttributeSet::FormatAttribute(key, currentValues.GetValue(key, 0.0));
-		std::string const nextFormatted = AttributeSet::FormatAttribute(key, nextValues.GetValue(key, 0.0));
+		std::string const currentFormatted = AttributeUtils::FormatAttribute(key, currentValues.GetValue(key, 0.0));
+		std::string const nextFormatted = AttributeUtils::FormatAttribute(key, nextValues.GetValue(key, 0.0));
 
 		outStr += StringUtils::StringF("%s: %s -> %s\n", displayName, currentFormatted.c_str(), nextFormatted.c_str());
 	}
@@ -622,17 +623,17 @@ MetaRunModifierDef::MetaRunModifierDef(XmlElement const& modElement) : RunModifi
 
 	if (XmlElement const* baseAttributesElem = modElement.FirstChildElement("Attributes"))
 	{
-		m_modifiers = AttributeSet(baseAttributesElem);
+		m_modifiers = RunAttributes(baseAttributesElem);
 	}
 
 	if (XmlElement const* perLevelAttributesElem = modElement.FirstChildElement("AttributesPerLevel"))
 	{
-		m_modifiersPerLevel = AttributeSet(perLevelAttributesElem);
+		m_modifiersPerLevel = RunAttributes(perLevelAttributesElem);
 	}
 
 	if (XmlElement const* overridesElem = modElement.FirstChildElement("AttributeOverrides"))
 	{
-		m_overrides = AttributeSet(overridesElem);
+		m_overrides = RunAttributes(overridesElem);
 	}
 }
 
@@ -641,14 +642,14 @@ MetaRunModifierDef::MetaRunModifierDef(XmlElement const& modElement) : RunModifi
 //----------------------------------------------------------------------------------------------------------------------
 // The downside of a kiss-curse modifier, eg. "Income: set to 0"
 //
-static void AppendOverrides(std::string& outStr, AttributeSet const& overrides)
+static void AppendOverrides(std::string& outStr, RunAttributes const& overrides)
 {
 	for (int i = 0; i < overrides.m_count; ++i)
 	{
 		Name const& key = overrides.m_keys[i];
 		AttributeDef const* attributeDef = AttributeDef::GetAttributeDef(key);
 		char const* displayName = attributeDef ? attributeDef->m_displayInfo.m_displayName.ToCStr() : key.ToCStr();
-		outStr += StringUtils::StringF("%s: set to %s\n", displayName, AttributeSet::FormatAttribute(key, overrides.m_values[i]).c_str());
+		outStr += StringUtils::StringF("%s: set to %s\n", displayName, AttributeUtils::FormatAttribute(key, overrides.m_values[i]).c_str());
 	}
 }
 
@@ -684,12 +685,12 @@ void MetaRunModifierDef::GetDescription(std::string& outStr) const
 		AttributeDef const* attributeDef = AttributeDef::GetAttributeDef(key);
 		Name displayName = attributeDef ? attributeDef->m_displayInfo.m_displayName : key;
 
-		std::string const baseFormatted = AttributeSet::FormatAttribute(key, baseValue);
+		std::string const baseFormatted = AttributeUtils::FormatAttribute(key, baseValue);
 		outStr += StringUtils::StringF("%s: %s\n", displayName.ToCStr(), baseFormatted.c_str());
 
 		if (m_maxLevel > 1 && perLevelValue != 0.0)
 		{
-			std::string const perLevelFormatted = AttributeSet::FormatAttribute(key, perLevelValue);
+			std::string const perLevelFormatted = AttributeUtils::FormatAttribute(key, perLevelValue);
 			outStr += StringUtils::StringF("Per Level: %s\n", perLevelFormatted.c_str());
 		}
 	}
@@ -712,7 +713,7 @@ MetaRunModifier::MetaRunModifier(MetaRunModifierDef const& def) : RunModifier(de
 
 
 //----------------------------------------------------------------------------------------------------------------------
-AttributeSet MetaRunModifier::GetValue() const
+RunAttributes MetaRunModifier::GetValue() const
 {
 	MetaRunModifierDef const& def = GetDef();
 	return def.m_modifiers + (def.m_modifiersPerLevel * static_cast<float>(m_level - 1));
@@ -742,7 +743,7 @@ void MetaRunModifier::ApplyToRunData(RunData& runData) const
 //----------------------------------------------------------------------------------------------------------------------
 void MetaRunModifier::ApplyOverridesToRunData(RunData& runData) const
 {
-	AttributeSet const& overrides = GetDef().m_overrides;
+	RunAttributes const& overrides = GetDef().m_overrides;
 	for (int i = 0; i < overrides.m_count; ++i)
 	{
 		runData.m_attributes.SetValue(overrides.m_keys[i], overrides.m_values[i]);
@@ -755,12 +756,12 @@ void MetaRunModifier::ApplyOverridesToRunData(RunData& runData) const
 void MetaRunModifier::GetDescription(std::string& outStr) const
 {
 	MetaRunModifierDef const& def = GetDef();
-	AttributeSet const currentValues = GetValue();
+	RunAttributes const currentValues = GetValue();
 
 	if (def.m_maxLevel > 1)
 	{
-		AttributeSet const& perLevel = def.m_modifiersPerLevel;
-		AttributeSet const nextValues = def.m_modifiers + (perLevel * static_cast<float>(m_level));
+		RunAttributes const& perLevel = def.m_modifiersPerLevel;
+		RunAttributes const nextValues = def.m_modifiers + (perLevel * static_cast<float>(m_level));
 
 		// Only the attributes that scale per level can change, so they are the only ones worth showing
 		for (int i = 0; i < perLevel.m_count; ++i)
@@ -775,8 +776,8 @@ void MetaRunModifier::GetDescription(std::string& outStr) const
 			AttributeDef const* attributeDef = AttributeDef::GetAttributeDef(key);
 			char const* displayName = attributeDef ? attributeDef->m_displayInfo.m_displayName.ToCStr() : key.ToCStr();
 
-			std::string const currentFormatted = AttributeSet::FormatAttribute(key, currentValues.GetValue(key, 0.0));
-			std::string const nextFormatted = AttributeSet::FormatAttribute(key, nextValues.GetValue(key, 0.0));
+			std::string const currentFormatted = AttributeUtils::FormatAttribute(key, currentValues.GetValue(key, 0.0));
+			std::string const nextFormatted = AttributeUtils::FormatAttribute(key, nextValues.GetValue(key, 0.0));
 
 			outStr += StringUtils::StringF("%s: %s -> %s\n", displayName, currentFormatted.c_str(), nextFormatted.c_str());
 		}

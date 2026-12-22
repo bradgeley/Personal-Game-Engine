@@ -55,6 +55,7 @@
 #include "SRenderGameUI.h"
 #include "SRenderPuddles.h"
 #include "SRenderSwirls.h"
+#include "SRenderToppings.h"
 #include "SRenderUI.h"
 #include "SRenderWorld.h"
 #include "SRunModifier.h"

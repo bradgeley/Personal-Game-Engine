@@ -1,0 +1,14 @@
+<!--Bradley Christensen - 2022-2026-->
+
+<!-- The order here is the z order: the first topping is drawn at the bottom, and the last one on top of all the others.
+     E.g. whipped cream goes above ChocolateChips in this file, so the chips sit on top of it.
+
+     ability replaces the tower's abilities for good. Leave it out for a topping that keeps them. -->
+<ToppingDefs>
+
+  <ToppingDef name="ChocolateChips" ability="ChocolateChipAttack">
+    <Attributes CritChance="0.1" CritMulti="0.1"/>
+    <DisplayData displayName="Chocolate Chips" spriteSheet="Data/SpriteSheets/Toppings.xml" towerAnim="chocolateChipsTower" projectileAnim="chocolateChipsProj" desc="Turns the tower's attack into projectiles. +10% crit chance and crit multiplier"></DisplayData>
+  </ToppingDef>
+
+</ToppingDefs>

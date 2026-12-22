@@ -572,10 +572,16 @@ void SaveGame::SerializeRun(BinaryArchive& archive, RunData& runData)
 	runData.Serialize(archive);
 	archive.EndSection();
 
+	archive.BeginSection("Banishes");
+	runData.SerializeBanishes(archive);
+	archive.EndSection();
+
 	if (archive.IsWriting() || archive.HasError())
 	{
 		return;
 	}
+
+	runData.AddMissingAttributes();
 
 	// Starting the mission generates its map before the saved one is loaded over it
 	if (runData.m_missionIndex < 0 || runData.m_missionIndex >= static_cast<int>(runData.m_missionGenData.size()))

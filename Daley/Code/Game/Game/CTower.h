@@ -1,6 +1,7 @@
 // Bradley Christensen - 2022-2026
 #pragma once
 #include "FlavorList.h"
+#include "ToppingList.h"
 
 
 
@@ -26,4 +27,7 @@ public:
 	// Veterancy: earned by attacking, see TowerVeterancy.h. Reset when the tower is swirled
 	float m_experience = 0.f;
 	int m_veterancyLevel = 1;
+
+	// Bought at max level. A tower with a topping is finished, so it can't be swirled any more
+	ToppingList m_toppings;
 };
