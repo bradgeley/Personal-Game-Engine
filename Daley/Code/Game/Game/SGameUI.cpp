@@ -11,6 +11,7 @@
 #include "CTags.h"
 #include "CTime.h"
 #include "CTower.h"
+#include "DamageRules.h"
 #include "EntityDef.h"
 #include "FlavorDef.h"
 #include "GameCommon.h"
@@ -61,6 +62,10 @@ static constexpr float INSPECTION_CARD_SECTION_GAP = 14.f;
 static constexpr float INSPECTION_CARD_FOOTER_HEIGHT = 24.f;
 static constexpr float INSPECTION_CARD_FOOTER_TEXT_SIZE = 20.f;
 static Rgba8 const MAGIC_ENEMY_TEXT_TINT = Rgba8(120, 160, 255, 255); // Lighter than the magic outline, to read on the dark card
+static constexpr float ENEMY_STATUS_ICON_GAP = 10.f;
+static constexpr float ENEMY_STATUS_ICON_PADDING = 3.f;
+static constexpr float MIN_SHOWN_VULNERABILITY_MULTIPLIER = 1.005f; // Any lower would read as 1.00x
+static Name const ICONS_SPRITE_SHEET = Name("Data/SpriteSheets/Icons.xml");
 static Name const HEALTH_BAR_ICONS_SPRITE_SHEET = Name("Data/SpriteSheets/HealthBarIcons.xml");
 static Rgba8 const VETERANCY_BAR_TINT = Rgba8(230, 180, 40, 230);
 static constexpr float VETERANCY_LEVEL_LABEL_WIDTH = 56.f;
@@ -716,13 +721,52 @@ static void AddResistRow(UIContext& ui, AABB2& card, char const* label, float re
 
 
 //----------------------------------------------------------------------------------------------------------------------
-// Its name and rarity, health, resistances, and a row for each icon over its health bar right now, with what the icon
-// means as the row's tooltip
+// Vulnerability always multiplies physical damage. Run modifiers can make it multiply burn and poison too
 //
-static void AddEnemyCard(SystemContext const& context, SCUserInterface& userInterface, AssetManager& assetManager, EntityID enemy, bool isPinned)
+static std::string GetVulnerableTooltip(float damageMultiplier, DamageRuleFlags damageRuleFlags)
 {
-	constexpr float iconGap = 10.f;
+	bool const affectsBurn = (damageRuleFlags & DamageRule::VulnAffectsBurn) != 0;
+	bool const affectsPoison = (damageRuleFlags & DamageRule::VulnAffectsPoison) != 0;
 
+	char const* damageTypes = "Physical";
+	if (affectsBurn && affectsPoison)
+	{
+		damageTypes = "Physical, burn and poison";
+	}
+	else if (affectsBurn)
+	{
+		damageTypes = "Physical and burn";
+	}
+	else if (affectsPoison)
+	{
+		damageTypes = "Physical and poison";
+	}
+	return StringUtils::StringF("%s damage taken is multiplied by %.2fx.", damageTypes, damageMultiplier);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static void AddVulnerableRow(SCUserInterface& userInterface, AssetManager& assetManager, AABB2 const& row, float damageMultiplier, DamageRuleFlags damageRuleFlags, InspectionCardHover& hover)
+{
+	UIContext& ui = userInterface.m_ui;
+	AABB2 rowContents = row;
+	AABB2 icon = UILayout::CutLeft(rowContents, rowContents.GetHeight(), ENEMY_STATUS_ICON_GAP);
+	icon.Squeeze(ENEMY_STATUS_ICON_PADDING);
+	AddIcon(userInterface, assetManager, icon, ICONS_SPRITE_SHEET, Name("Damage"), Rgba8::White); // Same icon as the vulnerability run modifiers
+	ui.Label(rowContents, "Vulnerable", Font::AlignLeftCenter);
+	ui.Label(rowContents, StringUtils::StringF("%.2fx", damageMultiplier), Font::AlignRightCenter);
+	TrackHoveredRow(ui, row, GetVulnerableTooltip(damageMultiplier, damageRuleFlags), hover);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Its name and rarity, health, resistances, how vulnerable it is, and a row for each icon over its health bar right now,
+// with what the icon means as the row's tooltip
+//
+static void AddEnemyCard(SystemContext const& context, SCUserInterface& userInterface, AssetManager& assetManager, RunData const& runData, EntityID enemy, bool isPinned)
+{
 	CHealth const* health = context.GetComponentConst<CHealth>(enemy);
 	CEntityName const* entityName = context.GetComponentConst<CEntityName>(enemy);
 	if (!health || !entityName)
@@ -776,9 +820,11 @@ static void AddEnemyCard(SystemContext const& context, SCUserInterface& userInte
 	}
 
 	float contentHeight = INSPECTION_CARD_TITLE_HEIGHT + INSPECTION_CARD_SECTION_GAP + INSPECTION_CARD_ROW_HEIGHT * static_cast<float>(1 + numResists);
-	if (numIcons > 0)
+	bool const isVulnerable = health->m_physTakenMultiplier >= MIN_SHOWN_VULNERABILITY_MULTIPLIER;
+	int const numStatusRows = numIcons + (isVulnerable ? 1 : 0);
+	if (numStatusRows > 0)
 	{
-		contentHeight += INSPECTION_CARD_SECTION_GAP + INSPECTION_CARD_ROW_HEIGHT * static_cast<float>(numIcons);
+		contentHeight += INSPECTION_CARD_SECTION_GAP + INSPECTION_CARD_ROW_HEIGHT * static_cast<float>(numStatusRows);
 	}
 
 	AABB2 card = AddInspectionCardFrame(ui, contentHeight, isPinned);
@@ -811,9 +857,19 @@ static void AddEnemyCard(SystemContext const& context, SCUserInterface& userInte
 		AddResistRow(ui, card, "Poison Resist", health->m_poisonResist);
 	}
 
-	if (numIcons > 0)
+	if (numStatusRows > 0)
 	{
 		UILayout::CutTop(card, INSPECTION_CARD_SECTION_GAP);
+	}
+
+	if (isVulnerable)
+	{
+		AABB2 const vulnerableRow = UILayout::CutTop(card, INSPECTION_CARD_ROW_HEIGHT);
+		AddVulnerableRow(userInterface, assetManager, vulnerableRow, health->m_physTakenMultiplier, runData.m_damageRules.m_flags, hover);
+	}
+
+	if (numIcons > 0)
+	{
 		GridSpriteSheet const* iconSheet = GetSpriteSheet(userInterface, assetManager, HEALTH_BAR_ICONS_SPRITE_SHEET);
 		for (int iconIndex = 0; iconIndex < s_healthBarIconCount; ++iconIndex)
 		{
@@ -825,8 +881,8 @@ static void AddEnemyCard(SystemContext const& context, SCUserInterface& userInte
 			HealthBarIconDef const& iconDef = HealthBarIconDef::GetIconDef(iconIndex);
 			AABB2 const row = UILayout::CutTop(card, INSPECTION_CARD_ROW_HEIGHT);
 			AABB2 rowContents = row;
-			AABB2 icon = UILayout::CutLeft(rowContents, rowContents.GetHeight(), iconGap);
-			icon.Squeeze(3.f);
+			AABB2 icon = UILayout::CutLeft(rowContents, rowContents.GetHeight(), ENEMY_STATUS_ICON_GAP);
+			icon.Squeeze(ENEMY_STATUS_ICON_PADDING);
 			if (iconSheet)
 			{
 				ui.Image(icon, *iconSheet, iconIndex, Rgba8::White); // Each icon's frame is its bit index
@@ -859,7 +915,7 @@ static void AddInspectionCard(SystemContext const& context, SCUserInterface& use
 	}
 	else if (context.GetComponentConst<CHealth>(entity))
 	{
-		AddEnemyCard(context, userInterface, assetManager, entity, isPinned);
+		AddEnemyCard(context, userInterface, assetManager, runData, entity, isPinned);
 	}
 }
 
