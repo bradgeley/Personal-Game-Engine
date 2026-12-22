@@ -23,6 +23,13 @@
 constexpr float MENU_MARGIN = 60.f;
 constexpr float MENU_BUTTON_HEIGHT = 60.f;
 constexpr float MENU_BUTTON_GAP = 18.f;
+
+// A web page can't close itself, so quitting there would only freeze the game
+#if defined(__EMSCRIPTEN__)
+constexpr bool CAN_QUIT = false;
+#else
+constexpr bool CAN_QUIT = true;
+#endif
 constexpr float MENU_BUTTON_TEXT_PADDING = 20.f; // About the same as the space above and below the text
 constexpr float MENU_VERSION_MARGIN = 20.f;
 constexpr float MENU_VERSION_TEXT_SIZE = 28.f;
@@ -209,7 +216,7 @@ void MainMenuState::UpdateMenu()
 	}
 
 	// Everything else in the bottom left
-	constexpr float numButtons = 4.f;
+	constexpr float numButtons = CAN_QUIT ? 4.f : 3.f;
 	constexpr float columnHeight = numButtons * MENU_BUTTON_HEIGHT + (numButtons - 1.f) * MENU_BUTTON_GAP;
 	AABB2 column = UILayout::Anchor(m_ui.GetBounds(), Vec2(300.f, columnHeight), Font::AlignBottomLeft, MENU_MARGIN);
 	// Enter continues if it can. With an out of date save it does nothing, so it doesn't start a run over it by surprise.
@@ -227,9 +234,12 @@ void MainMenuState::UpdateMenu()
 	{
 		choice = MainMenuChoice::OpenSettings;
 	}
-	if (MainMenuButton(m_ui, column, buttonImage, "Quit (Esc)", static_cast<int>(KeyCode::Escape)))
+	if constexpr (CAN_QUIT)
 	{
-		choice = MainMenuChoice::Quit;
+		if (MainMenuButton(m_ui, column, buttonImage, "Quit (Esc)", static_cast<int>(KeyCode::Escape)))
+		{
+			choice = MainMenuChoice::Quit;
+		}
 	}
 
 	// After the whole menu, so only one thing happens even if several buttons were clicked in one slow frame

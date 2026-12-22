@@ -39,5 +39,7 @@ self.addEventListener("fetch", function(event)
         return;
     }
 
-    event.respondWith(fetch(request).then(AddIsolationHeaders));
+    // GitHub Pages lets browsers reuse files for 10 minutes without asking, so after a deploy the page could load a mix of old
+    // and new ones. "no-cache" always asks the server first, but unchanged files still come from the cache.
+    event.respondWith(fetch(request, { cache: "no-cache" }).then(AddIsolationHeaders));
 });
