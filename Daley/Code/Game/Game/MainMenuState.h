@@ -1,6 +1,7 @@
 // Bradley Christensen - 2022-2026
 #pragma once
 #include "GameState.h"
+#include "SettingsMenu.h"
 #include "Engine/Assets/AssetID.h"
 #include "Engine/UI/UIContext.h"
 #include <optional>
@@ -47,4 +48,5 @@ private:
 	bool m_isSaveOutOfDate = false; // There's a save, but from an older version of the game, so it can't be continued
 	std::optional<GameMode> m_newRunToConfirm; // While asking whether to overwrite the save with a new run in this mode
 	bool m_isSettingsOpen = false;
+	SettingsMenuState m_settingsMenu;
 };

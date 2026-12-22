@@ -1,10 +1,35 @@
 // Bradley Christensen - 2022-2026
 #pragma once
+#include "KeyBindings.h"
+#include <cstdint>
+#include <string>
 
 
 
 class UIContext;
 struct UserSettings;
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+enum class SettingsTab : uint8_t
+{
+	General,
+	Controls,
+	Count
+};
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// What the menu remembers between frames. Make a new one whenever the menu is opened
+//
+struct SettingsMenuState
+{
+	SettingsTab m_tab = SettingsTab::General;
+	GameAction m_actionToRebind = GameAction::Count; // Waiting for the player to press its new key. Count if none
+	std::string m_rebindError; // Why the last key pressed couldn't be used
+};
 
 
 
@@ -27,5 +52,5 @@ struct SettingsMenuResult
 //
 namespace SettingsMenu
 {
-	SettingsMenuResult Update(UIContext& ui, UserSettings& settings);
+	SettingsMenuResult Update(UIContext& ui, SettingsMenuState& menu, UserSettings& settings);
 }

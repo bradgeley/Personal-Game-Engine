@@ -107,7 +107,8 @@ void TowerDefenseState::Update(float realDeltaSeconds)
 	}
 
 	bool const isPauseMenuOpen = g_ecs->GetSingleton<SCUserInterface>().m_isPauseMenuOpen;
-    if (deltaSeconds == 0.f && !isPauseMenuOpen && g_input->WasKeyJustPressed(KeyCode::Enter))
+	int const advanceFrameKey = g_userSettings.m_keyBindings.GetKey(GameAction::AdvanceFrame);
+    if (deltaSeconds == 0.f && !isPauseMenuOpen && g_input->WasKeyJustPressed(advanceFrameKey))
     {
 		deltaSeconds = 0.0166f; // force a single frame update while paused
     }

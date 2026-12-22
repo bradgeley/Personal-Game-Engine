@@ -36,6 +36,7 @@ public:
     bool IsKeyDown(KeyCode keyCode) const;
     bool WasKeyJustPressed(KeyCode keyCode) const;
     bool WasKeyJustReleased(KeyCode keyCode) const;
+    int GetKeyJustPressed() const; // Key code, or 0 if this isn't a key press
 
     bool IsMouseButtonDown(int mouseButton) const;
     bool WasMouseButtonJustPressed(int mouseButton) const;

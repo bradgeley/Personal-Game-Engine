@@ -99,6 +99,11 @@ static void ReadSettingsFile(UserSettings& settings)
 		game->QueryBoolAttribute("autoOpenModifiers", &settings.m_isAutoOpenModifiersOn);
 	}
 
+	if (XmlElement const* controls = root->FirstChildElement("Controls"))
+	{
+		settings.m_keyBindings.ReadFromXml(*controls);
+	}
+
 	// The file can be edited by hand
 	settings.m_maxFPS = MathUtils::Max(settings.m_maxFPS, 0);
 	settings.m_windowedResolution.x = MathUtils::Clamp(settings.m_windowedResolution.x, MIN_WINDOWED_RESOLUTION, MAX_WINDOWED_RESOLUTION);
@@ -138,6 +143,10 @@ static void WriteSettingsFile(UserSettings const& settings)
 	game->SetAttribute("autoSave", settings.m_isAutoSaveOn);
 	game->SetAttribute("combatText", settings.m_isCombatTextOn);
 	game->SetAttribute("autoOpenModifiers", settings.m_isAutoOpenModifiersOn);
+
+	XmlElement* controls = document.NewElement("Controls");
+	root->InsertEndChild(controls);
+	settings.m_keyBindings.WriteToXml(*controls);
 
 	tinyxml2::XMLPrinter printer;
 	document.Print(&printer);
@@ -350,6 +359,12 @@ static bool PrintUserSettingsCommand(NamedProperties&)
 	DevConsoleUtils::Log(Rgba8::AliceBlue, "Auto save: %s (ToggleAutoSave)", GetOnOffString(settings.m_isAutoSaveOn));
 	DevConsoleUtils::Log(Rgba8::AliceBlue, "Combat text: %s (ToggleCombatText)", GetOnOffString(settings.m_isCombatTextOn));
 	DevConsoleUtils::Log(Rgba8::AliceBlue, "Open modifiers on level up: %s (ToggleAutoOpenModifiers)", GetOnOffString(settings.m_isAutoOpenModifiersOn));
+	for (int actionIndex = 0; actionIndex < static_cast<int>(GameAction::Count); ++actionIndex)
+	{
+		GameAction const action = static_cast<GameAction>(actionIndex);
+		std::string const keyText = settings.m_keyBindings.GetKeyText(action);
+		DevConsoleUtils::Log(Rgba8::AliceBlue, "%s key: %s", KeyBindings::GetDisplayName(action), keyText.empty() ? "none" : keyText.c_str());
+	}
 	return false;
 }
 
@@ -451,5 +466,6 @@ bool UserSettings::IsSameAs(UserSettings const& other) const
 		&& m_sfxVolume == other.m_sfxVolume
 		&& m_isAutoSaveOn == other.m_isAutoSaveOn
 		&& m_isCombatTextOn == other.m_isCombatTextOn
-		&& m_isAutoOpenModifiersOn == other.m_isAutoOpenModifiersOn;
+		&& m_isAutoOpenModifiersOn == other.m_isAutoOpenModifiersOn
+		&& m_keyBindings == other.m_keyBindings;
 }

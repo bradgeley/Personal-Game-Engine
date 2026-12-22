@@ -1,5 +1,6 @@
 // Bradley Christensen - 2022-2026
 #pragma once
+#include "SettingsMenu.h"
 #include "TargetPriority.h"
 #include "UserSettings.h"
 #include "Engine/Assets/AssetID.h"
@@ -44,6 +45,7 @@ public:
 
 	bool m_isPauseMenuOpen = false;							// Updated by SInput
 	bool m_isSettingsOpen = false;							// Updated by SGameUI. In place of the pause menu's buttons
+	SettingsMenuState m_settingsMenu;						// Updated by SGameUI
 
 	// Set by SGameUI. TowerDefenseState applies them once the frame is over, then clears it. Systems can't, because they run on
 	// other threads, and changing the window mode has to happen on the main thread.

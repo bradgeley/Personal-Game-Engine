@@ -16,8 +16,13 @@
 
 
 
-static constexpr float ROW_HEIGHT = 60.f;
-static constexpr float ROW_GAP = 15.f;
+static constexpr float ROW_HEIGHT = 55.f;
+static constexpr float ROW_GAP = 10.f;
+static constexpr float KEY_ROW_HEIGHT = 48.f;
+static constexpr float KEY_ROW_GAP = 8.f;
+static constexpr int NUM_KEY_COLUMNS = 2;
+static Rgba8 const NO_KEY_TINT = Rgba8(130, 40, 40, 230);
+static Rgba8 const NO_KEY_HOVERED_TINT = Rgba8(165, 60, 60, 240);
 
 
 
@@ -123,36 +128,188 @@ static bool AddRendererRow(UIContext& ui, AABB2& column, RendererBackend& backen
 
 
 //----------------------------------------------------------------------------------------------------------------------
-SettingsMenuResult SettingsMenu::Update(UIContext& ui, UserSettings& settings)
+// Returns true if anything changed, same as AddControlsTab
+//
+static bool AddGeneralTab(UIContext& ui, AABB2& column, UserSettings& settings)
+{
+	bool didChange = false;
+	didChange |= AddWindowModeRow(ui, column, settings.m_windowMode);
+	didChange |= ui.Toggle("VSync", AddRow(ui, column, "VSync"), settings.m_isVSyncOn);
+	didChange |= ui.Toggle("MSAA", AddRow(ui, column, "Anti-Aliasing"), settings.m_isMSAAOn);
+	didChange |= AddMaxFPSRow(ui, column, settings.m_maxFPS);
+	didChange |= AddRendererRow(ui, column, settings.m_rendererBackend);
+	didChange |= ui.Toggle("Music", AddRow(ui, column, "Music"), settings.m_isMusicOn);
+
+	std::string const volumeName = StringUtils::StringF("Music Volume: %.0f%%", settings.m_musicVolume * 100.f);
+	didChange |= ui.Slider("MusicVolume", AddRow(ui, column, volumeName), settings.m_musicVolume, 0.f, 1.f);
+
+	std::string const sfxVolumeName = StringUtils::StringF("SFX Volume: %.0f%%", settings.m_sfxVolume * 100.f);
+	didChange |= ui.Slider("SfxVolume", AddRow(ui, column, sfxVolumeName), settings.m_sfxVolume, 0.f, 1.f);
+
+	didChange |= ui.Toggle("AutoSave", AddRow(ui, column, "Auto Save"), settings.m_isAutoSaveOn);
+	didChange |= ui.Toggle("CombatText", AddRow(ui, column, "Combat Text"), settings.m_isCombatTextOn);
+	didChange |= ui.Toggle("AutoOpenModifiers", AddRow(ui, column, "Auto Open Modifiers"), settings.m_isAutoOpenModifiersOn);
+	return didChange;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// While waiting for a key, uses the one pressed this frame. If it can't be used, keeps waiting for another.
+//
+static bool UpdateRebinding(UIContext const& ui, SettingsMenuState& menu, KeyBindings& keyBindings)
+{
+	int const key = ui.GetKeyJustPressed();
+	if (menu.m_actionToRebind == GameAction::Count || key == 0)
+	{
+		return false;
+	}
+
+	menu.m_rebindError.clear();
+	if (key == static_cast<int>(KeyCode::Escape))
+	{
+		menu.m_actionToRebind = GameAction::Count;
+		return false;
+	}
+	if (!keyBindings.TryRebind(menu.m_actionToRebind, key, menu.m_rebindError))
+	{
+		return false;
+	}
+	menu.m_actionToRebind = GameAction::Count;
+	return true;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// The action's name, and a button with its key. Clicking the button waits for a new key, or stops waiting for one.
+// The button is red if the action has no key, which happens when its key is given to another action.
+//
+static void AddKeyRow(UIContext& ui, AABB2 row, SettingsMenuState& menu, KeyBindings const& keyBindings, GameAction action)
+{
+	bool const isWaitingForKey = menu.m_actionToRebind == action;
+	std::string keyText = keyBindings.GetKeyText(action);
+	Rgba8 const normalButtonTint = ui.m_style.m_buttonTint;
+	Rgba8 const normalHoveredTint = ui.m_style.m_buttonHoveredTint;
+	if (keyText.empty())
+	{
+		keyText = "None";
+		ui.m_style.m_buttonTint = NO_KEY_TINT;
+		ui.m_style.m_buttonHoveredTint = NO_KEY_HOVERED_TINT;
+	}
+
+	AABB2 const buttonBounds = UILayout::CutRight(row, row.GetWidth() * 0.4f);
+	ui.Label(row, KeyBindings::GetDisplayName(action), Font::AlignLeftCenter);
+
+	UIButtonParams params;
+	params.m_isSelected = isWaitingForKey;
+	params.m_isClickedOnPress = true; // So a key pressed before letting go of the mouse still counts
+	if (ui.Button(UIID("KeyBinding", static_cast<int>(action)), buttonBounds, isWaitingForKey ? "Press a key" : keyText, params))
+	{
+		menu.m_actionToRebind = isWaitingForKey ? GameAction::Count : action;
+		menu.m_rebindError.clear();
+	}
+	ui.m_style.m_buttonTint = normalButtonTint;
+	ui.m_style.m_buttonHoveredTint = normalHoveredTint;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static bool AddControlsTab(UIContext& ui, AABB2& column, SettingsMenuState& menu, KeyBindings& keyBindings)
+{
+	bool didChange = UpdateRebinding(ui, menu, keyBindings);
+
+	// Fills the left column first
+	constexpr int numActions = static_cast<int>(GameAction::Count);
+	constexpr int rowsPerColumn = (numActions + NUM_KEY_COLUMNS - 1) / NUM_KEY_COLUMNS;
+	constexpr float keyRowStride = KEY_ROW_HEIGHT + KEY_ROW_GAP;
+	AABB2 const keyArea = UILayout::CutTop(column, static_cast<float>(rowsPerColumn) * keyRowStride, KEY_ROW_GAP);
+	for (int columnIndex = 0; columnIndex < NUM_KEY_COLUMNS; ++columnIndex)
+	{
+		AABB2 keyColumn = UILayout::GetColumn(keyArea, columnIndex, NUM_KEY_COLUMNS, 50.f);
+		for (int rowIndex = 0; rowIndex < rowsPerColumn; ++rowIndex)
+		{
+			int const actionIndex = columnIndex * rowsPerColumn + rowIndex;
+			if (actionIndex < numActions)
+			{
+				AABB2 const row = UILayout::CutTop(keyColumn, KEY_ROW_HEIGHT, KEY_ROW_GAP);
+				AddKeyRow(ui, row, menu, keyBindings, static_cast<GameAction>(actionIndex));
+			}
+		}
+	}
+
+	AABB2 bottomRow = UILayout::CutTop(column, ROW_HEIGHT);
+	if (ui.Button("ResetKeyBindings", UILayout::CutRight(bottomRow, 300.f, 20.f), "Reset to Defaults"))
+	{
+		keyBindings.ResetToDefaults();
+		menu.m_actionToRebind = GameAction::Count;
+		menu.m_rebindError.clear();
+		didChange = true;
+	}
+
+	if (!menu.m_rebindError.empty())
+	{
+		ui.FittedLabel(bottomRow, menu.m_rebindError, Font::AlignLeftCenter, 0.f, Rgba8::Red);
+	}
+	else
+	{
+		bool const isWaitingForKey = menu.m_actionToRebind != GameAction::Count;
+		std::string const helpText = isWaitingForKey ? "Press a key, or Esc to cancel" : "Click a key to change it";
+		ui.FittedLabel(bottomRow, helpText, Font::AlignLeftCenter, 0.f, ui.m_style.m_textTint);
+	}
+	return didChange;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static void AddTabButtons(UIContext& ui, AABB2 const& row, SettingsMenuState& menu)
+{
+	constexpr int numTabs = static_cast<int>(SettingsTab::Count);
+	char const* const tabNames[numTabs] = { "General", "Controls" };
+	for (int tabIndex = 0; tabIndex < numTabs; ++tabIndex)
+	{
+		SettingsTab const tab = static_cast<SettingsTab>(tabIndex);
+		UIButtonParams params;
+		params.m_isSelected = menu.m_tab == tab;
+		if (ui.Button(UIID("SettingsTab", tabIndex), UILayout::GetColumn(row, tabIndex, numTabs, 20.f), tabNames[tabIndex], params))
+		{
+			menu.m_tab = tab;
+			menu.m_actionToRebind = GameAction::Count;
+			menu.m_rebindError.clear();
+		}
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+SettingsMenuResult SettingsMenu::Update(UIContext& ui, SettingsMenuState& menu, UserSettings& settings)
 {
 	SettingsMenuResult result;
 
-	AABB2 column = UILayout::Anchor(ui.GetBounds(), Vec2(900.f, 1125.f), Font::AlignCentered);
+	// From before this frame's keys are handled, so the Escape that cancels changing a key doesn't also close the menu
+	bool const wasWaitingForKey = menu.m_actionToRebind != GameAction::Count;
+
+	AABB2 column = UILayout::Anchor(ui.GetBounds(), Vec2(1000.f, 1050.f), Font::AlignCentered);
 	ui.Panel(column);
-	column.Squeeze(50.f);
+	column.Squeeze(40.f);
 
-	ui.Label(UILayout::CutTop(column, 80.f, 40.f), "Settings", Font::AlignCentered, 60.f, Rgba8::AliceBlue);
-
-	result.m_didChange |= AddWindowModeRow(ui, column, settings.m_windowMode);
-	result.m_didChange |= ui.Toggle("VSync", AddRow(ui, column, "VSync"), settings.m_isVSyncOn);
-	result.m_didChange |= ui.Toggle("MSAA", AddRow(ui, column, "Anti-Aliasing"), settings.m_isMSAAOn);
-	result.m_didChange |= AddMaxFPSRow(ui, column, settings.m_maxFPS);
-	result.m_didChange |= AddRendererRow(ui, column, settings.m_rendererBackend);
-	result.m_didChange |= ui.Toggle("Music", AddRow(ui, column, "Music"), settings.m_isMusicOn);
-
-	std::string const volumeName = StringUtils::StringF("Music Volume: %.0f%%", settings.m_musicVolume * 100.f);
-	result.m_didChange |= ui.Slider("MusicVolume", AddRow(ui, column, volumeName), settings.m_musicVolume, 0.f, 1.f);
-
-	std::string const sfxVolumeName = StringUtils::StringF("SFX Volume: %.0f%%", settings.m_sfxVolume * 100.f);
-	result.m_didChange |= ui.Slider("SfxVolume", AddRow(ui, column, sfxVolumeName), settings.m_sfxVolume, 0.f, 1.f);
-
-	result.m_didChange |= ui.Toggle("AutoSave", AddRow(ui, column, "Auto Save"), settings.m_isAutoSaveOn);
-	result.m_didChange |= ui.Toggle("CombatText", AddRow(ui, column, "Combat Text"), settings.m_isCombatTextOn);
-	result.m_didChange |= ui.Toggle("AutoOpenModifiers", AddRow(ui, column, "Auto Open Modifiers"), settings.m_isAutoOpenModifiersOn);
+	ui.Label(UILayout::CutTop(column, 70.f, 15.f), "Settings", Font::AlignCentered, 60.f, Rgba8::AliceBlue);
+	AddTabButtons(ui, UILayout::CutTop(column, 60.f, 25.f), menu);
 
 	UIButtonParams backParams;
-	backParams.m_hotkey = static_cast<int>(KeyCode::Escape);
-	result.m_didClose = ui.Button("Back", UILayout::CutBottom(column, 80.f), "Back (Esc)", backParams);
+	backParams.m_hotkey = wasWaitingForKey ? 0 : static_cast<int>(KeyCode::Escape);
+	result.m_didClose = ui.Button("Back", UILayout::CutBottom(column, 70.f), "Back (Esc)", backParams);
 
+	if (menu.m_tab == SettingsTab::Controls)
+	{
+		result.m_didChange = AddControlsTab(ui, column, menu, settings.m_keyBindings);
+	}
+	else
+	{
+		result.m_didChange = AddGeneralTab(ui, column, settings);
+	}
 	return result;
 }

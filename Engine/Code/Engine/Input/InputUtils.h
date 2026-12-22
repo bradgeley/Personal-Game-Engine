@@ -1,5 +1,6 @@
 ﻿// Bradley Christensen - 2022-2026
 #pragma once
+#include <string>
 
 
 
@@ -22,3 +23,15 @@ enum class KeyCode : int
 	Period = 190, Comma = 188, Ctrl = 17, Tab = 9, 
     Minus = 189, Plus = 187, LBracket = 219, RBracket = 221,
 };
+
+
+
+//-------------------------------------------------------------------------------------
+namespace InputUtils
+{
+    // What's printed on the key (US layout), e.g. "W", "Space" or "Num 4". Empty for modifiers and anything else without a name
+    std::string GetKeyName(int keyCode);
+    int GetKeyFromName(std::string const& keyName); // 0 if there isn't one
+
+    bool IsModifierKey(int keyCode); // Shift, Ctrl, Alt, Caps Lock, and the Windows and menu keys
+}

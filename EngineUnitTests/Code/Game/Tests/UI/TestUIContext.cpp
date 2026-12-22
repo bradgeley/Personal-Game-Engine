@@ -177,6 +177,25 @@ namespace TestUIContext
 
 
     //----------------------------------------------------------------------------------------------------------------------
+    TEST_F(UIContextTests, ClickedOnPressClicksOnPressAndOnlyOnce)
+    {
+        m_leftParams.m_isClickedOnPress = true;
+
+        MouseDown(s_onLeft);
+        RunFrame();
+        EXPECT_TRUE(m_wasLeftClicked);
+
+        RunFrame(); // Still held
+        EXPECT_FALSE(m_wasLeftClicked);
+
+        MouseUp(s_onLeft);
+        RunFrame();
+        EXPECT_FALSE(m_wasLeftClicked);
+    }
+
+
+
+    //----------------------------------------------------------------------------------------------------------------------
     TEST_F(UIContextTests, ClicksOnReleaseAndOnlyOnce)
     {
         MouseDown(s_onLeft);

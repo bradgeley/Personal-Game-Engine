@@ -430,6 +430,7 @@
     <ClCompile Include="Game\SaveMigration.cpp" />
     <ClCompile Include="Game\GameVersion.cpp" />
     <ClCompile Include="Game\UserSettings.cpp" />
+    <ClCompile Include="Game\KeyBindings.cpp" />
     <ClCompile Include="Game\STowerSpawner.cpp" />
     <ClCompile Include="Game\SVisualEffects.cpp" />
     <ClCompile Include="Game\SRenderHealthBars.cpp" />
@@ -607,6 +608,7 @@
     <ClInclude Include="Game\SaveMigration.h" />
     <ClInclude Include="Game\GameVersion.h" />
     <ClInclude Include="Game\UserSettings.h" />
+    <ClInclude Include="Game\KeyBindings.h" />
     <ClInclude Include="Game\STowerSpawner.h" />
     <ClInclude Include="Game\SVisualEffects.h" />
     <ClInclude Include="Game\SRenderHealthBars.h" />

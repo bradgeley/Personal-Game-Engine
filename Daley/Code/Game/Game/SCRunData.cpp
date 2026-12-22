@@ -734,7 +734,8 @@ float RunData::ApplySell(float costOfPurchase, bool isGhost)
 //----------------------------------------------------------------------------------------------------------------------
 void PlaceableTower::Serialize(BinaryArchive& archive)
 {
-	archive.Serialize(m_towerName, m_flavorName, m_hotkey, m_baseCost, m_cost);
+	char unusedHotkey = 0; // Now in UserSettings. Still saved so that the save format didn't have to change
+	archive.Serialize(m_towerName, m_flavorName, unusedHotkey, m_baseCost, m_cost);
 }
 
 
@@ -774,7 +775,8 @@ void RunData::Serialize(BinaryArchive& archive)
 	SerializeSummary(archive);
 	archive.Serialize(m_missionGenData);
 	archive.Serialize(m_attributes, m_baseAttributes);
-	archive.Serialize(m_numModifierChoicesCompleted, m_placeableTowers, m_towerPlacementKeyBindings);
+	std::array<uint8_t, StaticGameSettings::s_flavorLimit + 1> unusedKeyBindings = {}; // Same as PlaceableTower's hotkey
+	archive.Serialize(m_numModifierChoicesCompleted, m_placeableTowers, unusedKeyBindings);
 	archive.Serialize(m_incomeIntervalSecondsRemaining, m_numActiveModifierChoices, m_currentTimeDilation);
 	archive.Serialize(m_wantsModifierChoice, m_needsModifierRecalculation);
 	if (archive.IsReading())

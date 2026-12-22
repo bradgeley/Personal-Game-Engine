@@ -184,11 +184,7 @@ void SDebugOverlay::Run(SystemContext const& context) const
 		for (size_t i = 0; i < runData.m_placeableTowers.size(); ++i)
 		{
 			PlaceableTower const& tower = runData.m_placeableTowers[i];
-			addDebugOverlayLine(StringUtils::StringF("Placeable Tower %d: %s / %s [%c] Cost: %.1f (Base: %.1f)", (int) i, tower.m_towerName.ToCStr(), tower.m_flavorName.ToCStr(), tower.m_hotkey, tower.m_cost, tower.m_baseCost));
-		}
-		for (size_t i = 0; i < runData.m_towerPlacementKeyBindings.size(); ++i)
-		{
-			addDebugOverlayLine(StringUtils::StringF("Placement Key Binding %d: %c", (int) i, (char) runData.m_towerPlacementKeyBindings[i]));
+			addDebugOverlayLine(StringUtils::StringF("Placeable Tower %d: %s / %s Cost: %.1f (Base: %.1f)", (int) i, tower.m_towerName.ToCStr(), tower.m_flavorName.ToCStr(), tower.m_cost, tower.m_baseCost));
 		}
 
 		addHeader("RunData Attributes");

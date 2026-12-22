@@ -1,5 +1,6 @@
 // Bradley Christensen - 2022-2026
 #pragma once
+#include "KeyBindings.h"
 #include "Engine/Math/IntVec2.h"
 #include "Engine/Renderer/RendererUtils.h"
 #include "Engine/Window/Window.h"
@@ -53,5 +54,8 @@ struct UserSettings
 	// Game
 	bool m_isAutoSaveOn = true; // When the game pauses, and every so often while playing. Leaving for the main menu always saves
 	bool m_isCombatTextOn = true; // Damage numbers
-	bool m_isAutoOpenModifiersOn = true; // Levelling up opens the modifier choices, instead of waiting for M
+	bool m_isAutoOpenModifiersOn = true; // Levelling up opens the modifier choices, instead of waiting for its key
+
+	// Controls
+	KeyBindings m_keyBindings;
 };

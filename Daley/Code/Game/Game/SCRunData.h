@@ -35,7 +35,6 @@ struct PlaceableTower
 
 	Name  m_towerName = Name::Invalid;
 	Name  m_flavorName = Name::Invalid;
-	char  m_hotkey = '0';
 	float m_baseCost = 0.f;
 	float m_cost = 0.f;
 };
@@ -141,8 +140,7 @@ public:
 	int			m_numModifierChoicesCompleted	= 0;
 	std::vector<RunModifier*> m_activeRunModifiers;
 	std::vector<RunModifierDef const*> m_banishedModifiers; // Not offered again. Ones that are already active stay active
-	std::array<PlaceableTower, StaticGameSettings::s_flavorLimit + 1> m_placeableTowers = { "Wall1x1", Name::Invalid, 'T', 5.f, 5.f }; // +1 is for walls, bc they are not a flavor. Start with wall unlocked always.
-	std::array<uint8_t, StaticGameSettings::s_flavorLimit + 1> m_towerPlacementKeyBindings = { 'T', 'Q', 'E', 'R', 'Y' }; // todo: move to some kind of user settings, out of run data
+	std::array<PlaceableTower, StaticGameSettings::s_flavorLimit + 1> m_placeableTowers = { "Wall1x1", Name::Invalid, 5.f, 5.f }; // +1 is for walls, bc they are not a flavor. Start with wall unlocked always.
 	
 	// Resettable Data (resets at the start of each mission)
 	float		m_incomeIntervalSecondsRemaining	= StaticGameSettings::s_baseIncomeInterval;

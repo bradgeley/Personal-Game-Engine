@@ -286,7 +286,7 @@ static void AddTowerBar(SCUserInterface& userInterface, AssetManager& assetManag
 		}
 
 		Name const displayName = flavorDef ? flavorDef->m_displayName : tower.m_towerName;
-		ui.Label(contents, StringUtils::StringF("%s (%c)", displayName.ToCStr(), tower.m_hotkey), Font::AlignLeftCenter, ui.m_style.m_textSize, textTint);
+		ui.Label(contents, g_userSettings.m_keyBindings.AddKeyToText(displayName.ToCStr(), KeyBindings::GetTowerAction(towerIndex)), Font::AlignLeftCenter, ui.m_style.m_textSize, textTint);
 		ui.Label(contents, StringUtils::StringF("%.0f", tower.m_cost), Font::AlignRightCenter, ui.m_style.m_textSize, textTint);
 		ui.Tooltip(row, GetTowerTooltip(tower, flavorDef, canAfford));
 	}
@@ -453,13 +453,13 @@ static void AddVeterancyBar(UIContext& ui, AABB2 const& bounds, CTower const& to
 
 
 //----------------------------------------------------------------------------------------------------------------------
-// The buttons only work on a pinned card, since that's the tower SInput sets the priority on. F works on either.
+// The buttons only work on a pinned card, since that's the tower SInput sets the priority on. The key works on either.
 //
 static void AddTargetPriorityRow(SCUserInterface& userInterface, AABB2 row, CPlaceable const& placeable, bool isPinned,
 	InspectionCardHover& out_hover)
 {
 	UIContext& ui = userInterface.m_ui;
-	ui.Label(row, "Target (F)", Font::AlignLeftCenter);
+	ui.Label(row, g_userSettings.m_keyBindings.AddKeyToText("Target", GameAction::CycleTargetPriority), Font::AlignLeftCenter);
 	UILayout::CutTop(row, 3.f);
 	UILayout::CutBottom(row, 3.f);
 
@@ -483,7 +483,7 @@ static void AddTargetPriorityRow(SCUserInterface& userInterface, AABB2 row, CPla
 
 
 //----------------------------------------------------------------------------------------------------------------------
-// Only works on a pinned card, like the target priority buttons. C works on either.
+// Only works on a pinned card, like the target priority buttons. The key works on either.
 //
 static void AddToppingButton(SCUserInterface& userInterface, AABB2 row, bool canAfford, bool isPinned, InspectionCardHover& out_hover)
 {
@@ -494,7 +494,8 @@ static void AddToppingButton(SCUserInterface& userInterface, AABB2 row, bool can
 	UIButtonParams params;
 	params.m_isEnabled = isPinned && canAfford;
 	params.m_isSolid = isPinned; // The hovered card lets the mouse through to the tower, or the card would flicker
-	std::string const text = StringUtils::StringF("Add Topping (C): %.0f gold", StaticGameSettings::s_baseToppingCost);
+	std::string const name = g_userSettings.m_keyBindings.AddKeyToText("Add Topping", GameAction::AddTopping);
+	std::string const text = StringUtils::StringF("%s: %.0f gold", name.c_str(), StaticGameSettings::s_baseToppingCost);
 	if (ui.Button("AddTopping", row, text, params))
 	{
 		userInterface.m_requests.m_addTopping = true;
@@ -698,7 +699,7 @@ static void AddTowerCard(SystemContext const& context, SCUserInterface& userInte
 	Rgba8 const refundTint = placeable->m_isGhost ? ui.m_style.m_textTint : sellsLeftTint; // Selling a ghost doesn't use one
 	Rgba8 const sellTint = canSellWithKey ? refundTint : ui.m_style.m_disabledTextTint;
 	AABB2 const sellRow = UILayout::CutTop(card, rowHeight);
-	ui.Label(sellRow, "Sell (Z)", Font::AlignLeftCenter, ui.m_style.m_textSize, sellTint);
+	ui.Label(sellRow, g_userSettings.m_keyBindings.AddKeyToText("Sell", GameAction::SellTower), Font::AlignLeftCenter, ui.m_style.m_textSize, sellTint);
 	ui.Label(sellRow, StringUtils::StringF("+%s gold", AttributeUtils::FormatAttribute(AttributeNames::Gold, runData.GetSellRefund(placeable->m_costOfPurchase, placeable->m_isGhost)).c_str()), Font::AlignRightCenter, ui.m_style.m_textSize, sellTint);
 
 	AABB2 const sellsLeftRow = UILayout::CutTop(card, rowHeight);
@@ -981,7 +982,7 @@ static void AddModifierCard(SCUserInterface& userInterface, AssetManager& assetM
 	AABB2 const mainIconBounds = UILayout::Anchor(UILayout::CutTop(contents, 180.f, 30.f), Vec2(180.f, 180.f), Font::AlignCentered);
 	AddModifierIcons(userInterface, assetManager, mainIconBounds, *modifierDef);
 
-	ui.Label(UILayout::CutBottom(contents, 40.f, 10.f), StringUtils::StringF("Select (%i)", choiceIndex + 1), Font::AlignCentered);
+	ui.Label(UILayout::CutBottom(contents, 40.f, 10.f), g_userSettings.m_keyBindings.AddKeyToText("Select", KeyBindings::GetModifierChoiceAction(choiceIndex)), Font::AlignCentered);
 	ui.Label(contents, font.WrapText(ui.m_style.m_textSize, contents.GetWidth(), description), Font::AlignTopCenter);
 }
 
@@ -1079,7 +1080,7 @@ static void AddGameSpeed(UIContext& ui, RunData const& runData, UserInterfaceReq
 
 
 //----------------------------------------------------------------------------------------------------------------------
-// Bottom center, while there are modifiers to choose and any left to offer (not all maxed). SInput handles the M key
+// Bottom center, while there are modifiers to choose and any left to offer (not all maxed). SInput handles its key
 //
 static void AddModifierButton(UIContext& ui, RunData const& runData, float realTimeSeconds, UserInterfaceRequests& requests)
 {
@@ -1095,17 +1096,18 @@ static void AddModifierButton(UIContext& ui, RunData const& runData, float realT
 		return;
 	}
 
-	std::string text = "Hide Modifiers (M)";
+	std::string text = "Hide Modifiers";
 	Rgba8 const normalTextTint = ui.m_style.m_textTint;
 	if (!runData.m_wantsModifierChoice)
 	{
-		text = numChoices == 1 ? "Choose a Modifier (M)" : StringUtils::StringF("Choose %i Modifiers (M)", numChoices);
+		text = numChoices == 1 ? "Choose a Modifier" : StringUtils::StringF("Choose %i Modifiers", numChoices);
 
 		// Pulse, so it gets noticed
 		float const opacity = MathUtils::RangeMap(MathUtils::SinDegrees(360.f * realTimeSeconds), -1.f, 1.f, 0.5f, 1.f);
 		ui.m_style.m_textTint.a = static_cast<uint8_t>(opacity * 255.f);
 	}
 
+	text = g_userSettings.m_keyBindings.AddKeyToText(text, GameAction::ToggleModifiers);
 	AABB2 const bounds = UILayout::Anchor(ui.GetBounds(), Vec2(420.f, 60.f), Font::AlignBottomCenter, HUD_PADDING * 0.5f);
 	requests.m_toggleModifierChoice = ui.Button("ToggleModifierChoice", bounds, text);
 	ui.m_style.m_textTint = normalTextTint;
@@ -1152,7 +1154,16 @@ static void AddPausedBanner(UIContext& ui)
 	ui.Panel(panel);
 	panel.Squeeze(10.f);
 	ui.Label(UILayout::CutTop(panel, 45.f), "Paused", Font::AlignCentered, 45.f, ui.m_style.m_textTint);
-	ui.FittedLabel(panel, "Space to resume, Enter to advance a frame");
+
+	std::string const pauseKey = g_userSettings.m_keyBindings.GetKeyText(GameAction::Pause);
+	std::string const advanceFrameKey = g_userSettings.m_keyBindings.GetKeyText(GameAction::AdvanceFrame);
+	std::string text = pauseKey.empty() ? "" : pauseKey + " to resume";
+	if (!advanceFrameKey.empty())
+	{
+		text += text.empty() ? "" : ", ";
+		text += advanceFrameKey + " to advance a frame";
+	}
+	ui.FittedLabel(panel, text);
 }
 
 
@@ -1250,7 +1261,7 @@ static void AddPauseMenu(SCUserInterface& userInterface, AssetManager& assetMana
 	if (userInterface.m_isSettingsOpen)
 	{
 		UserSettings settings = g_userSettings;
-		SettingsMenuResult const result = SettingsMenu::Update(ui, settings);
+		SettingsMenuResult const result = SettingsMenu::Update(ui, userInterface.m_settingsMenu, settings);
 		if (result.m_didChange)
 		{
 			userInterface.m_changedSettings = settings;
@@ -1292,12 +1303,13 @@ static void AddPauseMenu(SCUserInterface& userInterface, AssetManager& assetMana
 	ui.Label(UILayout::CutTop(column, 80.f, 30.f), "Paused", Font::AlignCentered, 60.f, Rgba8::AliceBlue);
 
 	UIButtonParams resumeParams;
-	resumeParams.m_hotkey = static_cast<int>(KeyCode::Space);
-	requests.m_resume = ui.Button("Resume", UILayout::CutTop(column, buttonHeight, buttonGap), "Resume (Space)", resumeParams);
+	resumeParams.m_hotkey = g_userSettings.m_keyBindings.GetKey(GameAction::Pause);
+	requests.m_resume = ui.Button("Resume", UILayout::CutTop(column, buttonHeight, buttonGap), g_userSettings.m_keyBindings.AddKeyToText("Resume", GameAction::Pause), resumeParams);
 
 	if (ui.Button("OpenSettings", UILayout::CutTop(column, buttonHeight, buttonGap), "Settings"))
 	{
 		userInterface.m_isSettingsOpen = true;
+		userInterface.m_settingsMenu = SettingsMenuState();
 	}
 
 	requests.m_save = ui.Button("Save", UILayout::CutTop(column, buttonHeight, buttonGap), "Save");
@@ -1325,8 +1337,9 @@ static void AddMissionResult(UIContext& ui, RunData const& runData, UserInterfac
 	ui.Label(UILayout::CutTop(column, 100.f, 30.f), isDefeat ? "Defeat" : "Victory", Font::AlignCentered, 90.f, isDefeat ? Rgba8::Red : Rgba8::Green);
 
 	UIButtonParams params;
-	params.m_hotkey = static_cast<int>(KeyCode::Space);
-	requests.m_leaveFinishedMission = ui.Button("LeaveFinishedMission", column, isDefeat ? "Main Menu (Space)" : "Continue (Space)", params);
+	params.m_hotkey = g_userSettings.m_keyBindings.GetKey(GameAction::Pause);
+	std::string const text = g_userSettings.m_keyBindings.AddKeyToText(isDefeat ? "Main Menu" : "Continue", GameAction::Pause);
+	requests.m_leaveFinishedMission = ui.Button("LeaveFinishedMission", column, text, params);
 }
 
 

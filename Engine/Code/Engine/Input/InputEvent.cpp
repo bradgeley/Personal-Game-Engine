@@ -60,6 +60,14 @@ bool InputEvent::WasKeyJustReleased(KeyCode keyCode) const
 
 
 //----------------------------------------------------------------------------------------------------------------------
+int InputEvent::GetKeyJustPressed() const
+{
+    return m_type == InputEventType::KeyPressed ? m_code : 0;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 bool InputEvent::IsMouseButtonDown(int mouseButton) const
 {
     return mouseButton >= 0 && mouseButton < MAX_INPUT_MOUSE_BUTTONS && m_mouseButtonsDown[mouseButton];

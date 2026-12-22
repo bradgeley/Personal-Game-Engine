@@ -274,6 +274,9 @@
     <ClCompile Include="Game\UserSettings.cpp">
       <Filter>Game</Filter>
     </ClCompile>
+    <ClCompile Include="Game\KeyBindings.cpp">
+      <Filter>Game</Filter>
+    </ClCompile>
     <ClCompile Include="Game\SaveGame.cpp">
       <Filter>ECS\Systems\SaveLoad</Filter>
     </ClCompile>
@@ -814,6 +817,9 @@
       <Filter>Definitions</Filter>
     </ClInclude>
     <ClInclude Include="Game\UserSettings.h">
+      <Filter>Game</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\KeyBindings.h">
       <Filter>Game</Filter>
     </ClInclude>
     <ClInclude Include="Game\SaveGame.h">

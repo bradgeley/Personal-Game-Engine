@@ -23,6 +23,7 @@ class Window;
 struct UIButtonParams
 {
 	int m_hotkey = 0; // Key code that does the same as clicking it. 0 means none
+	bool m_isClickedOnPress = false; // Clicks as soon as the mouse goes down on it, instead of when it comes back up
 	bool m_isEnabled = true;
 	bool m_isSelected = false; // Highlighted
 	bool m_isSolid = true; // False lets the mouse through, e.g. a disabled button on a see-through panel
@@ -84,6 +85,9 @@ public:
 	// Widgets added while this is false are drawn, but ignore the mouse and hotkeys. True again every BeginFrame.
 	void SetIsInteractive(bool isInteractive);
 
+	// Key code of the first key pressed this frame, or 0. For things like picking a hotkey, UIButtonParams::m_hotkey is simpler
+	int GetKeyJustPressed() const;
+
 	AABB2 GetBounds() const; // The whole screen, in UI units
 	Vec2 GetMousePosition() const;
 	float GetTextWidth(std::string const& text) const; // At the style's text size
@@ -102,7 +106,7 @@ private:
 	void CheckIDIsUnique(UIID const& id, std::string const& text);
 	bool CanInteract() const;
 	int AddButton(UIID const& id, AABB2 const& bounds, std::string const& text, Rgba8 const& normalTint, UIButtonParams const& params);
-	int CountClicks(UIID const& id, AABB2 const& bounds, int hotkey);
+	int CountClicks(UIID const& id, AABB2 const& bounds, UIButtonParams const& params);
 	bool UpdateSlider(UIID const& id, AABB2 const& bounds, float& out_mouseX);
 	Vec2 GetUIPosition(Vec2 const& mouseClientRelativePosition) const;
 

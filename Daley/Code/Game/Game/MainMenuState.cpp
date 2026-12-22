@@ -253,6 +253,7 @@ void MainMenuState::UpdateMenu()
 		case MainMenuChoice::OpenSettings:
 		{
 			m_isSettingsOpen = true;
+			m_settingsMenu = SettingsMenuState();
 			break;
 		}
 		case MainMenuChoice::Quit:
@@ -352,7 +353,7 @@ void MainMenuState::UpdateConfirmNewRun()
 //----------------------------------------------------------------------------------------------------------------------
 void MainMenuState::UpdateSettings()
 {
-	SettingsMenuResult const result = SettingsMenu::Update(m_ui, g_userSettings);
+	SettingsMenuResult const result = SettingsMenu::Update(m_ui, m_settingsMenu, g_userSettings);
 	if (result.m_didChange)
 	{
 		g_userSettings.Apply();

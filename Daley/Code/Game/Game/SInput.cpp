@@ -20,6 +20,7 @@
 #include "SCWaves.h"
 #include "SCWindow.h"
 #include "SCWorld.h"
+#include "UserSettings.h"
 #include "Engine/Core/NamedProperties.h"
 #include "Engine/ECS/SystemContext.h"
 #include "Engine/Events/EventSystem.h"
@@ -623,6 +624,7 @@ static bool HandleInputEvent(InputEvent const& event, SystemContext const& conte
 	SCWaves const& waves = context.GetSingletonConst<SCWaves>();
 	SCCamera const& camera = context.GetSingletonConst<SCCamera>();
 	UIContext const& ui = context.GetSingletonConst<SCUserInterface>().m_ui;
+	KeyBindings const& keyBindings = g_userSettings.m_keyBindings;
 
 	// Write Dependencies
 	SCInputSystem& scInput = context.GetSingleton<SCInputSystem>();
@@ -638,11 +640,11 @@ static bool HandleInputEvent(InputEvent const& event, SystemContext const& conte
 	}
 
 	// Game speed up/slow down
-	if (event.WasKeyJustPressed(KeyCode::Plus))
+	if (event.WasKeyJustPressed(keyBindings.GetKey(GameAction::SpeedUp)))
 	{
 		MultiplyGameSpeed(runData, 2.f);
 	}
-	else if (event.WasKeyJustPressed(KeyCode::Minus))
+	else if (event.WasKeyJustPressed(keyBindings.GetKey(GameAction::SlowDown)))
 	{
 		MultiplyGameSpeed(runData, 0.5f);
 	}
@@ -650,7 +652,7 @@ static bool HandleInputEvent(InputEvent const& event, SystemContext const& conte
 	bool wantedModifierChoice = runData.m_wantsModifierChoice;
 	bool const hasModifierChoices = runData.GetIntAttribute(AttributeNames::ModifierChoices) > 0;
 	bool const canChooseModifier = hasModifierChoices && (runData.m_numActiveModifierChoices > 0 || runData.HasModifiersToOffer());
-	if ((event.WasKeyJustPressed('M') && canChooseModifier) // M to toggle mod selection, same as the button
+	if ((event.WasKeyJustPressed(keyBindings.GetKey(GameAction::ToggleModifiers)) && canChooseModifier) // Toggles mod selection, same as the button
 		|| (runData.m_wantsModifierChoice && event.WasKeyJustPressed(KeyCode::Escape))) // Esc to cancel mod selection
 	{
 		ToggleModifierChoice(runData, gameState);
@@ -663,15 +665,15 @@ static bool HandleInputEvent(InputEvent const& event, SystemContext const& conte
 		{
 			// Already picked this frame
 		}
-		else if (event.WasKeyJustPressed('1'))
+		else if (event.WasKeyJustPressed(keyBindings.GetKey(GameAction::ModifierChoice0)))
 		{
 			scInput.m_modifierChoice = 0;
 		}
-		else if (event.WasKeyJustPressed('2'))
+		else if (event.WasKeyJustPressed(keyBindings.GetKey(GameAction::ModifierChoice1)))
 		{
 			scInput.m_modifierChoice = 1;
 		}
-		else if (event.WasKeyJustPressed('3'))
+		else if (event.WasKeyJustPressed(keyBindings.GetKey(GameAction::ModifierChoice2)))
 		{
 			scInput.m_modifierChoice = 2;
 		}
@@ -681,7 +683,7 @@ static bool HandleInputEvent(InputEvent const& event, SystemContext const& conte
 	}
 
 	// HUD Toggle
-	if (event.WasKeyJustPressed('H'))
+	if (event.WasKeyJustPressed(keyBindings.GetKey(GameAction::ToggleHud)))
 	{
 		SCRenderer& scRenderer = context.GetSingleton<SCRenderer>();
 		scRenderer.m_isHudEnabled = !scRenderer.m_isHudEnabled;
@@ -701,7 +703,7 @@ static bool HandleInputEvent(InputEvent const& event, SystemContext const& conte
 			continue;
 		}
 
-		if (event.WasKeyJustPressed(towerInfo.m_hotkey))
+		if (event.WasKeyJustPressed(keyBindings.GetKey(KeyBindings::GetTowerAction(towerIndex))))
 		{
 			ToggleSelectedTower(scInput, towerIndex);
 			break;
@@ -760,13 +762,13 @@ static bool HandleInputEvent(InputEvent const& event, SystemContext const& conte
 	}
 
 	// Pause
-	if (event.WasKeyJustPressed(KeyCode::Space))
+	if (event.WasKeyJustPressed(keyBindings.GetKey(GameAction::Pause)))
 	{
 		gameState.TogglePaused();
 	}
 
 	// Sell
-	if (event.WasKeyJustPressed('Z') && !isMouseOverUI)
+	if (event.WasKeyJustPressed(keyBindings.GetKey(GameAction::SellTower)) && !isMouseOverUI)
 	{
 		EntityID tower = GetTowerAtWorldPos(context, mouseWorldLocation);
 		if (tower != EntityID::Invalid)
@@ -776,13 +778,13 @@ static bool HandleInputEvent(InputEvent const& event, SystemContext const& conte
 	}
 
 	// Target priority
-	if (event.WasKeyJustPressed('F'))
+	if (event.WasKeyJustPressed(keyBindings.GetKey(GameAction::CycleTargetPriority)))
 	{
 		CycleTargetPriority(context, mouseWorldLocation, isMouseOverUI);
 	}
 
 	// Topping, on the pinned tower or else the one under the mouse
-	if (event.WasKeyJustPressed('C'))
+	if (event.WasKeyJustPressed(keyBindings.GetKey(GameAction::AddTopping)))
 	{
 		bool const isPinnedTower = RequestTopping(context, scInput.m_pinnedEntity);
 		if (!isPinnedTower && !isMouseOverUI)
@@ -850,19 +852,21 @@ void SInput::Run(SystemContext const& context) const
 	camera.m_frameZoomDelta = isMouseOverUI ? 0 : inputSystem.GetMouseWheelChange();
 	camera.m_framePanDirection = Vec2::ZeroVector;
 	camera.m_relativeZoomFocusPoint = relMousePos;
-	if (relMousePos.x < edgePanSize || inputSystem.IsKeyDown(KeyCode::Left) || (inputSystem.IsKeyDown('A') && !inputSystem.IsKeyDown(KeyCode::Ctrl)))
+	KeyBindings const& keyBindings = g_userSettings.m_keyBindings;
+	bool const isCtrlDown = inputSystem.IsKeyDown(KeyCode::Ctrl); // Ctrl+S saves, etc
+	if (relMousePos.x < edgePanSize || inputSystem.IsKeyDown(KeyCode::Left) || (inputSystem.IsKeyDown(keyBindings.GetKey(GameAction::PanLeft)) && !isCtrlDown))
 	{
 		camera.m_framePanDirection.x = -1.f;
 	}
-	if (relMousePos.x > 1.f - edgePanSize || inputSystem.IsKeyDown(KeyCode::Right) || (inputSystem.IsKeyDown('D') && !inputSystem.IsKeyDown(KeyCode::Ctrl)))
+	if (relMousePos.x > 1.f - edgePanSize || inputSystem.IsKeyDown(KeyCode::Right) || (inputSystem.IsKeyDown(keyBindings.GetKey(GameAction::PanRight)) && !isCtrlDown))
 	{
 		camera.m_framePanDirection.x = 1.f;
 	}
-	if (relMousePos.y < edgePanSize || inputSystem.IsKeyDown(KeyCode::Down) || (inputSystem.IsKeyDown('S') && !inputSystem.IsKeyDown(KeyCode::Ctrl)))
+	if (relMousePos.y < edgePanSize || inputSystem.IsKeyDown(KeyCode::Down) || (inputSystem.IsKeyDown(keyBindings.GetKey(GameAction::PanDown)) && !isCtrlDown))
 	{
 		camera.m_framePanDirection.y = -1.f;
 	}
-	if (relMousePos.y > 1.f - edgePanSize || inputSystem.IsKeyDown(KeyCode::Up) || (inputSystem.IsKeyDown('W') && !inputSystem.IsKeyDown(KeyCode::Ctrl)))
+	if (relMousePos.y > 1.f - edgePanSize || inputSystem.IsKeyDown(KeyCode::Up) || (inputSystem.IsKeyDown(keyBindings.GetKey(GameAction::PanUp)) && !isCtrlDown))
 	{
 		camera.m_framePanDirection.y = 1.f;
 	}

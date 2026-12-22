@@ -377,6 +377,27 @@ void UIContext::CheckIDIsUnique(UIID const& id, std::string const& text)
 
 
 //----------------------------------------------------------------------------------------------------------------------
+int UIContext::GetKeyJustPressed() const
+{
+	if (!CanInteract())
+	{
+		return 0;
+	}
+
+	for (InputEvent const& event : m_input->GetFrameEvents())
+	{
+		int const key = event.GetKeyJustPressed();
+		if (key != 0)
+		{
+			return key;
+		}
+	}
+	return 0;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 bool UIContext::CanInteract() const
 {
 	return m_isInteractive && m_hasFocus;
@@ -392,7 +413,7 @@ int UIContext::AddButton(UIID const& id, AABB2 const& bounds, std::string const&
 	CheckIDIsUnique(id, text);
 
 	bool const canClick = params.m_isEnabled && CanInteract();
-	int const numClicks = canClick ? CountClicks(id, bounds, params.m_hotkey) : 0;
+	int const numClicks = canClick ? CountClicks(id, bounds, params) : 0;
 	bool const isHovered = canClick && bounds.IsPointInside(m_mousePosition);
 	bool const isPressed = isHovered && m_nextPressedID == id;
 
@@ -451,7 +472,7 @@ int UIContext::AddButton(UIID const& id, AABB2 const& bounds, std::string const&
 // A click is the mouse going down and coming back up on it. Goes through the events in order, so a click isn't missed if
 // it both starts and ends during a slow frame.
 //
-int UIContext::CountClicks(UIID const& id, AABB2 const& bounds, int hotkey)
+int UIContext::CountClicks(UIID const& id, AABB2 const& bounds, UIButtonParams const& params)
 {
 	int numClicks = 0;
 	bool isPressed = m_pressedID == id;
@@ -462,16 +483,20 @@ int UIContext::CountClicks(UIID const& id, AABB2 const& bounds, int hotkey)
 		if (event.WasMouseButtonJustPressed(0))
 		{
 			isPressed = isInside;
+			if (isInside && params.m_isClickedOnPress)
+			{
+				++numClicks;
+			}
 		}
 		else if (event.WasMouseButtonJustReleased(0))
 		{
-			if (isPressed && isInside)
+			if (isPressed && isInside && !params.m_isClickedOnPress)
 			{
 				++numClicks;
 			}
 			isPressed = false;
 		}
-		else if (hotkey != 0 && event.WasKeyJustPressed(hotkey))
+		else if (params.m_hotkey != 0 && event.WasKeyJustPressed(params.m_hotkey))
 		{
 			++numClicks;
 		}

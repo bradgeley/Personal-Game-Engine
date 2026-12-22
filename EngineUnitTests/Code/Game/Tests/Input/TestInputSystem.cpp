@@ -194,4 +194,25 @@ namespace TestInputSystem
         EXPECT_TRUE(m_input.GetFrameEvents()[0].WasKeyJustReleased('A'));
         EXPECT_FALSE(m_input.IsKeyDown('A'));
     }
+
+
+
+    //----------------------------------------------------------------------------------------------------------------------
+    TEST(InputUtilsTests, KeyNamesFindTheirOwnKey)
+    {
+        for (int key = 1; key < MAX_INPUT_KEYS; ++key)
+        {
+            std::string const name = InputUtils::GetKeyName(key);
+            if (!name.empty())
+            {
+                EXPECT_EQ(InputUtils::GetKeyFromName(name), key) << name;
+                EXPECT_FALSE(InputUtils::IsModifierKey(key)) << name;
+            }
+        }
+        EXPECT_EQ(InputUtils::GetKeyName('W'), "W");
+        EXPECT_EQ(InputUtils::GetKeyFromName(""), 0);
+        EXPECT_EQ(InputUtils::GetKeyFromName("Not a key"), 0);
+        EXPECT_TRUE(InputUtils::IsModifierKey(static_cast<int>(KeyCode::Shift)));
+        EXPECT_TRUE(InputUtils::IsModifierKey(static_cast<int>(KeyCode::Ctrl)));
+    }
 }
