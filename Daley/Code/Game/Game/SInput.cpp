@@ -20,6 +20,8 @@
 #include "SCWaves.h"
 #include "SCWindow.h"
 #include "SCWorld.h"
+#include "STowerSpawner.h"
+#include "ToppingDef.h"
 #include "UserSettings.h"
 #include "Engine/Core/NamedProperties.h"
 #include "Engine/ECS/SystemContext.h"
@@ -40,7 +42,7 @@ static constexpr float MIN_ENEMY_PICK_RADIUS = 0.35f;	// So small enemies aren't
 static constexpr float MAGIC_ENEMY_PICK_WEIGHT = 1.5f;
 static constexpr float RARE_ENEMY_PICK_WEIGHT = 2.f;	// Bosses too
 
-// Painting towers: dragging the placing click keeps placing the picked tower under the mouse. No hold time: it got in the way
+// Painting towers: dragging the placing click keeps placing the picked tower or topping under the mouse. No hold time: it got in the way
 // of placing two walls side by side.
 static constexpr float PAINT_DRAG_DISTANCE = 0.25f * StaticWorldSettings::s_tileWidth;
 static constexpr float PAINT_STEP_DISTANCE = StaticWorldSettings::s_tileHalfWidth;	// So a fast drag doesn't skip spots
@@ -61,6 +63,7 @@ void SInput::Startup()
 	SCInputSystem& scInput = g_ecs->GetSingleton<SCInputSystem>();
 	scInput.m_inspectedEntity = EntityID::Invalid;
 	scInput.m_pinnedEntity = EntityID::Invalid;
+	scInput.m_toppingIndex = -1; // This run might not have that slot unlocked
 
 	SCRunData& scRunData = g_ecs->GetSingleton<SCRunData>();
 	RunData& runData = *scRunData.m_data;
@@ -255,16 +258,6 @@ static void ToggleModifierChoice(RunData& runData, GameState& gameState)
 
 
 //----------------------------------------------------------------------------------------------------------------------
-// Picks a tower to place, or puts it back if it's already picked
-//
-static void ToggleSelectedTower(SCInputSystem& scInput, int towerIndex)
-{
-	scInput.m_towerPlacementIndex = scInput.m_towerPlacementIndex == towerIndex ? -1 : towerIndex;
-}
-
-
-
-//----------------------------------------------------------------------------------------------------------------------
 // The game is paused while it's open
 //
 static void OpenPauseMenu(SCUserInterface& userInterface, GameState& gameState)
@@ -294,7 +287,7 @@ static void ClosePauseMenu(SCUserInterface& userInterface, GameState& gameState)
 
 
 //----------------------------------------------------------------------------------------------------------------------
-// The click that placed or swirled a tower went down. It turns into painting if it's dragged, see UpdateTowerPainting
+// The click that placed, swirled or topped a tower went down. It turns into painting if it's dragged, see UpdatePainting
 //
 static void StartPaintStroke(SCInputSystem& scInput, Vec2 const& clickWorldPos)
 {
@@ -320,14 +313,53 @@ static void EndPaintStroke(SCInputSystem& scInput)
 
 
 //----------------------------------------------------------------------------------------------------------------------
-// The placing click let go. Like a single click, the tower stays picked only while Shift is held.
+// Picks a tower to place, or puts it back if it's already picked
+//
+static void ToggleSelectedTower(SCInputSystem& scInput, int towerIndex)
+{
+	if (scInput.m_toppingIndex != -1) // Or a stroke of the topping would go on with the tower
+	{
+		scInput.m_toppingIndex = -1;
+		EndPaintStroke(scInput);
+	}
+	scInput.m_towerPlacementIndex = scInput.m_towerPlacementIndex == towerIndex ? -1 : towerIndex;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// The same for a topping to put on towers
+//
+static void ToggleSelectedTopping(SCInputSystem& scInput, int toppingIndex)
+{
+	EndPaintStroke(scInput);
+	scInput.m_towerPlacementIndex = -1;
+	scInput.m_toppingIndex = scInput.m_toppingIndex == toppingIndex ? -1 : toppingIndex;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Puts back the picked tower or topping
+//
+static void ClearSelection(SCInputSystem& scInput)
+{
+	EndPaintStroke(scInput);
+	scInput.m_towerPlacementIndex = -1;
+	scInput.m_toppingIndex = -1;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// The placing click let go. Like a single click, the tower or topping stays picked only while Shift is held.
 //
 static void ReleasePlacementClick(SCInputSystem& scInput, bool isShiftDown)
 {
 	EndPaintStroke(scInput);
 	if (!isShiftDown)
 	{
-		scInput.m_towerPlacementIndex = -1;
+		ClearSelection(scInput);
 	}
 }
 
@@ -417,11 +449,53 @@ static void PaintTowerAt(Vec2 const& worldPos, SystemContext const& context)
 
 
 //----------------------------------------------------------------------------------------------------------------------
-// Once the placing click has been dragged far enough, paints the picked tower everywhere the mouse goes.
+// STowerSpawner checks whether it can be done, and says why not unless it's painted
+//
+static void RequestTopping(SystemContext const& context, EntityID tower, Name topping, bool isPainted)
+{
+	// The tower spawner doesn't run while paused, so requests can pile up. The first topping for a tower wins, same as unpaused.
+	SCEntityFactory& factory = context.GetSingleton<SCEntityFactory>();
+	for (TowerToppingRequest const& request : factory.m_towerToppings)
+	{
+		if (request.m_towerEntityID == tower)
+		{
+			return;
+		}
+	}
+
+	TowerToppingRequest request;
+	request.m_towerEntityID = tower;
+	request.m_topping = topping;
+	request.m_isPainted = isPainted;
+	factory.m_towerToppings.push_back(request);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// One dab of the topping brush: puts the picked topping on the tower here, and skips anything that can't take it
+//
+static void PaintToppingAt(Vec2 const& worldPos, ToppingDef const& toppingDef, SystemContext const& context)
+{
+	SCWorld const& world = context.GetSingletonConst<SCWorld>();
+	EntityID const tower = world.GetTileOccupant(SCWorld::GetTileCoordsAtWorldPosClamped(worldPos));
+	if (STowerSpawner::CanAddTopping(tower, toppingDef.m_name, context) == TowerToppingResult::Success)
+	{
+		RequestTopping(context, tower, toppingDef.m_name, true);
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Once the placing click has been dragged far enough, paints the picked tower or topping everywhere the mouse goes.
 // Steps along the line from where the brush was last frame, so a fast drag doesn't leave gaps.
 //
-static void UpdateTowerPainting(SystemContext const& context, bool isMouseOverUI)
+static void UpdatePainting(SystemContext const& context, bool isMouseOverUI)
 {
+	// Read Dependencies
+	RunData const& runData = *context.GetSingletonConst<SCRunData>().m_data;
+
 	// Write Dependencies
 	SCInputSystem& scInput = context.GetSingleton<SCInputSystem>();
 	InputSystem const& inputSystem = *scInput.GetInputSystem();
@@ -430,7 +504,8 @@ static void UpdateTowerPainting(SystemContext const& context, bool isMouseOverUI
 	{
 		return;
 	}
-	if (scInput.m_towerPlacementIndex == -1) // Canceled while held
+	ToppingDef const* toppingDef = runData.GetUnlockedTopping(scInput.m_toppingIndex);
+	if (scInput.m_towerPlacementIndex == -1 && toppingDef == nullptr) // Canceled while held
 	{
 		EndPaintStroke(scInput);
 		return;
@@ -465,7 +540,15 @@ static void UpdateTowerPainting(SystemContext const& context, bool isMouseOverUI
 	for (int step = 1; step <= numSteps; ++step)
 	{
 		float const t = static_cast<float>(step) / static_cast<float>(numSteps);
-		PaintTowerAt(strokeStart + strokeDelta * t, context);
+		Vec2 const brushPos = strokeStart + strokeDelta * t;
+		if (toppingDef)
+		{
+			PaintToppingAt(brushPos, *toppingDef, context);
+		}
+		else
+		{
+			PaintTowerAt(brushPos, context);
+		}
 	}
 	scInput.m_lastPaintWorldPos = mouseWorldPos;
 }
@@ -512,31 +595,6 @@ static void CycleTargetPriority(SystemContext const& context, Vec2 const& mouseW
 
 
 //----------------------------------------------------------------------------------------------------------------------
-// Returns false if it isn't a tower, like a wall or an enemy. STowerSpawner checks the rest, and says why if it can't be done.
-//
-static bool RequestTopping(SystemContext const& context, EntityID tower)
-{
-	if (!context.IsValid(tower) || context.GetComponentConst<CTower>(tower) == nullptr)
-	{
-		return false;
-	}
-
-	// The tower spawner doesn't run while paused, so requests can pile up
-	SCEntityFactory& factory = context.GetSingleton<SCEntityFactory>();
-	for (TowerToppingRequest const& request : factory.m_towerToppings)
-	{
-		if (request.m_towerEntityID == tower)
-		{
-			return true;
-		}
-	}
-	factory.m_towerToppings.push_back(TowerToppingRequest{ tower });
-	return true;
-}
-
-
-
-//----------------------------------------------------------------------------------------------------------------------
 // Does what was clicked in the UI this frame, see SGameUI
 //
 static void HandleUIRequests(SystemContext const& context)
@@ -552,6 +610,10 @@ static void HandleUIRequests(SystemContext const& context)
 	if (requests.m_towerIndex != -1)
 	{
 		ToggleSelectedTower(scInput, requests.m_towerIndex);
+	}
+	if (requests.m_toppingIndex != -1)
+	{
+		ToggleSelectedTopping(scInput, requests.m_toppingIndex);
 	}
 	if (requests.m_modifierChoice != -1)
 	{
@@ -572,10 +634,6 @@ static void HandleUIRequests(SystemContext const& context)
 		{
 			placeable->m_targetPriority = *requests.m_targetPriority;
 		}
-	}
-	if (requests.m_addTopping)
-	{
-		RequestTopping(context, scInput.m_pinnedEntity);
 	}
 	if (requests.m_speedUp)
 	{
@@ -710,19 +768,37 @@ static bool HandleInputEvent(InputEvent const& event, SystemContext const& conte
 		}
 	}
 
+	// Topping Selection
+	for (int toppingIndex = 0; toppingIndex < runData.GetNumUnlockedToppings(); ++toppingIndex)
+	{
+		if (event.WasKeyJustPressed(keyBindings.GetKey(KeyBindings::GetToppingAction(toppingIndex))))
+		{
+			ToggleSelectedTopping(scInput, toppingIndex);
+			break;
+		}
+	}
+
 	// Where the mouse was for this event, which on a slow frame isn't where it is now
 	Vec2 mouseWorldLocation = camera.m_worldCamera.ScreenToWorldOrtho(event.GetMouseClientRelativePosition());
 	bool isMouseOverUI = ui.IsPointOverUI(event.GetMouseClientRelativePosition()); // Then it isn't pointing at the world behind it
 
-	// Tower Placement
-	if (scInput.m_towerPlacementIndex != -1)
+	// Tower Placement, or putting on a topping
+	ToppingDef const* selectedTopping = runData.GetUnlockedTopping(scInput.m_toppingIndex);
+	if (scInput.m_towerPlacementIndex != -1 || selectedTopping)
 	{
 		if (event.WasMouseButtonJustPressed(0) && !isMouseOverUI)
 		{
-			// The tower stays picked until the click is let go, in case it turns into painting, see UpdateTowerPainting
+			// The tower or topping stays picked until the click is let go, in case it turns into painting, see UpdatePainting
 			StartPaintStroke(scInput, mouseWorldLocation);
 			EntityID clickedTower = GetTowerAtWorldPos(context, mouseWorldLocation);
-			if (clickedTower == EntityID::Invalid)
+			if (selectedTopping)
+			{
+				if (clickedTower != EntityID::Invalid)
+				{
+					RequestTopping(context, clickedTower, selectedTopping->m_name, false);
+				}
+			}
+			else if (clickedTower == EntityID::Invalid)
 			{
 				TowerPlacementRequest request = MakePlayerPlacementRequest(scInput.m_towerPlacementIndex, mouseWorldLocation, world, runData);
 				factory.m_towerPlacements.push_back(request);
@@ -740,8 +816,7 @@ static bool HandleInputEvent(InputEvent const& event, SystemContext const& conte
 		}
 		else if (event.WasMouseButtonJustPressed(1) || event.WasKeyJustPressed(KeyCode::Escape) || event.WasKeyJustReleased(KeyCode::Shift))
 		{
-			scInput.m_towerPlacementIndex = -1;
-			EndPaintStroke(scInput);
+			ClearSelection(scInput);
 		}
 	}
 	else if (event.WasKeyJustPressed(KeyCode::Escape))
@@ -781,16 +856,6 @@ static bool HandleInputEvent(InputEvent const& event, SystemContext const& conte
 	if (event.WasKeyJustPressed(keyBindings.GetKey(GameAction::CycleTargetPriority)))
 	{
 		CycleTargetPriority(context, mouseWorldLocation, isMouseOverUI);
-	}
-
-	// Topping, on the pinned tower or else the one under the mouse
-	if (event.WasKeyJustPressed(keyBindings.GetKey(GameAction::AddTopping)))
-	{
-		bool const isPinnedTower = RequestTopping(context, scInput.m_pinnedEntity);
-		if (!isPinnedTower && !isMouseOverUI)
-		{
-			RequestTopping(context, GetTowerAtWorldPos(context, mouseWorldLocation));
-		}
 	}
 	return true;
 }
@@ -887,13 +952,13 @@ void SInput::Run(SystemContext const& context) const
 
 	if (runData.m_wantsModifierChoice)
 	{
+		scInput.m_towerUnderCursor = EntityID::Invalid; // Or its preview stays up behind the cards
 		return;
 	}
 
 	if (IsGameOver(waves, runData))
 	{
-		scInput.m_towerPlacementIndex = -1;
-		EndPaintStroke(scInput);
+		ClearSelection(scInput);
 		scInput.m_pinnedEntity = EntityID::Invalid;
 		scInput.m_inspectedEntity = EntityID::Invalid;
 		return;
@@ -904,7 +969,7 @@ void SInput::Run(SystemContext const& context) const
 		gameState.m_clock->SetLocalTimeDilation(runData.m_currentTimeDilation);
 	}
 
-	UpdateTowerPainting(context, isMouseOverUI);
+	UpdatePainting(context, isMouseOverUI);
 
 	if (isMouseOverUI)
 	{
@@ -915,7 +980,7 @@ void SInput::Run(SystemContext const& context) const
 
 	scInput.m_towerUnderCursor = GetTowerAtWorldPos(context, scInput.m_mouseWorldLocation);
 	scInput.m_inspectedEntity = EntityID::Invalid;
-	if (scInput.m_towerPlacementIndex == -1)
+	if (scInput.m_towerPlacementIndex == -1 && scInput.m_toppingIndex == -1)
 	{
 		scInput.m_inspectedEntity = scInput.m_towerUnderCursor != EntityID::Invalid ? scInput.m_towerUnderCursor : GetEnemyAtWorldPos(context, scInput.m_mouseWorldLocation);
 	}

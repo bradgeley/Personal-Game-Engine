@@ -28,6 +28,6 @@ public:
 	float m_experience = 0.f;
 	int m_veterancyLevel = 1;
 
-	// Bought at max level. A tower with a topping is finished, so it can't be swirled any more
+	// Put on at max level, from the ones unlocked this run. A tower with a topping is finished, so it can't be swirled any more
 	ToppingList m_toppings;
 };

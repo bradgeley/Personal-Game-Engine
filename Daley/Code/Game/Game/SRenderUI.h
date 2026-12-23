@@ -4,6 +4,7 @@
 
 
 
+struct ToppingDef;
 struct TowerPlacementRequest;
 struct TowerSwirlRequest;
 
@@ -23,4 +24,5 @@ private:
 
 	void RenderTowerPlacementPreview(SystemContext const& context, TowerPlacementRequest const& placementInfo) const;
 	void RenderSwirlPreview(SystemContext const& context, TowerSwirlRequest const& placementInfo) const;
+	void RenderToppingPreview(SystemContext const& context, ToppingDef const& toppingDef) const;
 };

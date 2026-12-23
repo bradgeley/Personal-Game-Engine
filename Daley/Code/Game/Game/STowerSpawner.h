@@ -48,7 +48,7 @@ enum class TowerToppingResult
     Success,
     Invalid, // Walls, obstacles and ghosts
     AtToppingLimit,
-    NoToppingsLeft, // It already has every topping there is
+    AlreadyHasTopping,
     NotMaxLevel,
     CannotAfford,
 };
@@ -69,7 +69,7 @@ public:
     TowerPlacementResult TestPathsWithTowerPlaced(TowerPlacementRequest const& request, SCWorld& world) const;
     TowerPlacementResult CheckPathsWithTowerPlaced(TowerPlacementRequest const& request, SCWorld const& world) const;
 	TowerSwirlResult CanSwirl(TowerSwirlRequest const& request, SystemContext const& context) const;
-	static TowerToppingResult CanAddTopping(EntityID tower, SystemContext const& context); // Also used by the tower card
+	static TowerToppingResult CanAddTopping(EntityID tower, Name topping, SystemContext const& context); // Also used by SInput and the preview
     bool OccupyTilesInWorld(TowerPlacementRequest const& request, SCWorld& world, bool isGhost) const;
 	bool WillChangePath(TowerPlacementRequest const& request, SCWorld const& world) const;
 

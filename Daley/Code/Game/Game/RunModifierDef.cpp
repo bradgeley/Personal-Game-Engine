@@ -7,6 +7,7 @@
 #include "CTower.h"
 #include "FlavorDef.h"
 #include "SCRunData.h"
+#include "ToppingDef.h"
 #include "Engine/ECS/SystemContext.h"
 #include "Engine/Core/StringUtils.h"
 #include "Engine/Core/ErrorUtils.h"
@@ -78,6 +79,10 @@ RunModifierDef const* RunModifierDef::MakeFromXml(XmlElement const& modElement)
 	{
 		return new FlavorUnlockRunModifierDef(modElement);
 	}
+	else if (modTypeName == "ToppingUnlockRunModifier")
+	{
+		return new ToppingUnlockRunModifierDef(modElement);
+	}
 	else if (modTypeName == "FlavorAbilityRunModifier")
 	{
 		return new FlavorAbilityRunModifierDef(modElement);
@@ -137,6 +142,14 @@ bool RunModifierDef::AreRequirementsMet(RunData const& runData) const
 	}
 
 	return true;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+ToppingDef const* RunModifierDef::GetUnlockedTopping() const
+{
+	return nullptr;
 }
 
 
@@ -324,6 +337,79 @@ void FlavorUnlockRunModifier::GetDescription(std::string& outStr) const
 FlavorUnlockRunModifierDef const& FlavorUnlockRunModifier::GetDef() const
 {
 	return static_cast<FlavorUnlockRunModifierDef const&>(m_def);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+ToppingUnlockRunModifierDef::ToppingUnlockRunModifierDef(XmlElement const& modElement) : RunModifierDef(modElement)
+{
+	ASSERT_OR_DIE(GetUnlockedTopping() != nullptr, StringUtils::StringF("ToppingUnlockRunModifier \"%s\" isn't the name of a topping", m_name.ToCStr()));
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+RunModifier* ToppingUnlockRunModifierDef::MakeModifierInstance() const
+{
+	return new ToppingUnlockRunModifier(*this);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void ToppingUnlockRunModifierDef::GetDescription(std::string& outStr) const
+{
+	outStr += StringUtils::StringF("Gold Cost: %.2f\n%s\n", StaticGameSettings::s_baseToppingCost, GetUnlockedTopping()->m_desc.c_str());
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+bool ToppingUnlockRunModifierDef::AreRequirementsMet(RunData const& runData) const
+{
+	return RunModifierDef::AreRequirementsMet(runData) && runData.GetNumUnlockedToppings() < StaticGameSettings::s_toppingUnlockLimit;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+ToppingDef const* ToppingUnlockRunModifierDef::GetUnlockedTopping() const
+{
+	return ToppingDef::GetToppingDef(m_name);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+ToppingUnlockRunModifier::ToppingUnlockRunModifier(ToppingUnlockRunModifierDef const& def) : RunModifier(def)
+{
+
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void ToppingUnlockRunModifier::Apply(SystemContext const& context) const
+{
+	RunData& runData = *context.GetSingleton<SCRunData>().m_data;
+	ApplyToRunData(runData);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void ToppingUnlockRunModifier::ApplyToRunData(RunData& runData) const
+{
+	runData.UnlockTopping(*m_def.GetUnlockedTopping());
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void ToppingUnlockRunModifier::GetDescription(std::string& outStr) const
+{
+	m_def.GetDescription(outStr);
 }
 
 

@@ -25,11 +25,11 @@ struct UserInterfaceRequests
 	bool m_exitToMainMenu = false;
 	bool m_leaveFinishedMission = false;	// After victory or defeat
 	int m_towerIndex = -1;		// Index into RunData::m_placeableTowers, -1 if none
+	int m_toppingIndex = -1;	// Index into RunData::m_unlockedToppings, -1 if none
 	int m_modifierChoice = -1;	// Index into RunData::m_modifierChoices, -1 if none
 	int m_modifierReroll = -1;	// Index into RunData::m_modifierChoices of a card to reroll, -1 if none
 	int m_modifierBanish = -1;	// Index into RunData::m_modifierChoices of a card to banish, -1 if none
 	std::optional<TargetPriority> m_targetPriority; // For the pinned tower
-	bool m_addTopping = false;	// To the pinned tower
 };
 
 

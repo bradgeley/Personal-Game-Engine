@@ -169,6 +169,7 @@ void RunData::RecalculateModifiedAttributes()
 {
 	ResetModifiableAttributes();
 	m_damageRules = DamageRules();
+	m_unlockedToppings.fill(nullptr);
 	for (RunModifier* mod : m_activeRunModifiers)
 	{
 		mod->ApplyToRunData(*this);
@@ -487,6 +488,46 @@ void RunData::BanishModifierChoice(int choiceIndex)
 
 
 //----------------------------------------------------------------------------------------------------------------------
+void RunData::UnlockTopping(ToppingDef const& toppingDef)
+{
+	for (ToppingDef const*& unlockedTopping : m_unlockedToppings)
+	{
+		if (unlockedTopping == &toppingDef)
+		{
+			return;
+		}
+		if (unlockedTopping == nullptr)
+		{
+			unlockedTopping = &toppingDef;
+			return;
+		}
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+int RunData::GetNumUnlockedToppings() const
+{
+	auto const firstEmptySlot = std::find(m_unlockedToppings.begin(), m_unlockedToppings.end(), static_cast<ToppingDef const*>(nullptr));
+	return static_cast<int>(std::distance(m_unlockedToppings.begin(), firstEmptySlot));
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+ToppingDef const* RunData::GetUnlockedTopping(int toppingIndex) const
+{
+	if (toppingIndex < 0 || toppingIndex >= static_cast<int>(m_unlockedToppings.size()))
+	{
+		return nullptr;
+	}
+	return m_unlockedToppings[toppingIndex];
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 void RunData::ResetModifiableAttributes()
 {
 	for (int i = 0; i < m_attributes.m_count; ++i)
@@ -781,7 +822,7 @@ void RunData::Serialize(BinaryArchive& archive)
 	archive.Serialize(m_wantsModifierChoice, m_needsModifierRecalculation);
 	if (archive.IsReading())
 	{
-		m_needsModifierRecalculation = true; // m_damageRules isn't saved
+		m_needsModifierRecalculation = true; // m_damageRules and m_unlockedToppings aren't saved
 	}
 
 	// Active modifiers are saved as name and level. Don't call Apply when loading them, what it changed is already saved.

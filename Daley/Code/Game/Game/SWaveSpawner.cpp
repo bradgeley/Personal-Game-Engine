@@ -456,6 +456,19 @@ void SWaveSpawner::GenerateWaves(SCWaves& waves, LevelWaveGenDef const& def, Run
 
 
 //----------------------------------------------------------------------------------------------------------------------
+// Endless was too hard around waves 10 to 20, so health dips there. The waves before and after are unchanged
+//
+static float GetEndlessHealthDipMultiplier(int waveIndex)
+{
+	float waveNumber = static_cast<float>(waveIndex + 1);
+	float fadeIn = MathUtils::RangeMapClamped(waveNumber, 5.f, 10.f, 0.f, 1.f);
+	float fadeOut = MathUtils::RangeMapClamped(waveNumber, 20.f, 30.f, 1.f, 0.f);
+	return 1.f - (StaticGameSettings::s_endlessHealthDip * fadeIn * fadeOut);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 void SWaveSpawner::GenerateEndlessWaves(SCWaves& waves, RunData const& runData, uint32_t seed)
 {
 	LevelWaveGenDef waveGenDef;
@@ -468,6 +481,7 @@ void SWaveSpawner::GenerateEndlessWaves(SCWaves& waves, RunData const& runData, 
 	int bossWaveInterval = 10;
 
 	waveGenDef.m_waveGenModifiers.m_entityMultiplierIncreasePerWave		= StaticGameSettings::s_endlessEntityMultiplierIncreasePerWave; // 10% more enemies per wave
+	waveGenDef.m_waveGenModifiers.m_healthMultiplierIncreasePerWave		= StaticGameSettings::s_endlessHealthMultiplierIncreasePerWave;
 	waveGenDef.m_waveGenModifiers.m_magicEnemyChance					= StaticGameSettings::s_baseMagicEnemyChance;
 	waveGenDef.m_waveGenModifiers.m_magicEnemyChanceIncreasePerWave		= StaticGameSettings::s_magicEnemyChanceIncreasePerWave;
 	waveGenDef.m_waveGenModifiers.m_rareEnemyChance						= StaticGameSettings::s_baseRareEnemyChance;
@@ -534,4 +548,13 @@ void SWaveSpawner::GenerateEndlessWaves(SCWaves& waves, RunData const& runData, 
 	waveGenDef.m_randomWaves.push_back(largeWave);
 
 	GenerateWaves(waves, waveGenDef, runData, seed, maxEndlessWaves);
+
+	for (int waveIndex = 0; waveIndex < static_cast<int>(waves.m_waves.size()); ++waveIndex)
+	{
+		float healthDipMultiplier = GetEndlessHealthDipMultiplier(waveIndex);
+		for (WaveStream& stream : waves.m_waves[waveIndex].m_waveStreams)
+		{
+			stream.m_healthMultiplier *= healthDipMultiplier;
+		}
+	}
 }

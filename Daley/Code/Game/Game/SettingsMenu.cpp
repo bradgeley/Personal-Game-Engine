@@ -18,7 +18,7 @@
 
 static constexpr float ROW_HEIGHT = 55.f;
 static constexpr float ROW_GAP = 10.f;
-static constexpr float KEY_ROW_HEIGHT = 48.f;
+static constexpr float KEY_ROW_HEIGHT = 46.f;
 static constexpr float KEY_ROW_GAP = 8.f;
 static constexpr int NUM_KEY_COLUMNS = 2;
 static Rgba8 const NO_KEY_TINT = Rgba8(130, 40, 40, 230);

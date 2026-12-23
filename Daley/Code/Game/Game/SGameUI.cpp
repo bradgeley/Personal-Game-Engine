@@ -29,7 +29,6 @@
 #include "SCWorld.h"
 #include "SettingsMenu.h"
 #include "SInput.h"
-#include "STowerSpawner.h"
 #include "ToppingDef.h"
 #include "TowerVeterancy.h"
 #include "Engine/Assets/AssetManager.h"
@@ -47,6 +46,15 @@
 
 
 static constexpr float HUD_PADDING = 20.f;
+
+// The towers and toppings in the top left
+static constexpr float BUILD_BAR_WIDTH = 420.f;
+static constexpr float BUILD_BAR_ROW_HEIGHT = 50.f;
+static constexpr float BUILD_BAR_ROW_GAP = 5.f;
+static constexpr float BUILD_BAR_PADDING = 10.f;
+static constexpr float BUILD_BAR_ICON_PADDING = 5.f;
+static constexpr float BUILD_BAR_GAP = 10.f; // Between the towers and the toppings
+static Name const TOPPING_ICON_FLAVOR = Name("Vanilla");
 
 // The pause menu's list of modifiers
 static constexpr float MODIFIER_ROW_HEIGHT = 40.f;
@@ -192,6 +200,14 @@ static void AddIcon(SCUserInterface& userInterface, AssetManager& assetManager, 
 
 
 //----------------------------------------------------------------------------------------------------------------------
+static float GetBuildBarHeight(int numRows)
+{
+	return static_cast<float>(numRows) * (BUILD_BAR_ROW_HEIGHT + BUILD_BAR_ROW_GAP) - BUILD_BAR_ROW_GAP + BUILD_BAR_PADDING * 2.f;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 static std::string GetTowerTooltip(PlaceableTower const& tower, FlavorDef const* flavorDef, bool canAfford)
 {
 	std::string text;
@@ -215,14 +231,10 @@ static std::string GetTowerTooltip(PlaceableTower const& tower, FlavorDef const*
 
 //----------------------------------------------------------------------------------------------------------------------
 // Top left, one button per tower. SInput handles their hotkeys. A tower that costs too much is dimmed, but can still be
-// picked, same as with its hotkey.
+// picked, same as with its hotkey. Returns its height.
 //
-static void AddTowerBar(SCUserInterface& userInterface, AssetManager& assetManager, RunData const& runData, int selectedIndex)
+static float AddTowerBar(SCUserInterface& userInterface, AssetManager& assetManager, RunData const& runData, int selectedIndex)
 {
-	constexpr float rowHeight = 50.f;
-	constexpr float rowGap = 5.f;
-	constexpr float padding = 10.f;
-
 	UIContext& ui = userInterface.m_ui;
 
 	int numTowers = 0;
@@ -235,13 +247,13 @@ static void AddTowerBar(SCUserInterface& userInterface, AssetManager& assetManag
 	}
 	if (numTowers == 0)
 	{
-		return;
+		return 0.f;
 	}
 
-	float const panelHeight = static_cast<float>(numTowers) * (rowHeight + rowGap) - rowGap + padding * 2.f;
-	AABB2 column = UILayout::Anchor(ui.GetBounds(), Vec2(420.f, panelHeight), Font::AlignTopLeft);
+	float const panelHeight = GetBuildBarHeight(numTowers);
+	AABB2 column = UILayout::Anchor(ui.GetBounds(), Vec2(BUILD_BAR_WIDTH, panelHeight), Font::AlignTopLeft);
 	ui.Panel(column);
-	column.Squeeze(padding);
+	column.Squeeze(BUILD_BAR_PADDING);
 
 	for (int towerIndex = 0; towerIndex < static_cast<int>(runData.m_placeableTowers.size()); ++towerIndex)
 	{
@@ -255,7 +267,7 @@ static void AddTowerBar(SCUserInterface& userInterface, AssetManager& assetManag
 		bool const canAfford = SInput::CanAffordTower(tower, runData);
 		Rgba8 const textTint = canAfford ? ui.m_style.m_textTint : ui.m_style.m_disabledTextTint;
 
-		AABB2 const row = UILayout::CutTop(column, rowHeight, rowGap);
+		AABB2 const row = UILayout::CutTop(column, BUILD_BAR_ROW_HEIGHT, BUILD_BAR_ROW_GAP);
 		UIButtonParams params;
 		params.m_isSelected = towerIndex == selectedIndex;
 		if (ui.Button(UIID("Tower", towerIndex), row, "", params))
@@ -264,7 +276,7 @@ static void AddTowerBar(SCUserInterface& userInterface, AssetManager& assetManag
 		}
 
 		AABB2 contents = row;
-		contents.Squeeze(5.f);
+		contents.Squeeze(BUILD_BAR_ICON_PADDING);
 		AABB2 const icon = UILayout::CutLeft(contents, contents.GetHeight(), 10.f);
 		UILayout::CutRight(contents, 5.f);
 		if (flavorDef)
@@ -289,6 +301,81 @@ static void AddTowerBar(SCUserInterface& userInterface, AssetManager& assetManag
 		ui.Label(contents, g_userSettings.m_keyBindings.AddKeyToText(displayName.ToCStr(), KeyBindings::GetTowerAction(towerIndex)), Font::AlignLeftCenter, ui.m_style.m_textSize, textTint);
 		ui.Label(contents, StringUtils::StringF("%.0f", tower.m_cost), Font::AlignRightCenter, ui.m_style.m_textSize, textTint);
 		ui.Tooltip(row, GetTowerTooltip(tower, flavorDef, canAfford));
+	}
+	return panelHeight;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// On a scoop of ice cream, because the topping's sprite alone is hard to see on the dark buttons and cards
+//
+static void AddToppingIcon(SCUserInterface& userInterface, AssetManager& assetManager, AABB2 const& bounds, ToppingDef const& toppingDef,
+	FlavorDef const* baseFlavorDef, uint8_t alpha = 255)
+{
+	if (baseFlavorDef)
+	{
+		Rgba8 scoopTint = baseFlavorDef->m_tint;
+		scoopTint.a = alpha;
+		AddIcon(userInterface, assetManager, bounds, baseFlavorDef->m_spriteSheetName, baseFlavorDef->m_animName, scoopTint);
+	}
+	AddIcon(userInterface, assetManager, bounds, toppingDef.m_spriteSheetName, toppingDef.m_towerAnimName, Rgba8(255, 255, 255, alpha));
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Below the towers, one button per unlocked topping. SInput handles their hotkeys, and putting them on towers.
+//
+static void AddToppingBar(SCUserInterface& userInterface, AssetManager& assetManager, RunData const& runData, int selectedIndex, float towerBarHeight)
+{
+	UIContext& ui = userInterface.m_ui;
+
+	int const numToppings = runData.GetNumUnlockedToppings();
+	if (numToppings == 0)
+	{
+		return;
+	}
+
+	AABB2 area = ui.GetBounds();
+	area.maxs.y -= towerBarHeight + BUILD_BAR_GAP;
+	AABB2 column = UILayout::Anchor(area, Vec2(BUILD_BAR_WIDTH, GetBuildBarHeight(numToppings)), Font::AlignTopLeft);
+	ui.Panel(column);
+	column.Squeeze(BUILD_BAR_PADDING);
+
+	float const cost = StaticGameSettings::s_baseToppingCost;
+	bool const canAfford = SInput::CanAffordTopping(runData);
+	Rgba8 const textTint = canAfford ? ui.m_style.m_textTint : ui.m_style.m_disabledTextTint;
+	uint8_t const iconAlpha = canAfford ? static_cast<uint8_t>(255) : ui.m_style.m_disabledTextTint.a;
+
+	for (int toppingIndex = 0; toppingIndex < numToppings; ++toppingIndex)
+	{
+		ToppingDef const& toppingDef = *runData.GetUnlockedTopping(toppingIndex);
+
+		AABB2 const row = UILayout::CutTop(column, BUILD_BAR_ROW_HEIGHT, BUILD_BAR_ROW_GAP);
+		UIButtonParams params;
+		params.m_isSelected = toppingIndex == selectedIndex;
+		if (ui.Button(UIID("Topping", toppingIndex), row, "", params))
+		{
+			userInterface.m_requests.m_toppingIndex = toppingIndex;
+		}
+
+		AABB2 contents = row;
+		contents.Squeeze(BUILD_BAR_ICON_PADDING);
+		AABB2 const icon = UILayout::CutLeft(contents, contents.GetHeight(), 10.f);
+		UILayout::CutRight(contents, 5.f);
+		AddToppingIcon(userInterface, assetManager, icon, toppingDef, FlavorDef::GetFlavorDef(TOPPING_ICON_FLAVOR), iconAlpha);
+
+		std::string const name = g_userSettings.m_keyBindings.AddKeyToText(toppingDef.m_displayName.ToCStr(), KeyBindings::GetToppingAction(toppingIndex));
+		ui.Label(contents, name, Font::AlignLeftCenter, ui.m_style.m_textSize, textTint);
+		ui.Label(contents, StringUtils::StringF("%.0f", cost), Font::AlignRightCenter, ui.m_style.m_textSize, textTint);
+
+		std::string tooltip = StringUtils::StringF("%s\nCost: %.0f gold\nClick or drag over max level towers. They can't be swirled after that", toppingDef.m_desc.c_str(), cost);
+		if (!canAfford)
+		{
+			tooltip += "\nNot enough gold";
+		}
+		ui.Tooltip(row, tooltip);
 	}
 }
 
@@ -487,30 +574,7 @@ static void AddTargetPriorityRow(SCUserInterface& userInterface, AABB2 row, CPla
 
 
 //----------------------------------------------------------------------------------------------------------------------
-// Only works on a pinned card, like the target priority buttons. The key works on either.
-//
-static void AddToppingButton(SCUserInterface& userInterface, AABB2 row, bool canAfford, bool isPinned, InspectionCardHover& out_hover)
-{
-	UIContext& ui = userInterface.m_ui;
-	UILayout::CutTop(row, 3.f);
-	UILayout::CutBottom(row, 3.f);
-
-	UIButtonParams params;
-	params.m_isEnabled = isPinned && canAfford;
-	params.m_isSolid = isPinned; // The hovered card lets the mouse through to the tower, or the card would flicker
-	std::string const name = g_userSettings.m_keyBindings.AddKeyToText("Add Topping", GameAction::AddTopping);
-	std::string const text = StringUtils::StringF("%s: %.0f gold", name.c_str(), StaticGameSettings::s_baseToppingCost);
-	if (ui.Button("AddTopping", row, text, params))
-	{
-		userInterface.m_requests.m_addTopping = true;
-	}
-	TrackHoveredRow(ui, row, "Adds a random topping. The tower can't be swirled after that", out_hover);
-}
-
-
-
-//----------------------------------------------------------------------------------------------------------------------
-// Its icon sits on the tower's base flavor, because the topping's sprite alone is hard to see on the dark card
+// Its icon sits on the tower's base flavor
 //
 static void AddToppingRow(SCUserInterface& userInterface, AssetManager& assetManager, AABB2 const& bounds, ToppingDef const& toppingDef,
 	FlavorDef const* baseFlavorDef, float textSize)
@@ -519,11 +583,7 @@ static void AddToppingRow(SCUserInterface& userInterface, AssetManager& assetMan
 
 	AABB2 row = bounds;
 	AABB2 const icon = UILayout::CutLeft(row, row.GetHeight(), 10.f);
-	if (baseFlavorDef)
-	{
-		AddIcon(userInterface, assetManager, icon, baseFlavorDef->m_spriteSheetName, baseFlavorDef->m_animName, baseFlavorDef->m_tint);
-	}
-	AddIcon(userInterface, assetManager, icon, toppingDef.m_spriteSheetName, toppingDef.m_towerAnimName, Rgba8::White);
+	AddToppingIcon(userInterface, assetManager, icon, toppingDef, baseFlavorDef);
 	ui.Label(row, toppingDef.m_displayName.ToString(), Font::AlignLeftCenter, textSize, ui.m_style.m_textTint);
 }
 
@@ -569,11 +629,6 @@ static void AddTowerCard(SystemContext const& context, SCUserInterface& userInte
 		numToppings = towerComp->m_toppings.GetCount();
 	}
 
-	// Shown once the tower could take one, even if it costs too much right now
-	TowerToppingResult const toppingResult = STowerSpawner::CanAddTopping(tower, context);
-	bool const canAffordTopping = toppingResult == TowerToppingResult::Success;
-	bool const showsToppingButton = canAffordTopping || toppingResult == TowerToppingResult::CannotAfford;
-
 	int const numSellsLeft = MathUtils::Max(runData.GetIntAttribute(AttributeNames::SellLimit, 0) - runData.GetIntAttribute(AttributeNames::SellsUsed, 0), 0);
 
 	float contentHeight = INSPECTION_CARD_TITLE_HEIGHT + sectionGap + rowHeight * 2.f; // With the 2 rows about selling
@@ -583,10 +638,6 @@ static void AddTowerCard(SystemContext const& context, SCUserInterface& userInte
 	}
 	bool const showsTargetPriority = ability && ability->UsesTargetPriority() && !isFlavorHidden;
 	if (showsTargetPriority)
-	{
-		contentHeight += rowHeight;
-	}
-	if (showsToppingButton)
 	{
 		contentHeight += rowHeight;
 	}
@@ -644,11 +695,6 @@ static void AddTowerCard(SystemContext const& context, SCUserInterface& userInte
 	if (showsTargetPriority)
 	{
 		AddTargetPriorityRow(userInterface, UILayout::CutTop(card, rowHeight), *placeable, isPinned, hover);
-	}
-
-	if (showsToppingButton)
-	{
-		AddToppingButton(userInterface, UILayout::CutTop(card, rowHeight), canAffordTopping, isPinned, hover);
 	}
 
 	if (placeable->m_isGhost)
@@ -931,6 +977,12 @@ static void AddInspectionCard(SystemContext const& context, SCUserInterface& use
 //
 static void AddModifierIcons(SCUserInterface& userInterface, AssetManager& assetManager, AABB2 const& bounds, RunModifierDef const& modifierDef)
 {
+	if (ToppingDef const* toppingDef = modifierDef.GetUnlockedTopping())
+	{
+		AddToppingIcon(userInterface, assetManager, bounds, *toppingDef, FlavorDef::GetFlavorDef(TOPPING_ICON_FLAVOR));
+		return;
+	}
+
 	RunModifierDisplayData const& mainIcon = modifierDef.m_displayData;
 	RunModifierDisplayData const& cornerIcon = modifierDef.m_secondaryDisplayData;
 	AABB2 cornerIconBounds = AABB2(Vec2(0.f, 0.f), bounds.GetDimensions() * 0.5f);
@@ -1388,7 +1440,8 @@ void SGameUI::Run(SystemContext const& context) const
 			}
 
 			ui.SetIsInteractive(canPlay); // The cards can cover it
-			AddTowerBar(userInterface, assetManager, runData, scInput.m_towerPlacementIndex);
+			float const towerBarHeight = AddTowerBar(userInterface, assetManager, runData, scInput.m_towerPlacementIndex);
+			AddToppingBar(userInterface, assetManager, runData, scInput.m_toppingIndex, towerBarHeight);
 			if (canPlay)
 			{
 				AddInspectionCard(context, userInterface, assetManager, runData, scInput);

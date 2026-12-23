@@ -12,6 +12,8 @@
 #include "SCInputSystem.h"
 #include "SCRunData.h"
 #include "SCWorld.h"
+#include "STowerSpawner.h"
+#include "ToppingDef.h"
 #include "TowerVeterancy.h"
 #include "Engine/Core/ErrorUtils.h"
 #include "Engine/Core/StringUtils.h"
@@ -154,6 +156,7 @@ void SRenderUI::Run(SystemContext const& context) const
 {
 	// Read Dependencies
 	SCInputSystem const& scInput = context.GetSingletonConst<SCInputSystem>();
+	RunData const& runData = *context.GetSingletonConst<SCRunData>().m_data;
 	
 	// Write Dependencies
 	SCRenderer& scRenderer = context.GetSingleton<SCRenderer>();
@@ -171,6 +174,10 @@ void SRenderUI::Run(SystemContext const& context) const
 		{
 			RenderTowerPlacementPreview(context, scInput.m_towerPlacementRequest);
 		}
+	}
+	else if (ToppingDef const* toppingDef = runData.GetUnlockedTopping(scInput.m_toppingIndex))
+	{
+		RenderToppingPreview(context, *toppingDef);
 	}
 	else
 	{
@@ -303,4 +310,54 @@ void SRenderUI::RenderSwirlPreview(SystemContext const& context, TowerSwirlReque
 		VertexUtils::AddVertsForAABB2(untexturedVerts, scWorld.GetTileBounds(tileCoords), tileTint);
 		return true;
 	});
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Marks every tower on screen while a topping is picked: green if it can take it now, yellow if it can later (not max level, or
+// not enough gold). Ones that never can are only marked, in red, while the mouse is on them.
+//
+void SRenderUI::RenderToppingPreview(SystemContext const& context, ToppingDef const& toppingDef) const
+{
+	// Read Dependencies
+	SCInputSystem const& scInput = context.GetSingletonConst<SCInputSystem>();
+	SCWorld const& scWorld = context.GetSingletonConst<SCWorld>();
+
+	// Write Dependencies
+	SCRenderer& scRenderer = context.GetSingleton<SCRenderer>();
+	Renderer& renderer = *scRenderer.GetRenderer();
+	VertexBuffer& untexturedVerts = *renderer.GetVertexBuffer(scRenderer.m_immediateVBO);
+
+	for (auto it = context.Iterate<CPlaceable, CRender>(); it.IsValid(); ++it)
+	{
+		EntityID const tower = it.GetEntityID();
+		CRender const* render = context.GetComponentConst<CRender>(tower);
+		if (!render->GetIsInCameraView())
+		{
+			continue;
+		}
+
+		TowerToppingResult const result = STowerSpawner::CanAddTopping(tower, toppingDef.m_name, context);
+		Rgba8 tileTint = Rgba8(255, 0, 0, 127);
+		if (result == TowerToppingResult::Success)
+		{
+			tileTint = Rgba8(0, 255, 0, 127);
+		}
+		else if (result == TowerToppingResult::NotMaxLevel || result == TowerToppingResult::CannotAfford)
+		{
+			tileTint = Rgba8(255, 255, 0, 127);
+		}
+		else if (tower != scInput.m_towerUnderCursor)
+		{
+			continue;
+		}
+
+		CPlaceable const* placeable = context.GetComponentConst<CPlaceable>(tower);
+		scWorld.ForEachPlayableTileInRegion(placeable->m_botLeftTile, placeable->m_botLeftTile + placeable->m_dims + IntVec2(-1, -1), [&](IntVec2 const& tileCoords)
+		{
+			VertexUtils::AddVertsForAABB2(untexturedVerts, scWorld.GetTileBounds(tileCoords), tileTint);
+			return true;
+		});
+	}
 }

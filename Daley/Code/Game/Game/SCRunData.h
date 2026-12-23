@@ -10,6 +10,7 @@
 
 
 class BinaryArchive;
+struct ToppingDef;
 struct TowerPlacementRequest;
 struct TowerSwirlRequest;
 
@@ -99,6 +100,9 @@ public:
 	bool HasReplacementForChoice(int choiceIndex) const;
 	RunModifierDef const* RollReplacementModifier(int choiceIndex) const; // Null if there's nothing to replace it with
 	void GetReplacementCandidates(std::vector<RunModifierDef const*>& out_candidates, float& out_combinedWeight) const;
+	void UnlockTopping(ToppingDef const& toppingDef); // Does nothing if it's already unlocked, or every slot is taken
+	int GetNumUnlockedToppings() const;
+	ToppingDef const* GetUnlockedTopping(int toppingIndex) const; // Null if the slot is empty
 	void ResetModifiableAttributes();
 	void ResetStateAttributes();
 	void PrepareForMissionStart();
@@ -135,6 +139,7 @@ public:
 	RunAttributes m_attributes;
 	RunAttributes m_baseAttributes; // Unchanged for the duration of the run
 	DamageRules m_damageRules; // Rebuilt with the attributes whenever run modifiers change, not saved
+	std::array<ToppingDef const*, StaticGameSettings::s_toppingUnlockLimit> m_unlockedToppings = {}; // Same. In the order they were unlocked, empty slots last
 
 	// Persistent Data (carries over from mission to mission)
 	int			m_numModifierChoicesCompleted	= 0;

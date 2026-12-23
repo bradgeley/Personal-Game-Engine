@@ -73,9 +73,10 @@ namespace StaticGameSettings
 	static constexpr int   s_maxVolleyTargets				= 8; // Absolute maximum targets in 1 volley (1 + multishot)
 	static constexpr float s_minTowerRetargetDelay			= 0.05f; // After a search finds no target, how long (tower time) before searching again.
 	static constexpr float s_maxTowerRetargetDelay			= 0.15f; // Random in this range, so towers that fail on the same frame don't all search again together.
-	static constexpr int   s_flavorLimit				= 4; // max flavors that can be unlocked in 1 run
+	static constexpr int   s_flavorLimit					= 4; // max flavors that can be unlocked in 1 run
 	static constexpr int   s_baseSwirlLimit					= 1; // max flavors that can be put into 1 tower baseline
 	static constexpr int   s_absoluteSwirlLimit				= 3; // max flavors that can ever be put into 1 tower
+	static constexpr int   s_toppingUnlockLimit				= 3; // max toppings that can be unlocked in 1 run. Each one needs a GameAction for its key, see KeyBindings.h
 	static constexpr int   s_baseToppingLimit				= 1; // max toppings that can be put on 1 tower baseline
 	static constexpr int   s_absoluteToppingLimit			= 4; // max toppings that can ever be put on 1 tower
 
@@ -90,10 +91,10 @@ namespace StaticGameSettings
 
 	// Economy
 	static constexpr float s_baseGold						= 100.f;
-	static constexpr float s_baseIncome						= 50.f;
-	static constexpr float s_baseIncomePerLevel				= 1.f;
+	static constexpr float s_baseIncome						= 40.f;
+	static constexpr float s_baseIncomePerLevel				= 0.5f;
 	static constexpr float s_baseCreditLimit				= 0.f;
-	static constexpr float s_baseSavingsInterestRate		= 0.01f;
+	static constexpr float s_baseSavingsInterestRate		= 0.005f;
 	static constexpr float s_baseDebtInterestRate			= 0.5f;
 	static constexpr float s_baseIncomeInterval				= 30.f;
 	static constexpr float s_minIncomeInterval				= 15.f;
@@ -114,6 +115,8 @@ namespace StaticGameSettings
 	static constexpr int   s_endlessMagicAffixWaveInterval	= 100;	// In endless, magic enemies get 1 more affix every this many waves
 	static constexpr int   s_endlessRareAffixWaveInterval	= 50;	// The same for rare enemies
 	static constexpr float s_endlessEntityMultiplierIncreasePerWave = 1.1f;
+	static constexpr float s_endlessHealthMultiplierIncreasePerWave = 0.3f; // Journey uses 0.15 (LevelWaveGenModifiers). Compared to that, and before the dip below, health is 1.6x by wave 10, 1.9x by wave 50, then levels off near 2x
+	static constexpr float s_endlessHealthDip				= 0.15f; // Enemies have this much less health in waves 10 to 20, fading in from wave 5 and out by wave 30
 
 	// Magic/Rare Enemy Settings
 	static constexpr float s_baseMagicEnemyChance			= 0.05f;

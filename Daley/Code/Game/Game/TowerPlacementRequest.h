@@ -55,11 +55,11 @@ struct TowerSwirlRequest
 
 
 //----------------------------------------------------------------------------------------------------------------------
-// Which topping it gets is random, see STowerSpawner
-//
 struct TowerToppingRequest
 {
-	EntityID m_towerEntityID = EntityID::Invalid;
+	EntityID m_towerEntityID	= EntityID::Invalid;
+	Name m_topping				= Name::Invalid;
+	bool m_isPainted			= false; // Added by dragging the brush, so failing is quiet (no floating text)
 };
 
 

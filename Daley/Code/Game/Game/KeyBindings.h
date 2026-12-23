@@ -9,8 +9,8 @@
 
 
 //----------------------------------------------------------------------------------------------------------------------
-// Everything with a key that the player can change. Towers and modifier choices have to stay in order, see
-// KeyBindings::GetTowerAction and GetModifierChoiceAction.
+// Everything with a key that the player can change. Towers, toppings and modifier choices have to stay in
+// order, see KeyBindings::GetTowerAction, GetToppingAction and GetModifierChoiceAction.
 //
 enum class GameAction : uint8_t
 {
@@ -23,9 +23,11 @@ enum class GameAction : uint8_t
 	Tower2,
 	Tower3,
 	Tower4,
+	Topping0,
+	Topping1,
+	Topping2,
 	SellTower,
 	CycleTargetPriority,
-	AddTopping,
 	Pause,
 	AdvanceFrame,
 	SpeedUp,
@@ -73,6 +75,7 @@ struct KeyBindings
 
 	static char const* GetDisplayName(GameAction action);
 	static GameAction GetTowerAction(int towerIndex); // Index into RunData::m_placeableTowers
+	static GameAction GetToppingAction(int toppingIndex); // Index into RunData::m_unlockedToppings
 	static GameAction GetModifierChoiceAction(int choiceIndex); // Index into RunData::m_modifierChoices
 
 private:

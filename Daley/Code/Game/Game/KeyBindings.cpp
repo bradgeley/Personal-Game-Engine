@@ -27,9 +27,11 @@ static constexpr GameActionDef s_actionDefs[] = {
 	{ GameAction::Tower2,				"tower2",				"Tower 2",			'E' },
 	{ GameAction::Tower3,				"tower3",				"Tower 3",			'R' },
 	{ GameAction::Tower4,				"tower4",				"Tower 4",			'Y' },
+	{ GameAction::Topping0,				"topping1",				"Topping 1",		'C' },
+	{ GameAction::Topping1,				"topping2",				"Topping 2",		'V' },
+	{ GameAction::Topping2,				"topping3",				"Topping 3",		'B' },
 	{ GameAction::SellTower,			"sell",					"Sell Tower",		'Z' },
 	{ GameAction::CycleTargetPriority,	"targetPriority",		"Target Priority",	'F' },
-	{ GameAction::AddTopping,			"addTopping",			"Add Topping",		'C' },
 	{ GameAction::Pause,				"pause",				"Pause",			static_cast<int>(KeyCode::Space) },
 	{ GameAction::AdvanceFrame,			"advanceFrame",			"Advance Frame",	static_cast<int>(KeyCode::Enter) },
 	{ GameAction::SpeedUp,				"speedUp",				"Speed Up",			static_cast<int>(KeyCode::Plus) },
@@ -60,6 +62,7 @@ static constexpr bool AreActionDefsInOrder()
 static_assert(sizeof(s_actionDefs) / sizeof(s_actionDefs[0]) == NUM_ACTIONS, "s_actionDefs needs exactly one def for each GameAction");
 static_assert(AreActionDefsInOrder(), "s_actionDefs has to be in the same order as GameAction");
 static_assert(static_cast<int>(GameAction::Tower4) - static_cast<int>(GameAction::Tower0) == StaticGameSettings::s_flavorLimit, "Needs an action for walls and one for each flavor");
+static_assert(static_cast<int>(GameAction::Topping2) - static_cast<int>(GameAction::Topping0) + 1 == StaticGameSettings::s_toppingUnlockLimit, "Needs an action for each topping that can be unlocked");
 
 
 
@@ -250,6 +253,14 @@ char const* KeyBindings::GetDisplayName(GameAction action)
 GameAction KeyBindings::GetTowerAction(int towerIndex)
 {
 	return static_cast<GameAction>(static_cast<int>(GameAction::Tower0) + towerIndex);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+GameAction KeyBindings::GetToppingAction(int toppingIndex)
+{
+	return static_cast<GameAction>(static_cast<int>(GameAction::Topping0) + toppingIndex);
 }
 
 

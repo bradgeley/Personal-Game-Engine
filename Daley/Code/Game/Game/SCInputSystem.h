@@ -32,11 +32,12 @@ public:
 	EntityID m_pinnedEntity = EntityID::Invalid;			// Clicked on, so its card stays up while the mouse is elsewhere. Updated by SInput
 
 	int m_towerPlacementIndex = -1;	// Index into SCEntityFactory::m_towerPlacements
+	int m_toppingIndex = -1;		// The topping picked to put on towers. Index into RunData::m_unlockedToppings. Never at the same time as a tower
 	TowerPlacementRequest m_towerPlacementRequest;
 	TowerSwirlRequest m_towerSwirlRequest;
 
-	// Painting: dragging the placing click keeps placing the picked tower under the mouse. Updated by SInput
-	bool m_isPlacementClickHeld = false;			// The click that placed or swirled a tower is still down
+	// Painting: dragging the placing click keeps placing the picked tower or topping under the mouse. Updated by SInput
+	bool m_isPlacementClickHeld = false;			// The click that placed, swirled or topped a tower is still down
 	bool m_isPainting = false;						// Dragged far enough to start painting
 	Vec2 m_placementClickWorldPos = Vec2::ZeroVector;
 	Vec2 m_lastPaintWorldPos = Vec2::ZeroVector;	// Where the brush was last frame, so a fast drag fills in the spots between

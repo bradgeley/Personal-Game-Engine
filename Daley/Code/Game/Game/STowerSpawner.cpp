@@ -32,7 +32,6 @@ static Rgba8 const s_hiddenFlavorTint = Rgba8(150, 150, 150, s_ghostAlpha); // R
 
 Name GetRandomFlavor(RandomNumberGenerator& rng, CTower const* excludedFlavors);
 bool AddFlavorToTower(EntityID entity, Name flavorName, bool isBaseFlavor, SystemContext const& context);
-ToppingDef const* GetRandomTopping(RandomNumberGenerator& rng, ToppingList const& excludedToppings);
 bool AddToppingToTower(EntityID tower, ToppingDef const& toppingDef, SystemContext const& context);
 
 
@@ -473,9 +472,9 @@ TowerSwirlResult STowerSpawner::CanSwirl(TowerSwirlRequest const& request, Syste
 
 
 //----------------------------------------------------------------------------------------------------------------------
-TowerToppingResult STowerSpawner::CanAddTopping(EntityID tower, SystemContext const& context)
+TowerToppingResult STowerSpawner::CanAddTopping(EntityID tower, Name topping, SystemContext const& context)
 {
-    if (!context.IsValid(tower))
+    if (!context.IsValid(tower) || ToppingDef::GetToppingDef(topping) == nullptr)
     {
         return TowerToppingResult::Invalid;
     }
@@ -496,9 +495,9 @@ TowerToppingResult STowerSpawner::CanAddTopping(EntityID tower, SystemContext co
         return TowerToppingResult::AtToppingLimit;
     }
 
-    if (numToppings >= static_cast<int>(ToppingDef::GetAllToppingDefs().size()))
+    if (towerComp->m_toppings.Has(topping))
     {
-        return TowerToppingResult::NoToppingsLeft;
+        return TowerToppingResult::AlreadyHasTopping;
     }
 
     if (!TowerVeterancy::IsMaxLevel(towerComp->m_veterancyLevel))
@@ -849,7 +848,7 @@ static char const* GetToppingFailedText(TowerToppingResult result)
     switch (result)
     {
         case TowerToppingResult::AtToppingLimit:    return "Already topped!";
-        case TowerToppingResult::NoToppingsLeft:    return "Has every topping!";
+        case TowerToppingResult::AlreadyHasTopping: return "Already has topping!";
         case TowerToppingResult::NotMaxLevel:       return "Not max level!";
         case TowerToppingResult::CannotAfford:      return "Cannot Afford!";
         default:                                    return "Cannot top that!";
@@ -867,6 +866,12 @@ bool STowerSpawner::ProcessTowerToppingRequest(TowerToppingRequest const& reques
         return false; // Sold on the same frame
     }
 
+    TowerToppingResult const result = CanAddTopping(tower, request.m_topping, context);
+    if (result != TowerToppingResult::Success && request.m_isPainted)
+    {
+        return false; // Eg. the gold ran out partway through a stroke. No floating text for each tower
+    }
+
     SCFloatingText& scFloatingText = context.GetSingleton<SCFloatingText>();
     CTransform const& transform = *context.GetComponentConst<CTransform>(tower);
 
@@ -876,7 +881,6 @@ bool STowerSpawner::ProcessTowerToppingRequest(TowerToppingRequest const& reques
     floatingTextInstance.m_velocity = Vec2(0.f, 1.f);
     floatingTextInstance.m_scale = 1.f;
 
-    TowerToppingResult const result = CanAddTopping(tower, context);
     if (result != TowerToppingResult::Success)
     {
         floatingTextInstance.m_tint = Rgba8::Red;
@@ -885,10 +889,8 @@ bool STowerSpawner::ProcessTowerToppingRequest(TowerToppingRequest const& reques
         return false;
     }
 
-    RandomNumberGenerator& rng = *context.GetSingleton<SCRandomNumberGenerator>().GetRNG();
-    CTower const& towerComp = *context.GetComponentConst<CTower>(tower);
-    ToppingDef const* toppingDef = GetRandomTopping(rng, towerComp.m_toppings);
-    if (!toppingDef || !AddToppingToTower(tower, *toppingDef, context))
+    ToppingDef const* toppingDef = ToppingDef::GetToppingDef(request.m_topping);
+    if (!AddToppingToTower(tower, *toppingDef, context))
     {
         return false;
     }
@@ -1102,30 +1104,6 @@ bool AddFlavorToTower(EntityID tower, Name flavorName, bool isBaseFlavor, System
     // Todo: handle swirl cosmetics
 
 	return true;
-}
-
-
-
-//----------------------------------------------------------------------------------------------------------------------
-// Null if the tower already has them all
-//
-ToppingDef const* GetRandomTopping(RandomNumberGenerator& rng, ToppingList const& excludedToppings)
-{
-	std::vector<ToppingDef const*> validToppings;
-	for (ToppingDef const& toppingDef : ToppingDef::GetAllToppingDefs())
-	{
-		if (!excludedToppings.Has(toppingDef.m_name))
-		{
-			validToppings.push_back(&toppingDef);
-		}
-	}
-
-	if (validToppings.empty())
-	{
-		return nullptr;
-	}
-	int const randomIndex = rng.GetRandomIntInRange(0, static_cast<int>(validToppings.size()) - 1);
-	return validToppings[randomIndex];
 }
 
 

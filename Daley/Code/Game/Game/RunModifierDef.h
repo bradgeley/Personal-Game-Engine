@@ -16,6 +16,7 @@ struct RunData;
 struct RunModifier;
 struct SCRunData;
 struct SystemContext;
+struct ToppingDef;
 
 
 
@@ -44,6 +45,7 @@ public:
 	virtual RunModifier* MakeModifierInstance() const = 0;
 	virtual void GetDescription(std::string& outStr) const = 0;
 	virtual bool AreRequirementsMet(RunData const& runData) const;
+	virtual ToppingDef const* GetUnlockedTopping() const; // Null if it doesn't unlock one
 
 public:
 
@@ -119,6 +121,41 @@ public:
 	virtual void GetDescription(std::string& outStr) const override;
 
 	FlavorUnlockRunModifierDef const& GetDef() const;
+};
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Lets the player put this topping on max level towers. Its name is the topping's name. Not offered once every topping slot
+// is taken (StaticGameSettings::s_toppingUnlockLimit).
+//
+struct ToppingUnlockRunModifierDef : public RunModifierDef
+{
+public:
+
+	ToppingUnlockRunModifierDef(XmlElement const& modElement);
+
+	virtual RunModifier* MakeModifierInstance() const override;
+
+	virtual void GetDescription(std::string& outStr) const override;
+
+	virtual bool AreRequirementsMet(RunData const& runData) const override;
+	virtual ToppingDef const* GetUnlockedTopping() const override;
+};
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+struct ToppingUnlockRunModifier : public RunModifier
+{
+public:
+
+	ToppingUnlockRunModifier(ToppingUnlockRunModifierDef const& def);
+
+	virtual void Apply(SystemContext const& context) const override;
+	virtual void ApplyToRunData(RunData& runData) const override;
+
+	virtual void GetDescription(std::string& outStr) const override;
 };
 
 
