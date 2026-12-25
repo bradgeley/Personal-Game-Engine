@@ -1,6 +1,8 @@
 ﻿// Bradley Christensen - 2022-2026
 #include "SystemSubgraph.h"
+#include "Config.h"
 #include "System.h"
+#include "Engine/Math/MathUtils.h"
 
 
 
@@ -35,4 +37,16 @@ void SystemSubgraph::Cleanup()
         system = nullptr;
     }
     m_systems.clear();
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+float SystemSubgraph::GetTimeStepFraction() const
+{
+    if (m_timeStep < SYSTEM_MIN_TIME_STEP)
+    {
+        return 1.f;
+    }
+    return MathUtils::Clamp01F(m_accumulatedTime / m_timeStep);
 }

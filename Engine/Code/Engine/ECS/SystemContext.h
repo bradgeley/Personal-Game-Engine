@@ -138,6 +138,7 @@ public:
     AdminSystem& GetAdminSystem() const; // Skips the access checks above, so declare dependencies on anything used through it
     float GetRealTimeDeltaSeconds() const;
     float GetRealTimeSeconds() const;
+    float GetTimeStepFraction(SystemSubgraphID subgraphID) const; // See SystemSubgraph
 
 	template<typename...CType>
 	int CountComponents() const;

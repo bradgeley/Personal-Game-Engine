@@ -27,6 +27,10 @@ public:
     void Startup() const;
     void Shutdown() const;
     void Cleanup();
+
+    // How far it is from the last time step to the next one, 0 to 1. For drawing things in between, when frames and time steps
+    // don't line up. Always 1 without a time step.
+    float GetTimeStepFraction() const;
      
 public:
 

@@ -106,7 +106,7 @@ bool D3D11Shader::FullCompileFromSource(std::string const& sourceCode)
 	HRESULT pixelResult = D3DCompile(
 		sourceCode.c_str(),
 		sourceCode.size(),
-		m_config.m_name.ToCStr(),
+		m_config.m_sourceFilePath.c_str(), // So includes are found next to the shader
 		nullptr,
 		D3D_COMPILE_STANDARD_FILE_INCLUDE,
 		m_config.m_pixelEntry.c_str(),
@@ -144,7 +144,7 @@ bool D3D11Shader::FullCompileFromSource(std::string const& sourceCode)
 	HRESULT vertexResult = D3DCompile(
 		sourceCode.c_str(),
 		sourceCode.size(),
-		m_config.m_name.ToCStr(),
+		m_config.m_sourceFilePath.c_str(), // So includes are found next to the shader
 		nullptr,
 		D3D_COMPILE_STANDARD_FILE_INCLUDE,
 		m_config.m_vertexEntry.c_str(),

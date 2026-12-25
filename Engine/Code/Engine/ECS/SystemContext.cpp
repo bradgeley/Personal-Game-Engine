@@ -73,6 +73,16 @@ float SystemContext::GetRealTimeSeconds() const
 
 
 //----------------------------------------------------------------------------------------------------------------------
+float SystemContext::GetTimeStepFraction(SystemSubgraphID subgraphID) const
+{
+    std::vector<SystemSubgraph> const& subgraphs = g_ecs->GetSystemSubgraphs();
+    ASSERT_OR_DIE(subgraphID < subgraphs.size(), "SystemContext::GetTimeStepFraction - No such subgraph.");
+    return subgraphs[subgraphID].GetTimeStepFraction();
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 EntityID SystemContext::CreateEntity(int searchBeginEntityID /*= 0*/) const
 {
 	ASSERT_OR_DIE(HasFullECSAccess(), "SystemContext::CreateEntity - System does not have full ECS access, cannot create entity.");
