@@ -97,3 +97,6 @@ BuildScripts/FontAtlas/
 
 # Copied from the Vulkan SDK by the build
 **/Run/dxcompiler.dll
+
+# GameNetworkingSockets, built by BuildScripts/InstallNetworking.ps1
+Engine/Code/ThirdParty/GameNetworkingSockets/installed/

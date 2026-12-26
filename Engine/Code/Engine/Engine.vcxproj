@@ -312,6 +312,10 @@
     <ClCompile Include="Math\Vec2.cpp" />
     <ClCompile Include="Math\Vec3.cpp" />
     <ClCompile Include="Math\Vec4.cpp" />
+    <ClCompile Include="Network\NetworkSystem.cpp" />
+    <ClCompile Include="Network\NetworkTypes.cpp" />
+    <ClCompile Include="Network\SimulatedTransport.cpp" />
+    <ClCompile Include="Network\SteamSocketsTransport.cpp" />
     <ClCompile Include="Multithreading\Job.cpp" />
     <ClCompile Include="Multithreading\JobDependencies.cpp" />
     <ClCompile Include="Multithreading\JobGraph.cpp" />
@@ -459,6 +463,11 @@
     <ClInclude Include="Math\Vec2.h" />
     <ClInclude Include="Math\Vec3.h" />
     <ClInclude Include="Math\Vec4.h" />
+    <ClInclude Include="Network\NetworkSystem.h" />
+    <ClInclude Include="Network\NetworkTransport.h" />
+    <ClInclude Include="Network\NetworkTypes.h" />
+    <ClInclude Include="Network\SimulatedTransport.h" />
+    <ClInclude Include="Network\SteamSocketsTransport.h" />
     <ClInclude Include="Multithreading\Job.h" />
     <ClInclude Include="Multithreading\JobDependencies.h" />
     <ClInclude Include="Multithreading\JobGraph.h" />
@@ -530,6 +539,7 @@
   <ItemGroup>
     <Natvis Include="Core\Name.natvis" />
   </ItemGroup>
+  <Import Project="$(MSBuildThisFileDirectory)..\ThirdParty\GameNetworkingSockets\GameNetworkingSockets.props" />
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>

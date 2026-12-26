@@ -193,6 +193,18 @@
     <ClCompile Include="Core\NameTable.cpp">
       <Filter>Core</Filter>
     </ClCompile>
+    <ClCompile Include="Network\NetworkSystem.cpp">
+      <Filter>Network</Filter>
+    </ClCompile>
+    <ClCompile Include="Network\NetworkTypes.cpp">
+      <Filter>Network</Filter>
+    </ClCompile>
+    <ClCompile Include="Network\SimulatedTransport.cpp">
+      <Filter>Network</Filter>
+    </ClCompile>
+    <ClCompile Include="Network\SteamSocketsTransport.cpp">
+      <Filter>Network</Filter>
+    </ClCompile>
     <ClCompile Include="Audio\AudioSystem.cpp">
       <Filter>Audio</Filter>
     </ClCompile>
@@ -617,6 +629,21 @@
     <ClInclude Include="..\ThirdParty\miniaudio\miniaudio.h">
       <Filter>ThirdParty\miniaudio</Filter>
     </ClInclude>
+    <ClInclude Include="Network\NetworkSystem.h">
+      <Filter>Network</Filter>
+    </ClInclude>
+    <ClInclude Include="Network\NetworkTransport.h">
+      <Filter>Network</Filter>
+    </ClInclude>
+    <ClInclude Include="Network\NetworkTypes.h">
+      <Filter>Network</Filter>
+    </ClInclude>
+    <ClInclude Include="Network\SimulatedTransport.h">
+      <Filter>Network</Filter>
+    </ClInclude>
+    <ClInclude Include="Network\SteamSocketsTransport.h">
+      <Filter>Network</Filter>
+    </ClInclude>
     <ClInclude Include="Audio\AudioSystem.h">
       <Filter>Audio</Filter>
     </ClInclude>
@@ -871,6 +898,9 @@
     </Filter>
     <Filter Include="ThirdParty\miniaudio">
       <UniqueIdentifier>{89a9be7c-c145-4144-94b7-b2f7bf79148e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Network">
+      <UniqueIdentifier>{6d0b8a53-41c7-4f5e-9a2b-c3e7d18f6420}</UniqueIdentifier>
     </Filter>
     <Filter Include="Audio">
       <UniqueIdentifier>{1032fd09-b7e9-4c88-a965-ef456e284715}</UniqueIdentifier>

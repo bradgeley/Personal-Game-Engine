@@ -149,6 +149,8 @@
     <ClCompile Include="Tests\Time\TestFrameLimiter.cpp" />
     <ClCompile Include="Tests\Time\TestTimer.cpp" />
     <ClCompile Include="Tests\Multithreading\TestJobSystem.cpp" />
+    <ClCompile Include="Tests\Network\TestNetworkSystem.cpp" />
+    <ClCompile Include="Tests\Network\TestSteamSocketsTransport.cpp" />
     <ClCompile Include="Tests\Renderer\TestCamera.cpp" />
     <ClCompile Include="Tests\Renderer\TestRendererResources.cpp" />
     <ClCompile Include="Tests\Renderer\TestRgba8.cpp" />
@@ -162,6 +164,7 @@
       <Project>{4b0fe23e-6e3b-45b1-9d7b-e516b2f43d51}</Project>
     </ProjectReference>
   </ItemGroup>
+  <Import Project="..\..\..\Engine\Code\ThirdParty\GameNetworkingSockets\GameNetworkingSockets.props" />
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
     <Import Project="$(SolutionDir)packages\Microsoft.googletest.v140.windesktop.msvcstl.static.rt-dyn.1.8.1.7\build\native\Microsoft.googletest.v140.windesktop.msvcstl.static.rt-dyn.targets" Condition="Exists('$(SolutionDir)packages\Microsoft.googletest.v140.windesktop.msvcstl.static.rt-dyn.1.8.1.7\build\native\Microsoft.googletest.v140.windesktop.msvcstl.static.rt-dyn.targets')" />

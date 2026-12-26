@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Lets a project use GameNetworkingSockets, once BuildScripts/InstallNetworking.ps1 has built it. Does nothing before that.
+  Import it in the game's vcxproj right before Microsoft.Cpp.targets, and define NETWORK_USE_STEAM_SOCKETS in its
+  EngineBuildPreferences.h.
+-->
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <GameNetworkingSocketsDir>$(MSBuildThisFileDirectory)installed\x64-windows-static-md\</GameNetworkingSocketsDir>
+    <GameNetworkingSocketsLibDir>$(GameNetworkingSocketsDir)lib\</GameNetworkingSocketsLibDir>
+    <GameNetworkingSocketsLibDir Condition="'$(Configuration)'=='Debug'">$(GameNetworkingSocketsDir)debug\lib\</GameNetworkingSocketsLibDir>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Platform)'=='x64' And Exists('$(GameNetworkingSocketsDir)include\GameNetworkingSockets\steam\steamnetworkingsockets.h')">
+    <ClCompile>
+      <PreprocessorDefinitions>STEAMNETWORKINGSOCKETS_STATIC_LINK;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(GameNetworkingSocketsDir)include\GameNetworkingSockets;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <!-- A wildcard, because Protobuf brings dozens of small Abseil libraries whose names change between versions -->
+  <Target Name="LinkGameNetworkingSockets" BeforeTargets="Link" Condition="'$(ConfigurationType)'=='Application' And '$(Platform)'=='x64'">
+    <ItemGroup>
+      <Link Include="$(GameNetworkingSocketsLibDir)*.lib" Exclude="$(GameNetworkingSocketsLibDir)libprotoc*.lib" />
+      <Link Include="ws2_32.lib;crypt32.lib;winmm.lib;iphlpapi.lib;bcrypt.lib;advapi32.lib;user32.lib" Condition="Exists('$(GameNetworkingSocketsLibDir)')" />
+    </ItemGroup>
+  </Target>
+</Project>
