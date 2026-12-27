@@ -1,4 +1,5 @@
-# Downloads and builds Valve's GameNetworkingSockets, with OpenSSL, Protobuf and Abseil, for the engine's networking.
+# Downloads and builds Valve's GameNetworkingSockets, with OpenSSL, Protobuf and Abseil, for the engine's networking. Also
+# libdatachannel, which lets friends in a browser join.
 # Needed once per PC, and again after changing Engine/Code/ThirdParty/GameNetworkingSockets/vcpkg.json.
 # Uses the vcpkg that comes with Visual Studio. Nothing here goes into git.
 

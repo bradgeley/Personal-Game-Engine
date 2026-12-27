@@ -151,6 +151,7 @@
     <ClCompile Include="Tests\Multithreading\TestJobSystem.cpp" />
     <ClCompile Include="Tests\Network\TestNetworkSystem.cpp" />
     <ClCompile Include="Tests\Network\TestSteamSocketsTransport.cpp" />
+    <ClCompile Include="Tests\Network\TestWebRtcHost.cpp" />
     <ClCompile Include="Tests\Renderer\TestCamera.cpp" />
     <ClCompile Include="Tests\Renderer\TestRendererResources.cpp" />
     <ClCompile Include="Tests\Renderer\TestRgba8.cpp" />

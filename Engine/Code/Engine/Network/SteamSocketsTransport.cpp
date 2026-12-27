@@ -10,6 +10,7 @@
 #include "Engine/Core/ErrorUtils.h"
 #include "Engine/Core/StringUtils.h"
 #include "Engine/Network/JoinServerClient.h"
+#include "Engine/Network/WebRtcHost.h"
 #include <steam/isteamnetworkingutils.h>
 #include <steam/steamnetworkingcustomsignaling.h>
 #include <steam/steamnetworkingsockets.h>
@@ -195,6 +196,7 @@ SteamSocketsTransport::SteamSocketsTransport(std::string const& joinServerUrl)
 	if (!joinServerUrl.empty())
 	{
 		m_joinServer = std::make_shared<JoinServerClient>(joinServerUrl);
+		m_browserFriends = std::make_unique<WebRtcHost>();
 	}
 	s_transports.push_back(this);
 }
@@ -328,6 +330,11 @@ uint32_t SteamSocketsTransport::ConnectWithCode(std::string const& code)
 //
 void SteamSocketsTransport::Send(NetConnectionID connectionID, std::vector<uint8_t> const& bytes, NetDelivery delivery)
 {
+	if (m_browserFriends != nullptr && m_browserFriends->HasConnection(connectionID))
+	{
+		m_browserFriends->Send(connectionID, bytes, delivery);
+		return;
+	}
 	int const connectionIndex = FindConnectionIndex(connectionID);
 	if (connectionIndex < 0)
 	{
@@ -351,6 +358,12 @@ void SteamSocketsTransport::Send(NetConnectionID connectionID, std::vector<uint8
 //----------------------------------------------------------------------------------------------------------------------
 void SteamSocketsTransport::Disconnect(NetConnectionID connectionID, NetDisconnectReason reason, std::string const& details)
 {
+	if (m_browserFriends != nullptr && m_browserFriends->HasConnection(connectionID))
+	{
+		m_browserFriends->Disconnect(connectionID, reason, details);
+		m_hasClosedConnections = true;
+		return;
+	}
 	int const connectionIndex = FindConnectionIndex(connectionID);
 	if (connectionIndex < 0)
 	{
@@ -412,6 +425,10 @@ void SteamSocketsTransport::Stop()
 		SteamSocketsConnection const& connection = m_connections.back();
 		Disconnect(connection.m_id, NetDisconnectReason::Unknown, "");
 	}
+	if (m_browserFriends != nullptr)
+	{
+		m_browserFriends->Stop();
+	}
 	m_events.clear();
 	m_codeConnectionID = s_invalidNetConnectionID;
 	if (m_joinServer != nullptr && m_joinServer->GetState() != JoinServerState::Off)
@@ -454,6 +471,7 @@ void SteamSocketsTransport::Update(float deltaSeconds)
 		}
 	}
 	UpdateJoinServer();
+	UpdateBrowserFriends(deltaSeconds);
 
 	// This calls OnConnectionStatusChanged for every transport, not only this one
 	SteamNetworkingSockets()->RunCallbacks();
@@ -483,6 +501,14 @@ void SteamSocketsTransport::UpdateJoinServer()
 	JoinServerMessage message;
 	while (m_joinServer->PollMessage(message))
 	{
+		if (WebRtcHost::IsOffer(message.m_bytes))
+		{
+			if (isHost)
+			{
+				m_browserFriends->HandleOffer(message.m_friendNumber, message.m_bytes, m_nextConnectionID++);
+			}
+			continue;
+		}
 		JoinServerReceiveContext context(m_joinServer, message.m_friendNumber, isHost);
 		SteamNetworkingSockets()->ReceivedP2PCustomSignal(message.m_bytes.data(), static_cast<int>(message.m_bytes.size()), &context);
 	}
@@ -499,6 +525,29 @@ void SteamSocketsTransport::UpdateJoinServer()
 		NetConnectionID const connectionID = m_codeConnectionID;
 		Disconnect(connectionID, NetDisconnectReason::CouldNotConnect, details);
 		AddDisconnectedEvent(connectionID, NetDisconnectReason::CouldNotConnect, details);
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void SteamSocketsTransport::UpdateBrowserFriends(float deltaSeconds)
+{
+	if (m_browserFriends == nullptr)
+	{
+		return;
+	}
+	m_browserFriends->Update(deltaSeconds);
+
+	JoinServerMessage answer;
+	while (m_browserFriends->PollAnswer(answer))
+	{
+		m_joinServer->Send(answer.m_friendNumber, answer.m_bytes.data(), answer.m_bytes.size());
+	}
+	NetTransportEvent event;
+	while (m_browserFriends->PollEvent(event))
+	{
+		m_events.push_back(std::move(event));
 	}
 }
 
@@ -539,6 +588,11 @@ bool SteamSocketsTransport::PollEvent(NetTransportEvent& out_event)
 //
 NetConnectionStats SteamSocketsTransport::GetStats(NetConnectionID connectionID) const
 {
+	if (m_browserFriends != nullptr && m_browserFriends->HasConnection(connectionID))
+	{
+		return m_browserFriends->GetStats(connectionID);
+	}
+
 	NetConnectionStats stats;
 	int const connectionIndex = FindConnectionIndex(connectionID);
 	if (connectionIndex < 0)

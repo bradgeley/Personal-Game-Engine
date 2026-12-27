@@ -8,6 +8,10 @@
       "name": "gamenetworkingsockets",
       "default-features": false,
       "features": ["ice"]
+    },
+    {
+      "name": "libdatachannel",
+      "default-features": false
     }
   ]
 }

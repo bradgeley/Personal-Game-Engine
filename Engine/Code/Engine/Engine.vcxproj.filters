@@ -193,6 +193,9 @@
     <ClCompile Include="Core\NameTable.cpp">
       <Filter>Core</Filter>
     </ClCompile>
+    <ClCompile Include="Network\BrowserTransport.cpp">
+      <Filter>Network</Filter>
+    </ClCompile>
     <ClCompile Include="Network\JoinServerClient.cpp">
       <Filter>Network</Filter>
     </ClCompile>
@@ -206,6 +209,12 @@
       <Filter>Network</Filter>
     </ClCompile>
     <ClCompile Include="Network\SteamSocketsTransport.cpp">
+      <Filter>Network</Filter>
+    </ClCompile>
+    <ClCompile Include="Network\WebRtcMessages.cpp">
+      <Filter>Network</Filter>
+    </ClCompile>
+    <ClCompile Include="Network\WebRtcHost.cpp">
       <Filter>Network</Filter>
     </ClCompile>
     <ClCompile Include="Audio\AudioSystem.cpp">
@@ -635,6 +644,9 @@
     <ClInclude Include="..\ThirdParty\miniaudio\miniaudio.h">
       <Filter>ThirdParty\miniaudio</Filter>
     </ClInclude>
+    <ClInclude Include="Network\BrowserTransport.h">
+      <Filter>Network</Filter>
+    </ClInclude>
     <ClInclude Include="Network\JoinServerClient.h">
       <Filter>Network</Filter>
     </ClInclude>
@@ -651,6 +663,12 @@
       <Filter>Network</Filter>
     </ClInclude>
     <ClInclude Include="Network\SteamSocketsTransport.h">
+      <Filter>Network</Filter>
+    </ClInclude>
+    <ClInclude Include="Network\WebRtcMessages.h">
+      <Filter>Network</Filter>
+    </ClInclude>
+    <ClInclude Include="Network\WebRtcHost.h">
       <Filter>Network</Filter>
     </ClInclude>
     <ClInclude Include="Audio\AudioSystem.h">

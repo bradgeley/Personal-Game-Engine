@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Lets a project use GameNetworkingSockets, once BuildScripts/InstallNetworking.ps1 has built it. Does nothing before that.
+  Lets a project use GameNetworkingSockets, and libdatachannel for friends in a browser, once BuildScripts/InstallNetworking.ps1 has built it. Does nothing before that.
   Import it in the game's vcxproj right before Microsoft.Cpp.targets, and define NETWORK_USE_STEAM_SOCKETS in its
   EngineBuildPreferences.h.
 -->
@@ -12,8 +12,8 @@
   </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Platform)'=='x64' And Exists('$(GameNetworkingSocketsDir)include\GameNetworkingSockets\steam\steamnetworkingsockets.h')">
     <ClCompile>
-      <PreprocessorDefinitions>STEAMNETWORKINGSOCKETS_STATIC_LINK;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>$(GameNetworkingSocketsDir)include\GameNetworkingSockets;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>STEAMNETWORKINGSOCKETS_STATIC_LINK;RTC_STATIC;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(GameNetworkingSocketsDir)include\GameNetworkingSockets;$(GameNetworkingSocketsDir)include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
   </ItemDefinitionGroup>
   <!-- A wildcard, because Protobuf brings dozens of small Abseil libraries whose names change between versions -->

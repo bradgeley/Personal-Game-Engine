@@ -15,6 +15,7 @@
 
 
 class JoinServerClient;
+class WebRtcHost;
 struct SteamNetConnectionStatusChangedCallback_t;
 
 
@@ -39,7 +40,8 @@ struct SteamSocketsConnection
 // Listen takes a port, "27015". Connect takes an IP and a port, "192.168.1.5:27015" or "[::1]:27015".
 //
 // With a join server, a host also gets a short code, and Connect takes that too. Then the two find a way to each other through their
-// routers, without opening a port. That needs the library's "ice" feature, see its vcpkg.json.
+// routers, without opening a port. That needs the library's "ice" feature, see its vcpkg.json. Friends who play in a browser can join
+// a host with the code too, through WebRtcHost.
 //
 // Messages are encrypted, but nothing proves who is on the other side. The game has to check that itself.
 //
@@ -72,6 +74,7 @@ private:
 
 	uint32_t ConnectWithCode(std::string const& code);
 	void UpdateJoinServer();
+	void UpdateBrowserFriends(float deltaSeconds);
 	bool IsListenSocket(uint32_t listenSocket) const;
 	void SendGoodbye(SteamSocketsConnection const& connection, NetDisconnectReason reason, std::string const& details) const;
 	void HandleGoodbye(SteamSocketsConnection const& connection, uint8_t const* bytes, size_t numBytes);
@@ -99,6 +102,8 @@ private:
 	bool m_isJoinServerRetired = false; // Goodbyes to the other side of a code can go through it, so it stays for a moment too
 	float m_joinServerRetiredSeconds = 0.f;
 	NetConnectionID m_codeConnectionID = s_invalidNetConnectionID; // Client only. The one that is connecting with a code
+
+	std::unique_ptr<WebRtcHost> m_browserFriends; // Null without a join server
 
 	NetConnectionID m_nextConnectionID = 1;
 	std::vector<SteamSocketsConnection> m_connections;

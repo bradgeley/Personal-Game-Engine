@@ -41,6 +41,9 @@
     <ClCompile Include="Tests\Network\TestSteamSocketsTransport.cpp">
       <Filter>Tests\Network</Filter>
     </ClCompile>
+    <ClCompile Include="Tests\Network\TestWebRtcHost.cpp">
+      <Filter>Tests\Network</Filter>
+    </ClCompile>
     <ClCompile Include="Tests\Multithreading\TestJobSystem.cpp">
       <Filter>Tests\Multithreading</Filter>
     </ClCompile>
