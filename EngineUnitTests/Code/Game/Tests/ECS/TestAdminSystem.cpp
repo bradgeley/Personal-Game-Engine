@@ -278,6 +278,32 @@ namespace TestAdminSystem
 
 
     //----------------------------------------------------------------------------------------------------------------------
+    // The same as if it had been destroyed before saving, but it stays in this world
+    //
+    TEST_F(AdminSystemTest, SerializeEntities_LeavesOutEntities)
+    {
+        EntityID kept = m_ecs->CreateEntity();
+        EntityID leftOut = m_ecs->CreateEntity();
+
+        BinaryArchive writer;
+        m_ecs->SerializeEntities(writer, { leftOut });
+        EXPECT_TRUE(m_ecs->IsValid(leftOut));
+
+        BinaryArchive reader(writer.GetBytes());
+        m_ecs->SerializeEntities(reader);
+        ASSERT_FALSE(reader.HasError()) << reader.GetError();
+        EXPECT_EQ(m_ecs->NumEntities(), 1);
+        EXPECT_TRUE(m_ecs->IsValid(kept));
+        EXPECT_FALSE(m_ecs->IsValid(leftOut));
+
+        EntityID created = m_ecs->CreateEntity();
+        EXPECT_EQ(created.GetIndex(), leftOut.GetIndex());
+        EXPECT_NE(created, leftOut);
+    }
+
+
+
+    //----------------------------------------------------------------------------------------------------------------------
     TEST_F(AdminSystemTest, SerializeEntities_SameWorldGivesSameBytes)
     {
         m_ecs->DestroyEntity(m_ecs->CreateEntity());

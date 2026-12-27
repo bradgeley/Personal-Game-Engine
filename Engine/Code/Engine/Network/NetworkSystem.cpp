@@ -379,6 +379,14 @@ int NetworkSystem::GetNumPlayers() const
 
 
 //----------------------------------------------------------------------------------------------------------------------
+std::string NetworkSystem::GetJoinCode() const
+{
+	return m_role == NetRole::Host ? m_transport->GetJoinCode() : "";
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 bool NetworkSystem::GetConnectionStats(NetPlayerID playerID, NetConnectionStats& out_stats) const
 {
 	NetConnection const* connection = FindPlayerConnection(playerID);

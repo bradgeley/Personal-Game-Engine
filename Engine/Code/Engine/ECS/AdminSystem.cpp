@@ -532,7 +532,7 @@ void AdminSystem::DestroyAllEntities()
 //----------------------------------------------------------------------------------------------------------------------
 // Each slot is saved as its generation, with the bit above the generation set if there's an entity in it
 //
-void AdminSystem::SerializeEntities(BinaryArchive& archive)
+void AdminSystem::SerializeEntities(BinaryArchive& archive, std::vector<EntityID> const& entitiesToLeaveOut)
 {
 	static_assert(ENTITY_GENERATION_BITS < 16, "No room for the alive bit next to the generation.");
 	constexpr uint16_t isAliveBit = 1 << ENTITY_GENERATION_BITS;
@@ -554,6 +554,14 @@ void AdminSystem::SerializeEntities(BinaryArchive& archive)
 		for (int i = 0; i < numSlots; ++i)
 		{
 			slots[i] = m_entityGeneration[i] | (m_entities.Get(i) ? isAliveBit : 0);
+		}
+		for (EntityID const& entityID : entitiesToLeaveOut)
+		{
+			if (IsValid(entityID))
+			{
+				int const index = static_cast<int>(entityID.GetIndex());
+				slots[index] = (m_entityGeneration[index] + 1) & ENTITY_GENERATION_MASK; // The same as in DestroyEntity
+			}
 		}
 	}
 

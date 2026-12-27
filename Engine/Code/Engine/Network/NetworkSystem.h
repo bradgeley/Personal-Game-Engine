@@ -142,6 +142,7 @@ public:
 	NetPlayerID GetLocalPlayerID() const { return m_localPlayerID; } // Invalid while offline or joining
 	bool IsPlayerConnected(NetPlayerID playerID) const; // The local player counts. A client only knows about itself and the host.
 	int GetNumPlayers() const; // Host only. Including the host.
+	std::string GetJoinCode() const; // Host only. For Join, in place of an address. Empty if there is none, or not yet.
 	bool GetConnectionStats(NetPlayerID playerID, NetConnectionStats& out_stats) const;
 
 	static constexpr uint8_t s_firstReservedMessageType = 250;

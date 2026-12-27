@@ -57,4 +57,7 @@ public:
 	virtual bool PollEvent(NetTransportEvent& out_event) = 0; // False when there are none left
 
 	virtual NetConnectionStats GetStats(NetConnectionID connectionID) const = 0;
+
+	// While listening. A short code that Connect takes in place of an address, if this transport has those. Empty until there is one.
+	virtual std::string GetJoinCode() const { return ""; }
 };

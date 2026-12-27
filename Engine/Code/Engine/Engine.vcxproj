@@ -312,6 +312,7 @@
     <ClCompile Include="Math\Vec2.cpp" />
     <ClCompile Include="Math\Vec3.cpp" />
     <ClCompile Include="Math\Vec4.cpp" />
+    <ClCompile Include="Network\JoinServerClient.cpp" />
     <ClCompile Include="Network\NetworkSystem.cpp" />
     <ClCompile Include="Network\NetworkTypes.cpp" />
     <ClCompile Include="Network\SimulatedTransport.cpp" />
@@ -379,6 +380,7 @@
     <ClCompile Include="Renderer\WebGL\WebGLTexture.cpp" />
     <ClCompile Include="Renderer\WebGL\WebGLVertexBuffer.cpp" />
     <ClCompile Include="Window\Emscripten\EmscriptenWindow.cpp" />
+    <ClCompile Include="Window\Clipboard.cpp" />
     <ClCompile Include="Window\Window.cpp" />
     <ClCompile Include="Window\WindowUtils.cpp" />
   </ItemGroup>
@@ -463,6 +465,7 @@
     <ClInclude Include="Math\Vec2.h" />
     <ClInclude Include="Math\Vec3.h" />
     <ClInclude Include="Math\Vec4.h" />
+    <ClInclude Include="Network\JoinServerClient.h" />
     <ClInclude Include="Network\NetworkSystem.h" />
     <ClInclude Include="Network\NetworkTransport.h" />
     <ClInclude Include="Network\NetworkTypes.h" />
@@ -533,6 +536,7 @@
     <ClInclude Include="Renderer\WebGL\WebGLTexture.h" />
     <ClInclude Include="Renderer\WebGL\WebGLVertexBuffer.h" />
     <ClInclude Include="Window\Emscripten\EmscriptenWindow.h" />
+    <ClInclude Include="Window\Clipboard.h" />
     <ClInclude Include="Window\Window.h" />
     <ClInclude Include="Window\WindowUtils.h" />
   </ItemGroup>

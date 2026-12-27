@@ -108,7 +108,9 @@ public:
 	// Saves or restores which entities exist and the generation of every slot, so every EntityID in the save means the same
 	// thing after loading: live ones stay valid, and stale ones can't match an entity created later in the same slot.
 	// Restoring destroys all existing entities first. Restored entities have no components, the caller adds them.
-	void SerializeEntities(BinaryArchive& archive);
+	//
+	// Entities to leave out are saved as if they had just been destroyed. Only for writing.
+	void SerializeEntities(BinaryArchive& archive, std::vector<EntityID> const& entitiesToLeaveOut = {});
 
 
 

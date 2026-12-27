@@ -193,6 +193,9 @@
     <ClCompile Include="Core\NameTable.cpp">
       <Filter>Core</Filter>
     </ClCompile>
+    <ClCompile Include="Network\JoinServerClient.cpp">
+      <Filter>Network</Filter>
+    </ClCompile>
     <ClCompile Include="Network\NetworkSystem.cpp">
       <Filter>Network</Filter>
     </ClCompile>
@@ -270,6 +273,9 @@
     </ClCompile>
     <ClCompile Include="Renderer\RendererUtils.cpp">
       <Filter>Renderer</Filter>
+    </ClCompile>
+    <ClCompile Include="Window\Clipboard.cpp">
+      <Filter>Window</Filter>
     </ClCompile>
     <ClCompile Include="Window\Window.cpp">
       <Filter>Window</Filter>
@@ -629,6 +635,9 @@
     <ClInclude Include="..\ThirdParty\miniaudio\miniaudio.h">
       <Filter>ThirdParty\miniaudio</Filter>
     </ClInclude>
+    <ClInclude Include="Network\JoinServerClient.h">
+      <Filter>Network</Filter>
+    </ClInclude>
     <ClInclude Include="Network\NetworkSystem.h">
       <Filter>Network</Filter>
     </ClInclude>
@@ -709,6 +718,9 @@
     </ClInclude>
     <ClInclude Include="Renderer\RendererUtils.h">
       <Filter>Renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="Window\Clipboard.h">
+      <Filter>Window</Filter>
     </ClInclude>
     <ClInclude Include="Window\Window.h">
       <Filter>Window</Filter>

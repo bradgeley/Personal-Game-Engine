@@ -9,11 +9,15 @@
 
 #include "Engine/Core/ErrorUtils.h"
 #include "Engine/Core/StringUtils.h"
+#include "Engine/Network/JoinServerClient.h"
 #include <steam/isteamnetworkingutils.h>
+#include <steam/steamnetworkingcustomsignaling.h>
 #include <steam/steamnetworkingsockets.h>
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <chrono>
+#include <random>
 #include <thread>
 
 #define WIN32_LEAN_AND_MEAN
@@ -29,6 +33,12 @@ static constexpr int s_sendBufferBytes = 4 * 1024 * 1024; // The library's own d
 static constexpr int s_noAuthentication = 2; // Without Steam there is nobody to vouch for players
 static constexpr float s_goodbyeSeconds = 10.f; // Long enough for the biggest message to finish, at the 256 KB a second the library sends
 static constexpr int s_goodbyeAtExitMilliseconds = 200;
+static constexpr int s_triesForPort = 25; // The library closes the last host's port on its own thread, a moment later
+static constexpr int s_millisecondsBetweenTries = 20;
+static constexpr uint8_t s_goodbyeFirstByte = 255; // NetworkSystem starts its packets with the message type, and never uses this one
+static constexpr int s_codeTimeoutMilliseconds = 20000; // Finding a way through two routers takes longer than connecting to an address
+static constexpr int s_virtualPort = 0; // Connections with a code have no real port
+static char const* s_stunServers = "stun.cloudflare.com:3478,stun.l.google.com:19302"; // They tell a computer its address on the internet
 static char const* s_defaultCloseText = "Application closed connection"; // What the library says when no details were given
 
 std::vector<SteamSocketsTransport*> SteamSocketsTransport::s_transports;
@@ -36,14 +46,112 @@ std::vector<SteamSocketsTransport*> SteamSocketsTransport::s_transports;
 
 
 //----------------------------------------------------------------------------------------------------------------------
-static std::array<SteamNetworkingConfigValue_t, 3> GetConnectionOptions(void* statusChangedCallback)
+static std::vector<SteamNetworkingConfigValue_t> GetConnectionOptions(void* statusChangedCallback)
 {
-	std::array<SteamNetworkingConfigValue_t, 3> options;
+	std::vector<SteamNetworkingConfigValue_t> options(3);
 	options[0].SetPtr(k_ESteamNetworkingConfig_Callback_ConnectionStatusChanged, statusChangedCallback);
 	options[1].SetInt32(k_ESteamNetworkingConfig_IP_AllowWithoutAuth, s_noAuthentication);
 	options[2].SetInt32(k_ESteamNetworkingConfig_SendBufferSize, s_sendBufferBytes);
 	return options;
 }
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static std::vector<SteamNetworkingConfigValue_t> GetCodeConnectionOptions(void* statusChangedCallback)
+{
+	std::vector<SteamNetworkingConfigValue_t> options = GetConnectionOptions(statusChangedCallback);
+	SteamNetworkingConfigValue_t option;
+	option.SetInt32(k_ESteamNetworkingConfig_P2P_Transport_ICE_Enable, k_nSteamNetworkingConfig_P2P_Transport_ICE_Enable_All);
+	options.push_back(option);
+	option.SetString(k_ESteamNetworkingConfig_P2P_STUN_ServerList, s_stunServers);
+	options.push_back(option);
+	option.SetInt32(k_ESteamNetworkingConfig_TimeoutInitial, s_codeTimeoutMilliseconds);
+	options.push_back(option);
+	return options;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// The two sides of a connection with a code need different names, so each time the program runs it gets a random one
+//
+static SteamNetworkingIdentity MakeIdentity()
+{
+	std::random_device randomDevice;
+	std::string const name = StringUtils::StringF("%08x%08x", static_cast<unsigned int>(randomDevice()), static_cast<unsigned int>(randomDevice()));
+	SteamNetworkingIdentity identity;
+	identity.Clear();
+	identity.SetGenericString(name.c_str());
+	return identity;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Sends what one connection has to say to the other side before they found each other. The library uses it from any thread.
+//
+class JoinServerSignaling : public ISteamNetworkingConnectionSignaling
+{
+public:
+
+	JoinServerSignaling(std::shared_ptr<JoinServerClient> const& joinServer, uint32_t friendNumber)
+		: m_joinServer(joinServer)
+		, m_friendNumber(friendNumber)
+	{
+	}
+	virtual ~JoinServerSignaling() = default;
+
+	virtual bool SendSignal(HSteamNetConnection, SteamNetConnectionInfo_t const&, void const* bytes, int numBytes) override
+	{
+		m_joinServer->Send(m_friendNumber, bytes, static_cast<size_t>(numBytes));
+		return true;
+	}
+
+	virtual void Release() override
+	{
+		delete this;
+	}
+
+private:
+
+	std::shared_ptr<JoinServerClient> m_joinServer;
+	uint32_t m_friendNumber = 0;
+};
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// For one message from the join server
+//
+class JoinServerReceiveContext : public ISteamNetworkingSignalingRecvContext
+{
+public:
+
+	JoinServerReceiveContext(std::shared_ptr<JoinServerClient> const& joinServer, uint32_t friendNumber, bool isHost)
+		: m_joinServer(joinServer)
+		, m_friendNumber(friendNumber)
+		, m_isHost(isHost)
+	{
+	}
+	virtual ~JoinServerReceiveContext() = default;
+
+	virtual ISteamNetworkingConnectionSignaling* OnConnectRequest(HSteamNetConnection, SteamNetworkingIdentity const&, int) override
+	{
+		return m_isHost ? new JoinServerSignaling(m_joinServer, m_friendNumber) : nullptr;
+	}
+
+	virtual void SendRejectionSignal(SteamNetworkingIdentity const&, void const* bytes, int numBytes) override
+	{
+		m_joinServer->Send(m_friendNumber, bytes, static_cast<size_t>(numBytes));
+	}
+
+private:
+
+	std::shared_ptr<JoinServerClient> m_joinServer;
+	uint32_t m_friendNumber = 0;
+	bool m_isHost = false;
+};
 
 
 
@@ -76,12 +184,17 @@ static bool IsPortFree(uint16_t port)
 
 
 //----------------------------------------------------------------------------------------------------------------------
-SteamSocketsTransport::SteamSocketsTransport()
+SteamSocketsTransport::SteamSocketsTransport(std::string const& joinServerUrl)
 {
 	if (s_transports.empty())
 	{
 		SteamNetworkingErrMsg error = {};
-		GUARANTEE_OR_DIE(GameNetworkingSockets_Init(nullptr, error), StringUtils::StringF("Couldn't start networking: %s", error));
+		SteamNetworkingIdentity const identity = MakeIdentity();
+		GUARANTEE_OR_DIE(GameNetworkingSockets_Init(&identity, error), StringUtils::StringF("Couldn't start networking: %s", error));
+	}
+	if (!joinServerUrl.empty())
+	{
+		m_joinServer = std::make_shared<JoinServerClient>(joinServerUrl);
 	}
 	s_transports.push_back(this);
 }
@@ -99,6 +212,7 @@ SteamSocketsTransport::~SteamSocketsTransport()
 		std::this_thread::sleep_for(std::chrono::milliseconds(s_goodbyeAtExitMilliseconds));
 	}
 	CloseRetiredListenSocket();
+	StopRetiredJoinServer();
 
 	s_transports.erase(std::remove(s_transports.begin(), s_transports.end(), this), s_transports.end());
 	if (s_transports.empty())
@@ -112,6 +226,7 @@ SteamSocketsTransport::~SteamSocketsTransport()
 //----------------------------------------------------------------------------------------------------------------------
 bool SteamSocketsTransport::Listen(std::string const& address, std::string& out_error)
 {
+	bool const wasHosting = m_retiredListenSocket != k_HSteamListenSocket_Invalid;
 	CloseRetiredListenSocket(); // It could be using the same port
 
 	SteamNetworkingIPAddr localAddress;
@@ -124,8 +239,14 @@ bool SteamSocketsTransport::Listen(std::string const& address, std::string& out_
 		return false;
 	}
 
-	std::array<SteamNetworkingConfigValue_t, 3> const options = GetConnectionOptions(reinterpret_cast<void*>(&OnConnectionStatusChanged));
-	if (IsPortFree(localAddress.m_port))
+	std::vector<SteamNetworkingConfigValue_t> const options = GetConnectionOptions(reinterpret_cast<void*>(&OnConnectionStatusChanged));
+	bool isPortFree = IsPortFree(localAddress.m_port);
+	for (int numTries = 1; wasHosting && !isPortFree && numTries < s_triesForPort; ++numTries)
+	{
+		std::this_thread::sleep_for(std::chrono::milliseconds(s_millisecondsBetweenTries));
+		isPortFree = IsPortFree(localAddress.m_port);
+	}
+	if (isPortFree)
 	{
 		m_listenSocket = SteamNetworkingSockets()->CreateListenSocketIP(localAddress, static_cast<int>(options.size()), options.data());
 	}
@@ -133,6 +254,17 @@ bool SteamSocketsTransport::Listen(std::string const& address, std::string& out_
 	{
 		out_error = StringUtils::StringF("Couldn't open port %s. Another program may be using it.", address.c_str());
 		return false;
+	}
+
+	if (m_joinServer != nullptr)
+	{
+		std::vector<SteamNetworkingConfigValue_t> const codeOptions = GetCodeConnectionOptions(reinterpret_cast<void*>(&OnConnectionStatusChanged));
+		m_codeListenSocket = SteamNetworkingSockets()->CreateListenSocketP2P(s_virtualPort, static_cast<int>(codeOptions.size()), codeOptions.data());
+		if (m_codeListenSocket != k_HSteamListenSocket_Invalid)
+		{
+			m_isJoinServerRetired = false;
+			m_joinServer->StartHost();
+		}
 	}
 	return true;
 }
@@ -145,19 +277,48 @@ NetConnectionID SteamSocketsTransport::Connect(std::string const& address)
 	uint32_t handle = k_HSteamNetConnection_Invalid;
 	SteamNetworkingIPAddr hostAddress;
 	hostAddress.Clear();
-	if (hostAddress.ParseString(address.c_str()) && hostAddress.m_port != 0)
+	bool const isCode = m_joinServer != nullptr && JoinServerClient::IsCode(address);
+	if (isCode)
 	{
-		std::array<SteamNetworkingConfigValue_t, 3> const options = GetConnectionOptions(reinterpret_cast<void*>(&OnConnectionStatusChanged));
+		handle = ConnectWithCode(address);
+	}
+	else if (hostAddress.ParseString(address.c_str()) && hostAddress.m_port != 0)
+	{
+		std::vector<SteamNetworkingConfigValue_t> const options = GetConnectionOptions(reinterpret_cast<void*>(&OnConnectionStatusChanged));
 		handle = SteamNetworkingSockets()->ConnectByIPAddress(hostAddress, static_cast<int>(options.size()), options.data());
 	}
 
 	if (handle == k_HSteamNetConnection_Invalid)
 	{
 		NetConnectionID const failedID = m_nextConnectionID++;
-		AddDisconnectedEvent(failedID, NetDisconnectReason::CouldNotConnect, StringUtils::StringF("\"%s\" isn't a valid address", address.c_str()));
+		std::string const details = isCode ? "This version of the game can't use codes" : StringUtils::StringF("\"%s\" isn't a valid address", address.c_str());
+		AddDisconnectedEvent(failedID, NetDisconnectReason::CouldNotConnect, details);
 		return failedID;
 	}
-	return AddConnection(handle);
+	NetConnectionID const connectionID = AddConnection(handle, isCode);
+	if (isCode)
+	{
+		m_codeConnectionID = connectionID;
+	}
+	return connectionID;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+uint32_t SteamSocketsTransport::ConnectWithCode(std::string const& code)
+{
+	std::string capitals;
+	for (char const character : code)
+	{
+		capitals += static_cast<char>(toupper(static_cast<unsigned char>(character)));
+	}
+	m_isJoinServerRetired = false;
+	m_joinServer->StartJoin(capitals);
+
+	std::vector<SteamNetworkingConfigValue_t> const options = GetCodeConnectionOptions(reinterpret_cast<void*>(&OnConnectionStatusChanged));
+	JoinServerSignaling* signaling = new JoinServerSignaling(m_joinServer, 0); // The library deletes it, also if this fails
+	return SteamNetworkingSockets()->ConnectP2PCustomSignaling(signaling, nullptr, s_virtualPort, static_cast<int>(options.size()), options.data());
 }
 
 
@@ -198,9 +359,47 @@ void SteamSocketsTransport::Disconnect(NetConnectionID connectionID, NetDisconne
 
 	SteamSocketsConnection const connection = m_connections[connectionIndex];
 	m_connections.erase(m_connections.begin() + connectionIndex);
+	if (connection.m_isFromCode && connection.m_isConnected)
+	{
+		SendGoodbye(connection, reason, details);
+	}
 	int const disconnectCode = s_firstDisconnectCode + static_cast<int>(reason);
 	SteamNetworkingSockets()->CloseConnection(connection.m_handle, disconnectCode, details.c_str(), true);
 	m_hasClosedConnections = true;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// The library drops a connection from a code before it told the other side, who then waits about 15 seconds. This is an ordinary
+// message, and those do arrive before it closes.
+//
+void SteamSocketsTransport::SendGoodbye(SteamSocketsConnection const& connection, NetDisconnectReason reason, std::string const& details) const
+{
+	std::vector<uint8_t> bytes = { s_goodbyeFirstByte, static_cast<uint8_t>(reason) };
+	bytes.insert(bytes.end(), details.begin(), details.end());
+	SteamNetworkingSockets()->SendMessageToConnection(connection.m_handle, bytes.data(), static_cast<uint32_t>(bytes.size()), k_nSteamNetworkingSend_ReliableNoNagle, nullptr);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+void SteamSocketsTransport::HandleGoodbye(SteamSocketsConnection const& connection, uint8_t const* bytes, size_t numBytes)
+{
+	size_t const headerSize = 2;
+	NetDisconnectReason reason = NetDisconnectReason::Unknown;
+	std::string details;
+	if (numBytes >= headerSize)
+	{
+		uint8_t const reasonIndex = bytes[1];
+		reason = reasonIndex < static_cast<uint8_t>(NetDisconnectReason::Count) ? static_cast<NetDisconnectReason>(reasonIndex) : reason;
+		details.assign(bytes + headerSize, bytes + numBytes);
+	}
+
+	SteamNetworkingSockets()->CloseConnection(connection.m_handle, 0, nullptr, false);
+	NetConnectionID const connectionID = connection.m_id;
+	m_connections.erase(m_connections.begin() + FindConnectionIndex(connectionID));
+	AddDisconnectedEvent(connectionID, reason, details);
 }
 
 
@@ -214,10 +413,18 @@ void SteamSocketsTransport::Stop()
 		Disconnect(connection.m_id, NetDisconnectReason::Unknown, "");
 	}
 	m_events.clear();
+	m_codeConnectionID = s_invalidNetConnectionID;
+	if (m_joinServer != nullptr && m_joinServer->GetState() != JoinServerState::Off)
+	{
+		m_isJoinServerRetired = true;
+		m_joinServerRetiredSeconds = 0.f;
+	}
 
 	if (m_listenSocket != k_HSteamListenSocket_Invalid)
 	{
 		CloseRetiredListenSocket();
+		m_retiredCodeListenSocket = m_codeListenSocket;
+		m_codeListenSocket = k_HSteamListenSocket_Invalid;
 		m_retiredListenSocket = m_listenSocket;
 		m_retiredSeconds = 0.f;
 		m_listenSocket = k_HSteamListenSocket_Invalid;
@@ -238,16 +445,77 @@ void SteamSocketsTransport::Update(float deltaSeconds)
 		}
 	}
 
+	if (m_isJoinServerRetired)
+	{
+		m_joinServerRetiredSeconds += deltaSeconds;
+		if (m_joinServerRetiredSeconds > s_goodbyeSeconds)
+		{
+			StopRetiredJoinServer();
+		}
+	}
+	UpdateJoinServer();
+
 	// This calls OnConnectionStatusChanged for every transport, not only this one
 	SteamNetworkingSockets()->RunCallbacks();
 
-	for (SteamSocketsConnection const& connection : m_connections)
+	std::vector<SteamSocketsConnection> const connections = m_connections; // A goodbye takes one out
+	for (SteamSocketsConnection const& connection : connections)
 	{
 		if (connection.m_isConnected)
 		{
 			ReceiveMessages(connection);
 		}
 	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Passes on what the other side said, and gives up on a code that can't work
+//
+void SteamSocketsTransport::UpdateJoinServer()
+{
+	if (m_joinServer == nullptr)
+	{
+		return;
+	}
+	bool const isHost = m_codeListenSocket != k_HSteamListenSocket_Invalid;
+	JoinServerMessage message;
+	while (m_joinServer->PollMessage(message))
+	{
+		JoinServerReceiveContext context(m_joinServer, message.m_friendNumber, isHost);
+		SteamNetworkingSockets()->ReceivedP2PCustomSignal(message.m_bytes.data(), static_cast<int>(message.m_bytes.size()), &context);
+	}
+
+	int const connectionIndex = FindConnectionIndex(m_codeConnectionID);
+	if (connectionIndex < 0 || m_connections[connectionIndex].m_isConnected)
+	{
+		return;
+	}
+	JoinServerState const state = m_joinServer->GetState();
+	if (state == JoinServerState::WrongCode || state == JoinServerState::Failed)
+	{
+		std::string const details = state == JoinServerState::WrongCode ? "Nobody is hosting with that code" : "Couldn't reach the join server";
+		NetConnectionID const connectionID = m_codeConnectionID;
+		Disconnect(connectionID, NetDisconnectReason::CouldNotConnect, details);
+		AddDisconnectedEvent(connectionID, NetDisconnectReason::CouldNotConnect, details);
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+std::string SteamSocketsTransport::GetJoinCode() const
+{
+	return m_joinServer != nullptr ? m_joinServer->GetCode() : "";
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+bool SteamSocketsTransport::IsListenSocket(uint32_t listenSocket) const
+{
+	return listenSocket != k_HSteamListenSocket_Invalid && (listenSocket == m_listenSocket || listenSocket == m_codeListenSocket);
 }
 
 
@@ -315,9 +583,7 @@ void SteamSocketsTransport::OnConnectionStatusChanged(SteamNetConnectionStatusCh
 {
 	for (SteamSocketsTransport* transport : s_transports)
 	{
-		HSteamListenSocket const listenSocket = info->m_info.m_hListenSocket;
-		bool const isListener = (listenSocket != k_HSteamListenSocket_Invalid) && (listenSocket == transport->m_listenSocket);
-		if (isListener || transport->FindConnectionIndexByHandle(info->m_hConn) >= 0)
+		if (transport->IsListenSocket(info->m_info.m_hListenSocket) || transport->FindConnectionIndexByHandle(info->m_hConn) >= 0)
 		{
 			transport->HandleStatusChanged(*info);
 			return;
@@ -352,7 +618,7 @@ void SteamSocketsTransport::HandleStatusChanged(SteamNetConnectionStatusChangedC
 				SteamNetworkingSockets()->CloseConnection(info.m_hConn, 0, nullptr, false);
 				return;
 			}
-			AddConnection(info.m_hConn);
+			AddConnection(info.m_hConn, info.m_info.m_hListenSocket == m_codeListenSocket);
 			break;
 		}
 		case k_ESteamNetworkingConnectionState_Connected:
@@ -390,7 +656,7 @@ void SteamSocketsTransport::HandleStatusChanged(SteamNetConnectionStatusChangedC
 //
 void SteamSocketsTransport::HandleClosed(SteamNetConnectionStatusChangedCallback_t const& info)
 {
-	int const connectionIndex = FindConnectionIndexByHandle(info.m_hConn);
+	int connectionIndex = FindConnectionIndexByHandle(info.m_hConn);
 	if (connectionIndex < 0)
 	{
 		return;
@@ -400,6 +666,11 @@ void SteamSocketsTransport::HandleClosed(SteamNetConnectionStatusChangedCallback
 	if (connection.m_isConnected)
 	{
 		ReceiveMessages(connection);
+		connectionIndex = FindConnectionIndex(connection.m_id);
+		if (connectionIndex < 0)
+		{
+			return; // There was a goodbye
+		}
 	}
 
 	NetDisconnectReason reason = connection.m_isConnected ? NetDisconnectReason::ConnectionLost : NetDisconnectReason::CouldNotConnect;
@@ -423,11 +694,12 @@ void SteamSocketsTransport::HandleClosed(SteamNetConnectionStatusChangedCallback
 
 
 //----------------------------------------------------------------------------------------------------------------------
-NetConnectionID SteamSocketsTransport::AddConnection(uint32_t handle)
+NetConnectionID SteamSocketsTransport::AddConnection(uint32_t handle, bool isFromCode)
 {
 	SteamSocketsConnection connection;
 	connection.m_id = m_nextConnectionID++;
 	connection.m_handle = handle;
+	connection.m_isFromCode = isFromCode;
 	m_connections.push_back(connection);
 	return connection.m_id;
 }
@@ -478,6 +750,16 @@ void SteamSocketsTransport::ReceiveMessages(SteamSocketsConnection const& connec
 		{
 			SteamNetworkingMessage_t* message = messages[i];
 			uint8_t const* bytes = static_cast<uint8_t const*>(message->GetData());
+			bool const isGoodbye = connection.m_isFromCode && message->GetSize() > 0 && bytes[0] == s_goodbyeFirstByte;
+			if (isGoodbye)
+			{
+				HandleGoodbye(connection, bytes, message->GetSize());
+				for (int unreadIndex = i; unreadIndex < numMessages; ++unreadIndex)
+				{
+					messages[unreadIndex]->Release();
+				}
+				return;
+			}
 
 			NetTransportEvent event;
 			event.m_type = NetTransportEventType::Message;
@@ -505,12 +787,29 @@ void SteamSocketsTransport::AddDisconnectedEvent(NetConnectionID connectionID, N
 
 
 //----------------------------------------------------------------------------------------------------------------------
+void SteamSocketsTransport::StopRetiredJoinServer()
+{
+	if (m_isJoinServerRetired)
+	{
+		m_joinServer->Stop();
+		m_isJoinServerRetired = false;
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 void SteamSocketsTransport::CloseRetiredListenSocket()
 {
 	if (m_retiredListenSocket != k_HSteamListenSocket_Invalid)
 	{
 		SteamNetworkingSockets()->CloseListenSocket(m_retiredListenSocket);
 		m_retiredListenSocket = k_HSteamListenSocket_Invalid;
+	}
+	if (m_retiredCodeListenSocket != k_HSteamListenSocket_Invalid)
+	{
+		SteamNetworkingSockets()->CloseListenSocket(m_retiredCodeListenSocket);
+		m_retiredCodeListenSocket = k_HSteamListenSocket_Invalid;
 	}
 }
 

@@ -6,7 +6,8 @@
   "dependencies": [
     {
       "name": "gamenetworkingsockets",
-      "default-features": false
+      "default-features": false,
+      "features": ["ice"]
     }
   ]
 }
