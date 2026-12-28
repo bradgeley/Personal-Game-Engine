@@ -39,7 +39,7 @@ public:
 
 	NoiseRangeSelectorComponent(NoiseRangeSelectorComponentDef const& def);
 
-	virtual void ForEachSelectedTile(MapGenerator& generator, SCWorld& world, std::function<bool(IntVec2 const&)> const& func) override final;
+	void ForEachSelectedTile(MapGenerator& generator, SCWorld& world, std::function<bool(IntVec2 const&)> const& func) final;
 
 	NoiseRangeSelectorComponentDef const& GetDef() const;
 
@@ -56,7 +56,7 @@ public:
 
 	NoisePeakSelectorComponent(NoisePeakSelectorComponentDef const& def);
 
-	virtual void ForEachSelectedTile(MapGenerator& generator, SCWorld& world, std::function<bool(IntVec2 const&)> const& func) override final;
+	void ForEachSelectedTile(MapGenerator& generator, SCWorld& world, std::function<bool(IntVec2 const&)> const& func) final;
 
 	NoisePeakSelectorComponentDef const& GetDef() const;
 
@@ -74,7 +74,7 @@ public:
 
 	DistanceFieldSelectorComponent(DistanceFieldSelectorComponentDef const& def);
 
-	virtual void ForEachSelectedTile(MapGenerator& generator, SCWorld& world, std::function<bool(IntVec2 const&)> const& func) override final;
+	void ForEachSelectedTile(MapGenerator& generator, SCWorld& world, std::function<bool(IntVec2 const&)> const& func) final;
 
 	DistanceFieldSelectorComponentDef const& GetDef() const;
 

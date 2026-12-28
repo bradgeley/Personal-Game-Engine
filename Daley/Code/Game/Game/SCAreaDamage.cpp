@@ -42,7 +42,7 @@ void SCAreaDamage::AddTiles(SCWorld const& world, std::vector<int> const& tileIn
 //----------------------------------------------------------------------------------------------------------------------
 void SCAreaDamage::AddTile(int tileIndex, int numTiles, HitPayload const& payload)
 {
-	if ((int) m_tileDamageIndexByTile.size() != numTiles)
+	if (static_cast<int>(m_tileDamageIndexByTile.size()) != numTiles)
 	{
 		// The world changed size, so any damage already gathered points at the wrong tiles
 		m_tileDamage.clear();
@@ -52,7 +52,7 @@ void SCAreaDamage::AddTile(int tileIndex, int numTiles, HitPayload const& payloa
 	int& tileDamageIndex = m_tileDamageIndexByTile[tileIndex];
 	if (tileDamageIndex == -1)
 	{
-		tileDamageIndex = (int) m_tileDamage.size();
+		tileDamageIndex = static_cast<int>(m_tileDamage.size());
 		AreaTileDamage& newTileDamage = m_tileDamage.emplace_back();
 		newTileDamage.m_tileIndex = tileIndex;
 	}
@@ -62,7 +62,7 @@ void SCAreaDamage::AddTile(int tileIndex, int numTiles, HitPayload const& payloa
 	HitPayload& total = tileDamage.m_payloads[slot];
 	if ((tileDamage.m_usedSlots & (1 << slot)) == 0)
 	{
-		tileDamage.m_usedSlots |= (uint8_t) (1 << slot);
+		tileDamage.m_usedSlots |= static_cast<uint8_t>(1 << slot);
 		total = HitPayload();
 		total.SetMultiplyByMaxHealth(payload.GetMultiplyByMaxHealth());
 		total.SetIgnoreResistances(payload.GetIgnoreResistances());

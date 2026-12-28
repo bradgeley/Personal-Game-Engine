@@ -18,10 +18,10 @@ public:
 
 	TowerDefenseState();
 
-	virtual void Enter(NamedProperties const& props) override;
-	virtual void Exit(NamedProperties const& props) override;
-	virtual void Update(float deltaSeconds) override;
-	virtual void Render() const override;
+	void Enter(NamedProperties const& props) override;
+	void Exit(NamedProperties const& props) override;
+	void Update(float deltaSeconds) override;
+	void Render() const override;
 
 protected:
 
@@ -45,7 +45,6 @@ protected:
 
 private:
 
-	bool m_isGameOver = false;
 	bool m_deletedSaveAfterDefeat = false;
 	bool m_wasPausedLastFrame = true; // Starts true so a mission that starts paused doesn't auto save
 	float m_secondsUntilAutoSave = SaveGame::s_secondsBetweenAutoSaves;

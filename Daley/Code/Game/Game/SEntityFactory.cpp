@@ -5,7 +5,6 @@
 #include "CTransform.h"
 #include "SCEntityFactory.h"
 #include "Engine/Core/ErrorUtils.h"
-#include "Engine/Core/StringUtils.h"
 #include "Engine/Debug/DevConsoleUtils.h"
 #include "Engine/ECS/SystemContext.h"
 #include "Engine/Math/MathUtils.h"
@@ -43,7 +42,7 @@ void SEntityFactory::Run(SystemContext const& context) const
     factory.m_entitiesToDestroy.clear();
 
     // Spawn second
-    for (SpawnInfo& spawnInfo : factory.m_entitiesToSpawn)
+    for (SpawnInfo const& spawnInfo : factory.m_entitiesToSpawn)
     {
         EntityID id = SpawnEntity(context, spawnInfo);
         if (id == EntityID::Invalid)
@@ -162,19 +161,10 @@ static void AddBaseResistsAndClamp(CHealth& health, EnemyRarity rarity)
 
 
 //----------------------------------------------------------------------------------------------------------------------
-EntityID SEntityFactory::SpawnEntity(SystemContext const& context, SpawnInfo const& spawnInfo)
+// What a spawn changes on any entity, such as its place, size, color and health
+//
+static void ApplySpawnInfo(SystemContext const& context, EntityID id, SpawnInfo const& spawnInfo)
 {
-    if (!context.HasFullECSAccess())
-    {
-		ERROR_AND_DIE("SEntityFactory::SpawnEntity - SystemContext does not have full ECS access, cannot spawn entity.");
-    }
-
-    EntityID id = SEntityFactory::CreateEntityFromDef(context, spawnInfo.m_def);
-    if (id == EntityID::Invalid)
-    {
-        return EntityID::Invalid;
-    }
-
     if (CTransform* transform = context.GetComponentUnsafe<CTransform>(id))
     {
         transform->m_pos = spawnInfo.m_spawnPos;
@@ -189,7 +179,7 @@ EntityID SEntityFactory::SpawnEntity(SystemContext const& context, SpawnInfo con
         }
     }
 
-	bool hasBaseTintOverride = spawnInfo.m_baseTint.has_value();
+    bool const hasBaseTintOverride = spawnInfo.m_baseTint.has_value();
     if (spawnInfo.m_spawnScale != 1.f || spawnInfo.m_outlineTint != Rgba8::TransparentWhite || hasBaseTintOverride)
     {
         if (CRender* render = context.GetComponentUnsafe<CRender>(id))
@@ -200,7 +190,7 @@ EntityID SEntityFactory::SpawnEntity(SystemContext const& context, SpawnInfo con
             if (hasBaseTintOverride)
             {
                 render->m_baseTint = *spawnInfo.m_baseTint;
-				render->m_tint = *spawnInfo.m_baseTint;
+                render->m_tint = *spawnInfo.m_baseTint;
             }
         }
     }
@@ -222,45 +212,77 @@ EntityID SEntityFactory::SpawnEntity(SystemContext const& context, SpawnInfo con
         }
     }
 
-    if (spawnInfo.m_spawnLifetime >= 0.f)
-    {
-        CLifetime* lifetime = context.GetComponentUnsafe<CLifetime>(id);
-        if (!lifetime)
-        {
-			lifetime = context.AddComponentUnsafe<CLifetime>(id);
-        }
-
-        lifetime->m_lifetime = spawnInfo.m_spawnLifetime;
-        lifetime->m_lifetimeRemaining = spawnInfo.m_spawnLifetime;
-    }
-
     if (spawnInfo.m_spawnExpMultiplier != 1.f)
     {
-        CDeath* death = context.GetComponentUnsafe<CDeath>(id);
-        if (death)
+        if (CDeath* death = context.GetComponentUnsafe<CDeath>(id))
         {
             death->m_expReward *= spawnInfo.m_spawnExpMultiplier;
         }
     }
+}
 
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static void AddSpawnLifetime(SystemContext const& context, EntityID id, float lifetimeSeconds)
+{
+    CLifetime* lifetime = context.GetComponentUnsafe<CLifetime>(id);
+    if (!lifetime)
+    {
+        lifetime = context.AddComponentUnsafe<CLifetime>(id);
+    }
+
+    lifetime->m_lifetime = lifetimeSeconds;
+    lifetime->m_lifetimeRemaining = lifetimeSeconds;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static void AddSpawnTags(SystemContext const& context, EntityID id, SpawnInfo const& spawnInfo)
+{
+    CTags* tags = context.GetComponentUnsafe<CTags>(id);
+    if (!tags)
+    {
+        tags = context.AddComponentUnsafe<CTags>(id);
+    }
+
+    for (int i = 0; i < spawnInfo.m_numSpawnTags; ++i)
+    {
+        Name tag = spawnInfo.m_spawnTags[i];
+        if (tag == Name::Invalid)
+        {
+            break;
+        }
+
+        tags->AddTag(tag);
+    }
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+EntityID SEntityFactory::SpawnEntity(SystemContext const& context, SpawnInfo const& spawnInfo)
+{
+    if (!context.HasFullECSAccess())
+    {
+        ERROR_AND_DIE("SEntityFactory::SpawnEntity - SystemContext does not have full ECS access, cannot spawn entity.");
+    }
+
+    EntityID id = SEntityFactory::CreateEntityFromDef(context, spawnInfo.m_def);
+    if (id == EntityID::Invalid)
+    {
+        return EntityID::Invalid;
+    }
+
+    ApplySpawnInfo(context, id, spawnInfo);
+    if (spawnInfo.m_spawnLifetime >= 0.f)
+    {
+        AddSpawnLifetime(context, id, spawnInfo.m_spawnLifetime);
+    }
     if (spawnInfo.m_numSpawnTags > 0)
     {
-        CTags* tags = context.GetComponentUnsafe<CTags>(id);
-        if (!tags)
-        {
-            tags = context.AddComponentUnsafe<CTags>(id);
-        }
-
-        for (int i = 0; i < (int) spawnInfo.m_numSpawnTags; ++i)
-        {
-            Name tag = spawnInfo.m_spawnTags[i];
-            if (tag == Name::Invalid)
-            {
-                break;
-            }
-
-            tags->AddTag(tag);
-        }
+        AddSpawnTags(context, id, spawnInfo);
     }
 
     CEnemy* enemy = context.GetComponentUnsafe<CEnemy>(id);

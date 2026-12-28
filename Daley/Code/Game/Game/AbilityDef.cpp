@@ -20,154 +20,50 @@ std::vector<AbilityDef*> AbilityDef::s_abilityDefs;
 
 
 //----------------------------------------------------------------------------------------------------------------------
+// Loads every def with that element name. T is the kind of ability that the element is for
+//
+template <typename T>
+static void LoadAbilityDefs(XmlElement& root, char const* elementName, std::vector<AbilityDef*>& abilityDefs)
+{
+    XmlElement* elem = root.FirstChildElement(elementName);
+    while (elem)
+    {
+        Name name = XmlUtils::ParseXmlAttribute(*elem, "name", Name::Invalid);
+        if (AbilityDef::GetAbilityDefID(name) != -1)
+        {
+            DevConsoleUtils::LogError("Duplicate Ability Def: %s", name.ToCStr());
+        }
+
+        abilityDefs.push_back(new T(elem));
+        elem = elem->NextSiblingElement(elementName);
+    }
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 void AbilityDef::LoadFromXML(Name filepath)
 {
     XmlDocument doc;
     doc.LoadFile(filepath.ToCStr());
-    auto root = doc.RootElement();
+    XmlElement* root = doc.RootElement();
     if (!root)
     {
-		DevConsoleUtils::LogError("AbilityDef::LoadFromXml - Could not load file: %s", filepath.ToCStr());
+        DevConsoleUtils::LogError("AbilityDef::LoadFromXml - Could not load file: %s", filepath.ToCStr());
         return;
     }
 
-    // Projectile abilities
-    XmlElement* abilityDefElem = root->FirstChildElement("ProjectileHitAbilityDef");
-    while (abilityDefElem)
-    {
-        Name name = XmlUtils::ParseXmlAttribute(*abilityDefElem, "name", Name::Invalid);
-        if (GetAbilityDefID(name) != -1)
-        {
-			DevConsoleUtils::LogError("Duplicate Ability Def: %s", name.ToCStr());
-        }
+    LoadAbilityDefs<ProjectileHitAbilityDef>(*root, "ProjectileHitAbilityDef", s_abilityDefs);
+    LoadAbilityDefs<AoEHitAbilityDef>(*root, "AoEHitAbilityDef", s_abilityDefs);
+    LoadAbilityDefs<PassiveAoEAbilityDef>(*root, "PassiveAoEAbilityDef", s_abilityDefs);
+    LoadAbilityDefs<AdjacentHitAbilityDef>(*root, "AdjacentHitAbilityDef", s_abilityDefs);
+    LoadAbilityDefs<LaserAbilityDef>(*root, "LaserAbilityDef", s_abilityDefs);
+    LoadAbilityDefs<LightningAbilityDef>(*root, "LightningAbilityDef", s_abilityDefs);
 
-		ProjectileHitAbilityDef* newDef = new ProjectileHitAbilityDef(abilityDefElem);
-        s_abilityDefs.push_back(newDef);
-
-        abilityDefElem = abilityDefElem->NextSiblingElement("ProjectileHitAbilityDef");
-    }
-
-    // AoE Hit Abilities
-	XmlElement* aoeHitAbilityDefElem = root->FirstChildElement("AoEHitAbilityDef");
-    while (aoeHitAbilityDefElem)
-    {
-        Name name = XmlUtils::ParseXmlAttribute(*aoeHitAbilityDefElem, "name", Name::Invalid);
-        if (GetAbilityDefID(name) != -1)
-        {
-            DevConsoleUtils::LogError("Duplicate Ability Def: %s", name.ToCStr());
-        }
-
-        AoEHitAbilityDef* newDef = new AoEHitAbilityDef(aoeHitAbilityDefElem);
-        s_abilityDefs.push_back(newDef);
-
-        aoeHitAbilityDefElem = aoeHitAbilityDefElem->NextSiblingElement("AoEHitAbilityDef");
-    }
-
-
-	// Passive AoE Abilities
-	XmlElement* passiveAoEAbilityDefElem = root->FirstChildElement("PassiveAoEAbilityDef");
-    while (passiveAoEAbilityDefElem)
-    {
-        Name name = XmlUtils::ParseXmlAttribute(*passiveAoEAbilityDefElem, "name", Name::Invalid);
-        if (GetAbilityDefID(name) != -1)
-        {
-            DevConsoleUtils::LogError("Duplicate Ability Def: %s", name.ToCStr());
-        }
-
-        PassiveAoEAbilityDef* newDef = new PassiveAoEAbilityDef(passiveAoEAbilityDefElem);
-        s_abilityDefs.push_back(newDef);
-        passiveAoEAbilityDefElem = passiveAoEAbilityDefElem->NextSiblingElement("PassiveAoEAbilityDef");
-	}
-
-    // Adjacent Hit Abilities
-	XmlElement* adjacentHitAbilityDefElem = root->FirstChildElement("AdjacentHitAbilityDef");
-    while (adjacentHitAbilityDefElem)
-    {
-        Name name = XmlUtils::ParseXmlAttribute(*adjacentHitAbilityDefElem, "name", Name::Invalid);
-        if (GetAbilityDefID(name) != -1)
-        {
-            DevConsoleUtils::LogError("Duplicate Ability Def: %s", name.ToCStr());
-        }
-
-        AdjacentHitAbilityDef* newDef = new AdjacentHitAbilityDef(adjacentHitAbilityDefElem);
-        s_abilityDefs.push_back(newDef);
-        adjacentHitAbilityDefElem = adjacentHitAbilityDefElem->NextSiblingElement("AdjacentHitAbilityDef");
-	}
-
-    // Laser Abilities
-	XmlElement* laserAbilityDefElem = root->FirstChildElement("LaserAbilityDef");
-    while (laserAbilityDefElem)
-    {
-        Name name = XmlUtils::ParseXmlAttribute(*laserAbilityDefElem, "name", Name::Invalid);
-        if (GetAbilityDefID(name) != -1)
-        {
-            DevConsoleUtils::LogError("Duplicate Ability Def: %s", name.ToCStr());
-        }
-
-        LaserAbilityDef* newDef = new LaserAbilityDef(laserAbilityDefElem);
-        s_abilityDefs.push_back(newDef);
-        laserAbilityDefElem = laserAbilityDefElem->NextSiblingElement("LaserAbilityDef");
-	}
-
-    // Lightning Abilities
-	XmlElement* lightningAbilityDefElem = root->FirstChildElement("LightningAbilityDef");
-    while (lightningAbilityDefElem)
-    {
-        Name name = XmlUtils::ParseXmlAttribute(*lightningAbilityDefElem, "name", Name::Invalid);
-        if (GetAbilityDefID(name) != -1)
-        {
-            DevConsoleUtils::LogError("Duplicate Ability Def: %s", name.ToCStr());
-        }
-
-        LightningAbilityDef* newDef = new LightningAbilityDef(lightningAbilityDefElem);
-        s_abilityDefs.push_back(newDef);
-        lightningAbilityDefElem = lightningAbilityDefElem->NextSiblingElement("LightningAbilityDef");
-	}
-
-    // Aura Abilities (enemy)
-    XmlElement* auraAbilityDefElem = root->FirstChildElement("AuraAbilityDef");
-    while (auraAbilityDefElem)
-    {
-        Name name = XmlUtils::ParseXmlAttribute(*auraAbilityDefElem, "name", Name::Invalid);
-        if (GetAbilityDefID(name) != -1)
-        {
-            DevConsoleUtils::LogError("Duplicate Ability Def: %s", name.ToCStr());
-        }
-
-        AuraAbilityDef* newDef = new AuraAbilityDef(auraAbilityDefElem);
-        s_abilityDefs.push_back(newDef);
-        auraAbilityDefElem = auraAbilityDefElem->NextSiblingElement("AuraAbilityDef");
-    }
-
-    // Split Abilities (enemy)
-    XmlElement* splitAbilityDefElem = root->FirstChildElement("SplitAbilityDef");
-    while (splitAbilityDefElem)
-    {
-        Name name = XmlUtils::ParseXmlAttribute(*splitAbilityDefElem, "name", Name::Invalid);
-        if (GetAbilityDefID(name) != -1)
-        {
-            DevConsoleUtils::LogError("Duplicate Ability Def: %s", name.ToCStr());
-        }
-
-        SplitAbilityDef* newDef = new SplitAbilityDef(splitAbilityDefElem);
-        s_abilityDefs.push_back(newDef);
-        splitAbilityDefElem = splitAbilityDefElem->NextSiblingElement("SplitAbilityDef");
-    }
-
-    // Summon Abilities (enemy)
-    XmlElement* summonAbilityDefElem = root->FirstChildElement("SummonAbilityDef");
-    while (summonAbilityDefElem)
-    {
-        Name name = XmlUtils::ParseXmlAttribute(*summonAbilityDefElem, "name", Name::Invalid);
-        if (GetAbilityDefID(name) != -1)
-        {
-            DevConsoleUtils::LogError("Duplicate Ability Def: %s", name.ToCStr());
-        }
-
-        SummonAbilityDef* newDef = new SummonAbilityDef(summonAbilityDefElem);
-        s_abilityDefs.push_back(newDef);
-        summonAbilityDefElem = summonAbilityDefElem->NextSiblingElement("SummonAbilityDef");
-    }
+    // Enemies only
+    LoadAbilityDefs<AuraAbilityDef>(*root, "AuraAbilityDef", s_abilityDefs);
+    LoadAbilityDefs<SplitAbilityDef>(*root, "SplitAbilityDef", s_abilityDefs);
+    LoadAbilityDefs<SummonAbilityDef>(*root, "SummonAbilityDef", s_abilityDefs);
 }
 
 
@@ -217,7 +113,7 @@ int AbilityDef::GetAbilityDefID(Name name)
         AbilityDef const* def = s_abilityDefs[i];
         if (def->m_name == name)
         {
-            return (int) i;
+            return static_cast<int>(i);
         }
     }
     return -1;

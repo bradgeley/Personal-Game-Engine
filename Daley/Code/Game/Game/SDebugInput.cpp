@@ -30,7 +30,7 @@ void SDebugInput::Run(SystemContext const& context) const
 
 	// Write Dependencies
 	SCWorld& world = context.GetSingleton<SCWorld>();
-	SCDebug& scDebug = context.GetSingleton<SCDebug>();
+	SCDebug const& scDebug = context.GetSingletonConst<SCDebug>();
 	SCEntityFactory& entityFactory = context.GetSingleton<SCEntityFactory>();
 
 	// Debug Tile Placement

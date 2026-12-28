@@ -1,14 +1,17 @@
 // Bradley Christensen - 2022-2026
 #include "LaserAbility.h"
+#include "CAbility.h"
+#include "CHealth.h"
 #include "CTime.h"
 #include "CTower.h"
-#include "EntityDef.h"
+#include "CTransform.h"
 #include "LaserAbilityDef.h"
 #include "RenderDepth.h"
 #include "SCAreaDamage.h"
 #include "SCAudioSystem.h"
 #include "SCRunData.h"
 #include "SCVeterancy.h"
+#include "SCWorld.h"
 #include "SEntityFactory.h"
 #include "TowerVeterancy.h"
 #include "Engine/Core/ErrorUtils.h"
@@ -45,7 +48,7 @@ void LaserAbility::Update(SystemContext const& context, CAbility const& ability,
         return;
     }
 
-	SCWorld& world = context.GetSingleton<SCWorld>();
+	SCWorld const& world = context.GetSingletonConst<SCWorld>();
 	auto& areaDamage = context.GetSingleton<SCAreaDamage>();
 	DamageRules const& damageRules = context.GetSingletonConst<SCRunData>().GetDamageRules();
 

@@ -12,8 +12,8 @@ struct AoEHitAbilityDef : public AbilityDef
 public:
 
 	explicit AoEHitAbilityDef(void const* xmlElement);
-	virtual Ability* MakeAbilityInstance() const override;
-	virtual AbilityDef* Copy() const override;
+	Ability* MakeAbilityInstance() const override;
+	AbilityDef* Copy() const override;
 
 public:
 

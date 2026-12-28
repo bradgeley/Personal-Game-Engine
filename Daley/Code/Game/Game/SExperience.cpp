@@ -88,7 +88,7 @@ void SExperience::Run(SystemContext const& context) const
 //----------------------------------------------------------------------------------------------------------------------
 bool SExperience::GrantExp(NamedProperties& params)
 {
-	SCRunData& scRunData = g_ecs->GetSingleton<SCRunData>();
+	SCRunData const& scRunData = g_ecs->GetSingleton<SCRunData>();
 	RunData& runData = *scRunData.m_data;
 	float exp = params.Get<float>("exp", 0.0f);
 

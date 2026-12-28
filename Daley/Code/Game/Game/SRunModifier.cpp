@@ -21,9 +21,9 @@ void SRunModifier::Startup()
 void SRunModifier::Run(SystemContext const& context) const
 {
 	// Write Dependencies
-	SCRunData& scRunData = context.GetSingleton<SCRunData>();
+	SCRunData const& scRunData = context.GetSingleton<SCRunData>();
 	RunData& runData = *scRunData.m_data;
-	SCGameState& scGameState = context.GetSingleton<SCGameState>();
+	SCGameState const& scGameState = context.GetSingleton<SCGameState>();
 	GameState& gameState = *scGameState.m_gameState;
 
 	// Read Dependencies

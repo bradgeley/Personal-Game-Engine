@@ -54,7 +54,7 @@ void SDebugRender::Startup()
 //----------------------------------------------------------------------------------------------------------------------
 void SDebugRender::Shutdown() const
 {
-    SCDebug& scDebug = g_ecs->GetSingleton<SCDebug>();
+    SCDebug const& scDebug = g_ecs->GetSingleton<SCDebug>();
     SCRenderer& scRenderer = g_ecs->GetSingleton<SCRenderer>();
     Renderer& renderer = *scRenderer.GetRenderer();
 
@@ -75,24 +75,154 @@ void SDebugRender::Shutdown() const
 
 
 //----------------------------------------------------------------------------------------------------------------------
+static void AddVertsForTileTags(VertexBuffer& untexturedVerts, SCWorld const& world, SCDebug const& scDebug)
+{
+    Rgba8 const highlightTint = Rgba8(0, 255, 255, 127);
+    world.ForEachPlayableTile([&](IntVec2 const& tileCoords)
+    {
+        Tile const& tile = world.m_tiles.Get(tileCoords);
+        if ((tile.m_tags & scDebug.m_debugTileTags) != 0)
+        {
+            VertexUtils::AddVertsForAABB2(untexturedVerts, world.GetTileBounds(tileCoords), highlightTint);
+        }
+        return true; // keep iterating
+    });
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static void AddVertsForCostField(VertexBuffer& untexturedVerts, SCWorld const& world)
+{
+    world.ForEachPlayableTile([&](IntVec2 const& tileCoords)
+    {
+        if (world.IsTileOnPath(tileCoords))
+        {
+            uint8_t const cost = world.GetTileCost(world.m_tiles.GetIndexForCoords(tileCoords)); // The flow field only fills cost for walkable tiles, and this also shows solid ones
+            float const t = MathUtils::RangeMapClamped(static_cast<float>(cost), 0.f, 255.f, 0.f, 1.f);
+            Rgba8 const tint = Rgba8::Lerp(Rgba8(0, 255, 0, 100), Rgba8(255, 0, 0, 100), t);
+            VertexUtils::AddVertsForAABB2(untexturedVerts, world.GetTileBounds(tileCoords), tint);
+        }
+        return true; // keep iterating
+    });
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static void AddVertsForDistanceField(VertexBuffer& fontVerts, Font const& font, SCWorld const& world, FlowField const& flowField)
+{
+    world.ForEachPlayableTile([&](IntVec2 const& tileCoords)
+    {
+        if (world.IsTileOnPath(tileCoords))
+        {
+            float const distance = flowField.m_distanceField.Get(tileCoords);
+            float const t = MathUtils::RangeMapClamped(distance, 0.f, 100.f, 0.f, 1.f);
+            Rgba8 const tint = Rgba8::Lerp(Rgba8::Green, Rgba8::Red, t);
+            std::string const distanceText = StringUtils::StringF("%.2f", distance);
+            AABB2 const tileBounds = world.GetTileBounds(tileCoords);
+            font.AddVertsForAlignedText2D(fontVerts, tileBounds.GetCenter(), Vec2::ZeroVector, 0.5f, distanceText, tint);
+        }
+        return true; // keep iterating
+    });
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static void AddVertsForFlowField(VertexBuffer& untexturedVerts, SCWorld const& world, FlowField const& flowField)
+{
+    world.ForEachPlayableTile([&](IntVec2 const& tileCoords)
+    {
+        if (world.IsTileOnPath(tileCoords))
+        {
+            Vec2 const tileCenter = world.GetTileBounds(tileCoords).GetCenter();
+            Vec2 const gradient = flowField.m_gradient.Get(tileCoords);
+            VertexUtils::AddVertsForArrow2D(untexturedVerts, tileCenter - gradient * 0.33f, tileCenter + gradient * 0.33f, 0.075f, Rgba8::Yellow);
+        }
+        return true; // keep iterating
+    });
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static void AddVertsForCollision(VertexBuffer& untexturedVerts, SystemContext const& context)
+{
+    auto& collStorage = context.GetArrayStorageConst<CCollision>();
+    auto& renderStorage = context.GetArrayStorageConst<CRender>();
+    auto& transStorage = context.GetArrayStorageConst<CTransform>();
+
+    for (auto it = context.Iterate<CCollision, CTransform, CRender>(); it.IsValid(); ++it)
+    {
+        CTransform const& transform = transStorage[it];
+        CCollision const& collision = collStorage[it];
+        CRender const& render = renderStorage[it];
+
+        VertexUtils::AddVertsForWireDisc2D(untexturedVerts, transform.m_pos, collision.m_radius, 0.05f, 8, Rgba8::Magenta);
+        VertexUtils::AddVertsForWireDisc2D(untexturedVerts, render.GetRenderPosition(), render.m_renderRadius, 0.05f, 8, Rgba8::Cyan);
+    }
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static void AddVertsForCollisionHash(VertexBuffer& untexturedVerts, VertexBuffer& fontVerts, Font const& font, SCWorld const& world, SCCollision const& scCollision)
+{
+    int const numTiles = static_cast<int>(scCollision.GetLayer(EnemyLayer::All).m_bucketIndices.size());
+    for (int tileIndex = 0; tileIndex < numTiles; ++tileIndex)
+    {
+        int const numEnemiesInBucket = world.m_numEnemiesInTile.Get(tileIndex);
+        if (numEnemiesInBucket == 0)
+        {
+            continue;
+        }
+        IntVec2 const tileCoords = world.m_tiles.GetCoordsForIndex(tileIndex);
+        AABB2 const tileBounds = world.GetTileBounds(tileCoords);
+        float const t = MathUtils::RangeMapClamped(static_cast<float>(numEnemiesInBucket), 0.f, 10.f, 0.f, 1.f);
+        VertexUtils::AddVertsForAABB2(untexturedVerts, tileBounds, Rgba8::Lerp(Rgba8::Green, Rgba8::Red, t));
+        std::string const numEntitiesText = StringUtils::StringF("%i", numEnemiesInBucket);
+        font.AddVertsForAlignedText2D(fontVerts, tileBounds.GetCenter(), Vec2::ZeroVector, 0.5f, numEntitiesText, Rgba8::White);
+    }
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static void AddVertsForAbilities(VertexBuffer& untexturedVerts, SystemContext const& context)
+{
+    auto& abilityStorage = context.GetMapStorageConst<CAbility>();
+    auto& transStorage = context.GetArrayStorageConst<CTransform>();
+
+    for (auto it = context.Iterate<CAbility, CPlaceable, CTransform>(); it.IsValid(); ++it)
+    {
+        CTransform const& transform = transStorage[it];
+        CAbility const& abilityComponent = abilityStorage[it];
+
+        VertexUtils::AddVertsForDisc2D(untexturedVerts, transform.m_pos, 0.25f, 8, Rgba8::Red);
+        for (Ability const* ability : abilityComponent.m_abilities)
+        {
+            ability->AddDebugVerts(untexturedVerts, context, abilityComponent);
+        }
+    }
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 void SDebugRender::Run(SystemContext const& context) const
 {
-	// Write Dependencies
-	SCDebug& scDebug = context.GetSingleton<SCDebug>();
+    // Write Dependencies
+    SCDebug const& scDebug = context.GetSingleton<SCDebug>();
     SCCamera& scCamera = context.GetSingleton<SCCamera>();
     SCRenderer& scRenderer = context.GetSingleton<SCRenderer>();
     Renderer& renderer = *scRenderer.GetRenderer();
 
     // Read Dependencies
-	SCWorld const& world = context.GetSingletonConst<SCWorld>();
-    SCFlowField const& scFlowfield = context.GetSingletonConst<SCFlowField>();
+    SCWorld const& world = context.GetSingletonConst<SCWorld>();
     SCCollision const& scCollision = context.GetSingletonConst<SCCollision>();
-    auto& abilityStorage = context.GetMapStorageConst<CAbility>();
-    auto& collStorage = context.GetArrayStorageConst<CCollision>();
-    auto& renderStorage = context.GetArrayStorageConst<CRender>();
-    auto& transStorage = context.GetArrayStorageConst<CTransform>();
+    FlowField const& toGoalFlowField = context.GetSingletonConst<SCFlowField>().m_toGoalFlowField;
 
-    FlowField const& toGoalFlowField = scFlowfield.m_toGoalFlowField;
     Font const* font = renderer.GetDefaultFont();
     if (!font)
     {
@@ -112,141 +242,34 @@ void SDebugRender::Run(SystemContext const& context) const
 
     scCamera.m_clampVisionToVisibleWorld = !scDebug.m_debugRenderEdges;
 
-    // Tile tags
     if (scDebug.m_debugTileTags != 0)
     {
-        world.ForEachPlayableTile([&](IntVec2 const& tileCoords)
-        {
-            Tile const& tile = world.m_tiles.Get(tileCoords);
-            if ((tile.m_tags & scDebug.m_debugTileTags) != 0)
-            {
-                AABB2 tileBounds = world.GetTileBounds(tileCoords);
-                Rgba8 highlightTint = Rgba8(0, 255, 255, 127);
-                VertexUtils::AddVertsForAABB2(untexturedVerts, tileBounds, highlightTint);
-            }
-            return true; // keep iterating
-		});
+        AddVertsForTileTags(untexturedVerts, world, scDebug);
     }
-
-    // Render Cost Field
     if (scDebug.m_debugRenderCostField)
     {
-        for (int y = 0; y <= StaticWorldSettings::s_playableWorldEndIndexY; ++y)
-        {
-            for (int x = 0; x <= StaticWorldSettings::s_playableWorldEndIndexX; ++x)
-            {
-				IntVec2 tileCoords = IntVec2(x, y);
-                if (!world.IsTileOnPath(tileCoords))
-                {
-                    continue;
-                }
-
-                AABB2 tileBounds = world.GetTileBounds(tileCoords);
-                uint8_t cost = world.GetTileCost(world.m_tiles.GetIndexForCoords(tileCoords)); // The flow field only fills cost for walkable tiles, and this also shows solid ones
-                float t = MathUtils::RangeMapClamped((float) cost, 0.f, 255.f, 0.f, 1.f);
-                Rgba8 tint = Rgba8::Lerp(Rgba8(0, 255, 0, 100), Rgba8(255, 0, 0, 100), t);
-                VertexUtils::AddVertsForAABB2(untexturedVerts, tileBounds, tint);
-            }
-        }
+        AddVertsForCostField(untexturedVerts, world);
     }
-
-    // Render Distance Field
     if (scDebug.m_debugRenderDistanceField)
     {
-        for (int y = 0; y <= StaticWorldSettings::s_playableWorldEndIndexY; ++y)
-        {
-            for (int x = 0; x <= StaticWorldSettings::s_playableWorldEndIndexX; ++x)
-            {
-                IntVec2 tileCoords = IntVec2(x, y);
-                if (!world.IsTileOnPath(tileCoords))
-                {
-                     continue;
-				}
-
-                AABB2 tileBounds = world.GetTileBounds(tileCoords);
-                float distance = toGoalFlowField.m_distanceField.Get(x, y);
-
-                float t = MathUtils::RangeMapClamped(distance, 0.f, 100.f, 0.f, 1.f);
-                Rgba8 const& tint = Rgba8::Lerp(Rgba8::Green, Rgba8::Red, t);
-                std::string distanceText = StringUtils::StringF("%.2f", distance);
-                font->AddVertsForAlignedText2D(defaultFontVerts, tileBounds.GetCenter(), Vec2::ZeroVector, 0.5f, distanceText, tint);
-            }
-        }
+        AddVertsForDistanceField(defaultFontVerts, *font, world, toGoalFlowField);
     }
-
-    // Render Flow Field
     if (scDebug.m_debugRenderFlowField)
     {
-        for (int y = 0; y <= StaticWorldSettings::s_playableWorldEndIndexY; ++y)
-        {
-            for (int x = 0; x <= StaticWorldSettings::s_playableWorldEndIndexX; ++x)
-            {
-                IntVec2 tileCoords = IntVec2(x, y);
-                if (!world.IsTileOnPath(tileCoords))
-                {
-                    continue;
-                }
-
-                AABB2 tileBounds = world.GetTileBounds(tileCoords);
-                Vec2 gradient = toGoalFlowField.m_gradient.Get(x, y);
-
-                VertexUtils::AddVertsForArrow2D(untexturedVerts, tileBounds.GetCenter() - gradient * 0.33f, tileBounds.GetCenter() + gradient * 0.33f, 0.075f, Rgba8::Yellow);
-            }
-        }
+        AddVertsForFlowField(untexturedVerts, world, toGoalFlowField);
     }
-
-    // Render Collision Components
     if (scDebug.m_debugRenderCollision)
     {
-        for (auto it = context.Iterate<CCollision, CTransform, CRender>(); it.IsValid(); ++it)
-        {
-            CTransform const& transform = transStorage[it];
-            CCollision const& collision = collStorage[it];
-            CRender const& render       = renderStorage[it];
-
-            Vec2 collisionPos = transform.m_pos;
-
-            VertexUtils::AddVertsForWireDisc2D(untexturedVerts, collisionPos, collision.m_radius, 0.05f, 8, Rgba8::Magenta);
-            VertexUtils::AddVertsForWireDisc2D(untexturedVerts, render.GetRenderPosition(), render.m_renderRadius, 0.05f, 8, Rgba8::Cyan);
-        }
+        AddVertsForCollision(untexturedVerts, context);
     }
-
-    // Render Collision Hash Data
     if (scDebug.m_debugRenderCollisionHash)
     {
-		for (int tileIndex = 0; tileIndex < (int) scCollision.GetLayer(EnemyLayer::All).m_bucketIndices.size(); ++tileIndex)
-		{
-			int numEnemiesInBucket = world.m_numEnemiesInTile.Get(tileIndex);
-            if (numEnemiesInBucket == 0)
-            {
-                continue;
-            }
-			IntVec2 tileCoords = world.m_tiles.GetCoordsForIndex(tileIndex);
-			AABB2 tileBounds = world.GetTileBounds(tileCoords);
-			Rgba8 bucketTint = Rgba8::Lerp(Rgba8::Green, Rgba8::Red, MathUtils::RangeMapClamped((float) numEnemiesInBucket, 0.f, 10.f, 0.f, 1.f));
-			VertexUtils::AddVertsForAABB2(untexturedVerts, tileBounds, bucketTint);
-			std::string numEntitiesText = StringUtils::StringF("%i", numEnemiesInBucket);
-			font->AddVertsForAlignedText2D(defaultFontVerts, tileBounds.GetCenter(), Vec2::ZeroVector, 0.5f, numEntitiesText, Rgba8::White);
-		}
+        AddVertsForCollisionHash(untexturedVerts, defaultFontVerts, *font, world, scCollision);
     }
-
-	// Abilities
     if (scDebug.m_debugRenderAbilities)
     {
-        for (auto it = context.Iterate<CAbility, CPlaceable, CTransform>(); it.IsValid(); ++it)
-        {
-            CTransform const& transform = transStorage[it];
-            CAbility const& abilityComponent = abilityStorage[it];
-
-            Vec2 abilityPos = transform.m_pos;
-            VertexUtils::AddVertsForDisc2D(untexturedVerts, abilityPos, 0.25f, 8, Rgba8::Red);
-
-			for (Ability const* ability : abilityComponent.m_abilities)
-            {
-				ability->AddDebugVerts(untexturedVerts, context, abilityComponent);
-            }
-        }
-	}
+        AddVertsForAbilities(untexturedVerts, context);
+    }
 
     renderer.BeginCamera(&scCamera.m_worldCamera);
 
@@ -257,8 +280,8 @@ void SDebugRender::Run(SystemContext const& context) const
     font->SetRendererState(*g_renderer);
     renderer.DrawVertexBuffer(defaultFontVerts);
 
-	untexturedVerts.ClearVerts();
-	defaultFontVerts.ClearVerts();
+    untexturedVerts.ClearVerts();
+    defaultFontVerts.ClearVerts();
 }
 
 

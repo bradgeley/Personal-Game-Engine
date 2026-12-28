@@ -24,7 +24,7 @@
 static TagQuery MakeNotCastleTagQuery()
 {
 	TagQuery query;
-	query.m_doesNotHaveAnyTags |= (uint8_t) TileTag::IsCastle;
+	query.m_doesNotHaveAnyTags |= static_cast<uint8_t>(TileTag::IsCastle);
 	return query;
 }
 
@@ -224,7 +224,7 @@ bool RectGoalGeneratorComponent::Generate(MapGenerator& generator, SCWorld& worl
 	float goalCenterY = StaticWorldSettings::s_visibleWorldMinsY + (StaticWorldSettings::s_visibleWorldHeight * def.m_alignment.y);
 
 	Vec2 goalCenter = Vec2(goalCenterX, goalCenterY);
-	AABB2 goalBounds = AABB2(goalCenter, (float) def.m_dims.x * 0.5f, (float) def.m_dims.y * 0.5f);
+	AABB2 goalBounds = AABB2(goalCenter, static_cast<float>(def.m_dims.x) * 0.5f, static_cast<float>(def.m_dims.y) * 0.5f);
 	goalBounds.Squeeze(0.01f); // Make sure we don't count tiles past the end of the AABB if it lines up perfectly with tile edges
 
 	BiomeDef const* biomeDef = generator.GetBiomeDef();
@@ -535,6 +535,42 @@ static bool IsCastleOutlineTile(CastleShape const& castle, IntVec2 const& tileCo
 
 
 //----------------------------------------------------------------------------------------------------------------------
+// Collects the wall tiles connected to firstIndex (8-way), and marks them visited
+static void GetCastleWallPiece(std::vector<uint8_t> const& isWallTile, int firstIndex, std::vector<uint8_t>& visited, std::vector<IntVec2>& openList, std::vector<IntVec2>& out_piece)
+{
+	out_piece.clear();
+	visited[firstIndex] = 1;
+	openList.push_back(IntVec2(firstIndex % StaticWorldSettings::s_numTilesInRow, firstIndex / StaticWorldSettings::s_numTilesInRow));
+	while (!openList.empty())
+	{
+		IntVec2 tile = openList.back();
+		openList.pop_back();
+		out_piece.push_back(tile);
+
+		for (int dy = -1; dy <= 1; ++dy)
+		{
+			for (int dx = -1; dx <= 1; ++dx)
+			{
+				IntVec2 neighbor = tile + IntVec2(dx, dy);
+				if (!IsInWorldGrid(neighbor))
+				{
+					continue;
+				}
+				int neighborIndex = GetCastleTileIndex(neighbor);
+				if (isWallTile[neighborIndex] == 0 || visited[neighborIndex] != 0)
+				{
+					continue;
+				}
+				visited[neighborIndex] = 1;
+				openList.push_back(neighbor);
+			}
+		}
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 // Collects the wall tiles in pieces (8-way connected) of at least s_castleMinWallPieceSize, so a path clipping the
 // outline doesn't leave 1 or 2 stray walls behind
 static void GetCastleWallsWithoutStubs(std::vector<uint8_t> const& isWallTile, std::vector<IntVec2>& out_walls)
@@ -542,43 +578,15 @@ static void GetCastleWallsWithoutStubs(std::vector<uint8_t> const& isWallTile, s
 	std::vector<uint8_t> visited(isWallTile.size(), 0);
 	std::vector<IntVec2> openList;
 	std::vector<IntVec2> piece;
-	for (int index = 0; index < (int) isWallTile.size(); ++index)
+	for (int index = 0; index < static_cast<int>(isWallTile.size()); ++index)
 	{
 		if (isWallTile[index] == 0 || visited[index] != 0)
 		{
 			continue;
 		}
 
-		piece.clear();
-		visited[index] = 1;
-		openList.push_back(IntVec2(index % StaticWorldSettings::s_numTilesInRow, index / StaticWorldSettings::s_numTilesInRow));
-		while (!openList.empty())
-		{
-			IntVec2 tile = openList.back();
-			openList.pop_back();
-			piece.push_back(tile);
-
-			for (int dy = -1; dy <= 1; ++dy)
-			{
-				for (int dx = -1; dx <= 1; ++dx)
-				{
-					IntVec2 neighbor = tile + IntVec2(dx, dy);
-					if (!IsInWorldGrid(neighbor))
-					{
-						continue;
-					}
-					int neighborIndex = GetCastleTileIndex(neighbor);
-					if (isWallTile[neighborIndex] == 0 || visited[neighborIndex] != 0)
-					{
-						continue;
-					}
-					visited[neighborIndex] = 1;
-					openList.push_back(neighbor);
-				}
-			}
-		}
-
-		if ((int) piece.size() >= s_castleMinWallPieceSize)
+		GetCastleWallPiece(isWallTile, index, visited, openList, piece);
+		if (static_cast<int>(piece.size()) >= s_castleMinWallPieceSize)
 		{
 			out_walls.insert(out_walls.end(), piece.begin(), piece.end());
 		}
@@ -773,9 +781,9 @@ static int GetPathBastionEdgeSide(int x, int y)
 	}
 	if (isLeftOrRight)
 	{
-		return x == -1 ? (int) PathBastionSide::PathOnLeft : (int) PathBastionSide::PathOnRight;
+		return x == -1 ? static_cast<int>(PathBastionSide::PathOnLeft) : static_cast<int>(PathBastionSide::PathOnRight);
 	}
-	return y == -1 ? (int) PathBastionSide::PathBelow : (int) PathBastionSide::PathAbove;
+	return y == -1 ? static_cast<int>(PathBastionSide::PathBelow) : static_cast<int>(PathBastionSide::PathAbove);
 }
 
 
@@ -786,7 +794,7 @@ static int GetPathBastionEdgeSide(int x, int y)
 // with the most path along it.
 static bool CanPlacePathBastion(SCWorld const& world, IntVec2 const& botLeft, int& out_side)
 {
-	int numPathTilesPerSide[(int) PathBastionSide::Count] = {};
+	int numPathTilesPerSide[static_cast<int>(PathBastionSide::Count)] = {};
 	for (int y = -1; y <= s_pathBastionSize; ++y)
 	{
 		for (int x = -1; x <= s_pathBastionSize; ++x)
@@ -811,7 +819,7 @@ static bool CanPlacePathBastion(SCWorld const& world, IntVec2 const& botLeft, in
 
 	out_side = -1;
 	int mostPathTiles = 0;
-	for (int side = 0; side < (int) PathBastionSide::Count; ++side)
+	for (int side = 0; side < static_cast<int>(PathBastionSide::Count); ++side)
 	{
 		if (numPathTilesPerSide[side] > mostPathTiles)
 		{
@@ -826,11 +834,11 @@ static bool CanPlacePathBastion(SCWorld const& world, IntVec2 const& botLeft, in
 
 //----------------------------------------------------------------------------------------------------------------------
 // The side with the fewest bastions so far that still has candidates, ties broken at random. -1 if none are left.
-static int PickPathBastionSide(std::vector<IntVec2> const (&candidatesPerSide)[(int) PathBastionSide::Count], int const (&numPlacedPerSide)[(int) PathBastionSide::Count], RandomNumberGenerator& rng)
+static int PickPathBastionSide(std::vector<IntVec2> const (&candidatesPerSide)[static_cast<int>(PathBastionSide::Count)], int const (&numPlacedPerSide)[static_cast<int>(PathBastionSide::Count)], RandomNumberGenerator& rng)
 {
 	int bestSide = -1;
 	int numTied = 0;
-	for (int side = 0; side < (int) PathBastionSide::Count; ++side)
+	for (int side = 0; side < static_cast<int>(PathBastionSide::Count); ++side)
 	{
 		if (candidatesPerSide[side].empty())
 		{
@@ -901,7 +909,7 @@ bool PathBastionsGeneratorComponent::Generate(MapGenerator& generator, SCWorld& 
 	}
 
 	// Grouped by which side the path is on, so picks can rotate through the sides
-	std::vector<IntVec2> candidatesPerSide[(int) PathBastionSide::Count];
+	std::vector<IntVec2> candidatesPerSide[static_cast<int>(PathBastionSide::Count)];
 	int lastX = StaticWorldSettings::s_visibleWorldEndIndexX - s_pathBastionSize + 1;
 	int lastY = StaticWorldSettings::s_visibleWorldEndIndexY - s_pathBastionSize + 1;
 	for (int y = StaticWorldSettings::s_visibleWorldBeginIndexY; y <= lastY; ++y)
@@ -920,9 +928,9 @@ bool PathBastionsGeneratorComponent::Generate(MapGenerator& generator, SCWorld& 
 	// Each pick goes to the side with the fewest so far, so they alternate above/below and left/right of the path
 	RandomNumberGenerator rng(static_cast<size_t>(generator.GetSeed()) + def.m_seedOffset);
 	int targetCount = rng.GetRandomIntInRange(def.m_countRange.x, def.m_countRange.y);
-	int numPlacedPerSide[(int) PathBastionSide::Count] = {};
+	int numPlacedPerSide[static_cast<int>(PathBastionSide::Count)] = {};
 	std::vector<IntVec2> placed;
-	while ((int) placed.size() < targetCount)
+	while (static_cast<int>(placed.size()) < targetCount)
 	{
 		int side = PickPathBastionSide(candidatesPerSide, numPlacedPerSide, rng);
 		if (side < 0)
@@ -931,7 +939,7 @@ bool PathBastionsGeneratorComponent::Generate(MapGenerator& generator, SCWorld& 
 		}
 
 		std::vector<IntVec2>& candidates = candidatesPerSide[side];
-		int index = rng.GetRandomIntInRange(0, (int) candidates.size() - 1);
+		int index = rng.GetRandomIntInRange(0, static_cast<int>(candidates.size()) - 1);
 		IntVec2 botLeft = candidates[index];
 		candidates[index] = candidates.back();
 		candidates.pop_back();
@@ -984,19 +992,81 @@ PerlinWormPathGeneratorComponentDef const& PerlinWormPathGeneratorComponent::Get
 
 
 //----------------------------------------------------------------------------------------------------------------------
+struct PerlinWorm
+{
+	Vec2 m_pos;
+	Vec2 m_dir;
+	IntVec2 m_tileCoords;
+	float m_grownRadius = 0.f; // Radius gained so far from m_thicknessGrowth. Splits inherit it.
+};
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Once a worm leaves the visible world, it goes straight on until it's out of the whole world
+//
+static Vec2 GetWormDirOutsideVisibleWorld(IntVec2 const& wormCoords, Vec2 const& wormDir)
+{
+	Vec2 result = wormDir;
+	if (wormCoords.x < StaticWorldSettings::s_visibleWorldBeginIndexX)
+	{
+		result = Vec2(-1.f, 0.f);
+	}
+	if (wormCoords.x > StaticWorldSettings::s_visibleWorldEndIndexX)
+	{
+		result = Vec2(1.f, 0.f);
+	}
+	if (wormCoords.y < StaticWorldSettings::s_visibleWorldBeginIndexY)
+	{
+		result = Vec2(0.f, -1.f);
+	}
+	if (wormCoords.y > StaticWorldSettings::s_visibleWorldEndIndexY)
+	{
+		result = Vec2(0.f, 1.f);
+	}
+	return result;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static float GetWormRadius(PerlinWormPathGeneratorComponentDef const& def, PerlinWorm const& worm, float noiseLocation, uint32_t wormSeed)
+{
+	float radius = def.m_thicknessRange.x;
+	float const variance = def.m_thicknessRange.y - def.m_thicknessRange.x;
+	float const radiusNoise = Noise::GetPerlinNoise1D_01(noiseLocation, def.m_thicknessNoiseScale, 2, 0.5f, true, wormSeed);
+	radius += variance * radiusNoise;
+	radius *= 0.5f;
+
+	// Each capsule is a little bigger than the last
+	radius += worm.m_grownRadius;
+	return MathUtils::Max(radius, 1.f); // minimum radius of 1
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static void SetWormPathTiles(SCWorld& world, Tile const& pathTile, Vec2 const& start, Vec2 const& end, float radius)
+{
+	world.ForEachPlayableTileOverlappingCapsule(start, end, radius, [&world, &pathTile](IntVec2 const& tileCoords)
+	{
+		if (world.IsTileInGoal(tileCoords))
+		{
+			return true; // Don't overwrite goal tiles
+		}
+		world.SetTile(tileCoords, pathTile);
+		return true;
+	});
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 bool PerlinWormPathGeneratorComponent::Generate(MapGenerator& generator, SCWorld& world)
 {
 	ScopedTimer timer("PerlinWormPathGeneratorComponent::Generate");
 
 	PerlinWormPathGeneratorComponentDef const& def = GetDef();
-
-	struct PerlinWorm
-	{
-		Vec2 m_pos;
-		Vec2 m_dir;
-		IntVec2 m_tileCoords;
-		float m_grownRadius = 0.f; // Radius gained so far from m_thicknessGrowth. Splits inherit it.
-	};
 
 	uint32_t seed = generator.GetSeed() + def.m_seedOffset;
 
@@ -1040,32 +1110,14 @@ bool PerlinWormPathGeneratorComponent::Generate(MapGenerator& generator, SCWorld
 			noiseLocation += 0.04f;
 			float noiseValue = Noise::GetPerlinNoise1D(noiseLocation, 1.f, 5, 0.5f, 2.f, true, wormSeed);
 			Vec2 wormDir = worm.m_dir.GetRotated(noiseValue * 45.f); // todo: parameterize
-			Vec2 nextWormLocation = worm.m_pos + wormDir;
 			IntVec2 wormCoords = world.GetTileCoordsAtWorldPos(worm.m_pos);
-
 			if (!world.IsTileVisible(wormCoords))
 			{
-				if (wormCoords.x < StaticWorldSettings::s_visibleWorldBeginIndexX)
-				{
-					wormDir = Vec2(-1.f, 0.f);
-				}
-				if (wormCoords.x > StaticWorldSettings::s_visibleWorldEndIndexX)
-				{
-					wormDir = Vec2(1.f, 0.f);
-				}
-				if (wormCoords.y < StaticWorldSettings::s_visibleWorldBeginIndexY)
-				{
-					wormDir = Vec2(0.f, -1.f);
-				}
-				if (wormCoords.y > StaticWorldSettings::s_visibleWorldEndIndexY)
-				{
-					wormDir = Vec2(0.f, 1.f);
-				}
-				nextWormLocation = worm.m_pos + wormDir;
+				wormDir = GetWormDirOutsideVisibleWorld(wormCoords, wormDir);
 			}
+			Vec2 nextWormLocation = worm.m_pos + wormDir;
 
-			bool canSplit = numSplits < def.m_maxSplits;
-			if (canSplit)
+			if (numSplits < def.m_maxSplits)
 			{
 				float splitNoise = Noise::GetNoiseZeroToOne1D(splitNoiseLocation, seed + iterationCount);
 				splitNoiseLocation++;
@@ -1081,26 +1133,9 @@ bool PerlinWormPathGeneratorComponent::Generate(MapGenerator& generator, SCWorld
 				}
 			}
 
-			float capsuleRadius = def.m_thicknessRange.x;
-			float capsuleVariance = def.m_thicknessRange.y - def.m_thicknessRange.x;
-			float capsuleRadiusNoise = Noise::GetPerlinNoise1D_01(noiseLocation, def.m_thicknessNoiseScale, 2, 0.5f, true, wormSeed);
-			capsuleRadius += capsuleVariance * capsuleRadiusNoise;
-			capsuleRadius *= 0.5f;
-
-			// Each capsule is a little bigger than the last
-			capsuleRadius += worm.m_grownRadius;
+			float capsuleRadius = GetWormRadius(def, worm, noiseLocation, wormSeed);
 			worm.m_grownRadius += 0.5f * def.m_thicknessGrowth * (nextWormLocation - worm.m_pos).GetLength(); // Thickness is a diameter
-			capsuleRadius = MathUtils::Max(capsuleRadius, 1.f); // minimum radius of 1
-
-			world.ForEachPlayableTileOverlappingCapsule(worm.m_pos, nextWormLocation, capsuleRadius, [&world, &pathTile](IntVec2 const& tileCoords)
-			{
-				if (world.IsTileInGoal(tileCoords))
-				{
-					return true; // Don't overwrite goal tiles
-				}
-				world.SetTile(tileCoords, pathTile);
-				return true;
-			});
+			SetWormPathTiles(world, pathTile, worm.m_pos, nextWormLocation, capsuleRadius);
 
 			worm.m_pos = nextWormLocation;
 			worm.m_tileCoords = world.GetTileCoordsAtWorldPos(worm.m_pos);

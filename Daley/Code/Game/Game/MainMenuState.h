@@ -20,10 +20,10 @@ public:
 
 	MainMenuState();
 
-	virtual void Enter(NamedProperties const& props) override;
-	virtual void Exit(NamedProperties const& props) override;
-	virtual void Update(float deltaSeconds) override;
-	virtual void Render() const override;
+	void Enter(NamedProperties const& props) override;
+	void Exit(NamedProperties const& props) override;
+	void Update(float deltaSeconds) override;
+	void Render() const override;
 
 	// Dev console commands, only available on the main menu. Each takes a seed and starts a run with it.
 	static bool StartSeededEndless(NamedProperties& args);

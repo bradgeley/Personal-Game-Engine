@@ -93,11 +93,11 @@ public:
 
 	FlavorUnlockRunModifierDef(XmlElement const& modElement);
 
-	virtual RunModifier* MakeModifierInstance() const override;
+	RunModifier* MakeModifierInstance() const override;
 
-	virtual void GetDescription(std::string& outStr) const override;
+	void GetDescription(std::string& outStr) const override;
 
-	virtual bool AreRequirementsMet(RunData const& runData) const override;
+	bool AreRequirementsMet(RunData const& runData) const override;
 
 public:
 
@@ -115,10 +115,10 @@ public:
 
 	FlavorUnlockRunModifier(FlavorUnlockRunModifierDef const& def);
 
-	virtual void Apply(SystemContext const& context) const override;
-	virtual void ApplyToRunData(RunData& runData) const override;
+	void Apply(SystemContext const& context) const override;
+	void ApplyToRunData(RunData& runData) const override;
 
-	virtual void GetDescription(std::string& outStr) const override;
+	void GetDescription(std::string& outStr) const override;
 
 	FlavorUnlockRunModifierDef const& GetDef() const;
 };
@@ -135,12 +135,12 @@ public:
 
 	ToppingUnlockRunModifierDef(XmlElement const& modElement);
 
-	virtual RunModifier* MakeModifierInstance() const override;
+	RunModifier* MakeModifierInstance() const override;
 
-	virtual void GetDescription(std::string& outStr) const override;
+	void GetDescription(std::string& outStr) const override;
 
-	virtual bool AreRequirementsMet(RunData const& runData) const override;
-	virtual ToppingDef const* GetUnlockedTopping() const override;
+	bool AreRequirementsMet(RunData const& runData) const override;
+	ToppingDef const* GetUnlockedTopping() const override;
 };
 
 
@@ -152,10 +152,10 @@ public:
 
 	ToppingUnlockRunModifier(ToppingUnlockRunModifierDef const& def);
 
-	virtual void Apply(SystemContext const& context) const override;
-	virtual void ApplyToRunData(RunData& runData) const override;
+	void Apply(SystemContext const& context) const override;
+	void ApplyToRunData(RunData& runData) const override;
 
-	virtual void GetDescription(std::string& outStr) const override;
+	void GetDescription(std::string& outStr) const override;
 };
 
 
@@ -167,9 +167,9 @@ public:
 
 	FlavorAbilityRunModifierDef(XmlElement const& modElement);
 
-	virtual RunModifier* MakeModifierInstance() const override;
+	RunModifier* MakeModifierInstance() const override;
 
-	virtual void GetDescription(std::string& outStr) const override;
+	void GetDescription(std::string& outStr) const override;
 
 	bool AppliesTo(CTower const& tower) const;
 	void AppendCondition(std::string& outStr) const; // Eg. "Towers with 1 flavor:", nothing if it applies to every tower
@@ -197,11 +197,11 @@ public:
 
 	AbilityAttributes GetValue() const;
 
-	virtual void Apply(SystemContext const& context) const override;
-	virtual void ApplyToAbility(CAbility& ability, CTower const& tower) const override;
+	void Apply(SystemContext const& context) const override;
+	void ApplyToAbility(CAbility& ability, CTower const& tower) const override;
 
-	virtual void GetDescription(std::string& outStr) const override;
-	virtual void GetCurrentDescription(std::string& outStr) const override;
+	void GetDescription(std::string& outStr) const override;
+	void GetCurrentDescription(std::string& outStr) const override;
 
 	FlavorAbilityRunModifierDef const& GetDef() const;
 };
@@ -217,9 +217,9 @@ public:
 
 	CapabilityRunModifierDef(XmlElement const& modElement);
 
-	virtual RunModifier* MakeModifierInstance() const override;
+	RunModifier* MakeModifierInstance() const override;
 
-	virtual void GetDescription(std::string& outStr) const override;
+	void GetDescription(std::string& outStr) const override;
 
 public:
 
@@ -236,10 +236,10 @@ public:
 
 	CapabilityRunModifier(CapabilityRunModifierDef const& def);
 
-	virtual void Apply(SystemContext const& context) const override;
-	virtual void ApplyToRunData(RunData& runData) const override;
+	void Apply(SystemContext const& context) const override;
+	void ApplyToRunData(RunData& runData) const override;
 
-	virtual void GetDescription(std::string& outStr) const override;
+	void GetDescription(std::string& outStr) const override;
 
 	CapabilityRunModifierDef const& GetDef() const;
 };
@@ -253,9 +253,9 @@ public:
 
 	MetaRunModifierDef(XmlElement const& modElement);
 
-	virtual RunModifier* MakeModifierInstance() const override;
+	RunModifier* MakeModifierInstance() const override;
 
-	virtual void GetDescription(std::string& outStr) const override;
+	void GetDescription(std::string& outStr) const override;
 
 public:
 
@@ -276,12 +276,12 @@ public:
 
 	RunAttributes GetValue() const;
 
-	virtual void Apply(SystemContext const& context) const override;
-	virtual void ApplyToRunData(RunData& runData) const override;
-	virtual void ApplyOverridesToRunData(RunData& runData) const override;
+	void Apply(SystemContext const& context) const override;
+	void ApplyToRunData(RunData& runData) const override;
+	void ApplyOverridesToRunData(RunData& runData) const override;
 
-	virtual void GetDescription(std::string& outStr) const override;
-	virtual void GetCurrentDescription(std::string& outStr) const override;
+	void GetDescription(std::string& outStr) const override;
+	void GetCurrentDescription(std::string& outStr) const override;
 
 	MetaRunModifierDef const& GetDef() const;
 };

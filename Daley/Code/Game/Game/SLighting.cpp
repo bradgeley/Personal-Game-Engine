@@ -1,7 +1,6 @@
 ﻿// Bradley Christensen - 2022-2026
 #include "SLighting.h"
 #include "SCWorld.h"
-#include "SCCamera.h"
 #include "SCLighting.h"
 #include "SCRenderer.h"
 #include "TileDef.h"
@@ -51,29 +50,85 @@ void SLighting::Shutdown() const
 
 
 //----------------------------------------------------------------------------------------------------------------------
+static IntVec2 const s_neighborOffsets[4] = { IntVec2(1, 0), IntVec2(-1, 0), IntVec2(0, 1), IntVec2(0, -1) };
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// The brighter of the tile's own light and its brightest neighbor - 1
+//
+static void GetCorrectLighting(SCWorld const& scWorld, IntVec2 const& tileCoords, Tile const& tile, uint8_t& out_indoor, uint8_t& out_outdoor)
+{
+    TileDef const& tileDef = *TileDef::GetTileDef(tile.m_id);
+    out_indoor = tileDef.m_indoorLight;
+    out_outdoor = tile.IsSolid() ? 0 : StaticWorldSettings::s_maxOutdoorLighting; // All tiles that are not Solid get full outdoor light (for now)
+
+    for (IntVec2 const& neighborOffset : s_neighborOffsets)
+    {
+        IntVec2 neighborCoords = tileCoords + neighborOffset;
+        if (!scWorld.IsTileVisible(neighborCoords))
+        {
+            continue;
+        }
+        Tile const& neighborTile = scWorld.m_tiles.GetRef(neighborCoords);
+        uint8_t neighborOutdoorLight = neighborTile.GetOutdoorLighting();
+        if (neighborOutdoorLight > out_outdoor + 1)
+        {
+            out_outdoor = neighborOutdoorLight - 1;
+        }
+        uint8_t neighborIndoorLight = neighborTile.GetIndoorLighting();
+        if (neighborIndoorLight > out_indoor + 1)
+        {
+            out_indoor = neighborIndoorLight - 1;
+        }
+    }
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static void QueueNeighbors(SCWorld& scWorld, IntVec2 const& tileCoords, std::vector<int>& dirtyQueue)
+{
+    for (IntVec2 const& neighborOffset : s_neighborOffsets)
+    {
+        IntVec2 neighborCoords = tileCoords + neighborOffset;
+        if (!scWorld.IsTileVisible(neighborCoords))
+        {
+            continue;
+        }
+        Tile& neighborTile = scWorld.m_tiles.GetRef(neighborCoords);
+        if (!neighborTile.IsLightingDirty()) // Already queued otherwise
+        {
+            neighborTile.SetLightingDirty(true);
+            dirtyQueue.push_back(scWorld.m_tiles.GetIndexForCoords(neighborCoords));
+        }
+    }
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 void SLighting::Run(SystemContext const& context) const
 {
     // Write Dependencies
     SCRenderer& scRenderer = context.GetSingleton<SCRenderer>();
-	Renderer& renderer = *scRenderer.GetRenderer();
+    Renderer& renderer = *scRenderer.GetRenderer();
     SCWorld& scWorld = context.GetSingleton<SCWorld>();
     SCLighting& scLighting = context.GetSingleton<SCLighting>();
 
     if (!scWorld.m_isLightingDirty)
     {
         return;
-	}
+    }
 
-	scWorld.m_isLightingDirty = false;
+    scWorld.m_isLightingDirty = false;
 
-    static IntVec2 const neighborOffsets[4] = { IntVec2(1, 0), IntVec2(-1, 0), IntVec2(0, 1), IntVec2(0, -1) };
-
-	LightingConstants lightingConstants;
+    LightingConstants lightingConstants;
     Rgba8::White.GetAsFloats(lightingConstants.m_ambientLightTint);
     Rgba8::Gainsboro.GetAsFloats(lightingConstants.m_outdoorLightTint);
-	Rgba8::LightOrange.GetAsFloats(lightingConstants.m_indoorLightTint);
+    Rgba8::LightOrange.GetAsFloats(lightingConstants.m_indoorLightTint);
     lightingConstants.m_ambientLightIntensity = 1.0f; // 0 = pitch black, 1 = full brightness
-	lightingConstants.m_isLightingEnabled = scLighting.m_isLightingEnabled ? 1 : 0;
+    lightingConstants.m_isLightingEnabled = scLighting.m_isLightingEnabled ? 1 : 0;
 
     ConstantBuffer* lightingCbo = renderer.GetConstantBuffer(scRenderer.m_lightingConstantsBuffer);
     lightingCbo->Update(lightingConstants);
@@ -87,11 +142,11 @@ void SLighting::Run(SystemContext const& context) const
     {
         for (int x = StaticWorldSettings::s_visibleWorldBeginIndexX; x <= StaticWorldSettings::s_visibleWorldEndIndexX; ++x)
         {
-			Tile const& tile = scWorld.m_tiles.GetRef(IntVec2(x, y));
+            Tile const& tile = scWorld.m_tiles.GetRef(IntVec2(x, y));
             if (tile.IsLightingDirty())
             {
                 dirtyQueue.push_back(scWorld.m_tiles.GetIndexForCoords(x, y));
-			}
+            }
         }
     }
 
@@ -104,72 +159,21 @@ void SLighting::Run(SystemContext const& context) const
 
         Tile& tile = scWorld.m_tiles.GetRef(tileIndex);
         tile.SetLightingDirty(false);
-        TileDef const& tileDef = *TileDef::GetTileDef(tile.m_id);
 
-        uint8_t currentIndoorLighting = tile.GetIndoorLighting();
-        uint8_t currentOutdoorLighting = tile.GetOutdoorLighting();
-
-        uint8_t innateOutdoorLight = tile.IsSolid() ? 0 : StaticWorldSettings::s_maxOutdoorLighting; // All tiles that are not Solid get full outdoor light (for now)
-        uint8_t innateIndoorLight = tileDef.m_indoorLight;
-
-        uint8_t correctOutdoorLighting = innateOutdoorLight; // All tiles that are not Solid get full outdoor light (for now)
-        uint8_t correctIndoorLighting = innateIndoorLight;
-
-        bool lightingChanged = false;
-        for (IntVec2 const& neighborOffset : neighborOffsets)
+        uint8_t correctIndoorLighting = 0;
+        uint8_t correctOutdoorLighting = 0;
+        GetCorrectLighting(scWorld, tileCoords, tile, correctIndoorLighting, correctOutdoorLighting);
+        if (correctIndoorLighting == tile.GetIndoorLighting() && correctOutdoorLighting == tile.GetOutdoorLighting())
         {
-            IntVec2 neighborCoords = tileCoords + neighborOffset;
-            if (!scWorld.IsTileVisible(neighborCoords))
-            {
-                continue;
-            }
-            Tile& neighborTile = scWorld.m_tiles.GetRef(neighborCoords);
-            uint8_t neighborOutdoorLight = neighborTile.GetOutdoorLighting();
-            if (neighborOutdoorLight > correctOutdoorLighting + 1)
-            {
-                correctOutdoorLighting = neighborOutdoorLight - 1;
-            }
-            uint8_t neighborIndoorLight = neighborTile.GetIndoorLighting();
-            if (neighborIndoorLight > correctIndoorLighting + 1)
-            {
-                correctIndoorLighting = neighborIndoorLight - 1;
-            }
+            continue;
         }
 
-        if (correctIndoorLighting != currentIndoorLighting)
-        {
-            tile.SetIndoorLighting(correctIndoorLighting);
-            lightingChanged = true;
-        }
-
-        if (correctOutdoorLighting != currentOutdoorLighting)
-        {
-            tile.SetOutdoorLighting(correctOutdoorLighting);
-            lightingChanged = true;
-        }
-
-        if (lightingChanged)
-        {
-            tile.SetVertsDirty(true);
-            scWorld.m_isVBODirty = true;
-
-            for (auto& neighborOffset : neighborOffsets)
-            {
-                IntVec2 neighborCoords = tileCoords + neighborOffset;
-                if (!scWorld.IsTileVisible(neighborCoords))
-                {
-                    continue;
-                }
-                Tile& neighborTile = scWorld.m_tiles.GetRef(neighborCoords);
-                if (!neighborTile.IsLightingDirty()) // Already queued otherwise
-                {
-                    neighborTile.SetLightingDirty(true);
-                    dirtyQueue.push_back(scWorld.m_tiles.GetIndexForCoords(neighborCoords));
-                }
-            }
-        }
+        tile.SetIndoorLighting(correctIndoorLighting);
+        tile.SetOutdoorLighting(correctOutdoorLighting);
+        tile.SetVertsDirty(true);
+        scWorld.m_isVBODirty = true;
+        QueueNeighbors(scWorld, tileCoords, dirtyQueue);
     }
-
 
     dirtyQueue.clear();
 

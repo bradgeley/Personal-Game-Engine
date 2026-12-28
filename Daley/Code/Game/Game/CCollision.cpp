@@ -24,7 +24,7 @@ CCollision::CCollision(void const* xmlElement)
 //----------------------------------------------------------------------------------------------------------------------
 bool CCollision::GetIsSingleHash() const
 {
-	return (m_collisionFlags & (uint8_t) CollisionFlags::SingleHash) != 0;
+	return (m_collisionFlags & static_cast<uint8_t>(CollisionFlags::SingleHash)) != 0;
 }
 
 
@@ -32,7 +32,7 @@ bool CCollision::GetIsSingleHash() const
 //----------------------------------------------------------------------------------------------------------------------
 bool CCollision::IsCollisionEnabled() const
 {
-	return ((m_collisionFlags & (uint8_t) CollisionFlags::Enabled) != 0) && (m_collisionChannel != CollisionChannel::NoCollision);
+	return ((m_collisionFlags & static_cast<uint8_t>(CollisionFlags::Enabled)) != 0) && (m_collisionChannel != CollisionChannel::NoCollision);
 }
 
 
@@ -42,11 +42,11 @@ void CCollision::SetCollisionEnabled(bool enabled)
 {
     if (enabled)
     {
-        m_collisionFlags |= (uint8_t) CollisionFlags::Enabled;
+        m_collisionFlags |= static_cast<uint8_t>(CollisionFlags::Enabled);
     }
     else
     {
-        m_collisionFlags &= ~((uint8_t) CollisionFlags::Enabled);
+        m_collisionFlags &= ~(static_cast<uint8_t>(CollisionFlags::Enabled));
 	}
 }
 
@@ -57,11 +57,11 @@ void CCollision::SetIsSingleHash(bool singleHash)
 {
     if (singleHash)
     {
-        m_collisionFlags |= (uint8_t) CollisionFlags::SingleHash;
+        m_collisionFlags |= static_cast<uint8_t>(CollisionFlags::SingleHash);
     }
     else
     {
-        m_collisionFlags &= ~((uint8_t) CollisionFlags::SingleHash);
+        m_collisionFlags &= ~(static_cast<uint8_t>(CollisionFlags::SingleHash));
     }
 }
 

@@ -45,27 +45,27 @@ TagQuery MakeTileTagQueryFromXmlElement(XmlElement const& xmlElement)
 		{
 			if (Name(tagName) == "path")
 			{
-				*tagQueryDataPtr |= (uint8_t) TileTag::IsPath;
+				*tagQueryDataPtr |= static_cast<uint8_t>(TileTag::IsPath);
 			}
 			else if (Name(tagName) == "goal")
 			{
-				*tagQueryDataPtr |= (uint8_t) TileTag::IsGoal;
+				*tagQueryDataPtr |= static_cast<uint8_t>(TileTag::IsGoal);
 			}
 			else if (Name(tagName) == "solid")
 			{
-				*tagQueryDataPtr |= (uint8_t) TileTag::Solid;
+				*tagQueryDataPtr |= static_cast<uint8_t>(TileTag::Solid);
 			}
 			else if (Name(tagName) == "occupied")
 			{
-				*tagQueryDataPtr |= (uint8_t) TileTag::Occupied;
+				*tagQueryDataPtr |= static_cast<uint8_t>(TileTag::Occupied);
 			}
 			else if (Name(tagName) == "blockstowers")
 			{
-				*tagQueryDataPtr |= (uint8_t) TileTag::BlocksTowers;
+				*tagQueryDataPtr |= static_cast<uint8_t>(TileTag::BlocksTowers);
 			}
 			else if (Name(tagName) == "castle")
 			{
-				*tagQueryDataPtr |= (uint8_t) TileTag::IsCastle;
+				*tagQueryDataPtr |= static_cast<uint8_t>(TileTag::IsCastle);
 			}
 			else
 			{

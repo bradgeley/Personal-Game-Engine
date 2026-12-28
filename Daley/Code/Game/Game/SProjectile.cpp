@@ -45,24 +45,95 @@ EntityID GetNextValidProjTarget(CProjectile& proj, SystemContext const& context)
 
 
 //----------------------------------------------------------------------------------------------------------------------
+// The target may have died mid flight (the projectile then flies to its last position), so only hit it if it's still alive
+//
+static void HitMainTarget(SystemContext const& context, CProjectile const& proj, EntityID target)
+{
+	HitPayload const payload = proj.GetMainTargetPayload();
+	if (!payload.HasValue() || target == EntityID::Invalid || !context.IsValid(target))
+	{
+		return;
+	}
+
+	if (payload.IsRelevantToHealth())
+	{
+		DamageRules const& damageRules = context.GetSingletonConst<SCRunData>().GetDamageRules();
+		auto& healthStorage = context.GetArrayStorage<CHealth>();
+		CHealth& targetHealth = healthStorage[target];
+
+		targetHealth.TakePayload(payload, damageRules);
+	}
+	if (payload.IsRelevantToTime())
+	{
+		auto& timeStorage = context.GetArrayStorage<CTime>();
+		CTime& targetTime = timeStorage[target];
+
+		targetTime.TakePayload(payload);
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static void SpawnPuddle(SystemContext const& context, CProjectile const& proj)
+{
+	auto const& puddleOnHit = proj.m_onHitComp.m_puddleOnHit;
+
+	SpawnInfo puddleSpawnInfo;
+	puddleSpawnInfo.m_def = EntityDef::GetEntityDef(puddleOnHit.m_puddleDefName);
+	ASSERT_OR_DIE(puddleSpawnInfo.m_def != nullptr, StringUtils::StringF("EntityDef not found for name: %s", puddleOnHit.m_puddleDefName.ToCStr()));
+	puddleSpawnInfo.m_spawnPos = proj.m_targetPos.value();
+	puddleSpawnInfo.m_spawnOrientation = 0.f;
+	puddleSpawnInfo.m_spawnLifetime = puddleOnHit.m_durationSeconds;
+	puddleSpawnInfo.m_spawnScale = puddleOnHit.m_radius;
+
+	EntityID const puddle = SEntityFactory::SpawnEntity(context, puddleSpawnInfo);
+	if (context.IsValid(puddle))
+	{
+		// Pass along damage, color, to puddle effect
+		CPuddle& puddleComp = context.GetComponentRef<CPuddle>(puddle);
+		puddleComp.Initialize(puddleOnHit);
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static void HitTarget(SystemContext const& context, CProjectile const& proj, EntityID target, Vec2 const& hitPos)
+{
+	if (!proj.m_onHitComp.IsRelevant())
+	{
+		return;
+	}
+
+	HitMainTarget(context, proj, target);
+
+	if (proj.m_onHitComp.m_splashOnHit.IsRelevant())
+	{
+		SCWorld const& world = context.GetSingletonConst<SCWorld>();
+		SCAreaDamage& areaDamage = context.GetSingleton<SCAreaDamage>();
+
+		// Projectile is doing aoe damage around target. SAreaDamage applies it later this frame.
+		areaDamage.AddCircle(world, hitPos, proj.m_onHitComp.m_splashOnHit.m_radius, proj.GetSplashPayload());
+	}
+
+	if (proj.m_onHitComp.m_puddleOnHit.IsRelevant())
+	{
+		SpawnPuddle(context, proj);
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 void SProjectile::Run(SystemContext const& context) const
 {
-	// Read Dependencies
-	SCWorld const& world = context.GetSingletonConst<SCWorld>();
-	DamageRules const& damageRules = context.GetSingletonConst<SCRunData>().GetDamageRules();
-
 	// Write Dependencies
 	auto& factory = context.GetSingleton<SCEntityFactory>();
-	auto& healthStorage = context.GetArrayStorage<CHealth>();
 	auto& projStorage = context.GetPoolStorage<CProjectile>();
 	auto& transStorage = context.GetArrayStorage<CTransform>();
-	auto& timeStorage = context.GetArrayStorage<CTime>();
-	auto& puddleStorage = context.GetArrayStorage<CPuddle>();
-	auto& areaDamage = context.GetSingleton<SCAreaDamage>();
 	auto& audio = context.GetSingleton<SCAudioSystem>();
 	// Spawn Entity (All)
-
-	BitMask puddleBit = context.GetComponentBitMask<CPuddle>();
 
 	for (auto it = context.Iterate<CProjectile, CTransform>(); it.IsValid(); ++it)
 	{
@@ -79,7 +150,7 @@ void SProjectile::Run(SystemContext const& context) const
 		}
 		else
 		{
-			CTransform& targetTransform = transStorage[target];
+			CTransform const& targetTransform = transStorage[target];
 			proj.m_targetPos = targetTransform.m_pos;
 		}
 
@@ -96,63 +167,21 @@ void SProjectile::Run(SystemContext const& context) const
 
 		// Check if near destination
 		float distSquaredToTarget = toTarget.GetLengthSquared();
-		if (distSquaredToTarget <= moveDistThisFrame * moveDistThisFrame)
+		if (distSquaredToTarget > moveDistThisFrame * moveDistThisFrame)
 		{
-			transform.m_pos = proj.m_targetPos.value();
-
-			// Projectile hit target
-			audio.PlaySoundEffect(proj.m_hitSound, transform.m_pos);
-
-			EntityID nextTarget = GetNextValidProjTarget(proj, context);
-			if (nextTarget == EntityID::Invalid)
-			{
-				factory.m_entitiesToDestroy.push_back(it.GetEntityID());
-			}
-
-			if (proj.m_onHitComp.IsRelevant())
-			{
-				// The target may have died mid flight (the projectile then flies to its last position), so only hit it if it's still alive
-				HitPayload mainTargetPayload = proj.GetMainTargetPayload();
-				if (mainTargetPayload.HasValue() && target != EntityID::Invalid && context.IsValid(target))
-				{
-					if (mainTargetPayload.IsRelevantToHealth())
-					{
-						CHealth& targetHealth = healthStorage[target];
-						targetHealth.TakePayload(mainTargetPayload, damageRules);
-					}
-					if (mainTargetPayload.IsRelevantToTime())
-					{
-						CTime& targetTime = timeStorage[target];
-						targetTime.TakePayload(mainTargetPayload);
-					}
-				}
-
-				if (proj.m_onHitComp.m_splashOnHit.IsRelevant())
-				{
-					// Projectile is doing aoe damage around target. SAreaDamage applies it later this frame.
-					areaDamage.AddCircle(world, transform.m_pos, proj.m_onHitComp.m_splashOnHit.m_radius, proj.GetSplashPayload());
-				}
-
-				if (proj.m_onHitComp.m_puddleOnHit.IsRelevant())
-				{
-					SpawnInfo puddleSpawnInfo;
-					puddleSpawnInfo.m_def = EntityDef::GetEntityDef(proj.m_onHitComp.m_puddleOnHit.m_puddleDefName);
-					ASSERT_OR_DIE(puddleSpawnInfo.m_def != nullptr, StringUtils::StringF("EntityDef not found for name: %s", proj.m_onHitComp.m_puddleOnHit.m_puddleDefName.ToCStr()));
-					puddleSpawnInfo.m_spawnPos = proj.m_targetPos.value();
-					puddleSpawnInfo.m_spawnOrientation = 0.f;
-					puddleSpawnInfo.m_spawnLifetime = proj.m_onHitComp.m_puddleOnHit.m_durationSeconds;
-					puddleSpawnInfo.m_spawnScale = proj.m_onHitComp.m_puddleOnHit.m_radius;
-
-					EntityID puddle = SEntityFactory::SpawnEntity(context, puddleSpawnInfo);
-					if (context.IsValid(puddle))
-					{
-						// Pass along damage, color, to puddle effect
-						ASSERT_OR_DIE(context.HasComponentsUnsafe(puddle.GetIndex(), puddleBit), "Spawned puddle does not have CPuddle component.");
-						CPuddle& puddleComp = puddleStorage[puddle];
-						puddleComp.Initialize(proj.m_onHitComp.m_puddleOnHit);
-					}
-				}
-			}
+			continue;
 		}
+
+		// Projectile hit target
+		transform.m_pos = proj.m_targetPos.value();
+		audio.PlaySoundEffect(proj.m_hitSound, transform.m_pos);
+
+		EntityID nextTarget = GetNextValidProjTarget(proj, context);
+		if (nextTarget == EntityID::Invalid)
+		{
+			factory.m_entitiesToDestroy.push_back(it.GetEntityID());
+		}
+
+		HitTarget(context, proj, target, transform.m_pos);
 	}
 }

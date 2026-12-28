@@ -5,7 +5,6 @@
 #include "CHealth.h"
 #include "CPlaceable.h"
 #include "CRender.h"
-#include "CTower.h"
 #include "EntityDef.h"
 #include "GameCommon.h"
 #include "GameState.h"
@@ -65,10 +64,10 @@ void SInput::Startup()
 	scInput.m_pinnedEntity = EntityID::Invalid;
 	scInput.m_toppingIndex = -1; // This run might not have that slot unlocked
 
-	SCRunData& scRunData = g_ecs->GetSingleton<SCRunData>();
-	RunData& runData = *scRunData.m_data;
+	SCRunData const& scRunData = g_ecs->GetSingleton<SCRunData>();
+	RunData const& runData = *scRunData.m_data;
 
-	SCGameState& game = g_ecs->GetSingleton<SCGameState>();
+	SCGameState const& game = g_ecs->GetSingleton<SCGameState>();
 	GameState& gameState = *game.m_gameState;
 
 	if (runData.m_wantsModifierChoice)
@@ -672,13 +671,152 @@ static void HandleUIRequests(SystemContext const& context)
 
 
 //----------------------------------------------------------------------------------------------------------------------
+static void HandleModifierChoiceKeys(InputEvent const& event, KeyBindings const& keyBindings, SCInputSystem& scInput)
+{
+	if (scInput.m_modifierChoice != -1)
+	{
+		return; // Already picked this frame
+	}
+
+	if (event.WasKeyJustPressed(keyBindings.GetKey(GameAction::ModifierChoice0)))
+	{
+		scInput.m_modifierChoice = 0;
+	}
+	else if (event.WasKeyJustPressed(keyBindings.GetKey(GameAction::ModifierChoice1)))
+	{
+		scInput.m_modifierChoice = 1;
+	}
+	else if (event.WasKeyJustPressed(keyBindings.GetKey(GameAction::ModifierChoice2)))
+	{
+		scInput.m_modifierChoice = 2;
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static void HandleSelectionKeys(InputEvent const& event, KeyBindings const& keyBindings, RunData const& runData, SCInputSystem& scInput)
+{
+	// Tower Selection
+	for (int towerIndex = 0; towerIndex < static_cast<int>(runData.m_placeableTowers.size()); ++towerIndex)
+	{
+		PlaceableTower const& towerInfo = runData.m_placeableTowers[towerIndex];
+		if (towerInfo.m_towerName == Name::Invalid)
+		{
+			continue;
+		}
+
+		if (event.WasKeyJustPressed(keyBindings.GetKey(KeyBindings::GetTowerAction(towerIndex))))
+		{
+			ToggleSelectedTower(scInput, towerIndex);
+			break;
+		}
+	}
+
+	// Topping Selection
+	for (int toppingIndex = 0; toppingIndex < runData.GetNumUnlockedToppings(); ++toppingIndex)
+	{
+		if (event.WasKeyJustPressed(keyBindings.GetKey(KeyBindings::GetToppingAction(toppingIndex))))
+		{
+			ToggleSelectedTopping(scInput, toppingIndex);
+			break;
+		}
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Places the picked tower, swirls it onto the tower that was clicked, or puts the picked topping on that tower
+//
+static void HandlePlacementClick(SystemContext const& context, Vec2 const& mouseWorldLocation, ToppingDef const* selectedTopping)
+{
+	SCWorld const& world = context.GetSingletonConst<SCWorld>();
+	RunData const& runData = *context.GetSingletonConst<SCRunData>().m_data;
+	SCInputSystem& scInput = context.GetSingleton<SCInputSystem>();
+	SCEntityFactory& factory = context.GetSingleton<SCEntityFactory>();
+
+	// The tower or topping stays picked until the click is let go, in case it turns into painting, see UpdatePainting
+	StartPaintStroke(scInput, mouseWorldLocation);
+	EntityID const clickedTower = GetTowerAtWorldPos(context, mouseWorldLocation);
+	if (selectedTopping)
+	{
+		if (clickedTower != EntityID::Invalid)
+		{
+			RequestTopping(context, clickedTower, selectedTopping->m_name, false);
+		}
+	}
+	else if (clickedTower == EntityID::Invalid)
+	{
+		TowerPlacementRequest const request = MakePlayerPlacementRequest(scInput.m_towerPlacementIndex, mouseWorldLocation, world, runData);
+		factory.m_towerPlacements.push_back(request);
+		scInput.m_paintedBotLefts.push_back(request.m_botLeftTileCoords);
+	}
+	else
+	{
+		factory.m_towerSwirls.push_back(MakePlayerSwirlRequest(scInput.m_towerPlacementIndex, clickedTower, mouseWorldLocation, runData));
+		scInput.m_paintedSwirls.push_back(clickedTower);
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Clicks and Escape, which place, cancel or pin something depending on what is picked. Returns false if the player opened
+// the pause menu.
+//
+static bool HandleWorldInput(InputEvent const& event, SystemContext const& context, Vec2 const& mouseWorldLocation, bool isMouseOverUI)
+{
+	RunData const& runData = *context.GetSingletonConst<SCRunData>().m_data;
+	SCInputSystem& scInput = context.GetSingleton<SCInputSystem>();
+
+	// Tower Placement, or putting on a topping
+	ToppingDef const* selectedTopping = runData.GetUnlockedTopping(scInput.m_toppingIndex);
+	if (scInput.m_towerPlacementIndex != -1 || selectedTopping)
+	{
+		if (event.WasMouseButtonJustPressed(0) && !isMouseOverUI)
+		{
+			HandlePlacementClick(context, mouseWorldLocation, selectedTopping);
+		}
+		else if (event.WasMouseButtonJustReleased(0) && scInput.m_isPlacementClickHeld)
+		{
+			ReleasePlacementClick(scInput, event.IsKeyDown(KeyCode::Shift));
+		}
+		else if (event.WasMouseButtonJustPressed(1) || event.WasKeyJustPressed(KeyCode::Escape) || event.WasKeyJustReleased(KeyCode::Shift))
+		{
+			ClearSelection(scInput);
+		}
+		return true;
+	}
+
+	if (event.WasKeyJustPressed(KeyCode::Escape))
+	{
+		if (scInput.m_pinnedEntity == EntityID::Invalid)
+		{
+			SCUserInterface& userInterface = context.GetSingleton<SCUserInterface>();
+			GameState& gameState = *context.GetSingleton<SCGameState>().m_gameState;
+
+			OpenPauseMenu(userInterface, gameState);
+			return false;
+		}
+		scInput.m_pinnedEntity = EntityID::Invalid; // Unpins first, like it cancels placing a tower
+	}
+	else if (event.WasMouseButtonJustPressed(0) && !isMouseOverUI)
+	{
+		scInput.m_pinnedEntity = GetInspectableAtWorldPos(context, mouseWorldLocation); // Clicking nothing unpins
+	}
+	return true;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 // Handles one key or button press/release. Called for each one in order, so on a slow frame where several happened, each
 // sees the changes made by the ones before it. Returns false to ignore the rest, if the player opened the pause menu.
 //
 static bool HandleInputEvent(InputEvent const& event, SystemContext const& context)
 {
 	// Read Dependencies
-	SCWorld const& world = context.GetSingletonConst<SCWorld>();
 	SCWaves const& waves = context.GetSingletonConst<SCWaves>();
 	SCCamera const& camera = context.GetSingletonConst<SCCamera>();
 	UIContext const& ui = context.GetSingletonConst<SCUserInterface>().m_ui;
@@ -707,7 +845,7 @@ static bool HandleInputEvent(InputEvent const& event, SystemContext const& conte
 		MultiplyGameSpeed(runData, 0.5f);
 	}
 
-	bool wantedModifierChoice = runData.m_wantsModifierChoice;
+	bool const wantedModifierChoice = runData.m_wantsModifierChoice;
 	bool const hasModifierChoices = runData.GetIntAttribute(AttributeNames::ModifierChoices) > 0;
 	bool const canChooseModifier = hasModifierChoices && (runData.m_numActiveModifierChoices > 0 || runData.HasModifiersToOffer());
 	if ((event.WasKeyJustPressed(keyBindings.GetKey(GameAction::ToggleModifiers)) && canChooseModifier) // Toggles mod selection, same as the button
@@ -719,25 +857,8 @@ static bool HandleInputEvent(InputEvent const& event, SystemContext const& conte
 	// Run Modifier input
 	if (wantedModifierChoice)
 	{
-		if (scInput.m_modifierChoice != -1)
-		{
-			// Already picked this frame
-		}
-		else if (event.WasKeyJustPressed(keyBindings.GetKey(GameAction::ModifierChoice0)))
-		{
-			scInput.m_modifierChoice = 0;
-		}
-		else if (event.WasKeyJustPressed(keyBindings.GetKey(GameAction::ModifierChoice1)))
-		{
-			scInput.m_modifierChoice = 1;
-		}
-		else if (event.WasKeyJustPressed(keyBindings.GetKey(GameAction::ModifierChoice2)))
-		{
-			scInput.m_modifierChoice = 2;
-		}
-
-		// Don't allow most input, to force player to choose an option.
-		return true;
+		HandleModifierChoiceKeys(event, keyBindings, scInput);
+		return true; // Don't allow most input, to force player to choose an option.
 	}
 
 	// HUD Toggle
@@ -752,88 +873,14 @@ static bool HandleInputEvent(InputEvent const& event, SystemContext const& conte
 		return true; // Leaving the mission goes through the UI
 	}
 
-	// Tower Selection
-	for (int towerIndex = 0; towerIndex < static_cast<int>(runData.m_placeableTowers.size()); ++towerIndex)
-	{
-		PlaceableTower const& towerInfo = runData.m_placeableTowers[towerIndex];
-		if (towerInfo.m_towerName == Name::Invalid)
-		{
-			continue;
-		}
-
-		if (event.WasKeyJustPressed(keyBindings.GetKey(KeyBindings::GetTowerAction(towerIndex))))
-		{
-			ToggleSelectedTower(scInput, towerIndex);
-			break;
-		}
-	}
-
-	// Topping Selection
-	for (int toppingIndex = 0; toppingIndex < runData.GetNumUnlockedToppings(); ++toppingIndex)
-	{
-		if (event.WasKeyJustPressed(keyBindings.GetKey(KeyBindings::GetToppingAction(toppingIndex))))
-		{
-			ToggleSelectedTopping(scInput, toppingIndex);
-			break;
-		}
-	}
+	HandleSelectionKeys(event, keyBindings, runData, scInput);
 
 	// Where the mouse was for this event, which on a slow frame isn't where it is now
-	Vec2 mouseWorldLocation = camera.m_worldCamera.ScreenToWorldOrtho(event.GetMouseClientRelativePosition());
-	bool isMouseOverUI = ui.IsPointOverUI(event.GetMouseClientRelativePosition()); // Then it isn't pointing at the world behind it
-
-	// Tower Placement, or putting on a topping
-	ToppingDef const* selectedTopping = runData.GetUnlockedTopping(scInput.m_toppingIndex);
-	if (scInput.m_towerPlacementIndex != -1 || selectedTopping)
+	Vec2 const mouseWorldLocation = camera.m_worldCamera.ScreenToWorldOrtho(event.GetMouseClientRelativePosition());
+	bool const isMouseOverUI = ui.IsPointOverUI(event.GetMouseClientRelativePosition()); // Then it isn't pointing at the world behind it
+	if (!HandleWorldInput(event, context, mouseWorldLocation, isMouseOverUI))
 	{
-		if (event.WasMouseButtonJustPressed(0) && !isMouseOverUI)
-		{
-			// The tower or topping stays picked until the click is let go, in case it turns into painting, see UpdatePainting
-			StartPaintStroke(scInput, mouseWorldLocation);
-			EntityID clickedTower = GetTowerAtWorldPos(context, mouseWorldLocation);
-			if (selectedTopping)
-			{
-				if (clickedTower != EntityID::Invalid)
-				{
-					RequestTopping(context, clickedTower, selectedTopping->m_name, false);
-				}
-			}
-			else if (clickedTower == EntityID::Invalid)
-			{
-				TowerPlacementRequest request = MakePlayerPlacementRequest(scInput.m_towerPlacementIndex, mouseWorldLocation, world, runData);
-				factory.m_towerPlacements.push_back(request);
-				scInput.m_paintedBotLefts.push_back(request.m_botLeftTileCoords);
-			}
-			else
-			{
-				factory.m_towerSwirls.push_back(MakePlayerSwirlRequest(scInput.m_towerPlacementIndex, clickedTower, mouseWorldLocation, runData));
-				scInput.m_paintedSwirls.push_back(clickedTower);
-			}
-		}
-		else if (event.WasMouseButtonJustReleased(0) && scInput.m_isPlacementClickHeld)
-		{
-			ReleasePlacementClick(scInput, event.IsKeyDown(KeyCode::Shift));
-		}
-		else if (event.WasMouseButtonJustPressed(1) || event.WasKeyJustPressed(KeyCode::Escape) || event.WasKeyJustReleased(KeyCode::Shift))
-		{
-			ClearSelection(scInput);
-		}
-	}
-	else if (event.WasKeyJustPressed(KeyCode::Escape))
-	{
-		if (scInput.m_pinnedEntity != EntityID::Invalid) // Unpins first, like it cancels placing a tower
-		{
-			scInput.m_pinnedEntity = EntityID::Invalid;
-		}
-		else
-		{
-			OpenPauseMenu(context.GetSingleton<SCUserInterface>(), gameState);
-			return false;
-		}
-	}
-	else if (event.WasMouseButtonJustPressed(0) && !isMouseOverUI)
-	{
-		scInput.m_pinnedEntity = GetInspectableAtWorldPos(context, mouseWorldLocation); // Clicking nothing unpins
+		return false;
 	}
 
 	// Pause
@@ -845,7 +892,7 @@ static bool HandleInputEvent(InputEvent const& event, SystemContext const& conte
 	// Sell
 	if (event.WasKeyJustPressed(keyBindings.GetKey(GameAction::SellTower)) && !isMouseOverUI)
 	{
-		EntityID tower = GetTowerAtWorldPos(context, mouseWorldLocation);
+		EntityID const tower = GetTowerAtWorldPos(context, mouseWorldLocation);
 		if (tower != EntityID::Invalid)
 		{
 			factory.m_towerRemovals.push_back(TowerRemovalRequest{ tower, mouseWorldLocation, true });
@@ -863,6 +910,84 @@ static bool HandleInputEvent(InputEvent const& event, SystemContext const& conte
 
 
 //----------------------------------------------------------------------------------------------------------------------
+// The mouse at that edge of the screen, the arrow key, or the bound key. Not with Ctrl, because Ctrl+S saves, etc.
+//
+static bool IsPanning(InputSystem const& inputSystem, bool isMouseAtEdge, KeyCode arrowKey, GameAction action)
+{
+	if (isMouseAtEdge || inputSystem.IsKeyDown(arrowKey))
+	{
+		return true;
+	}
+	return inputSystem.IsKeyDown(g_userSettings.m_keyBindings.GetKey(action)) && !inputSystem.IsKeyDown(KeyCode::Ctrl);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Over the UI, the mouse has to be right at the edge of the screen to pan, so that using a button in the corner doesn't
+// move the camera.
+//
+static void UpdateCameraInput(SCCamera& camera, InputSystem const& inputSystem, Vec2 const& relMousePos, bool isMouseOverUI)
+{
+	float const edgePanSize = isMouseOverUI ? 0.005f : 0.05f;
+	camera.m_frameZoomDelta = isMouseOverUI ? 0 : inputSystem.GetMouseWheelChange();
+	camera.m_framePanDirection = Vec2::ZeroVector;
+	camera.m_relativeZoomFocusPoint = relMousePos;
+	if (IsPanning(inputSystem, relMousePos.x < edgePanSize, KeyCode::Left, GameAction::PanLeft))
+	{
+		camera.m_framePanDirection.x = -1.f;
+	}
+	if (IsPanning(inputSystem, relMousePos.x > 1.f - edgePanSize, KeyCode::Right, GameAction::PanRight))
+	{
+		camera.m_framePanDirection.x = 1.f;
+	}
+	if (IsPanning(inputSystem, relMousePos.y < edgePanSize, KeyCode::Down, GameAction::PanDown))
+	{
+		camera.m_framePanDirection.y = -1.f;
+	}
+	if (IsPanning(inputSystem, relMousePos.y > 1.f - edgePanSize, KeyCode::Up, GameAction::PanUp))
+	{
+		camera.m_framePanDirection.y = 1.f;
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// What the mouse is over, and the preview of what a click would place or swirl there
+//
+static void UpdateHover(SystemContext const& context)
+{
+	SCWorld const& world = context.GetSingletonConst<SCWorld>();
+	RunData const& runData = *context.GetSingletonConst<SCRunData>().m_data;
+	SCInputSystem& scInput = context.GetSingleton<SCInputSystem>();
+
+	scInput.m_towerUnderCursor = GetTowerAtWorldPos(context, scInput.m_mouseWorldLocation);
+	scInput.m_inspectedEntity = EntityID::Invalid;
+	if (scInput.m_towerPlacementIndex == -1)
+	{
+		if (scInput.m_toppingIndex == -1)
+		{
+			bool const isOverTower = scInput.m_towerUnderCursor != EntityID::Invalid;
+			scInput.m_inspectedEntity = isOverTower ? scInput.m_towerUnderCursor : GetEnemyAtWorldPos(context, scInput.m_mouseWorldLocation);
+		}
+		return;
+	}
+
+	// Placement or swirl preview
+	if (scInput.m_towerUnderCursor == EntityID::Invalid)
+	{
+		scInput.m_towerPlacementRequest = MakePlayerPlacementRequest(scInput.m_towerPlacementIndex, scInput.m_mouseWorldLocation, world, runData);
+	}
+	else // Swirl if possible
+	{
+		scInput.m_towerSwirlRequest = MakePlayerSwirlRequest(scInput.m_towerPlacementIndex, scInput.m_towerUnderCursor, scInput.m_mouseWorldLocation, runData);
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 void SInput::Run(SystemContext const& context) const
 {
 	// Read Dependencies
@@ -870,14 +995,13 @@ void SInput::Run(SystemContext const& context) const
 	SCWorld const& world = context.GetSingletonConst<SCWorld>();
 	SCWaves const& waves = context.GetSingletonConst<SCWaves>();
 	SCUserInterface const& userInterface = context.GetSingletonConst<SCUserInterface>();
+	SCRunData const& scRunData = context.GetSingletonConst<SCRunData>();
+	RunData const& runData = *scRunData.m_data;
 
 	// Write Dependencies
 	SCCamera& camera = context.GetSingleton<SCCamera>();
 	SCInputSystem& scInput = context.GetSingleton<SCInputSystem>();
-	SCRunData& scRunData = context.GetSingleton<SCRunData>();
-	RunData& runData = *scRunData.m_data;
-	SCGameState& game = context.GetSingleton<SCGameState>();
-	GameState& gameState = *game.m_gameState;
+	GameState const& gameState = *context.GetSingleton<SCGameState>().m_gameState;
 
 	Window const& window = *scWindow.GetWindow();
 	InputSystem const& inputSystem = *scInput.GetInputSystem();
@@ -899,7 +1023,7 @@ void SInput::Run(SystemContext const& context) const
 
 	// Everything in the pause menu goes through the UI, even its keys. Checked before handling the requests, so the Escape that
 	// leaves it doesn't also open it again.
-	bool wasPauseMenuOpen = userInterface.m_isPauseMenuOpen;
+	bool const wasPauseMenuOpen = userInterface.m_isPauseMenuOpen;
 	HandleUIRequests(context);
 	if (wasPauseMenuOpen)
 	{
@@ -908,33 +1032,9 @@ void SInput::Run(SystemContext const& context) const
 		return;
 	}
 
-	Vec2 relMousePos = inputSystem.GetMouseClientRelativePosition();
-	bool isMouseOverUI = userInterface.m_ui.IsPointOverUI(relMousePos);
-
-	// Update Camera Location. Over the UI, the mouse has to be right at the edge of the screen to pan, so that using a button
-	// in the corner doesn't move the camera.
-	float edgePanSize = isMouseOverUI ? 0.005f : 0.05f;
-	camera.m_frameZoomDelta = isMouseOverUI ? 0 : inputSystem.GetMouseWheelChange();
-	camera.m_framePanDirection = Vec2::ZeroVector;
-	camera.m_relativeZoomFocusPoint = relMousePos;
-	KeyBindings const& keyBindings = g_userSettings.m_keyBindings;
-	bool const isCtrlDown = inputSystem.IsKeyDown(KeyCode::Ctrl); // Ctrl+S saves, etc
-	if (relMousePos.x < edgePanSize || inputSystem.IsKeyDown(KeyCode::Left) || (inputSystem.IsKeyDown(keyBindings.GetKey(GameAction::PanLeft)) && !isCtrlDown))
-	{
-		camera.m_framePanDirection.x = -1.f;
-	}
-	if (relMousePos.x > 1.f - edgePanSize || inputSystem.IsKeyDown(KeyCode::Right) || (inputSystem.IsKeyDown(keyBindings.GetKey(GameAction::PanRight)) && !isCtrlDown))
-	{
-		camera.m_framePanDirection.x = 1.f;
-	}
-	if (relMousePos.y < edgePanSize || inputSystem.IsKeyDown(KeyCode::Down) || (inputSystem.IsKeyDown(keyBindings.GetKey(GameAction::PanDown)) && !isCtrlDown))
-	{
-		camera.m_framePanDirection.y = -1.f;
-	}
-	if (relMousePos.y > 1.f - edgePanSize || inputSystem.IsKeyDown(KeyCode::Up) || (inputSystem.IsKeyDown(keyBindings.GetKey(GameAction::PanUp)) && !isCtrlDown))
-	{
-		camera.m_framePanDirection.y = 1.f;
-	}
+	Vec2 const relMousePos = inputSystem.GetMouseClientRelativePosition();
+	bool const isMouseOverUI = userInterface.m_ui.IsPointOverUI(relMousePos);
+	UpdateCameraInput(camera, inputSystem, relMousePos, isMouseOverUI);
 
 	// Update mouse position
 	scInput.m_mouseViewportRelativePos = relMousePos;
@@ -978,25 +1078,7 @@ void SInput::Run(SystemContext const& context) const
 		return;
 	}
 
-	scInput.m_towerUnderCursor = GetTowerAtWorldPos(context, scInput.m_mouseWorldLocation);
-	scInput.m_inspectedEntity = EntityID::Invalid;
-	if (scInput.m_towerPlacementIndex == -1 && scInput.m_toppingIndex == -1)
-	{
-		scInput.m_inspectedEntity = scInput.m_towerUnderCursor != EntityID::Invalid ? scInput.m_towerUnderCursor : GetEnemyAtWorldPos(context, scInput.m_mouseWorldLocation);
-	}
-
-	// Placement or swirl preview
-	if (scInput.m_towerPlacementIndex != -1)
-	{
-		if (scInput.m_towerUnderCursor == EntityID::Invalid)
-		{
-			scInput.m_towerPlacementRequest = MakePlayerPlacementRequest(scInput.m_towerPlacementIndex, scInput.m_mouseWorldLocation, world, runData);
-		}
-		else // Swirl if possible
-		{
-			scInput.m_towerSwirlRequest = MakePlayerSwirlRequest(scInput.m_towerPlacementIndex, scInput.m_towerUnderCursor, scInput.m_mouseWorldLocation, runData);
-		}
-	}
+	UpdateHover(context);
 }
 
 

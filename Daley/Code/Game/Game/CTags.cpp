@@ -18,7 +18,7 @@ CTags::CTags(void const* xmlElement)
 		std::string csv = attribute->Value();
 		Strings tags = StringUtils::SplitStringOnDelimiter(csv, ',');
 
-		for (std::string& tag : tags)
+		for (std::string const& tag : tags)
 		{
 			AddTag(Name(tag));
 		}

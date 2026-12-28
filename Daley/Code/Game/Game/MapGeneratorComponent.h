@@ -36,7 +36,7 @@ public:
 
 	TileGeneratorComponent(TileGeneratorComponentDef const& def);
 
-	virtual bool Generate(MapGenerator& generator, SCWorld& world) override final;
+	bool Generate(MapGenerator& generator, SCWorld& world) final;
 
 	TileGeneratorComponentDef const& GetDef() const;
 };
@@ -50,7 +50,7 @@ public:
 
 	EntityGeneratorComponent(EntityGeneratorComponentDef const& def);
 
-	virtual bool Generate(MapGenerator& generator, SCWorld& world) override final;
+	bool Generate(MapGenerator& generator, SCWorld& world) final;
 
 	EntityGeneratorComponentDef const& GetDef() const;
 };
@@ -64,7 +64,7 @@ public:
 
 	DiscGoalGeneratorComponent(DiscGoalGeneratorComponentDef const& def);
 
-	virtual bool Generate(MapGenerator& generator, SCWorld& world) override final;
+	bool Generate(MapGenerator& generator, SCWorld& world) final;
 
 	DiscGoalGeneratorComponentDef const& GetDef() const;
 };
@@ -78,7 +78,7 @@ public:
 
 	RectGoalGeneratorComponent(RectGoalGeneratorComponentDef const& def);
 
-	virtual bool Generate(MapGenerator& generator, SCWorld& world) override final;
+	bool Generate(MapGenerator& generator, SCWorld& world) final;
 
 	RectGoalGeneratorComponentDef const& GetDef() const;
 };
@@ -92,7 +92,7 @@ public:
 
 	CastleGeneratorComponent(CastleGeneratorComponentDef const& def);
 
-	virtual bool Generate(MapGenerator& generator, SCWorld& world) override final;
+	bool Generate(MapGenerator& generator, SCWorld& world) final;
 
 	CastleGeneratorComponentDef const& GetDef() const;
 };
@@ -106,7 +106,7 @@ public:
 
 	PathBastionsGeneratorComponent(PathBastionsGeneratorComponentDef const& def);
 
-	virtual bool Generate(MapGenerator& generator, SCWorld& world) override final;
+	bool Generate(MapGenerator& generator, SCWorld& world) final;
 
 	PathBastionsGeneratorComponentDef const& GetDef() const;
 };
@@ -120,7 +120,7 @@ public:
 
 	PerlinWormPathGeneratorComponent(PerlinWormPathGeneratorComponentDef const& def);
 
-	virtual bool Generate(MapGenerator& generator, SCWorld& world) override final;
+	bool Generate(MapGenerator& generator, SCWorld& world) final;
 
 	PerlinWormPathGeneratorComponentDef const& GetDef() const;
 };

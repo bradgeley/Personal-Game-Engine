@@ -81,7 +81,7 @@ void SCurrency::Run(SystemContext const& context) const
 //----------------------------------------------------------------------------------------------------------------------
 bool SCurrency::GrantGold(NamedProperties& params)
 {
-	SCRunData& scRunData = g_ecs->GetSingleton<SCRunData>();
+	SCRunData const& scRunData = g_ecs->GetSingleton<SCRunData>();
 	RunData& runData = *scRunData.m_data;
 	float gold = params.Get<float>("gold", 0.f);
 	runData.AddGold(gold);
@@ -93,7 +93,7 @@ bool SCurrency::GrantGold(NamedProperties& params)
 //----------------------------------------------------------------------------------------------------------------------
 bool SCurrency::GrantSells(NamedProperties& params)
 {
-	SCRunData& scRunData = g_ecs->GetSingleton<SCRunData>();
+	SCRunData const& scRunData = g_ecs->GetSingleton<SCRunData>();
 	RunData& runData = *scRunData.m_data;
 	int sells = params.Get<int>("sells", 0);
 	runData.AddSells(sells);

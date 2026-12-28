@@ -1,6 +1,6 @@
 // Bradley Christensen - 2022-2026
 #include "FlowField.h"
-#include "SCWorld.h"
+#include "Engine/Math/AABB2.h"
 
 
 
@@ -101,79 +101,66 @@ float FlowField::GetDistanceAtTileCoords(IntVec2 const& tileCoords) const
 
 
 //----------------------------------------------------------------------------------------------------------------------
+// Skips tiles that the flow never reached, or that are outside the world
+//
+static void AddWeightedDistance(FastGrid<float, StaticWorldSettings::s_worldSizePowerOfTwo> const& distanceField, IntVec2 const& tileCoords, float weight, float& distanceSum, float& totalWeight)
+{
+	// Check coords before reading: Grid::Get doesn't bounds check, and at the world edge these can be -1 or past the end
+	if (!distanceField.IsValidCoords(tileCoords))
+	{
+		return;
+	}
+
+	float const distance = distanceField.Get(tileCoords);
+	if (distance != StaticWorldSettings::s_maximumFlowDistance)
+	{
+		distanceSum += distance * weight;
+		totalWeight += weight;
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 float FlowField::GetInterpDistanceAtWorldPos(Vec2 const& worldPos) const
 {
-	if (m_hasGeneratedFlow)
+	if (!m_hasGeneratedFlow)
 	{
-		Vec2 relativeLocation = worldPos - Vec2(StaticWorldSettings::s_worldOffsetX, StaticWorldSettings::s_worldOffsetY);
-		Vec2 globalGridLocation = relativeLocation * StaticWorldSettings::s_oneOverTileWidth;
-		IntVec2 centerTileCoords = IntVec2(globalGridLocation.GetFloor());
-		if (m_distanceField.IsValidCoords(centerTileCoords))
-		{
-			Vec2 tileDims = Vec2(StaticWorldSettings::s_tileWidth, StaticWorldSettings::s_tileWidth);
-			AABB2 tileBounds;
-			tileBounds.mins = Vec2(centerTileCoords) * StaticWorldSettings::s_tileWidth;
-			tileBounds.maxs = tileBounds.mins + tileDims;
-
-			Vec2 pivotPt = tileBounds.GetCenter();
-			int quadrantX = globalGridLocation.x > (float) pivotPt.x ? 0 : -1;
-			int quadrantY = globalGridLocation.y > (float) pivotPt.y ? 0 : -1;
-
-			IntVec2 botLeftTileCoords = centerTileCoords + IntVec2(quadrantX, quadrantY);
-			IntVec2 botRightTileCoords = botLeftTileCoords + IntVec2(1, 0);
-			IntVec2 topLeftTileCoords = botLeftTileCoords + IntVec2(0, 1);
-			IntVec2 topRightTileCoords = botLeftTileCoords + IntVec2(1, 1);
-
-			Vec2 botLeftTileCenter = Vec2(botLeftTileCoords) + Vec2(0.5f, 0.5f);
-			float tx = MathUtils::Clamp01F(globalGridLocation.x - botLeftTileCenter.x);
-			float ty = MathUtils::Clamp01F(globalGridLocation.y - botLeftTileCenter.y);
-
-			// Check coords before reading: Grid::Get doesn't bounds check, and at the world edge these can be -1 or past the end
-			float const maxDist = StaticWorldSettings::s_maximumFlowDistance;
-			float botLeftDistance = m_distanceField.IsValidCoords(botLeftTileCoords) ? m_distanceField.Get(botLeftTileCoords) : maxDist;
-			float botRightDistance = m_distanceField.IsValidCoords(botRightTileCoords) ? m_distanceField.Get(botRightTileCoords) : maxDist;
-			float topLeftDistance = m_distanceField.IsValidCoords(topLeftTileCoords) ? m_distanceField.Get(topLeftTileCoords) : maxDist;
-			float topRightDistance = m_distanceField.IsValidCoords(topRightTileCoords) ? m_distanceField.Get(topRightTileCoords) : maxDist;
-
-			bool isBotLeftValid = botLeftDistance != maxDist;
-			bool isBotRightValid = botRightDistance != maxDist;
-			bool isTopLeftValid = topLeftDistance != maxDist;
-			bool isTopRightValid = topRightDistance != maxDist;
-
-			float totalWeight = 0.f;
-			float distanceSum = 0.f;
-			if (isBotLeftValid)
-			{
-				float botLeftWeight = (1.f - tx) * (1.f - ty);
-				distanceSum += botLeftDistance * botLeftWeight;
-				totalWeight += botLeftWeight;
-			}
-			if (isBotRightValid)
-			{
-				float botRightWeight = tx * (1.f - ty);
-				distanceSum += botRightDistance * botRightWeight;
-				totalWeight += botRightWeight;
-			}
-			if (isTopLeftValid)
-			{
-				float topLeftWeight = (1.f - tx) * ty;
-				distanceSum += topLeftDistance * topLeftWeight;
-				totalWeight += topLeftWeight;
-			}
-			if (isTopRightValid)
-			{
-				float topRightWeight = tx * ty;
-				distanceSum += topRightDistance * topRightWeight;
-				totalWeight += topRightWeight;
-			}
-
-			if (totalWeight > 0.f)
-			{
-				return distanceSum / totalWeight;
-			}
-
-			return m_distanceField.Get(centerTileCoords);
-		}
+		return 0.f;
 	}
-	return 0.0f;
+
+	Vec2 relativeLocation = worldPos - Vec2(StaticWorldSettings::s_worldOffsetX, StaticWorldSettings::s_worldOffsetY);
+	Vec2 globalGridLocation = relativeLocation * StaticWorldSettings::s_oneOverTileWidth;
+	IntVec2 centerTileCoords = IntVec2(globalGridLocation.GetFloor());
+	if (!m_distanceField.IsValidCoords(centerTileCoords))
+	{
+		return 0.f;
+	}
+
+	Vec2 tileDims = Vec2(StaticWorldSettings::s_tileWidth, StaticWorldSettings::s_tileWidth);
+	AABB2 tileBounds;
+	tileBounds.mins = Vec2(centerTileCoords) * StaticWorldSettings::s_tileWidth;
+	tileBounds.maxs = tileBounds.mins + tileDims;
+
+	Vec2 pivotPt = tileBounds.GetCenter();
+	int quadrantX = globalGridLocation.x > pivotPt.x ? 0 : -1;
+	int quadrantY = globalGridLocation.y > pivotPt.y ? 0 : -1;
+	IntVec2 botLeftTileCoords = centerTileCoords + IntVec2(quadrantX, quadrantY);
+
+	Vec2 botLeftTileCenter = Vec2(botLeftTileCoords) + Vec2(0.5f, 0.5f);
+	float tx = MathUtils::Clamp01F(globalGridLocation.x - botLeftTileCenter.x);
+	float ty = MathUtils::Clamp01F(globalGridLocation.y - botLeftTileCenter.y);
+
+	float totalWeight = 0.f;
+	float distanceSum = 0.f;
+	AddWeightedDistance(m_distanceField, botLeftTileCoords, (1.f - tx) * (1.f - ty), distanceSum, totalWeight);
+	AddWeightedDistance(m_distanceField, botLeftTileCoords + IntVec2(1, 0), tx * (1.f - ty), distanceSum, totalWeight);
+	AddWeightedDistance(m_distanceField, botLeftTileCoords + IntVec2(0, 1), (1.f - tx) * ty, distanceSum, totalWeight);
+	AddWeightedDistance(m_distanceField, botLeftTileCoords + IntVec2(1, 1), tx * ty, distanceSum, totalWeight);
+
+	if (totalWeight > 0.f)
+	{
+		return distanceSum / totalWeight;
+	}
+	return m_distanceField.Get(centerTileCoords);
 }

@@ -90,7 +90,7 @@ int EntityDef::GetEntityDefID(Name name)
         EntityDef const* def = &s_entityDefs[i];
         if (def->m_name == name)
         {
-            return (int) i;
+            return static_cast<int>(i);
         }
     }
     return -1;

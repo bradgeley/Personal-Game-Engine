@@ -434,69 +434,69 @@ void TowerDefenseState::ConfigureECS()
     // 
 
     // Pre Physics
-    g_ecs->RegisterSystem<SWorldTime>((int) FramePhase::PrePhysics);
-    g_ecs->RegisterSystem<SEntityTime>((int) FramePhase::PrePhysics);
-    g_ecs->RegisterSystem<SLifetime>((int) FramePhase::PrePhysics);
-    g_ecs->RegisterSystem<SWaveSpawner>((int) FramePhase::PrePhysics);
-    g_ecs->RegisterSystem<SBackgroundMusic>((int) FramePhase::PrePhysics);
-    g_ecs->RegisterSystem<SAbility>((int) FramePhase::PrePhysics);
-    g_ecs->RegisterSystem<SEntityFactory>((int) FramePhase::PrePhysics);
-    g_ecs->RegisterSystem<SGameUI>((int) FramePhase::PrePhysics);
-    g_ecs->RegisterSystem<SInput>((int) FramePhase::PrePhysics);
-    g_ecs->RegisterSystem<SDebugInput>((int) FramePhase::PrePhysics);
-    g_ecs->RegisterSystem<SWorld>((int) FramePhase::PrePhysics);
-    g_ecs->RegisterSystem<STowerSpawner>((int) FramePhase::PrePhysics);
-    g_ecs->RegisterSystem<SFlowField>((int) FramePhase::PrePhysics);
-    g_ecs->RegisterSystem<SAIController>((int) FramePhase::PrePhysics);
+    g_ecs->RegisterSystem<SWorldTime>(static_cast<int>(FramePhase::PrePhysics));
+    g_ecs->RegisterSystem<SEntityTime>(static_cast<int>(FramePhase::PrePhysics));
+    g_ecs->RegisterSystem<SLifetime>(static_cast<int>(FramePhase::PrePhysics));
+    g_ecs->RegisterSystem<SWaveSpawner>(static_cast<int>(FramePhase::PrePhysics));
+    g_ecs->RegisterSystem<SBackgroundMusic>(static_cast<int>(FramePhase::PrePhysics));
+    g_ecs->RegisterSystem<SAbility>(static_cast<int>(FramePhase::PrePhysics));
+    g_ecs->RegisterSystem<SEntityFactory>(static_cast<int>(FramePhase::PrePhysics));
+    g_ecs->RegisterSystem<SGameUI>(static_cast<int>(FramePhase::PrePhysics));
+    g_ecs->RegisterSystem<SInput>(static_cast<int>(FramePhase::PrePhysics));
+    g_ecs->RegisterSystem<SDebugInput>(static_cast<int>(FramePhase::PrePhysics));
+    g_ecs->RegisterSystem<SWorld>(static_cast<int>(FramePhase::PrePhysics));
+    g_ecs->RegisterSystem<STowerSpawner>(static_cast<int>(FramePhase::PrePhysics));
+    g_ecs->RegisterSystem<SFlowField>(static_cast<int>(FramePhase::PrePhysics));
+    g_ecs->RegisterSystem<SAIController>(static_cast<int>(FramePhase::PrePhysics));
 
     // Physics
     //SystemSubgraph& physics = g_ecs->CreateOrGetSystemSubgraph((int) FramePhase::Physics);
     //physics.m_timeStep = 0.005f;
-    g_ecs->RegisterSystem<SMovement>((int) FramePhase::Physics);
-    g_ecs->RegisterSystem<SPhysics>((int) FramePhase::Physics);
-    g_ecs->RegisterSystem<SCollisionHash>((int) FramePhase::Physics);
-    g_ecs->RegisterSystem<SPuddle>((int) FramePhase::Physics);
+    g_ecs->RegisterSystem<SMovement>(static_cast<int>(FramePhase::Physics));
+    g_ecs->RegisterSystem<SPhysics>(static_cast<int>(FramePhase::Physics));
+    g_ecs->RegisterSystem<SCollisionHash>(static_cast<int>(FramePhase::Physics));
+    g_ecs->RegisterSystem<SPuddle>(static_cast<int>(FramePhase::Physics));
 
     // Post-Physics
-    g_ecs->RegisterSystem<SProjectile>((int) FramePhase::PostPhysics);
-    g_ecs->RegisterSystem<SSoundEffects>((int) FramePhase::PostPhysics); // After everything that queues sounds
-    g_ecs->RegisterSystem<SAreaDamage>((int) FramePhase::PostPhysics);
-    g_ecs->RegisterSystem<SVeterancy>((int) FramePhase::PostPhysics); // After SAbility, where towers attack and earn exp
-    g_ecs->RegisterSystem<SHealth>((int) FramePhase::PostPhysics);
-    g_ecs->RegisterSystem<SCombatText>((int) FramePhase::PostPhysics); // After everything that deals damage
-    g_ecs->RegisterSystem<SGoal>((int) FramePhase::PostPhysics);
-    g_ecs->RegisterSystem<SCurrency>((int) FramePhase::PostPhysics);
-    g_ecs->RegisterSystem<SExperience>((int) FramePhase::PostPhysics);
-    g_ecs->RegisterSystem<SRunModifier>((int) FramePhase::PostPhysics);
+    g_ecs->RegisterSystem<SProjectile>(static_cast<int>(FramePhase::PostPhysics));
+    g_ecs->RegisterSystem<SSoundEffects>(static_cast<int>(FramePhase::PostPhysics)); // After everything that queues sounds
+    g_ecs->RegisterSystem<SAreaDamage>(static_cast<int>(FramePhase::PostPhysics));
+    g_ecs->RegisterSystem<SVeterancy>(static_cast<int>(FramePhase::PostPhysics)); // After SAbility, where towers attack and earn exp
+    g_ecs->RegisterSystem<SHealth>(static_cast<int>(FramePhase::PostPhysics));
+    g_ecs->RegisterSystem<SCombatText>(static_cast<int>(FramePhase::PostPhysics)); // After everything that deals damage
+    g_ecs->RegisterSystem<SGoal>(static_cast<int>(FramePhase::PostPhysics));
+    g_ecs->RegisterSystem<SCurrency>(static_cast<int>(FramePhase::PostPhysics));
+    g_ecs->RegisterSystem<SExperience>(static_cast<int>(FramePhase::PostPhysics));
+    g_ecs->RegisterSystem<SRunModifier>(static_cast<int>(FramePhase::PostPhysics));
 
     // Render
-    g_ecs->RegisterSystem<SCopyTransform>((int) FramePhase::Render);
-    g_ecs->RegisterSystem<SCamera>((int) FramePhase::Render);
-    g_ecs->RegisterSystem<SInitView>((int) FramePhase::Render);
-    g_ecs->RegisterSystem<SMovementAnimation>((int) FramePhase::Render);
-    g_ecs->RegisterSystem<SAnimation>((int) FramePhase::Render);
-    g_ecs->RegisterSystem<SLighting>((int) FramePhase::Render);
-    g_ecs->RegisterSystem<SRenderWorld>((int) FramePhase::Render);
-    g_ecs->RegisterSystem<SVisualEffects>((int) FramePhase::Render);
+    g_ecs->RegisterSystem<SCopyTransform>(static_cast<int>(FramePhase::Render));
+    g_ecs->RegisterSystem<SCamera>(static_cast<int>(FramePhase::Render));
+    g_ecs->RegisterSystem<SInitView>(static_cast<int>(FramePhase::Render));
+    g_ecs->RegisterSystem<SMovementAnimation>(static_cast<int>(FramePhase::Render));
+    g_ecs->RegisterSystem<SAnimation>(static_cast<int>(FramePhase::Render));
+    g_ecs->RegisterSystem<SLighting>(static_cast<int>(FramePhase::Render));
+    g_ecs->RegisterSystem<SRenderWorld>(static_cast<int>(FramePhase::Render));
+    g_ecs->RegisterSystem<SVisualEffects>(static_cast<int>(FramePhase::Render));
     // Drawn back to front, same order as the layers in RenderDepth.h, so see-through things blend with what's behind them
-    g_ecs->RegisterSystem<SRenderAbilities>((int) FramePhase::Render);
-    g_ecs->RegisterSystem<SRenderPuddles>((int) FramePhase::Render);
-    g_ecs->RegisterSystem<SRenderDiscs>((int) FramePhase::Render);
-    g_ecs->RegisterSystem<SRenderSwirls>((int) FramePhase::Render);
-    g_ecs->RegisterSystem<SRenderToppings>((int) FramePhase::Render); // Before SRenderEntities, which draws them
-    g_ecs->RegisterSystem<SRenderEntities>((int) FramePhase::Render);
-    g_ecs->RegisterSystem<SRenderLasers>((int) FramePhase::Render);
-    g_ecs->RegisterSystem<SRenderHealthBars>((int) FramePhase::Render);
-    g_ecs->RegisterSystem<SFloatingText>((int) FramePhase::Render);
-    g_ecs->RegisterSystem<SRenderUI>((int) FramePhase::Render);
-    g_ecs->RegisterSystem<SRenderGameUI>((int) FramePhase::Render);
-    g_ecs->RegisterSystem<SDebugRender>((int) FramePhase::Render);
-    g_ecs->RegisterSystem<SDebugOverlay>((int) FramePhase::Render);
+    g_ecs->RegisterSystem<SRenderAbilities>(static_cast<int>(FramePhase::Render));
+    g_ecs->RegisterSystem<SRenderPuddles>(static_cast<int>(FramePhase::Render));
+    g_ecs->RegisterSystem<SRenderDiscs>(static_cast<int>(FramePhase::Render));
+    g_ecs->RegisterSystem<SRenderSwirls>(static_cast<int>(FramePhase::Render));
+    g_ecs->RegisterSystem<SRenderToppings>(static_cast<int>(FramePhase::Render)); // Before SRenderEntities, which draws them
+    g_ecs->RegisterSystem<SRenderEntities>(static_cast<int>(FramePhase::Render));
+    g_ecs->RegisterSystem<SRenderLasers>(static_cast<int>(FramePhase::Render));
+    g_ecs->RegisterSystem<SRenderHealthBars>(static_cast<int>(FramePhase::Render));
+    g_ecs->RegisterSystem<SFloatingText>(static_cast<int>(FramePhase::Render));
+    g_ecs->RegisterSystem<SRenderUI>(static_cast<int>(FramePhase::Render));
+    g_ecs->RegisterSystem<SRenderGameUI>(static_cast<int>(FramePhase::Render));
+    g_ecs->RegisterSystem<SDebugRender>(static_cast<int>(FramePhase::Render));
+    g_ecs->RegisterSystem<SDebugOverlay>(static_cast<int>(FramePhase::Render));
 
     // Debug
-    g_ecs->RegisterSystem<SDebugCommands>((int) FramePhase::PostRender);
-    g_ecs->RegisterSystem<SSystemDebug>((int) FramePhase::PostRender);
-    g_ecs->RegisterSystem<SDeath>((int) FramePhase::PostRender);
+    g_ecs->RegisterSystem<SDebugCommands>(static_cast<int>(FramePhase::PostRender));
+    g_ecs->RegisterSystem<SSystemDebug>(static_cast<int>(FramePhase::PostRender));
+    g_ecs->RegisterSystem<SDeath>(static_cast<int>(FramePhase::PostRender));
 }
 
 
@@ -515,7 +515,7 @@ bool TowerDefenseState::Win(NamedProperties&)
 
     waves.m_remainingEnemies = 0;
 
-    SCRunData& scRunData = g_ecs->GetSingleton<SCRunData>();
+    SCRunData const& scRunData = g_ecs->GetSingleton<SCRunData>();
     RunData& runData = *scRunData.m_data;
     if (runData.GetHealth() < 0.f)
     {
@@ -530,7 +530,7 @@ bool TowerDefenseState::Win(NamedProperties&)
 //----------------------------------------------------------------------------------------------------------------------
 bool TowerDefenseState::Lose(NamedProperties&)
 {
-    SCRunData& scRunData = g_ecs->GetSingleton<SCRunData>();
+    SCRunData const& scRunData = g_ecs->GetSingleton<SCRunData>();
     RunData& runData = *scRunData.m_data;
 
     runData.m_attributes.SetValue(AttributeNames::Health, 0.f);
@@ -553,7 +553,7 @@ bool TowerDefenseState::SaveCommand(NamedProperties& args)
 //----------------------------------------------------------------------------------------------------------------------
 bool TowerDefenseState::Restart(NamedProperties&)
 {
-    SCRunData& scRunData = g_ecs->GetSingleton<SCRunData>();
+    SCRunData const& scRunData = g_ecs->GetSingleton<SCRunData>();
     RunData& runData = *scRunData.m_data;
 
 	SCEntityFactory& factory = g_ecs->GetSingleton<SCEntityFactory>();
@@ -579,7 +579,7 @@ bool TowerDefenseState::Restart(NamedProperties&)
     }
 
 	SCEventSystem& scEventSystem = g_ecs->GetSingleton<SCEventSystem>();
-	EventSystem& eventSystem = *scEventSystem.GetEventSystem();
+	EventSystem const& eventSystem = *scEventSystem.GetEventSystem();
 	eventSystem.FireEvent(EventNames::StartWaves);
 
     return false;

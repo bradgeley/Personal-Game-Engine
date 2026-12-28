@@ -17,16 +17,16 @@ CPlaceable::CPlaceable(void const* xmlElement)
 
 	if (!canPlaceOnPathTiles)
 	{
-		m_tileTagQuery.m_doesNotHaveAnyTags |= (uint8_t) TileTag::IsPath;
+		m_tileTagQuery.m_doesNotHaveAnyTags |= static_cast<uint8_t>(TileTag::IsPath);
 	}
 	if (!canPlaceOnSolidTiles)
 	{
-		m_tileTagQuery.m_doesNotHaveAnyTags |= (uint8_t) TileTag::Solid;
+		m_tileTagQuery.m_doesNotHaveAnyTags |= static_cast<uint8_t>(TileTag::Solid);
 	}
 
-	m_tileTagQuery.m_doesNotHaveAnyTags |= (uint8_t) TileTag::IsGoal; // No tower can be placed on a goal tile
-	m_tileTagQuery.m_doesNotHaveAnyTags |= (uint8_t) TileTag::Occupied; // No tower can be placed on an occupied tile
-	m_tileTagQuery.m_doesNotHaveAnyTags |= (uint8_t) TileTag::BlocksTowers; // No tower can be placed on a tile that blocks towers
+	m_tileTagQuery.m_doesNotHaveAnyTags |= static_cast<uint8_t>(TileTag::IsGoal); // No tower can be placed on a goal tile
+	m_tileTagQuery.m_doesNotHaveAnyTags |= static_cast<uint8_t>(TileTag::Occupied); // No tower can be placed on an occupied tile
+	m_tileTagQuery.m_doesNotHaveAnyTags |= static_cast<uint8_t>(TileTag::BlocksTowers); // No tower can be placed on a tile that blocks towers
 }
 
 

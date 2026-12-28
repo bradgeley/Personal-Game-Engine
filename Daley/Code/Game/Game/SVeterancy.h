@@ -17,9 +17,9 @@ class SVeterancy : public System
 public:
 
     SVeterancy(Name name = "Veterancy", Rgba8 const& debugTint = Rgba8::Gold) : System(name, debugTint) {};
-    virtual void Startup() override;
-    virtual void Run(SystemContext const& context) const override;
-    virtual void Shutdown() const override;
+    void Startup() override;
+    void Run(SystemContext const& context) const override;
+    void Shutdown() const override;
 
 	static bool AddTowerExperience(NamedProperties& args);
 };

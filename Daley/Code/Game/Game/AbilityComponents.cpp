@@ -144,7 +144,7 @@ bool AbilityAoETargetingComponent::FindTargets(SystemContext const& context, CAb
                 return true;
             }
 
-            CHealth& healthComp = healthStorage[entityID];
+            CHealth const& healthComp = healthStorage[entityID];
 
             if (healthComp.GetHealthReachedZero())
             {
@@ -163,14 +163,14 @@ bool AbilityAoETargetingComponent::FindTargets(SystemContext const& context, CAb
 
             m_targets.push_back(entityID);
 
-            if (maxTargets > 0 && m_targets.size() >= maxTargets)
+            if (maxTargets > 0 && static_cast<int>(m_targets.size()) >= maxTargets)
             {
                 return false;
             }
             return true;
         });
 
-        bool foundEnoughTargets = (maxTargets > 0 && m_targets.size() >= maxTargets);
+        bool foundEnoughTargets = (maxTargets > 0 && static_cast<int>(m_targets.size()) >= maxTargets);
         return !foundEnoughTargets;
     });
 

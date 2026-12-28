@@ -41,6 +41,18 @@ Vec2 GetWalkableLocationNear(SCWorld const& world, Vec2 const& start, Vec2 const
 
 
 //----------------------------------------------------------------------------------------------------------------------
+static void SetRaycastHit(WorldRaycastResult& result, Vec2 const& hitNormal, float distance)
+{
+    result.m_blockingHit = true;
+    result.m_hitNormal = hitNormal;
+    result.m_hitLocation = result.m_raycast.m_start + result.m_raycast.m_direction * distance;
+    result.m_distance = distance;
+    result.m_t = distance / result.m_raycast.m_maxDistance;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 WorldRaycastResult Raycast(SCWorld const& world, WorldRaycast const& raycast)
 {
     WorldRaycastResult result;
@@ -58,7 +70,7 @@ WorldRaycastResult Raycast(SCWorld const& world, WorldRaycast const& raycast)
     if (!world.m_tiles.IsValidCoords(currentWorldCoords))
     {
         return result;
-	}
+    }
 
     if (!world.DoesTileMatchTagQuery(currentWorldCoords, raycast.m_allowedTiles))
     {
@@ -88,81 +100,119 @@ WorldRaycastResult Raycast(SCWorld const& world, WorldRaycast const& raycast)
     float totalRayLengthX = rayLengthPerStepX * toLeadingEdgeX;
     float totalRayLengthY = rayLengthPerStepY * toLeadingEdgeY;
 
-    while (totalRayLength < result.m_raycast.m_maxDistance)
+    while (totalRayLength < raycast.m_maxDistance)
     {
+        // Step into the next tile, on whichever axis it's closer
+        float nextRayLength = 0.f;
+        Vec2 hitNormal;
         if (totalRayLengthX < totalRayLengthY)
         {
             currentWorldCoords = currentWorldCoords + IntVec2(static_cast<int>(stepX), 0);
-            if (!world.m_tiles.IsValidCoords(currentWorldCoords))
-            {
-                if (raycast.m_treatInvalidTilesAsSolid)
-                {
-                    result.m_blockingHit = true;
-                    result.m_hitNormal = Vec2(-stepX, 0.f);
-                    result.m_hitLocation = result.m_raycast.m_start + result.m_raycast.m_direction * totalRayLength;
-                    result.m_distance = totalRayLength;
-					result.m_t = totalRayLength / raycast.m_maxDistance;
-                }
-                return result; // Cannot continue, no-hit
-            }
-
-            if (totalRayLengthX > raycast.m_maxDistance)
-            {
-                return result;
-            }
-
-            totalRayLength = totalRayLengthX;
-
-            if (!world.DoesTileMatchTagQuery(currentWorldCoords, raycast.m_allowedTiles))
-            {
-                result.m_blockingHit = true;
-                result.m_hitNormal = Vec2(-stepX, 0.f);
-                result.m_hitLocation = result.m_raycast.m_start + result.m_raycast.m_direction * totalRayLength;
-                result.m_distance = totalRayLength;
-                result.m_t = totalRayLength / raycast.m_maxDistance;
-                return result;
-            }
-
+            hitNormal = Vec2(-stepX, 0.f);
+            nextRayLength = totalRayLengthX;
             totalRayLengthX += rayLengthPerStepX * StaticWorldSettings::s_tileWidth; // prepare for next iteration
         }
         else
         {
             currentWorldCoords = currentWorldCoords + IntVec2(0, static_cast<int>(stepY));
-            if (!world.m_tiles.IsValidCoords(currentWorldCoords))
-            {
-                if (raycast.m_treatInvalidTilesAsSolid)
-                {
-                    result.m_blockingHit = true;
-                    result.m_hitNormal = Vec2(0.f, -stepY);
-                    result.m_hitLocation = result.m_raycast.m_start + result.m_raycast.m_direction * totalRayLength;
-                    result.m_distance = totalRayLength;
-					result.m_t = totalRayLength / raycast.m_maxDistance;
-                }
-                return result; // Cannot continue, no-hit
-            }
-
-            if (totalRayLengthY > raycast.m_maxDistance)
-            {
-                return result;
-            }
-
-            totalRayLength = totalRayLengthY;
-
-            if (!world.DoesTileMatchTagQuery(currentWorldCoords, raycast.m_allowedTiles))
-            {
-                result.m_blockingHit = true;
-                result.m_hitNormal = Vec2(0.f, -stepY);
-                result.m_hitLocation = result.m_raycast.m_start + result.m_raycast.m_direction * totalRayLength;
-                result.m_distance = totalRayLength;
-                result.m_t = totalRayLength / raycast.m_maxDistance;
-                return result;
-            }
-
+            hitNormal = Vec2(0.f, -stepY);
+            nextRayLength = totalRayLengthY;
             totalRayLengthY += rayLengthPerStepY * StaticWorldSettings::s_tileWidth; // prepare for next iteration
+        }
+
+        if (!world.m_tiles.IsValidCoords(currentWorldCoords))
+        {
+            if (raycast.m_treatInvalidTilesAsSolid)
+            {
+                SetRaycastHit(result, hitNormal, totalRayLength);
+            }
+            return result; // Cannot continue, no-hit
+        }
+
+        if (nextRayLength > raycast.m_maxDistance)
+        {
+            return result;
+        }
+
+        totalRayLength = nextRayLength;
+
+        if (!world.DoesTileMatchTagQuery(currentWorldCoords, raycast.m_allowedTiles))
+        {
+            SetRaycastHit(result, hitNormal, totalRayLength);
+            return result;
         }
     }
 
     return result;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Hits the closest corner of the tile, if the disc touches one before what it already hit
+//
+static void SweepDiscVsTileCorners(WorldDiscCast const& discCast, Vec2 const& discCastEndPoint, AABB2 const& tileBounds, WorldDiscCastResult& result)
+{
+    Vec2 const corners[4] = { tileBounds.mins, tileBounds.maxs, tileBounds.GetBottomRight(), tileBounds.GetTopLeft() };
+
+    float smallestCornerT = FLT_MAX;
+    int cornerHitIndex = -1;
+    for (int cornerIndex = 0; cornerIndex < 4; ++cornerIndex)
+    {
+        float cornerT = 0.f;
+        bool const didHit = GeometryUtils::SweepDiscVsPoint(discCast.m_start, discCastEndPoint, discCast.m_discRadius, corners[cornerIndex], cornerT);
+        if (didHit && cornerT < smallestCornerT)
+        {
+            cornerHitIndex = cornerIndex;
+            smallestCornerT = cornerT;
+        }
+    }
+
+    if (smallestCornerT >= 0.f && smallestCornerT <= 1.f && smallestCornerT <= result.m_t)
+    {
+        // Corner hit
+        result.m_blockingHit = true;
+        result.m_t = smallestCornerT;
+        result.m_distance = discCast.m_maxDistance * result.m_t;
+        result.m_newDiscCenter = discCast.m_start + discCast.m_direction * result.m_distance;
+        result.m_hitLocation = corners[cornerHitIndex];
+        result.m_hitNormal = (result.m_newDiscCenter - result.m_hitLocation).GetNormalized();
+    }
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static void SweepDiscVsTile(WorldDiscCast const& discCast, Vec2 const& discCastEndPoint, AABB2 const& tileBounds, WorldDiscCastResult& result)
+{
+    // Line vs. expanded tile bounds for sweep test
+    AABB2 expandedTileBounds = tileBounds.GetExpandedBy(discCast.m_discRadius);
+
+    float tOfFirstIntersection;
+    if (!GeometryUtils::GetFirstLineAABBIntersection(discCast.m_start, discCastEndPoint, expandedTileBounds, tOfFirstIntersection))
+    {
+        return;
+    }
+
+    Vec2 newDiscCenter = discCast.m_start + discCast.m_direction * discCast.m_maxDistance * tOfFirstIntersection;
+    Vec2 nearestPoint = tileBounds.GetNearestPoint(newDiscCenter);
+    float distSquared = nearestPoint.GetDistanceSquaredTo(newDiscCenter);
+
+    float radiusSquared = discCast.m_discRadius * discCast.m_discRadius;
+    if (distSquared > radiusSquared)
+    {
+        SweepDiscVsTileCorners(discCast, discCastEndPoint, tileBounds, result);
+    }
+    else if (tOfFirstIntersection <= result.m_t)
+    {
+        // Side wall hit
+        result.m_blockingHit = true;
+        result.m_t = tOfFirstIntersection;
+        result.m_distance = discCast.m_maxDistance * result.m_t;
+        result.m_newDiscCenter = newDiscCenter;
+        result.m_hitLocation = tileBounds.GetNearestPoint(result.m_newDiscCenter);
+        result.m_hitNormal = (result.m_newDiscCenter - result.m_hitLocation).GetNormalized();
+    }
 }
 
 
@@ -190,7 +240,7 @@ WorldDiscCastResult DiscCast(SCWorld const& world, WorldDiscCast const& discCast
         if (!world.DoesTileMatchTagQuery(coords, discCast.m_allowedTiles))
         {
             return true;
-		}
+        }
         AABB2 tileBounds = world.GetTileBounds(coords);
         Vec2 nearestPoint = tileBounds.GetNearestPoint(discCast.m_start);
     
@@ -213,67 +263,10 @@ WorldDiscCastResult DiscCast(SCWorld const& world, WorldDiscCast const& discCast
     // Sweep against all the tiles in the path
     world.ForEachPlayableTileOverlappingCapsule(discCast.m_start, discCastEndPoint, discCast.m_discRadius, [&world, &discCast, &result, &discCastEndPoint](IntVec2 const& coords)
     {
-        if (!world.DoesTileMatchTagQuery(coords, discCast.m_allowedTiles))
+        if (world.DoesTileMatchTagQuery(coords, discCast.m_allowedTiles))
         {
-            return true;
-        }
-        // Line vs. expanded tile bounds for sweep test
-        AABB2 tileBounds = world.GetTileBounds(coords);
-        AABB2 expandedTileBounds = tileBounds.GetExpandedBy(discCast.m_discRadius);
-
-        float tOfFirstIntersection;
-        if (GeometryUtils::GetFirstLineAABBIntersection(discCast.m_start, discCastEndPoint, expandedTileBounds, tOfFirstIntersection))
-        {
-            Vec2 newDiscCenter = discCast.m_start + discCast.m_direction * discCast.m_maxDistance * tOfFirstIntersection;
-            Vec2 nearestPoint = tileBounds.GetNearestPoint(newDiscCenter);
-            float distSquared = nearestPoint.GetDistanceSquaredTo(newDiscCenter);
-
-            float radiusSquared = discCast.m_discRadius * discCast.m_discRadius;
-            if (distSquared > radiusSquared)
-            {
-                // Do Corner hit detection
-                Vec2 corners[4] = { tileBounds.mins, tileBounds.maxs, tileBounds.GetBottomRight(), tileBounds.GetTopLeft() };
-
-                float smallestCornerT = FLT_MAX;
-                int cornerHitIndex = -1;
-                for (int cornerIndex = 0; cornerIndex < 4; ++cornerIndex)
-                {
-                    Vec2 const& corner = corners[cornerIndex];
-                    float cornerT;
-                    if (GeometryUtils::SweepDiscVsPoint(discCast.m_start, discCastEndPoint, discCast.m_discRadius, corner, cornerT))
-                    {
-                        if (cornerT < smallestCornerT)
-                        {
-                            cornerHitIndex = cornerIndex;
-                            smallestCornerT = cornerT;
-                        }
-                    }
-                }
-
-                if (smallestCornerT >= 0.f 
-                    && smallestCornerT <= 1.f
-                    && smallestCornerT <= result.m_t)
-                {
-                    // Corner hit
-                    result.m_blockingHit = true;
-                    result.m_t = smallestCornerT;
-                    result.m_distance = discCast.m_maxDistance * result.m_t;
-                    result.m_newDiscCenter = discCast.m_start + discCast.m_direction * result.m_distance;
-                    result.m_hitLocation = corners[cornerHitIndex];
-                    result.m_hitNormal = (result.m_newDiscCenter - result.m_hitLocation).GetNormalized();
-                }
-
-            }
-            else if (tOfFirstIntersection <= result.m_t)
-            {
-                // Side wall hit
-                result.m_blockingHit = true;
-                result.m_t = tOfFirstIntersection;
-                result.m_distance = discCast.m_maxDistance * result.m_t;
-                result.m_newDiscCenter = newDiscCenter;
-                result.m_hitLocation = tileBounds.GetNearestPoint(result.m_newDiscCenter);
-                result.m_hitNormal = (result.m_newDiscCenter - result.m_hitLocation).GetNormalized();
-            }
+            AABB2 tileBounds = world.GetTileBounds(coords);
+            SweepDiscVsTile(discCast, discCastEndPoint, tileBounds, result);
         }
         return true;
     });

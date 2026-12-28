@@ -4,7 +4,6 @@
 #include "Engine/Core/BinaryArchive.h"
 #include "Engine/Debug/DevConsoleUtils.h"
 #include "Engine/ECS/EntityID.h"
-#include "Engine/Math/IntVec2.h"
 #include <array>
 #include <vector>
 

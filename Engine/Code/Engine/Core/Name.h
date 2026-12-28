@@ -24,7 +24,7 @@ public:
 	Name(std::string_view string);
 	Name(std::string const& string);	// These two forward to the string_view version. They exist so that implicit
 	Name(const char* string);			// conversions like Name name = "Literal" still work (only one conversion is allowed).
-	Name(Name const& other);
+	Name(Name const& other) = default;
 
 	bool IsValid() const;
 	uint32_t GetNameIndex() const;

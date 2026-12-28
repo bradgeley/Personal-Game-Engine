@@ -67,6 +67,7 @@ public:
 
 	AbilityTargetingComponent() = default;
 	AbilityTargetingComponent(AbilityTargetingComponentDef const& def);
+	virtual ~AbilityTargetingComponent() = default;
 
 	virtual float GetMaxRange(CAbility const& ability) const;
 
@@ -96,7 +97,7 @@ public:
 	AbilityAoETargetingComponent() = default;
 	AbilityAoETargetingComponent(AbilityTargetingComponentDef const& def);
 
-	virtual float GetMaxRange(CAbility const& ability) const override;
+	float GetMaxRange(CAbility const& ability) const override;
 
 	bool FindTargets(SystemContext const& context, CAbility const& ability, int maxTargets = -1);
 

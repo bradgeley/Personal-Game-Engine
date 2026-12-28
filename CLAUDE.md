@@ -89,6 +89,15 @@ negative, so move a radius that's subtracted from the distance to the limit's si
 ## Includes
 After a refactor, remove the includes that a file doesn't need anymore, to keep compile times down.
 
+## Building and checking
+Claude builds a game with `BuildScripts\BuildAndCheck.ps1 -Game Daley` instead of calling MSBuild. It also runs the static analysis (clang-tidy), and
+exits with 1 if that finds anything. Fix everything that it reports, in new and old code. `-Configuration Debug` builds the other version, and
+`-CheckOnly` skips the build.
+
+The checks are in `.clang-tidy`. They are only the ones that were picked for this repo, so don't turn on others without asking. These were turned down on
+purpose: upper-case number suffixes, trailing return types, `auto` everywhere, names for every number, `const` on plain variables, private data,
+and including everything that a file uses.
+
 ## Tuning values
 Values that somebody would want to tune go in one header for the whole game, sorted into categories, instead of at the top of each
 .cpp file. Things like UI layout, file paths and technical limits can stay in the file that uses them.

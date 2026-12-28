@@ -14,8 +14,8 @@ struct LightningAbilityDef : public AbilityDef
 public:
 
 	explicit LightningAbilityDef(void const* xmlElement);
-	virtual Ability* MakeAbilityInstance() const override;
-	virtual AbilityDef* Copy() const override;
+	Ability* MakeAbilityInstance() const override;
+	AbilityDef* Copy() const override;
 
 public:
 

@@ -48,7 +48,7 @@ void SRenderSwirls::Startup()
 
 	auto const& flavorDefs = FlavorDef::GetAllFlavorDefs(); // Ensure flavor defs are loaded before we try to use them
 	ASSERT_OR_DIE(flavorDefs.size() <= flavorConstants.m_flavorTints.size(), StringUtils::StringF("SRenderSwirls::Startup - %d flavors, but FlavorConstants only holds %d tints (raise it here and in SwirlShader.hlsl)", static_cast<int>(flavorDefs.size()), static_cast<int>(flavorConstants.m_flavorTints.size())).c_str());
-	for (int i = 0; i < flavorDefs.size(); ++i)
+	for (int i = 0; i < static_cast<int>(flavorDefs.size()); ++i)
 	{
 		FlavorDef const& flavorDef = flavorDefs[i];
 		flavorDef.m_tint.GetAsFloats(&flavorConstants.m_flavorTints[i].x);
@@ -86,26 +86,112 @@ void SRenderSwirls::Shutdown() const
 
 
 //----------------------------------------------------------------------------------------------------------------------
+// Towers and the projectiles they shoot carry flavors. Null for everything else
+//
+static FlavorList const* GetFlavors(SystemContext const& context, GroupIter const& it)
+{
+    if (CTower const* tower = context.GetComponentConst<CTower>(it))
+    {
+        return &tower->m_flavors;
+    }
+    if (CProjectile const* projectile = context.GetComponentConst<CProjectile>(it))
+    {
+        return &projectile->m_flavors;
+    }
+    return nullptr;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static SwirlInstance MakeSwirlInstance(CRender const& render, CAnimation const& anim, FlavorList const& flavors, GridSpriteSheet const& spriteSheet)
+{
+    SwirlInstance instance;
+    instance.m_position = Vec3(render.GetRenderPosition(), render.GetRenderDepth());
+    instance.m_orientation = render.GetRenderOrientation();
+    instance.m_rgba = render.m_tint;
+    instance.m_outlineRgba = render.m_outlineTint;
+    instance.m_dims = spriteSheet.GetSpriteDimensions() * render.m_renderRadius * 2.f;
+    instance.m_indoorLight = 255; // todo:
+    instance.m_outdoorLight = 255; // todo:
+    instance.m_spriteIndex = anim.m_animInstance.GetCurrentSpriteIndex();
+    instance.m_swirlOffset = anim.m_swirlOffset;
+
+    instance.m_numFlavors = static_cast<uint8_t>(MathUtils::Min(flavors.GetCount(), StaticGameSettings::s_absoluteSwirlLimit)); // Shader only reads s_absoluteSwirlLimit flavor indices
+    if (instance.m_numFlavors == 2)
+    {
+        instance.m_numSwirls = 3;
+        instance.m_swirlRotation = 360.f;
+    }
+    else if (instance.m_numFlavors == 3)
+    {
+        instance.m_numSwirls = 2;
+        instance.m_swirlRotation = 180.f;
+    }
+
+    for (int i = 0; i < StaticGameSettings::s_absoluteSwirlLimit; ++i)
+    {
+        FlavorDef const* flavorDef = flavors.Get(i);
+        if (flavorDef)
+        {
+            instance.m_flavorIndices[i] = static_cast<uint8_t>(flavorDef->m_flavorIndex);
+        }
+    }
+    return instance;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static void DrawSwirls(Renderer& renderer, SCRenderer const& scRenderer, GridSpriteSheet const& spriteSheet, ShaderID swirlShaderID)
+{
+    InstanceBuffer* ibo = renderer.GetInstanceBuffer(scRenderer.m_swirlInstanceBuffer);
+    if (!ibo || ibo->GetNumInstances() == 0)
+    {
+        return;
+    }
+
+    ConstantBuffer* spriteCbo = renderer.GetConstantBuffer(scRenderer.m_spriteSheetConstantsBuffer);
+    ASSERT_OR_DIE(spriteCbo != nullptr, "SRenderSwirls::Run - Invalid constant buffer.");
+
+    SpriteSheetConstants spriteSheetConstants;
+    spriteSheetConstants.m_layout = spriteSheet.GetLayout();
+    spriteSheetConstants.m_edgePadding = spriteSheet.GetEdgePadding();
+    spriteSheetConstants.m_innerPadding = spriteSheet.GetInnerPadding();
+    spriteSheetConstants.m_textureDims = spriteSheet.GetTextureDimensions();
+    spriteCbo->Update(spriteSheetConstants);
+
+    renderer.BindConstantBuffer(scRenderer.m_spriteSheetConstantsBuffer, SpriteSheetConstants::GetSlot());
+    renderer.BindConstantBuffer(scRenderer.m_flavorConstantsBuffer, FlavorConstants::GetSlot());
+    spriteSheet.SetRendererState();
+    renderer.BindShader(swirlShaderID);
+    renderer.DrawInstanced(6, *ibo);
+
+    // Clear out instances we rendered
+    ibo->ClearInstances();
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 void SRenderSwirls::Run(SystemContext const& context) const
 {
     // Read Dependencies
     auto& animStorage = context.GetArrayStorageConst<CAnimation>();
     auto& renderStorage = context.GetArrayStorageConst<CRender>();
 
-	// Write Dependencies
+    // Write Dependencies
     SCRenderer& scRenderer = context.GetSingleton<SCRenderer>();
     Renderer& renderer = *scRenderer.GetRenderer();
 
     SCAssetManager& scAssetManager = context.GetSingleton<SCAssetManager>();
-    AssetManager& assetManager = *scAssetManager.GetAssetManager();
+    AssetManager const& assetManager = *scAssetManager.GetAssetManager();
 
     ShaderAsset const* swirlShaderAsset = assetManager.Get<ShaderAsset>(scRenderer.m_swirlShaderAsset);
     if (swirlShaderAsset == nullptr)
     {
         return;
     }
-
-    ShaderID swirlShaderID = swirlShaderAsset->GetShaderID();
 
     GridSpriteSheet const* iceCreamSpriteSheet = nullptr;
 
@@ -124,26 +210,11 @@ void SRenderSwirls::Run(SystemContext const& context) const
             continue;
         }
 
-		// Towers and the projectiles they shoot carry flavors
-		FlavorList const* flavors = nullptr;
-		CTower const* tower = context.GetComponentConst<CTower>(it);
-		if (tower != nullptr)
-		{
-			flavors = &tower->m_flavors;
-		}
-		else
-		{
-			CProjectile const* projectile = context.GetComponentConst<CProjectile>(it);
-			if (projectile != nullptr)
-			{
-				flavors = &projectile->m_flavors;
-			}
-		}
-
-		if (flavors == nullptr)
-		{
-			continue;
-		}
+        FlavorList const* flavors = GetFlavors(context, it);
+        if (flavors == nullptr)
+        {
+            continue;
+        }
 
         GridSpriteSheet const* spriteSheet = assetManager.Get<GridSpriteSheet>(anim.m_gridSpriteSheet);
         if (!spriteSheet)
@@ -152,78 +223,16 @@ void SRenderSwirls::Run(SystemContext const& context) const
             continue;
         }
 
-		iceCreamSpriteSheet = spriteSheet; // todo: remove this when we have a swirl shader that can handle multiple sprite sheets
+        iceCreamSpriteSheet = spriteSheet; // todo: remove this when we have a swirl shader that can handle multiple sprite sheets
 
-        // Get or create instance buffer for this sprite sheet
-        InstanceBufferID iboID = scRenderer.m_swirlInstanceBuffer;
-        InstanceBuffer* ibo = renderer.GetInstanceBuffer(iboID);
-
+        InstanceBuffer* ibo = renderer.GetInstanceBuffer(scRenderer.m_swirlInstanceBuffer);
         ASSERT_OR_DIE(ibo != nullptr, "SRenderSwirls::Run - Invalid instance buffer.");
-
-        SwirlInstance instance;
-        instance.m_position = Vec3(render.GetRenderPosition(), render.GetRenderDepth());
-        instance.m_orientation = render.GetRenderOrientation();
-        instance.m_rgba = render.m_tint;
-		instance.m_outlineRgba = render.m_outlineTint;
-        instance.m_dims = spriteSheet->GetSpriteDimensions() * render.m_renderRadius * 2.f;
-		instance.m_indoorLight = 255; // todo:
-		instance.m_outdoorLight = 255; // todo:
-        instance.m_spriteIndex = anim.m_animInstance.GetCurrentSpriteIndex();
-        instance.m_swirlOffset = anim.m_swirlOffset;
-
-        instance.m_numFlavors = static_cast<uint8_t>(MathUtils::Min(flavors->GetCount(), StaticGameSettings::s_absoluteSwirlLimit)); // Shader only reads s_absoluteSwirlLimit flavor indices
-        if (instance.m_numFlavors == 2)
-        {
-            instance.m_numSwirls = 3;
-            instance.m_swirlRotation = 360.f;
-        }
-        else if (instance.m_numFlavors == 3)
-        {
-			instance.m_numSwirls = 2;
-            instance.m_swirlRotation = 180.f;
-        }
-
-		for (int i = 0; i < StaticGameSettings::s_absoluteSwirlLimit; ++i)
-		{
-			FlavorDef const* flavorDef = flavors->Get(i);
-            if (flavorDef)
-            {
-                instance.m_flavorIndices[i] = static_cast<uint8_t>(flavorDef->m_flavorIndex);
-            }
-		}
-
-        ibo->AddInstance(instance);
+        ibo->AddInstance(MakeSwirlInstance(render, anim, *flavors, *spriteSheet));
     }
 
-    if (!iceCreamSpriteSheet)
+    // Null if there was nothing to draw, or if it's reloading right now
+    if (iceCreamSpriteSheet)
     {
-        // May be reloading right now
-        return;
+        DrawSwirls(renderer, scRenderer, *iceCreamSpriteSheet, swirlShaderAsset->GetShaderID());
     }
-
-    InstanceBuffer* ibo = renderer.GetInstanceBuffer(scRenderer.m_swirlInstanceBuffer);
-    if (!ibo || ibo->GetNumInstances() == 0)
-    {
-        return;
-	}
-
-    ConstantBuffer* spriteCbo = renderer.GetConstantBuffer(scRenderer.m_spriteSheetConstantsBuffer);
-
-    ASSERT_OR_DIE(spriteCbo != nullptr, "SRenderSwirls::Run - Invalid constant buffer.");
-
-    SpriteSheetConstants spriteSheetConstants;
-    spriteSheetConstants.m_layout = iceCreamSpriteSheet->GetLayout();
-    spriteSheetConstants.m_edgePadding = iceCreamSpriteSheet->GetEdgePadding();
-    spriteSheetConstants.m_innerPadding = iceCreamSpriteSheet->GetInnerPadding();
-    spriteSheetConstants.m_textureDims = iceCreamSpriteSheet->GetTextureDimensions();
-    spriteCbo->Update(spriteSheetConstants);
-
-    renderer.BindConstantBuffer(scRenderer.m_spriteSheetConstantsBuffer, SpriteSheetConstants::GetSlot());
-    renderer.BindConstantBuffer(scRenderer.m_flavorConstantsBuffer, FlavorConstants::GetSlot());
-    iceCreamSpriteSheet->SetRendererState();
-    renderer.BindShader(swirlShaderID);
-    renderer.DrawInstanced(6, *ibo);
-
-    // Clear out instances we rendererd
-    ibo->ClearInstances();
 }

@@ -34,7 +34,7 @@ void SRenderPuddles::Run(SystemContext const& context) const
 {
 	// Write Dependencies
     SCRenderer& scRenderer = context.GetSingleton<SCRenderer>();
-	Renderer& renderer = *scRenderer.GetRenderer();
+	Renderer const& renderer = *scRenderer.GetRenderer();
 
 	// Read Dependencies
 	auto& transStorage = context.GetArrayStorageConst<CTransform>();
@@ -54,7 +54,6 @@ void SRenderPuddles::Run(SystemContext const& context) const
 		CCollision const& collision = collisionStorage[it];
 		CTransform const& transform = transStorage[it];
 
-        Rgba8 tint = puddle.m_tint;
         Vec2 collisionPos = transform.m_pos;
 
 		DiscRenderInstance discInstance;

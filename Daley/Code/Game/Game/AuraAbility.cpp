@@ -30,118 +30,113 @@ AuraAbility::AuraAbility(AuraAbilityDef const& def) : Ability(def)
 
 
 //----------------------------------------------------------------------------------------------------------------------
+static void ApplyAuraToEnemy(SystemContext const& context, EntityID enemy, AuraType auraType, float deltaSeconds)
+{
+	switch (auraType)
+	{
+		case AuraType::Protection:
+		{
+			CHealth& health = context.GetComponentRef<CHealth>(enemy);
+			if (!health.GetCannotBeProtected())
+			{
+				health.SetIsProtectedThisFrame(true);
+			}
+			break;
+		}
+		case AuraType::Haste:
+		{
+			CTime& time = context.GetComponentRef<CTime>(enemy);
+			time.SetIsHastedThisFrame(true);
+			break;
+		}
+		case AuraType::BurnSuppression:
+		{
+			CHealth& health = context.GetComponentRef<CHealth>(enemy);
+			health.SetIsSuppressingBurnThisFrame(true);
+			break;
+		}
+		case AuraType::PoisonSuppression:
+		{
+			CHealth& health = context.GetComponentRef<CHealth>(enemy);
+			health.SetIsSuppressingPoisonThisFrame(true);
+			break;
+		}
+		case AuraType::Healing:
+		{
+			CHealth& health = context.GetComponentRef<CHealth>(enemy);
+			float healing = static_cast<float>(StaticGameSettings::s_healingAuraPercentHealthPerSec * health.m_maxHealth * deltaSeconds);
+			health.TakeHealing(healing);
+			break;
+		}
+		case AuraType::SlowImmunity:
+		{
+			CTime& time = context.GetComponentRef<CTime>(enemy);
+			time.SetIsSlowImmuneThisFrame(true);
+			break;
+		}
+		default:
+			break;
+	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 void AuraAbility::Update(SystemContext const& context, CAbility const& ability, Vec2 const& location, float timeDilation)
 {
 	AuraAbilityDef const* def = static_cast<AuraAbilityDef const*>(m_abilityDef);
-    ASSERT_OR_DIE(def, "AuraAbility::Update - m_abilityDef is null.");
+	ASSERT_OR_DIE(def, "AuraAbility::Update - m_abilityDef is null.");
 
-	// Read Dependencies
-	SCWorld const& world = context.GetSingletonConst<SCWorld>();
-	SCCollision const& collision = context.GetSingletonConst<SCCollision>();
-	auto const& transformStorage = context.GetArrayStorageConst<CTransform>();
-	auto const& collisionStorage = context.GetArrayStorageConst<CCollision>();
-
-    // Write Dependencies
-	auto& healthStorage = context.GetArrayStorage<CHealth>();
-	auto& timeStorage = context.GetArrayStorage<CTime>();
-
-	CHealth& ownerHealth = healthStorage[m_owner];
+	CHealth const& ownerHealth = context.GetComponentRef<CHealth>(m_owner);
 	if (ownerHealth.GetHealthReachedZero())
 	{
 		return;
 	}
 
+	SCWorld const& world = context.GetSingletonConst<SCWorld>();
 	float deltaSeconds = context.m_deltaSeconds * timeDilation;
+	float radius = m_targetingComp.GetMaxRange(ability); // Includes range/AoE multipliers, same as the rendered circle
 
-    float radius = m_targetingComp.GetMaxRange(ability); // Includes range/AoE multipliers, same as the rendered circle
-
-    bool affectsTowers = def->m_auraType == AuraType::Slow;
-
-    if (affectsTowers)
-    {
+	// The only one that affects towers
+	if (def->m_auraType == AuraType::Slow)
+	{
+		auto& timeStorage = context.GetArrayStorage<CTime>();
 		world.ForEachPlayableTileOverlappingCircle(location, radius, [&](IntVec2 const& coords)
-        {
+		{
 			EntityID entityID = world.GetTileOccupant(coords);
 			if (entityID != EntityID::Invalid)
 			{
-                CTime& time = timeStorage[entityID];
-                if (def->m_auraType == AuraType::Slow)
-                {
-                    time.SetIsSlowedThisFrame(true);
-                }
+				CTime& time = timeStorage[entityID];
+				time.SetIsSlowedThisFrame(true);
 			}
-            return true;
-        });
-    }
-    else // Affects enemies
-    {
-        world.ForEachPathTileOverlappingCircle(location, radius, [&](IntVec2 const& coords)
-        {
-			int tileIndex = world.m_tiles.GetIndexForCoords(coords);
-			collision.ForEachEnemyInTile(tileIndex, [&](EntityID entityID)
-			{
-                if (!context.IsValid(entityID))
-                {
-                    return true;
-                }
-                CTransform const& transform = transformStorage[entityID];
-                CCollision const& collision = collisionStorage[entityID];
-				if (!GeometryUtils::DoDiscsOverlap2D(location, radius, transform.m_pos, collision.m_radius))
-				{
-                    return true;
-				}
+			return true;
+		});
+		return;
+	}
 
-				switch (def->m_auraType)
-				{
-                    case AuraType::Protection:
-                    {
-						CHealth& health = healthStorage[entityID];
-                        if (health.GetCannotBeProtected())
-                        {
-                            break;
-                        }
-                        health.SetIsProtectedThisFrame(true);
-						break;
-                    }
-                    case AuraType::Haste:
-                    {
-                        CTime& time = timeStorage[entityID];
-                        time.SetIsHastedThisFrame(true);
-                        break;
-                    }
-                    case AuraType::BurnSuppression:
-                    {
-						CHealth& health = healthStorage[entityID];
-						health.SetIsSuppressingBurnThisFrame(true);
-                        break;
-                    }
-                    case AuraType::PoisonSuppression:
-                    {
-                        CHealth& health = healthStorage[entityID];
-                        health.SetIsSuppressingPoisonThisFrame(true);
-                        break;
-                    }
-                    case AuraType::Healing:
-                    {
-						CHealth& health = healthStorage[entityID];
-                        float healing = static_cast<float>(StaticGameSettings::s_healingAuraPercentHealthPerSec * health.m_maxHealth * deltaSeconds);
-						health.TakeHealing(healing);
-						break;
-                    }
-                    case AuraType::SlowImmunity:
-                    {
-                        CTime& time = timeStorage[entityID];
-                        time.SetIsSlowImmuneThisFrame(true);
-                        break;
-                    }
-					default:
-						break;
-				}
+	SCCollision const& scCollision = context.GetSingletonConst<SCCollision>();
+	auto const& transformStorage = context.GetArrayStorageConst<CTransform>();
+	auto const& collisionStorage = context.GetArrayStorageConst<CCollision>();
+	world.ForEachPathTileOverlappingCircle(location, radius, [&](IntVec2 const& coords)
+	{
+		int tileIndex = world.m_tiles.GetIndexForCoords(coords);
+		scCollision.ForEachEnemyInTile(tileIndex, [&](EntityID entityID)
+		{
+			if (!context.IsValid(entityID))
+			{
 				return true;
-			});
-            return true;
-        });
-    }
+			}
+
+			CTransform const& transform = transformStorage[entityID];
+			CCollision const& collision = collisionStorage[entityID];
+			if (GeometryUtils::DoDiscsOverlap2D(location, radius, transform.m_pos, collision.m_radius))
+			{
+				ApplyAuraToEnemy(context, entityID, def->m_auraType, deltaSeconds);
+			}
+			return true;
+		});
+		return true;
+	});
 }
 
 
@@ -155,7 +150,7 @@ void AuraAbility::Render(SystemContext const& context, CAbility const& ability, 
         return;
     }
 
-    CHealth& ownerHealth = *context.GetComponent<CHealth>(m_owner);
+    CHealth const& ownerHealth = *context.GetComponentConst<CHealth>(m_owner);
     if (ownerHealth.GetHealthReachedZero())
     {
         return;

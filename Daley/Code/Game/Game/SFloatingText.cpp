@@ -1,6 +1,5 @@
 ﻿// Bradley Christensen - 2022-2026
 #include "SFloatingText.h"
-#include "GameCommon.h"
 #include "SCCamera.h"
 #include "SCFloatingText.h"
 #include "SCRenderer.h"
@@ -63,7 +62,7 @@ bool SFloatingText::SpawnFloatingText(NamedProperties& args)
 //----------------------------------------------------------------------------------------------------------------------
 static void UpdateInstances(std::vector<FloatingTextInstance>& instances, float deltaSeconds)
 {
-	for (int i = (int) instances.size() - 1; i >= 0; --i)
+	for (int i = static_cast<int>(instances.size()) - 1; i >= 0; --i)
 	{
 		FloatingTextInstance& instance = instances[i];
 

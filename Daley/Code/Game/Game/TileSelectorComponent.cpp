@@ -54,7 +54,7 @@ void NoiseRangeSelectorComponent::ForEachSelectedTile(MapGenerator& generator, S
 			}
 		}
 
-		float noiseValue = Noise::GetPerlinNoise2D((float) tileCoords.x, (float) tileCoords.y, params.m_scale, params.m_numOctaves, params.m_octavePersistence, params.m_octaveScale, params.m_renormalize, seed);
+		float noiseValue = Noise::GetPerlinNoise2D(static_cast<float>(tileCoords.x), static_cast<float>(tileCoords.y), params.m_scale, params.m_numOctaves, params.m_octavePersistence, params.m_octaveScale, params.m_renormalize, seed);
 		float rangeMappedNoise = MathUtils::RangeMapClamped(noiseValue, -1.f, 1.f, params.m_outputRange.x, params.m_outputRange.y);
 
 		if (rangeMappedNoise >= def.m_noiseRange.x && rangeMappedNoise <= def.m_noiseRange.y)
@@ -101,7 +101,7 @@ void NoisePeakSelectorComponent::ForEachSelectedTile(MapGenerator& generator, SC
 	world.ForEachPlayableTile([&](IntVec2 const& tileCoords)
 	{
 		int tileIndex = world.m_tiles.GetIndexForCoords(tileCoords);
-		float noiseValue = Noise::GetPerlinNoise2D((float) tileCoords.x, (float) tileCoords.y, params.m_scale, params.m_numOctaves, params.m_octavePersistence, params.m_octaveScale, params.m_renormalize, seed);
+		float noiseValue = Noise::GetPerlinNoise2D(static_cast<float>(tileCoords.x), static_cast<float>(tileCoords.y), params.m_scale, params.m_numOctaves, params.m_octavePersistence, params.m_octaveScale, params.m_renormalize, seed);
 		float rangeMappedNoise = MathUtils::RangeMapClamped(noiseValue, -1.f, 1.f, params.m_outputRange.x, params.m_outputRange.y);
 		m_cachedNoiseValues[tileIndex] = rangeMappedNoise;
 		return true; // Continue iterating

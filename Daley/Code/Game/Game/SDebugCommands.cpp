@@ -76,12 +76,12 @@ bool SDebugCommands::Spawn(NamedProperties& args)
 		return true;
 	}
 
-	SCWorld& world = g_ecs->GetSingleton<SCWorld>();
+	SCWorld const& world = g_ecs->GetSingleton<SCWorld>();
 	SCEntityFactory& factory = g_ecs->GetSingleton<SCEntityFactory>();
 	RandomNumberGenerator& rng = *g_ecs->GetSingleton<SCRandomNumberGenerator>().GetRNG();
 
 	int spawnCount = args.Get("count", 1);
-	spawnCount = MathUtils::Clamp(spawnCount, 0, (int) MAX_ENTITIES - g_ecs->Count() + 1); // + 1 to show one error message if spawning past MAX_ENTITIES
+	spawnCount = MathUtils::Clamp(spawnCount, 0, static_cast<int>(MAX_ENTITIES) - g_ecs->Count() + 1); // + 1 to show one error message if spawning past MAX_ENTITIES
 	for (int i = 0; i < spawnCount; i++)
 	{
 		SpawnInfo spawnInfo;
@@ -207,7 +207,7 @@ bool SDebugCommands::God(NamedProperties&)
 //----------------------------------------------------------------------------------------------------------------------
 bool SDebugCommands::UnlockAllMods(NamedProperties&)
 {
-	SCRunData& runData = g_ecs->GetSingleton<SCRunData>();
+	SCRunData const& runData = g_ecs->GetSingleton<SCRunData>();
 
 	for (auto& mod : runData.m_data->m_runModifierPool.m_runModifierDefs)
 	{
@@ -258,7 +258,7 @@ bool SDebugCommands::Unlock(NamedProperties& args)
 {
 	Name modName = args.Get("name", Name::Invalid);
 
-	SCRunData& runData = g_ecs->GetSingleton<SCRunData>();
+	SCRunData const& runData = g_ecs->GetSingleton<SCRunData>();
 
 	bool unlockedMod = false;
 	for (auto& mod : runData.m_data->m_runModifierPool.m_runModifierDefs)
@@ -329,7 +329,7 @@ bool SDebugCommands::DumpNameTable(NamedProperties&)
 // Pass mapGenName to use a different map. Handy for A/B perf runs on the same map, since the run's seed is random.
 bool SDebugCommands::SetSeed(NamedProperties& args)
 {
-	SCRunData& scRunData = g_ecs->GetSingleton<SCRunData>();
+	SCRunData const& scRunData = g_ecs->GetSingleton<SCRunData>();
 	if (!scRunData.m_data)
 	{
 		DevConsoleUtils::LogError("SetSeed - no run in progress");

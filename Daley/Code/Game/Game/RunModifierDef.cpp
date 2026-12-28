@@ -302,7 +302,7 @@ void FlavorUnlockRunModifier::ApplyToRunData(RunData& runData) const
 {
 	FlavorUnlockRunModifierDef const& def = GetDef();
 
-	for (int placeableIndex = 0; placeableIndex < runData.m_placeableTowers.size(); ++placeableIndex)
+	for (int placeableIndex = 0; placeableIndex < static_cast<int>(runData.m_placeableTowers.size()); ++placeableIndex)
 	{
 		PlaceableTower& placeableTower = runData.m_placeableTowers[placeableIndex];
 
@@ -809,7 +809,7 @@ RunAttributes MetaRunModifier::GetValue() const
 //----------------------------------------------------------------------------------------------------------------------
 void MetaRunModifier::Apply(SystemContext const& context) const
 {
-	SCRunData& scRunData = context.GetSingleton<SCRunData>();
+	SCRunData const& scRunData = context.GetSingleton<SCRunData>();
 	RunData& runData = *scRunData.m_data;
 
 	runData.m_needsModifierRecalculation = true;

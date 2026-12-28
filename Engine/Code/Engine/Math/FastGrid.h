@@ -343,7 +343,7 @@ int FastGrid<T, Pow2>::GetSize() const
 template <typename T, uint8_t Pow2>
 bool FastGrid<T, Pow2>::IsValidIndex(int index) const
 {
-    return index >= 0 && index < m_data.size();
+    return index >= 0 && index < static_cast<int>(m_data.size());
 }
 
 

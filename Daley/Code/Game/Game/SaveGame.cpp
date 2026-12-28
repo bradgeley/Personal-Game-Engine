@@ -5,7 +5,6 @@
 #include "EntityDef.h"
 #include "MapGeneratorDef.h"
 #include "SCCamera.h"
-#include "SCDebug.h"
 #include "SCEntityFactory.h"
 #include "SCFlowField.h"
 #include "SCLighting.h"
@@ -72,7 +71,7 @@ class WriteSaveFileJob : public Job
 {
 public:
 
-	virtual void Execute() override;
+	void Execute() override;
 
 public:
 

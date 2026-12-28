@@ -40,8 +40,41 @@ void SVisualEffects::Shutdown() const
     SCAssetManager& scAssetManager = g_ecs->GetSingleton<SCAssetManager>();
     AssetManager& assetManager = *scAssetManager.GetAssetManager();
 
-    SCRenderer& scRenderer = g_ecs->GetSingleton<SCRenderer>();
+    SCRenderer const& scRenderer = g_ecs->GetSingleton<SCRenderer>();
 	assetManager.Release(scRenderer.m_statusEffectsSpriteSheet);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Starts the animation if it isn't playing yet, and adds its sprite at the entity's position. animDef is null until the
+// sprite sheet is loaded.
+//
+static void UpdateStatusEffect(SpriteAnimation& anim, SpriteAnimationDef const* animDef, float deltaSeconds, CRender const& render, float scale, float depth, float orientation, InstanceBuffer& ibo)
+{
+    if (animDef == nullptr)
+    {
+        return;
+    }
+    if (!anim.IsValid())
+    {
+        anim.ChangeDef(*animDef, true);
+    }
+    if (!anim.IsValid())
+    {
+        return;
+    }
+    anim.Update(deltaSeconds);
+
+    SpriteInstance instance;
+    instance.m_dims = Vec2(render.m_renderRadius * 2.f, render.m_renderRadius * 2.f) * scale;
+    instance.m_position = Vec3(render.GetRenderPosition(), depth);
+    instance.m_spriteIndex = anim.GetCurrentSpriteIndex();
+    instance.m_outlineRgba = Rgba8::TransparentBlack;
+    instance.m_indoorLight = 255;
+    instance.m_outdoorLight = 255;
+    instance.m_orientation = orientation;
+    ibo.AddInstance(instance);
 }
 
 
@@ -55,16 +88,16 @@ void SVisualEffects::Run(SystemContext const& context) const
     SCAssetManager const& scAssetManager = context.GetSingletonConst<SCAssetManager>();
     AssetManager const& assetManager = *scAssetManager.GetAssetManager();
 
-	// Write Dependencies
+    // Write Dependencies
     auto& renderStorage = context.GetArrayStorage<CRender>();
     auto& animStorage = context.GetArrayStorage<CAnimation>();
     SCRenderer& scRenderer = context.GetSingleton<SCRenderer>();
-	Renderer& renderer = *scRenderer.GetRenderer();
+    Renderer const& renderer = *scRenderer.GetRenderer();
 
     GridSpriteSheet const* statusEffectsSpriteSheet = assetManager.Get<GridSpriteSheet>(scRenderer.m_statusEffectsSpriteSheet);
-	SpriteAnimationDef const* burnAnimDef = statusEffectsSpriteSheet ? statusEffectsSpriteSheet->GetAnimationDef(AttributeNames::Burn) : nullptr;
-	SpriteAnimationDef const* hasteAnimDef = statusEffectsSpriteSheet ? statusEffectsSpriteSheet->GetAnimationDef(AttributeNames::Haste) : nullptr;
-	SpriteAnimationDef const* slowAnimDef = statusEffectsSpriteSheet ? statusEffectsSpriteSheet->GetAnimationDef(AttributeNames::Slow) : nullptr;
+    SpriteAnimationDef const* burnAnimDef = statusEffectsSpriteSheet ? statusEffectsSpriteSheet->GetAnimationDef(AttributeNames::Burn) : nullptr;
+    SpriteAnimationDef const* hasteAnimDef = statusEffectsSpriteSheet ? statusEffectsSpriteSheet->GetAnimationDef(AttributeNames::Haste) : nullptr;
+    SpriteAnimationDef const* slowAnimDef = statusEffectsSpriteSheet ? statusEffectsSpriteSheet->GetAnimationDef(AttributeNames::Slow) : nullptr;
 
     InstanceBufferID iboID = scRenderer.m_instancesPerSpriteSheet[scRenderer.m_statusEffectsSpriteSheet];
     InstanceBuffer* ibo = renderer.GetInstanceBuffer(iboID);
@@ -80,7 +113,7 @@ void SVisualEffects::Run(SystemContext const& context) const
 
         CHealth const& health = healthStorage[it];
 
-		float vulnerabilitySaturation = health.GetVulnerabilitySaturation();
+        float vulnerabilitySaturation = health.GetVulnerabilitySaturation();
         render.m_outlineTint = (vulnerabilitySaturation > 0.05f) ? Rgba8::Purple : render.m_baseOutlineTint;
 
         // Tint the entity green based on poison
@@ -89,98 +122,42 @@ void SVisualEffects::Run(SystemContext const& context) const
 
         // Render a sprite underlay for burning entities
         float burnSaturation = health.GetBurnSaturation();
-		if (burnSaturation > 0.f)
-		{
+        if (burnSaturation > 0.f)
+        {
             CAnimation& anim = animStorage[it];
 
-            if (!anim.m_burnInstance.IsValid() && burnAnimDef != nullptr)
-            {
-                anim.m_burnInstance.ChangeDef(*burnAnimDef, true);
-            }
-
-            if (anim.m_burnInstance.IsValid() && burnAnimDef != nullptr)
-            {
-                anim.m_burnInstance.Update(context.m_deltaSeconds);
-
-                SpriteInstance burnInstance;
-                burnInstance.m_dims = Vec2(render.m_renderRadius * 2.f, render.m_renderRadius * 2.f) * burnSaturation;
-                burnInstance.m_position = Vec3(render.GetRenderPosition(), RenderDepth::s_groundEffects);
-                burnInstance.m_spriteIndex = anim.m_burnInstance.GetCurrentSpriteIndex();
-                burnInstance.m_outlineRgba = Rgba8::TransparentBlack;
-                burnInstance.m_indoorLight = 255;
-                burnInstance.m_outdoorLight = 255;
-                burnInstance.m_orientation = 17.f * static_cast<float>(it.m_currentIndex);
-
-                ibo->AddInstance(burnInstance);
-            }
-		}
+            float const orientation = 17.f * static_cast<float>(it.m_currentIndex);
+            UpdateStatusEffect(anim.m_burnInstance, burnAnimDef, context.m_deltaSeconds, render, burnSaturation, RenderDepth::s_groundEffects, orientation, *ibo);
+        }
     }
 
-	auto healthBit = context.GetComponentBitMask<CHealth>();
+    auto healthBit = context.GetComponentBitMask<CHealth>();
 
     for (auto it = context.Iterate<CTime, CRender, CAnimation>(); it.IsValid(); ++it)
     {
-        CRender& render = renderStorage[it];
+        CRender const& render = renderStorage[it];
         if (!render.GetIsInCameraView())
         {
             continue;
         }
 
-		if (context.HasComponentsUnsafe(it.m_currentIndex, healthBit))
-		{
+        if (context.HasComponentsUnsafe(it.m_currentIndex, healthBit))
+        {
             // Skip stuff with health component (enemies)
-			continue;
-		}
+            continue;
+        }
 
-		CTime const& time = timeStorage[it];
+        CTime const& time = timeStorage[it];
         if (time.IsHasted())
         {
             CAnimation& anim = animStorage[it];
-
-            if (!anim.m_hasteInstance.IsValid() && hasteAnimDef != nullptr)
-            {
-                anim.m_hasteInstance.ChangeDef(*hasteAnimDef, true);
-            }
-
-            if (anim.m_hasteInstance.IsValid() && hasteAnimDef != nullptr)
-            {
-                anim.m_hasteInstance.Update(context.m_deltaSeconds);
-
-                SpriteInstance hasteInstance;
-                hasteInstance.m_dims = Vec2(render.m_renderRadius * 2.f, render.m_renderRadius * 2.f);
-                hasteInstance.m_position = Vec3(render.GetRenderPosition(), RenderDepth::s_statusOverlay);
-                hasteInstance.m_spriteIndex = anim.m_hasteInstance.GetCurrentSpriteIndex();
-                hasteInstance.m_outlineRgba = Rgba8::TransparentBlack;
-                hasteInstance.m_indoorLight = 255;
-                hasteInstance.m_outdoorLight = 255;
-                hasteInstance.m_orientation = 0.f;
-
-                ibo->AddInstance(hasteInstance);
-            }
+            UpdateStatusEffect(anim.m_hasteInstance, hasteAnimDef, context.m_deltaSeconds, render, 1.f, RenderDepth::s_statusOverlay, 0.f, *ibo);
         }
 
         if (time.IsSlowed())
         {
-			CAnimation& anim = animStorage[it];
-			if (!anim.m_slowInstance.IsValid() && slowAnimDef != nullptr)
-			{
-				anim.m_slowInstance.ChangeDef(*slowAnimDef, true);
-			}
-            if (anim.m_slowInstance.IsValid() && slowAnimDef != nullptr)
-            {
-                anim.m_slowInstance.Update(context.m_deltaSeconds);
-
-                SpriteInstance slowInstance;
-                slowInstance.m_dims = Vec2(render.m_renderRadius * 2.f, render.m_renderRadius * 2.f);
-                slowInstance.m_position = Vec3(render.GetRenderPosition(), RenderDepth::s_statusOverlay);
-                slowInstance.m_spriteIndex = anim.m_slowInstance.GetCurrentSpriteIndex();
-                slowInstance.m_outlineRgba = Rgba8::TransparentBlack;
-                slowInstance.m_indoorLight = 255;
-                slowInstance.m_outdoorLight = 255;
-                slowInstance.m_orientation = 0.f;
-
-                ibo->AddInstance(slowInstance);
-            }
+            CAnimation& anim = animStorage[it];
+            UpdateStatusEffect(anim.m_slowInstance, slowAnimDef, context.m_deltaSeconds, render, 1.f, RenderDepth::s_statusOverlay, 0.f, *ibo);
         }
     }
 }

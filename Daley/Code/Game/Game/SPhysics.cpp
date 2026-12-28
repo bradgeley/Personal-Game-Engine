@@ -33,9 +33,9 @@ void SPhysics::Run(SystemContext const& context) const
     auto& transStorage = context.GetArrayStorage<CTransform>();
 
     TagQuery isWalkableTagQuery;
-	isWalkableTagQuery.m_doesNotHaveAnyTags |= (uint8_t) TileTag::Solid;
-	isWalkableTagQuery.m_hasAnyTags |= (uint8_t) TileTag::IsPath;
-	isWalkableTagQuery.m_hasAnyTags |= (uint8_t) TileTag::IsGoal;
+	isWalkableTagQuery.m_doesNotHaveAnyTags |= static_cast<uint8_t>(TileTag::Solid);
+	isWalkableTagQuery.m_hasAnyTags |= static_cast<uint8_t>(TileTag::IsPath);
+	isWalkableTagQuery.m_hasAnyTags |= static_cast<uint8_t>(TileTag::IsGoal);
 
     for (auto it = context.Iterate<CMovement, CTransform>(); it.IsValid(); ++it)
     {

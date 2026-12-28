@@ -20,19 +20,18 @@ class LaserAbility : public Ability
 {
 public:
 
-	LaserAbility() = default;
 	explicit LaserAbility(LaserAbilityDef const& def);
 
-	virtual void Update(SystemContext const& context, CAbility const& ability, Vec2 const& location, float timeDilation) override;
-	virtual void Render(SystemContext const& context, CAbility const& ability, Vec2 const& location, AbilityRenderContext& renderContext) const override;
-	virtual Ability* DeepCopy() const override;
-	virtual void CopyTransientDataTo(Ability& other) const override;
-	virtual void AddDebugVerts(VertexBuffer& out_vbo, SystemContext const& context, CAbility const& ability) const override;
-	virtual void AddDebugVertsAtLocation(VertexBuffer& out_vbo, SystemContext const& context, CAbility const& ability, Vec2 const& location) const override;
-	virtual void AppendDebugString(EntityDebugContext& debugContext) const override;
-	virtual bool UsesTargetPriority() const override { return true; }
-	virtual int GetMultishotCount(CAbility const& ability) const override { return m_multishotComp.GetAdditionalTargets(ability); }
-	virtual int GetChainCount(CAbility const& ability) const override { return m_chainComp.GetMaxChains(ability); }
+	void Update(SystemContext const& context, CAbility const& ability, Vec2 const& location, float timeDilation) override;
+	void Render(SystemContext const& context, CAbility const& ability, Vec2 const& location, AbilityRenderContext& renderContext) const override;
+	Ability* DeepCopy() const override;
+	void CopyTransientDataTo(Ability& other) const override;
+	void AddDebugVerts(VertexBuffer& out_vbo, SystemContext const& context, CAbility const& ability) const override;
+	void AddDebugVertsAtLocation(VertexBuffer& out_vbo, SystemContext const& context, CAbility const& ability, Vec2 const& location) const override;
+	void AppendDebugString(EntityDebugContext& debugContext) const override;
+	bool UsesTargetPriority() const override { return true; }
+	int GetMultishotCount(CAbility const& ability) const override { return m_multishotComp.GetAdditionalTargets(ability); }
+	int GetChainCount(CAbility const& ability) const override { return m_chainComp.GetMaxChains(ability); }
 
 	RolledOnHitComponent RollDamageAndEffects(CAbility const& ability, float deltaSeconds) const;
 

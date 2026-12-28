@@ -3,7 +3,6 @@
 #include "CProjectile.h"
 #include "CTower.h"
 #include "EntityDef.h"
-#include "FlavorDef.h"
 #include "ProjectileHitAbilityDef.h"
 #include "SCAudioSystem.h"
 #include "SCRunData.h"
@@ -107,8 +106,6 @@ void ProjectileHitAbility::Update(SystemContext const& context, CAbility const& 
 
         for (int targetIndex = 0; targetIndex < m_targetingComp.m_targetChains.GetDimensions().x; ++targetIndex)
         {
-            EntityID targetID = m_targetingComp.m_targetChains.Get(IntVec2(targetIndex, 0));
-
             EntityID projectileID = SEntityFactory::SpawnEntity(context, spawnInfo);
             if (!context.IsValid(projectileID))
             {

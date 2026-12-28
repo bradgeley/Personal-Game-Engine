@@ -57,7 +57,7 @@ void SRenderWorld::Startup()
 //----------------------------------------------------------------------------------------------------------------------
 void SRenderWorld::Shutdown() const
 {
-    SCWorld& scWorld = g_ecs->GetSingleton<SCWorld>();
+    SCWorld const& scWorld = g_ecs->GetSingleton<SCWorld>();
     SCAssetManager& scAssetManager = g_ecs->GetSingleton<SCAssetManager>();
     SCRenderer& scRenderer = g_ecs->GetSingleton<SCRenderer>();
 

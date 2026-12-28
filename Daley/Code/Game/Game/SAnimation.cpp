@@ -117,6 +117,23 @@ void SAnimation::Shutdown() const
 
 
 //----------------------------------------------------------------------------------------------------------------------
+// For still sprites (trees, towers, projectiles): a single frame that is the only anim in its group can't change unless a
+// different group is requested, so there's nothing to pick or update
+//
+static bool IsPlayingStillSprite(CAnimation const& anim)
+{
+    if (!anim.m_animInstance.IsValid())
+    {
+        return false;
+    }
+
+    SpriteAnimationDef const& currentDef = anim.m_animInstance.GetDef();
+    return currentDef.GetType() == SpriteAnimationType::SingleFrame && currentDef.IsOnlyAnimInGroup() && currentDef.GetAnimGroupName() == anim.m_pendingAnimRequest.m_animGroupName;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 void SAnimation::Run(SystemContext const& context) const
 {
     // Read Dependencies
@@ -158,15 +175,9 @@ void SAnimation::Run(SystemContext const& context) const
 			continue; // Wait until the sprite sheet is loaded before proceeding
         }
 
-        if (anim.m_animInstance.IsValid())
+        if (IsPlayingStillSprite(anim))
         {
-            // Early out for still sprites (trees, towers, projectiles): a single frame that is the only anim in its group can't
-            // change unless a different group is requested, so there's nothing to pick or update
-            SpriteAnimationDef const& currentDef = anim.m_animInstance.GetDef();
-            if (currentDef.GetType() == SpriteAnimationType::SingleFrame && currentDef.IsOnlyAnimInGroup() && currentDef.GetAnimGroupName() == anim.m_pendingAnimRequest.m_animGroupName)
-            {
-                continue;
-            }
+            continue;
         }
 
         SpriteAnimationGroup const* animGroup = spriteSheet->GetAnimationGroup(anim.m_pendingAnimRequest.m_animGroupName);

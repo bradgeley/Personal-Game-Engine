@@ -31,9 +31,9 @@ struct MapGeneratorComponentDef
 struct TileGeneratorComponentDef : public MapGeneratorComponentDef
 {
 	TileGeneratorComponentDef(XmlElement const* xmlElement);
-	virtual ~TileGeneratorComponentDef() = default;
+	~TileGeneratorComponentDef() override = default;
 
-	virtual MapGeneratorComponent* MakeComponentInstance() const override;
+	MapGeneratorComponent* MakeComponentInstance() const override;
 
 	Name m_tileSelectorName;
 	Name m_tileName = "grass";
@@ -45,9 +45,9 @@ struct TileGeneratorComponentDef : public MapGeneratorComponentDef
 struct EntityGeneratorComponentDef : public MapGeneratorComponentDef
 {
 	EntityGeneratorComponentDef(XmlElement const* xmlElement);
-	virtual ~EntityGeneratorComponentDef() = default;
+	~EntityGeneratorComponentDef() override = default;
 
-	virtual MapGeneratorComponent* MakeComponentInstance() const override;
+	MapGeneratorComponent* MakeComponentInstance() const override;
 	
 	Name m_tileSelectorName;
 	Name m_entityName = "grass";
@@ -59,9 +59,9 @@ struct EntityGeneratorComponentDef : public MapGeneratorComponentDef
 struct DiscGoalGeneratorComponentDef : public MapGeneratorComponentDef
 {
 	DiscGoalGeneratorComponentDef(XmlElement const* xmlElement);
-	virtual ~DiscGoalGeneratorComponentDef() = default;
+	~DiscGoalGeneratorComponentDef() override = default;
 
-	virtual MapGeneratorComponent* MakeComponentInstance() const override;
+	MapGeneratorComponent* MakeComponentInstance() const override;
 
 	Vec2 m_alignment = Vec2(0.5f, 0.5f);
 	float m_radius = 4.f;
@@ -73,9 +73,9 @@ struct DiscGoalGeneratorComponentDef : public MapGeneratorComponentDef
 struct RectGoalGeneratorComponentDef : public MapGeneratorComponentDef
 {
 	RectGoalGeneratorComponentDef(XmlElement const* xmlElement);
-	virtual ~RectGoalGeneratorComponentDef() = default;
+	~RectGoalGeneratorComponentDef() override = default;
 
-	virtual MapGeneratorComponent* MakeComponentInstance() const override;
+	MapGeneratorComponent* MakeComponentInstance() const override;
 
 	Vec2 m_alignment = Vec2(0.5f, 0.5f);
 	IntVec2 m_dims = IntVec2(4, 4);
@@ -89,9 +89,9 @@ struct RectGoalGeneratorComponentDef : public MapGeneratorComponentDef
 struct CastleGeneratorComponentDef : public MapGeneratorComponentDef
 {
 	CastleGeneratorComponentDef(XmlElement const* xmlElement);
-	virtual ~CastleGeneratorComponentDef() = default;
+	~CastleGeneratorComponentDef() override = default;
 
-	virtual MapGeneratorComponent* MakeComponentInstance() const override;
+	MapGeneratorComponent* MakeComponentInstance() const override;
 
 	IntVec2	 m_baseMinDims			= IntVec2(14, 14);		// Base rect width and height are each picked between min and max.
 	IntVec2	 m_baseMaxDims			= IntVec2(18, 18);		// Make height bigger than width for a tall castle.
@@ -114,9 +114,9 @@ struct CastleGeneratorComponentDef : public MapGeneratorComponentDef
 struct PathBastionsGeneratorComponentDef : public MapGeneratorComponentDef
 {
 	PathBastionsGeneratorComponentDef(XmlElement const* xmlElement);
-	virtual ~PathBastionsGeneratorComponentDef() = default;
+	~PathBastionsGeneratorComponentDef() override = default;
 
-	virtual MapGeneratorComponent* MakeComponentInstance() const override;
+	MapGeneratorComponent* MakeComponentInstance() const override;
 
 	IntVec2	 m_countRange	= IntVec2(4, 8);	// How many to place, picked at random within this range
 	int		 m_minSpacing	= 16;				// Minimum tiles between bastion centers
@@ -130,9 +130,9 @@ struct PathBastionsGeneratorComponentDef : public MapGeneratorComponentDef
 struct PerlinWormPathGeneratorComponentDef : public MapGeneratorComponentDef
 {
 	PerlinWormPathGeneratorComponentDef(XmlElement const* xmlElement);
-	virtual ~PerlinWormPathGeneratorComponentDef() = default;
+	~PerlinWormPathGeneratorComponentDef() override = default;
 
-	virtual MapGeneratorComponent* MakeComponentInstance() const override;
+	MapGeneratorComponent* MakeComponentInstance() const override;
 
 	Vec2	 m_startPos				= Vec2(0.f, 0.f); // 0-1 alignment of the start pos on the map
 	Vec2	 m_startDir				= Vec2(1.f, 0.f);

@@ -18,9 +18,9 @@ public:
 
 	explicit SplitAbility(SplitAbilityDef const& def);
 
-	virtual void Update(SystemContext const& context, CAbility const& ability, Vec2 const& location, float timeDilation) override;
-	virtual Ability* DeepCopy() const override;
-	virtual void SerializeRuntimeState(BinaryArchive& archive) override;
+	void Update(SystemContext const& context, CAbility const& ability, Vec2 const& location, float timeDilation) override;
+	Ability* DeepCopy() const override;
+	void SerializeRuntimeState(BinaryArchive& archive) override;
 
 private:
 

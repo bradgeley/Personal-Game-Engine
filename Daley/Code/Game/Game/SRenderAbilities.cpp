@@ -50,7 +50,7 @@ void SRenderAbilities::Run(SystemContext const& context) const
 	// Write Dependencies
 	auto& abilityStorage = context.GetMapStorage<CAbility>();
 	SCRenderer& scRenderer = context.GetSingleton<SCRenderer>();
-	Renderer& renderer = *scRenderer.GetRenderer();
+	Renderer const& renderer = *scRenderer.GetRenderer();
 	// Spawning, anything else that abilities use
 
 	// Fetched once here instead of by every ability
@@ -62,7 +62,7 @@ void SRenderAbilities::Run(SystemContext const& context) const
 
 	for (auto it = context.Iterate<CAbility, CTransform>(); it.IsValid(); ++it)
 	{
-		CAbility& ability = abilityStorage[it];
+		CAbility const& ability = abilityStorage[it];
 		CTransform const& transform = transStorage[it];
 
 		CPlaceable const* placeable = context.GetComponentConst<CPlaceable>(it.GetEntityID()); // Enemies don't have one

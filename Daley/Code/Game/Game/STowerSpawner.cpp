@@ -17,7 +17,6 @@
 #include "SInput.h"
 #include "ToppingDef.h"
 #include "TowerVeterancy.h"
-#include "WorldSettings.h"
 #include "Engine/Core/StringUtils.h"
 #include "Engine/Core/NamedProperties.h"
 #include "Engine/Debug/DevConsoleUtils.h"
@@ -626,133 +625,142 @@ void STowerSpawner::UpdateGhostTowers(SystemContext const& context) const
 
 
 //----------------------------------------------------------------------------------------------------------------------
+static void AddErrorText(SystemContext const& context, Vec2 const& worldPos, std::string const& text)
+{
+    SCFloatingText& scFloatingText = context.GetSingleton<SCFloatingText>();
+
+    FloatingTextInstance floatingTextInstance;
+    floatingTextInstance.m_pos = worldPos;
+    floatingTextInstance.m_lifetimeSeconds = 2.f;
+    floatingTextInstance.m_velocity = Vec2(0.f, 1.f);
+    floatingTextInstance.m_scale = 1.f;
+    floatingTextInstance.m_tint = Rgba8::Red;
+    floatingTextInstance.m_text = text;
+    scFloatingText.m_floatingTextInstances.push_back(floatingTextInstance);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static char const* GetPlacementFailedText(TowerPlacementResult result)
+{
+    switch (result)
+    {
+        case TowerPlacementResult::Blocked:			return "Blocked!";
+        case TowerPlacementResult::BlocksPath:		return "Cannot block path!";
+        case TowerPlacementResult::CannotAfford:	return "Cannot Afford!";
+        case TowerPlacementResult::OffVisibleMap:	return "Cannot build there!";
+        default:									return "";
+    }
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static void InitializePlacedTower(SystemContext const& context, EntityID tower, TowerPlacementRequest const& request, bool isGhost)
+{
+    bool const isRandomFlavor = request.m_flavorName == Name("RandomFlavor");
+    if (request.m_flavorName != Name::Invalid)
+    {
+        Name flavor = request.m_flavorName;
+        if (isRandomFlavor)
+        {
+            RandomNumberGenerator& rng = *context.GetSingleton<SCRandomNumberGenerator>().GetRNG();
+            CTower const* towerComp = context.GetComponentConst<CTower>(tower);
+
+            flavor = GetRandomFlavor(rng, towerComp);
+        }
+        AddFlavorToTower(tower, flavor, true, context);
+    }
+
+    CPlaceable& placeableComp = context.GetComponentRef<CPlaceable>(tower);
+    placeableComp.m_botLeftTile = request.m_botLeftTileCoords;
+    placeableComp.m_costOfPurchase = request.m_cost;
+    placeableComp.m_isGhost = isGhost;
+    placeableComp.m_isFlavorHidden = isGhost && isRandomFlavor;
+    if (!isGhost)
+    {
+        return;
+    }
+
+    if (CRender* render = context.GetComponent<CRender>(tower)) // After adding the flavor, which sets the tint
+    {
+        if (placeableComp.m_isFlavorHidden)
+        {
+            render->m_tint = s_hiddenFlavorTint; // m_baseTint keeps the rolled flavor's tint for when it turns real
+        }
+        else
+        {
+            render->m_tint.a = s_ghostAlpha;
+        }
+    }
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 bool STowerSpawner::ProcessTowerPlacementRequest(TowerPlacementRequest const& request, SystemContext const& context) const
 {
     SCWorld& world = context.GetSingleton<SCWorld>();
-    SCFloatingText& scFloatingText = context.GetSingleton<SCFloatingText>();
-    SCRunData& scRunData = context.GetSingleton<SCRunData>();
-    RunData& runData = *scRunData.m_data;
-
-	SCRandomNumberGenerator& scRNG = context.GetSingleton<SCRandomNumberGenerator>();
-	RandomNumberGenerator& rng = *scRNG.GetRNG();
+    RunData& runData = *context.GetSingleton<SCRunData>().m_data;
 
     if (context.NumEntities() == MAX_ENTITIES)
     {
-        FloatingTextInstance floatingTextInstance;
-        floatingTextInstance.m_pos = request.m_worldPos;
-        floatingTextInstance.m_lifetimeSeconds = 2.f;
-        floatingTextInstance.m_velocity = Vec2(0.f, 1.f);
-        floatingTextInstance.m_scale = 1.f;
-        floatingTextInstance.m_tint = Rgba8::Red;
-		floatingTextInstance.m_text = "Entity limit reached!";
-        scFloatingText.m_floatingTextInstances.push_back(floatingTextInstance);
+        AddErrorText(context, request.m_worldPos, "Entity limit reached!");
         return false;
     }
 
     TowerPlacementResult result = CanPlaceTower(request, world);
     bool isGhost = result == TowerPlacementResult::BlockedByEnemies;
-    if (result == TowerPlacementResult::Success || isGhost)
+    if (result != TowerPlacementResult::Success && !isGhost)
     {
-        // Saved so the tiles can be put back if the tower fails to spawn
-        std::vector<std::pair<IntVec2, Tile>> originalTiles;
-        world.ForEachPlayableTileInRegion(request.m_botLeftTileCoords, request.m_topRightTileCoords, [&](IntVec2 const& worldCoords)
+        if (request.m_isPainted)
         {
-            originalTiles.emplace_back(worldCoords, world.m_tiles.Get(worldCoords));
-            return true; // keep iterating
-        });
-
-        if (!OccupyTilesInWorld(request, world, isGhost))
-        {
-            return false;
+            return false; // The brush passes over lots of spots that can't take a tower, so no floating text for each
         }
-
-        SpawnInfo spawnInfo;
-        spawnInfo.m_spawnPos = request.m_worldPos;
-        spawnInfo.m_def = EntityDef::GetEntityDef(request.m_towerEntityName);
-        EntityID tower = SEntityFactory::SpawnEntity(context, spawnInfo);
-
-        if (!context.IsValid(tower))
+        if (request.m_isGenerated)
         {
-            for (auto const& [worldCoords, tile] : originalTiles)
-            {
-                world.SetTile(worldCoords, tile);
-            }
-            return false;
+            return true;
         }
-
-        world.ForEachPlayableTileInRegion(request.m_botLeftTileCoords, request.m_topRightTileCoords, [&](IntVec2 const& worldCoords)
-        {
-			world.SetTileOccupant(worldCoords, tower);
-			return true; // keep iterating
-        });
-
-        // Pass data to tower
-        bool const isRandomFlavor = request.m_flavorName == Name("RandomFlavor");
-        if (request.m_flavorName != Name::Invalid)
-        {
-			Name flavor = request.m_flavorName;
-			if (isRandomFlavor)
-			{
-				flavor = GetRandomFlavor(rng, context.GetComponent<CTower>(tower));
-			}
-            AddFlavorToTower(tower, flavor, true, context);
-        }
-        CPlaceable& placeableComp = *context.GetComponent<CPlaceable>(tower);
-        placeableComp.m_botLeftTile = request.m_botLeftTileCoords;
-        placeableComp.m_costOfPurchase = request.m_cost;
-        placeableComp.m_isGhost = isGhost;
-        placeableComp.m_isFlavorHidden = isGhost && isRandomFlavor;
-
-        if (isGhost)
-        {
-            if (CRender* render = context.GetComponent<CRender>(tower)) // After adding the flavor, which sets the tint
-            {
-                if (placeableComp.m_isFlavorHidden)
-                {
-                    render->m_tint = s_hiddenFlavorTint; // m_baseTint keeps the rolled flavor's tint for when it turns real
-                }
-                else
-                {
-                    render->m_tint.a = s_ghostAlpha;
-                }
-            }
-        }
-
-        runData.OnTowerPlacementSuccess(request);
-    }
-    else if (request.m_isPainted)
-    {
-        return false; // The brush passes over lots of spots that can't take a tower, so no floating text for each
-    }
-    else if (!request.m_isGenerated)
-    {
-        FloatingTextInstance floatingTextInstance;
-        floatingTextInstance.m_pos = request.m_worldPos;
-        floatingTextInstance.m_lifetimeSeconds = 2.f;
-        floatingTextInstance.m_velocity = Vec2(0.f, 1.f);
-        floatingTextInstance.m_scale = 1.f;
-        floatingTextInstance.m_tint = Rgba8::Red;
-
-        if (result == TowerPlacementResult::Blocked)
-        {
-            floatingTextInstance.m_text = "Blocked!";
-        }
-        else if (result == TowerPlacementResult::BlocksPath)
-        {
-            floatingTextInstance.m_text = "Cannot block path!";
-        }
-        else if (result == TowerPlacementResult::CannotAfford)
-        {
-            floatingTextInstance.m_text = "Cannot Afford!";
-        }
-        else if (result == TowerPlacementResult::OffVisibleMap)
-        {
-            floatingTextInstance.m_text = "Cannot build there!";
-        }
-
-        scFloatingText.m_floatingTextInstances.push_back(floatingTextInstance);
+        AddErrorText(context, request.m_worldPos, GetPlacementFailedText(result));
         return false;
     }
+
+    // Saved so the tiles can be put back if the tower fails to spawn
+    std::vector<std::pair<IntVec2, Tile>> originalTiles;
+    world.ForEachPlayableTileInRegion(request.m_botLeftTileCoords, request.m_topRightTileCoords, [&](IntVec2 const& worldCoords)
+    {
+        originalTiles.emplace_back(worldCoords, world.m_tiles.Get(worldCoords));
+        return true; // keep iterating
+    });
+
+    if (!OccupyTilesInWorld(request, world, isGhost))
+    {
+        return false;
+    }
+
+    SpawnInfo spawnInfo;
+    spawnInfo.m_spawnPos = request.m_worldPos;
+    spawnInfo.m_def = EntityDef::GetEntityDef(request.m_towerEntityName);
+    EntityID tower = SEntityFactory::SpawnEntity(context, spawnInfo);
+
+    if (!context.IsValid(tower))
+    {
+        for (auto const& [worldCoords, tile] : originalTiles)
+        {
+            world.SetTile(worldCoords, tile);
+        }
+        return false;
+    }
+
+    world.ForEachPlayableTileInRegion(request.m_botLeftTileCoords, request.m_topRightTileCoords, [&](IntVec2 const& worldCoords)
+    {
+        world.SetTileOccupant(worldCoords, tower);
+        return true; // keep iterating
+    });
+
+    InitializePlacedTower(context, tower, request, isGhost);
+    runData.OnTowerPlacementSuccess(request);
     return true;
 }
 
@@ -920,7 +928,7 @@ bool STowerSpawner::ProcessTowerRemovalRequest(TowerRemovalRequest const& reques
     // Write Dependencies
     SCWorld& world = context.GetSingleton<SCWorld>();
     SCFloatingText& scFloatingText = context.GetSingleton<SCFloatingText>();
-    SCRunData& scRunData = context.GetSingleton<SCRunData>();
+    SCRunData const& scRunData = context.GetSingleton<SCRunData>();
     RunData& runData = *scRunData.m_data;
 
     if (!context.IsValid(request.m_towerEntityID))
@@ -1019,7 +1027,7 @@ Name GetRandomFlavor(RandomNumberGenerator& rng, CTower const* excludedFlavors)
 
 	if (!validFlavors.empty())
 	{
-		int randomIndex = rng.GetRandomIntInRange(0, (int) validFlavors.size() - 1);
+		int randomIndex = rng.GetRandomIntInRange(0, static_cast<int>(validFlavors.size()) - 1);
 		return validFlavors[randomIndex]->m_name;
 	}
 

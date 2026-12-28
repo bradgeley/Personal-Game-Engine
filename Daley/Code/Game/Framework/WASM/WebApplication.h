@@ -16,7 +16,7 @@ class WebApplication : public Application
 {
 public:
 
-    virtual void Shutdown() override;
+    void Shutdown() override;
 };
 
 

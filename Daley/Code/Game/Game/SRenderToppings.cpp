@@ -98,7 +98,7 @@ static float GetToppingOrientation(CRender const& render, ToppingDef const& topp
 static void AddToppingInstances(CRender const& render, ToppingList const& toppings, bool isProjectile, AssetManager const& assetManager,
 	SCRenderer& scRenderer)
 {
-	Renderer& renderer = *scRenderer.GetRenderer();
+	Renderer const& renderer = *scRenderer.GetRenderer();
 
 	for (int i = 0; i < toppings.GetCount(); ++i)
 	{

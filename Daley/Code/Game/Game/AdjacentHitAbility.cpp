@@ -113,7 +113,7 @@ void AdjacentHitAbility::AddDebugVerts(VertexBuffer& vbo, SystemContext const& c
     // Top Row
 	for (int x = placeable->m_botLeftTile.x; x <= topRight.x; ++x)
 	{
-		AABB2 aabb = AABB2(Vec2((float) x, (float) topRight.y + 1.f), Vec2((float) x + 1.f, (float) topRight.y + 2.f));
+		AABB2 aabb = AABB2(Vec2(static_cast<float>(x), static_cast<float>(topRight.y) + 1.f), Vec2(static_cast<float>(x) + 1.f, static_cast<float>(topRight.y) + 2.f));
 		aabb.Translate(Vec2(StaticWorldSettings::s_worldOffsetX, StaticWorldSettings::s_worldOffsetY));
 		VertexUtils::AddVertsForAABB2(vbo, aabb, tint);
 	}
@@ -121,7 +121,7 @@ void AdjacentHitAbility::AddDebugVerts(VertexBuffer& vbo, SystemContext const& c
 	// Bottom Row
 	for (int x = placeable->m_botLeftTile.x; x <= topRight.x; ++x)
 	{
-		AABB2 aabb = AABB2(Vec2((float) x, (float) placeable->m_botLeftTile.y - 1.f), Vec2((float) x + 1.f, (float) placeable->m_botLeftTile.y));
+		AABB2 aabb = AABB2(Vec2(static_cast<float>(x), static_cast<float>(placeable->m_botLeftTile.y) - 1.f), Vec2(static_cast<float>(x) + 1.f, static_cast<float>(placeable->m_botLeftTile.y)));
 		aabb.Translate(Vec2(StaticWorldSettings::s_worldOffsetX, StaticWorldSettings::s_worldOffsetY));
 		VertexUtils::AddVertsForAABB2(vbo, aabb, tint);
 	}
@@ -129,7 +129,7 @@ void AdjacentHitAbility::AddDebugVerts(VertexBuffer& vbo, SystemContext const& c
     // Left Column
 	for (int y = placeable->m_botLeftTile.y; y <= topRight.y; ++y)
 	{
-		AABB2 aabb = AABB2(Vec2((float) placeable->m_botLeftTile.x - 1.f, (float) y), Vec2((float) placeable->m_botLeftTile.x, (float) y + 1.f));
+		AABB2 aabb = AABB2(Vec2(static_cast<float>(placeable->m_botLeftTile.x) - 1.f, static_cast<float>(y)), Vec2(static_cast<float>(placeable->m_botLeftTile.x), static_cast<float>(y) + 1.f));
 		aabb.Translate(Vec2(StaticWorldSettings::s_worldOffsetX, StaticWorldSettings::s_worldOffsetY));
 		VertexUtils::AddVertsForAABB2(vbo, aabb, tint);
 	}
@@ -137,7 +137,7 @@ void AdjacentHitAbility::AddDebugVerts(VertexBuffer& vbo, SystemContext const& c
     // Right Column
 	for (int y = placeable->m_botLeftTile.y; y <= topRight.y; ++y)
 	{
-		AABB2 aabb = AABB2(Vec2((float) topRight.x + 1.f, (float) y), Vec2((float) topRight.x + 2.f, (float) y + 1.f));
+		AABB2 aabb = AABB2(Vec2(static_cast<float>(topRight.x) + 1.f, static_cast<float>(y)), Vec2(static_cast<float>(topRight.x) + 2.f, static_cast<float>(y) + 1.f));
 		aabb.Translate(Vec2(StaticWorldSettings::s_worldOffsetX, StaticWorldSettings::s_worldOffsetY));
 		VertexUtils::AddVertsForAABB2(vbo, aabb, tint);
 	}

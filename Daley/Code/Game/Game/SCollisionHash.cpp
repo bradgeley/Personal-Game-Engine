@@ -230,31 +230,17 @@ void SCollisionHash::BuildEnemyBuckets(AdminSystem& ecs)
 
 
 //----------------------------------------------------------------------------------------------------------------------
-static void ValidateEnemyLayer(SystemContext const& context, EnemyLayer layer)
+static void ValidateSortedEnemies(SystemContext const& context, EnemyLayer layer, std::vector<EntityID> const& sortedEnemies)
 {
-    auto const& scCollision = context.GetSingletonConst<SCCollision>();
     auto const& collStorage = context.GetArrayStorageConst<CCollision>();
-    int numTiles = StaticWorldSettings::s_numTilesInWorld;
-
-    EnemyLayerBuckets const& buckets = scCollision.GetLayer(layer);
-    auto const& sortedEnemies = buckets.m_sortedEnemies;
-    auto const& bucketIndices = buckets.m_bucketIndices;
-
-    // An empty rarity layer's bucket indices aren't filled in, see EnemyLayerBuckets::m_bucketIndices
-    if (layer != EnemyLayer::All && sortedEnemies.empty())
-    {
-        return;
-    }
 
     // Track duplicates
     std::unordered_set<EntityID> seen;
     seen.reserve(sortedEnemies.size());
 
     int lastTile = -1;
-
-    for (int i = 0; i < sortedEnemies.size(); ++i)
+    for (EntityID const id : sortedEnemies)
     {
-        EntityID id = sortedEnemies[i];
         CCollision const& collision = collStorage[id];
 
         // Validate entity properties
@@ -267,7 +253,7 @@ static void ValidateEnemyLayer(SystemContext const& context, EnemyLayer layer)
         int tile = collision.m_spatialPartitionTileIndex;
 
         ASSERT_OR_DIE(tile >= 0, "Tile index is negative");
-        ASSERT_OR_DIE(tile < numTiles, "Tile index is out of range");
+        ASSERT_OR_DIE(tile < StaticWorldSettings::s_numTilesInWorld, "Tile index is out of range");
 
         // Validate sorting
         ASSERT_OR_DIE(tile >= lastTile, "Tiles are not sorted");
@@ -277,7 +263,29 @@ static void ValidateEnemyLayer(SystemContext const& context, EnemyLayer layer)
         auto [it, inserted] = seen.insert(id);
         ASSERT_OR_DIE(inserted, "Duplicate entity found");
     }
+}
 
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static void ValidateEnemyLayer(SystemContext const& context, EnemyLayer layer)
+{
+    auto const& scCollision = context.GetSingletonConst<SCCollision>();
+    auto const& collStorage = context.GetArrayStorageConst<CCollision>();
+    int numTiles = StaticWorldSettings::s_numTilesInWorld;
+
+    EnemyLayerBuckets const& buckets = scCollision.GetLayer(layer);
+    auto const& sortedEnemies = buckets.m_sortedEnemies;
+    auto const& bucketIndices = buckets.m_bucketIndices;
+    int const numEnemies = static_cast<int>(sortedEnemies.size());
+
+    // An empty rarity layer's bucket indices aren't filled in, see EnemyLayerBuckets::m_bucketIndices
+    if (layer != EnemyLayer::All && sortedEnemies.empty())
+    {
+        return;
+    }
+
+    ValidateSortedEnemies(context, layer, sortedEnemies);
 
     // Validate bucket indices
     for (int tile = 0; tile < numTiles; ++tile)
@@ -285,9 +293,9 @@ static void ValidateEnemyLayer(SystemContext const& context, EnemyLayer layer)
         int index = bucketIndices[tile];
 
         ASSERT_OR_DIE(index >= 0, "Bucket index is negative");
-        ASSERT_OR_DIE(index <= sortedEnemies.size(), "Bucket index is out of range");
+        ASSERT_OR_DIE(index <= numEnemies, "Bucket index is out of range");
 
-        if (index < sortedEnemies.size())
+        if (index < numEnemies)
         {
             CCollision const& collision = collStorage[sortedEnemies[index]];
 
@@ -296,28 +304,17 @@ static void ValidateEnemyLayer(SystemContext const& context, EnemyLayer layer)
         }
     }
 
-
-    // Validate that bucket indices point to the first entity of each tile
-    for (int i = 0; i < sortedEnemies.size();)
+    // Validate that bucket indices point to the first entity of each tile. They are sorted by tile, so that's wherever the
+    // tile isn't the same as the previous entity's.
+    int previousTile = -1;
+    for (int i = 0; i < numEnemies; ++i)
     {
-        EntityID id = sortedEnemies[i];
-        int tile = collStorage[id].m_spatialPartitionTileIndex;
-
-        ASSERT_OR_DIE(bucketIndices[tile] == i, "Bucket index does not point to the first entity of the tile");
-
-        int start = i;
-
-        while (i < sortedEnemies.size() &&
-               collStorage[sortedEnemies[i]].m_spatialPartitionTileIndex == tile)
+        int tile = collStorage[sortedEnemies[i]].m_spatialPartitionTileIndex;
+        if (tile != previousTile)
         {
-            ++i;
+            ASSERT_OR_DIE(bucketIndices[tile] == i, "Bucket index does not point to the first entity of the tile");
         }
-
-        // Everything in this range belongs to the same tile
-        for (int j = start; j < i; ++j)
-        {
-            ASSERT_OR_DIE(collStorage[sortedEnemies[j]].m_spatialPartitionTileIndex == tile, "Entity does not belong to the expected tile");
-        }
+        previousTile = tile;
     }
 }
 

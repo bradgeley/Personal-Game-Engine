@@ -207,7 +207,7 @@ void SRenderUI::RenderTowerPlacementPreview(SystemContext const& context, TowerP
 
 	// Write Dependencies
 	SCRenderer& scRenderer = context.GetSingleton<SCRenderer>();
-	Renderer& renderer = *scRenderer.GetRenderer();
+	Renderer const& renderer = *scRenderer.GetRenderer();
 	VertexBuffer& untexturedVerts = *renderer.GetVertexBuffer(scRenderer.m_immediateVBO);
 
 	EntityDef const* def = EntityDef::GetEntityDef(placementInfo.m_towerEntityName);
@@ -276,7 +276,7 @@ void SRenderUI::RenderSwirlPreview(SystemContext const& context, TowerSwirlReque
 
 	// Write Dependencies
 	SCRenderer& scRenderer = context.GetSingleton<SCRenderer>();
-	Renderer& renderer = *scRenderer.GetRenderer();
+	Renderer const& renderer = *scRenderer.GetRenderer();
 	VertexBuffer& untexturedVerts = *renderer.GetVertexBuffer(scRenderer.m_immediateVBO);
 
 	CPlaceable const* placeable = context.GetComponentConst<CPlaceable>(scInput.m_towerUnderCursor);
@@ -326,7 +326,7 @@ void SRenderUI::RenderToppingPreview(SystemContext const& context, ToppingDef co
 
 	// Write Dependencies
 	SCRenderer& scRenderer = context.GetSingleton<SCRenderer>();
-	Renderer& renderer = *scRenderer.GetRenderer();
+	Renderer const& renderer = *scRenderer.GetRenderer();
 	VertexBuffer& untexturedVerts = *renderer.GetVertexBuffer(scRenderer.m_immediateVBO);
 
 	for (auto it = context.Iterate<CPlaceable, CRender>(); it.IsValid(); ++it)

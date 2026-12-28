@@ -37,9 +37,9 @@ struct TileSelectorComponentDef
 struct NoiseRangeSelectorComponentDef : public TileSelectorComponentDef
 {
 	NoiseRangeSelectorComponentDef(XmlElement const* xmlElement);
-	~NoiseRangeSelectorComponentDef() = default;
+	~NoiseRangeSelectorComponentDef() override = default;
 
-	virtual TileSelectorComponent* MakeComponentInstance() const override;
+	TileSelectorComponent* MakeComponentInstance() const override;
 
 	Vec2 m_noiseRange = Vec2(0.f, 1.f);
 	NoiseParams m_noiseParams;
@@ -53,9 +53,9 @@ struct NoiseRangeSelectorComponentDef : public TileSelectorComponentDef
 struct NoisePeakSelectorComponentDef : public TileSelectorComponentDef
 {
 	NoisePeakSelectorComponentDef(XmlElement const* xmlElement);
-	~NoisePeakSelectorComponentDef() = default;
+	~NoisePeakSelectorComponentDef() override = default;
 
-	virtual TileSelectorComponent* MakeComponentInstance() const override;
+	TileSelectorComponent* MakeComponentInstance() const override;
 
 	NoiseParams m_noiseParams;
 };
@@ -68,9 +68,9 @@ struct NoisePeakSelectorComponentDef : public TileSelectorComponentDef
 struct DistanceFieldSelectorComponentDef : public TileSelectorComponentDef
 {
 	DistanceFieldSelectorComponentDef(XmlElement const* xmlElement);
-	~DistanceFieldSelectorComponentDef() = default;
+	~DistanceFieldSelectorComponentDef() override = default;
 
-	virtual TileSelectorComponent* MakeComponentInstance() const override;
+	TileSelectorComponent* MakeComponentInstance() const override;
 
 	IntVec2 m_distanceRange = IntVec2(0, 999);
 };

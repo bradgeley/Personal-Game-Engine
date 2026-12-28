@@ -10,8 +10,8 @@ struct SplitAbilityDef : public AbilityDef
 public:
 
 	explicit SplitAbilityDef(void const* xmlElement);
-	virtual Ability* MakeAbilityInstance() const override;
-	virtual AbilityDef* Copy() const override;
+	Ability* MakeAbilityInstance() const override;
+	AbilityDef* Copy() const override;
 
 public:
 

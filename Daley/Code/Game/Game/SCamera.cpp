@@ -89,7 +89,7 @@ void UpdateCameraAspect(SystemContext const& context)
 	float newCameraHeight = cameraDims.y;
 	float newCameraWidth = newCameraHeight * windowAspect;
 
-	float maxCameraWidth = camera.m_clampVisionToVisibleWorld ? (float) StaticWorldSettings::s_numVisibleWorldTilesX : (float) StaticWorldSettings::s_numPlayableWorldTilesX;
+	float maxCameraWidth = camera.m_clampVisionToVisibleWorld ? StaticWorldSettings::s_numVisibleWorldTilesX : StaticWorldSettings::s_numPlayableWorldTilesX;
 	if (newCameraWidth > maxCameraWidth)
 	{
 		newCameraHeight *= maxCameraWidth / newCameraWidth;
@@ -115,7 +115,7 @@ void UpdateCameraZoom(SystemContext const& context)
 	{
 		// 1 step at a time
 
-		float zoomDirection = MathUtils::Sign((float) camera.m_frameZoomDelta);
+		float zoomDirection = MathUtils::Sign(static_cast<float>(camera.m_frameZoomDelta));
 		Vec2 cameraDims = camera.m_worldCamera.GetOrthoDimensions2D();
 		float newCameraHeight = cameraDims.y - (zoomDirection * StaticGameSettings::s_cameraZoomRatioPerStep * cameraDims.y);
 		newCameraHeight = MathUtils::Clamp(newCameraHeight, StaticGameSettings::s_minCameraHeight, StaticGameSettings::s_maxCameraHeight);
@@ -234,5 +234,5 @@ void SetUICameraBounds(SCCamera& camera, IntVec2 const& renderResolution, bool l
 		viewportDimensions.y = static_cast<int>(renderResolution.x / letterboxAspect);
 	}
 
-	camera.m_uiCamera.SetOrthoBounds2D(AABB2(Vec2::ZeroVector, Vec2((float) viewportDimensions.x, (float) viewportDimensions.y)));
+	camera.m_uiCamera.SetOrthoBounds2D(AABB2(Vec2::ZeroVector, Vec2(static_cast<float>(viewportDimensions.x), static_cast<float>(viewportDimensions.y))));
 }

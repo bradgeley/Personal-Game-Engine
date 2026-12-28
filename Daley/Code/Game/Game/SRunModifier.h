@@ -10,6 +10,6 @@ class SRunModifier : public System
 public:
 
     SRunModifier(Name name = "RunModifier", Rgba8 const& debugTint = Rgba8::Red) : System(name, debugTint) {};
-    virtual void Startup() override;
-    virtual void Run(SystemContext const& context) const override;
+    void Startup() override;
+    void Run(SystemContext const& context) const override;
 };

@@ -79,7 +79,7 @@ int AttributeDef::GetAttributeDefID(Name name)
         AttributeDef const* def = s_attributeDefs[i];
         if (def->m_name == name)
         {
-            return (int) i;
+            return static_cast<int>(i);
         }
     }
     return -1;

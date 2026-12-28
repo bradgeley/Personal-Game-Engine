@@ -19,8 +19,8 @@ TileDef::TileDef(XmlElement const* tileDefXmlElement)
 	bool isSolid = XmlUtils::ParseXmlAttribute(*tileDefXmlElement, "solid", true);
 	bool blocksTowers = XmlUtils::ParseXmlAttribute(*tileDefXmlElement, "blocksTowers", false);
 
-	m_tags |= isSolid		? (uint8_t) TileTag::Solid			: 0;
-	m_tags |= blocksTowers	? (uint8_t) TileTag::BlocksTowers	: 0;
+	m_tags |= isSolid		? static_cast<uint8_t>(TileTag::Solid)			: 0;
+	m_tags |= blocksTowers	? static_cast<uint8_t>(TileTag::BlocksTowers)	: 0;
 
 	m_tint = XmlUtils::ParseXmlAttribute(*tileDefXmlElement, "tint", m_tint);
 	m_cost = XmlUtils::ParseXmlAttribute(*tileDefXmlElement, "cost", m_cost);
@@ -90,7 +90,7 @@ TileDef const* TileDef::GetTileDef(Name tileName)
 //----------------------------------------------------------------------------------------------------------------------
 TileID TileDef::GetTileDefID(Name name)
 {
-	for (int i = 0; i < (int) s_tileDefs.size(); ++i)
+	for (int i = 0; i < static_cast<int>(s_tileDefs.size()); ++i)
 	{
 		auto& def = s_tileDefs[i];
 		if (def.m_name == name)

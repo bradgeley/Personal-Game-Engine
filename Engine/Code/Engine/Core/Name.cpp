@@ -79,14 +79,6 @@ Name::Name(const char* string) : Name(std::string_view(string))
 
 
 //----------------------------------------------------------------------------------------------------------------------
-Name::Name(Name const& other) : m_nameIndex(other.m_nameIndex)
-{
-
-}
-
-
-
-//----------------------------------------------------------------------------------------------------------------------
 bool Name::IsValid() const
 {
     return m_nameIndex != GetInvalidNameIndex();

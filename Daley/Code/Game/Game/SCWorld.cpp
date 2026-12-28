@@ -1,6 +1,5 @@
 // Bradley Christensen - 2022-2026
 #include "SCWorld.h"
-#include "EntityDef.h"
 #include "RenderDepth.h"
 #include "SCRenderer.h"
 #include "TileDef.h"
@@ -80,7 +79,7 @@ void SCWorld::GenerateVBO(Renderer& renderer, AssetManager& assetManager)
 		}
 		tile.SetVertsDirty(false);
 
-		TileDef const* tileDef = TileDef::GetTileDef((uint8_t) tile.m_id);
+		TileDef const* tileDef = TileDef::GetTileDef(static_cast<uint8_t>(tile.m_id));
 		ASSERT_OR_DIE(tileDef != nullptr, "Chunk::Generate - Failed to find TileDef for tile id.");
 
 		Vec2 mins = worldMins + Vec2(worldCoords.x, worldCoords.y) * StaticWorldSettings::s_tileWidth;
@@ -154,7 +153,7 @@ void SCWorld::GenerateLightmap(Renderer& renderer)
 		// Lightmap is only large enough to cover the visible world, so we need to use visible world relative coords
 		IntVec2 visibleWorldRelativeCoords = GetVisibleWorldRelativeCoords(worldCoords);
 		int tileIndex = m_tiles.GetIndexForCoords(worldCoords);
-		Tile& tile = m_tiles.GetRef(tileIndex);
+		Tile const& tile = m_tiles.GetRef(tileIndex);
 		pixelGrid.Set(visibleWorldRelativeCoords, Rgba8(tile.GetIndoorLighting255(), tile.GetOutdoorLighting255(), 0, 0));
 		return true; // keep iterating
 	});
@@ -448,7 +447,7 @@ uint8_t SCWorld::GetTileCost(int tileIndex) const
 	{
 		return tileDef->m_cost;
 	}
-	return (uint8_t) 255;
+	return static_cast<uint8_t>(255);
 }
 
 
@@ -656,9 +655,9 @@ void SCWorld::RefreshWalkableTiles()
 TagQuery SCWorld::GetWalkableTileTagQuery()
 {
 	TagQuery walkableQuery;
-	walkableQuery.m_hasAnyTags |= (uint8_t) TileTag::IsPath;
-	walkableQuery.m_hasAnyTags |= (uint8_t) TileTag::IsGoal;
-	walkableQuery.m_doesNotHaveAnyTags |= (uint8_t) TileTag::Solid;
+	walkableQuery.m_hasAnyTags |= static_cast<uint8_t>(TileTag::IsPath);
+	walkableQuery.m_hasAnyTags |= static_cast<uint8_t>(TileTag::IsGoal);
+	walkableQuery.m_doesNotHaveAnyTags |= static_cast<uint8_t>(TileTag::Solid);
 	return walkableQuery;
 }
 

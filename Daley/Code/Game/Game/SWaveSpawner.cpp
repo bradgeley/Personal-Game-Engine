@@ -1,8 +1,6 @@
 // Bradley Christensen - 2022-2026
 #include "SWaveSpawner.h"
 #include "BiomeDef.h"
-#include "CommonNames.h"
-#include "CTags.h"
 #include "EntityDef.h"
 #include "GameCommon.h"
 #include "MapGeneratorDef.h"
@@ -67,7 +65,7 @@ void SWaveSpawner::Run(SystemContext const& context) const
 		return;
 	}
 
-	if (waves.m_currentWaveIndex < waves.m_waves.size())
+	if (waves.m_currentWaveIndex < static_cast<int>(waves.m_waves.size()))
 	{
 		int numWavesStarted = waves.m_waveTimer.UpdateAndCount(context.m_deltaSeconds);
 		for (int waveIndex = 0; waveIndex < numWavesStarted; ++waveIndex)
@@ -79,7 +77,7 @@ void SWaveSpawner::Run(SystemContext const& context) const
 
 			waves.m_currentWaveIndex++;
 
-			if (waves.m_currentWaveIndex >= (int) waves.m_waves.size())
+			if (waves.m_currentWaveIndex >= static_cast<int>(waves.m_waves.size()))
 			{
 				// no more waves; stop even if the timer counted more this frame, or we'd index past the end
 				waves.m_waveTimer.ForceComplete();
@@ -89,7 +87,7 @@ void SWaveSpawner::Run(SystemContext const& context) const
 	}
 
 	// Update active streams
-	for (int streamIndex = (int) waves.m_activeStreams.size() - 1; streamIndex >= 0; --streamIndex)
+	for (int streamIndex = static_cast<int>(waves.m_activeStreams.size()) - 1; streamIndex >= 0; --streamIndex)
 	{
 		ActiveWaveStream& stream = waves.m_activeStreams[streamIndex];
 		int remainingSpawns = stream.m_entityStream.m_numEntities - stream.m_numSpawned;
@@ -107,7 +105,7 @@ void SWaveSpawner::Run(SystemContext const& context) const
 		float magicEnemyChance = stream.m_entityStream.m_magicEnemyChance; // Already includes the base chance (see LevelWaveGenModifiers)
 		float rareEnemyChance = stream.m_entityStream.m_rareEnemyChance;
 
-		for (int spawnIndex = 0; spawnIndex < (int) numSpawns; ++spawnIndex)
+		for (int spawnIndex = 0; spawnIndex < numSpawns; ++spawnIndex)
 		{
 			spawnInfo.m_randomSeed = scRunData.m_data->m_seed + waves.m_totalEnemiesSpawned;
 			spawnInfo.m_outlineTint = Rgba8::TransparentWhite;
@@ -160,7 +158,7 @@ void SWaveSpawner::Run(SystemContext const& context) const
 
 	waves.m_remainingEnemies = context.CountComponents<CEnemy>();
 
-	if (waves.m_activeStreams.size() == 0 && waves.m_currentWaveIndex == waves.m_waves.size() && waves.m_remainingEnemies == 0)
+	if (waves.m_activeStreams.size() == 0 && waves.m_currentWaveIndex == static_cast<int>(waves.m_waves.size()) && waves.m_remainingEnemies == 0)
 	{
 		// Waves are complete, including all active streams
 		waves.m_wavesFinished = true;
@@ -327,13 +325,73 @@ static Name GetRandomEnemyWithTags(std::vector<Name> const& tags, RandomNumberGe
 	std::vector<Name> matchingEnemies;
 	if (EntityDef::GetAllEntityDefsWithTags(tags, matchingEnemies))
 	{
-		int randomIndex = rng.GetRandomIntInRange(0, (int) matchingEnemies.size() - 1);
+		int randomIndex = rng.GetRandomIntInRange(0, static_cast<int>(matchingEnemies.size()) - 1);
 		return matchingEnemies[randomIndex];
 	}
 	else
 	{
 		ERROR_AND_DIE("GetRandomEnemyWithTags: No entity defs found.");
 	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static bool IsFixedWaveAtIndex(FixedWaveStreamDef const& fixedDef, int waveIndex, bool isBossMapLastWave)
+{
+	if (fixedDef.m_waveIndex == waveIndex || isBossMapLastWave)
+	{
+		return true;
+	}
+	return fixedDef.m_recurAfterNumWaves > 0 && waveIndex >= fixedDef.m_waveIndex && (waveIndex - fixedDef.m_waveIndex) % fixedDef.m_recurAfterNumWaves == 0;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+static WaveStream MakeWaveStream(LevelWaveGenDef const& waveGenDef, int waveIndex, int streamID, Name entityName, float numEntities, float overTimeSeconds)
+{
+	ASSERT_OR_DIE(EntityDef::GetEntityDef(entityName) != nullptr, StringUtils::StringF("Invalid entity name in wave def: %s", entityName.ToCStr()).c_str());
+
+	WaveStream stream;
+	stream.m_id = streamID;
+	stream.m_entityName = entityName;
+	stream.m_numEntities = MathUtils::Max(1, static_cast<int>(numEntities));
+	stream.m_overTimeSeconds = MathUtils::Max(0.f, overTimeSeconds);
+	stream.m_healthMultiplier = waveGenDef.GetHealthScaling(waveIndex);
+	stream.m_speedMultiplier = waveGenDef.GetSpeedScaling(waveIndex);
+	stream.m_magicEnemyChance = waveGenDef.GetMagicEnemyChance(waveIndex);
+	stream.m_rareEnemyChance = waveGenDef.GetRareEnemyChance(waveIndex);
+	stream.m_numMagicAffixes = waveGenDef.GetNumMagicAffixes(waveIndex);
+	stream.m_numRareAffixes = waveGenDef.GetNumRareAffixes(waveIndex);
+	return stream;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// The higher its weight, the more likely one is
+//
+static RandomWaveStreamDef const& ChooseRandomWaveDef(std::vector<RandomWaveStreamDef> const& randomWaves, RandomNumberGenerator& rng)
+{
+	float totalWeight = 0.f;
+	for (RandomWaveStreamDef const& randomDef : randomWaves)
+	{
+		totalWeight += randomDef.m_weight;
+	}
+
+	float roll = rng.GetRandomFloatInRange(0.f, totalWeight);
+	float cumulativeWeight = 0.f;
+	for (RandomWaveStreamDef const& randomDef : randomWaves)
+	{
+		cumulativeWeight += randomDef.m_weight;
+		if (roll <= cumulativeWeight)
+		{
+			return randomDef;
+		}
+	}
+
+	ERROR_AND_DIE("Failed to choose a random wave def.");
 }
 
 
@@ -368,32 +426,15 @@ void SWaveSpawner::GenerateWaves(SCWaves& waves, LevelWaveGenDef const& def, Run
 		Wave wave;
 
 		// Figure out if there is a fixed wave at this index
-		for (int fixedWaveIndex = 0; fixedWaveIndex < (int) waves.m_waveGenDef.m_fixedWaves.size(); ++fixedWaveIndex)
+		for (FixedWaveStreamDef const& fixedDef : waves.m_waveGenDef.m_fixedWaves)
 		{
-			FixedWaveStreamDef const& fixedDef = waves.m_waveGenDef.m_fixedWaves[fixedWaveIndex];
-
-			bool isMatchingWave = fixedDef.m_waveIndex == waveIndex;
-			bool isRecurringWave = fixedDef.m_recurAfterNumWaves > 0 && waveIndex >= fixedDef.m_waveIndex && (waveIndex - fixedDef.m_waveIndex) % fixedDef.m_recurAfterNumWaves == 0;
 			bool isBossMapLastWave = fixedDef.m_isBossMapLastWave && isBossMission && waveIndex == numWaves - 1;
-
-			if (isMatchingWave || isRecurringWave || isBossMapLastWave)
+			if (IsFixedWaveAtIndex(fixedDef, waveIndex, isBossMapLastWave))
 			{
-				WaveStream stream;
-				stream.m_id = waveStreamsPushed++;
-				stream.m_entityName = fixedDef.m_entityName;
-				ASSERT_OR_DIE(EntityDef::GetEntityDef(stream.m_entityName) != nullptr, StringUtils::StringF("Invalid entity name in fixed wave def: %s", stream.m_entityName.ToCStr()).c_str());
 				float streamEntitiesMultiplier = isBossMapLastWave ? 1.f : numEntitiesMultiplier; // Otherwise later maps would get several bosses
-				stream.m_numEntities = static_cast<int>(static_cast<float>(fixedDef.m_numEntities) * streamEntitiesMultiplier);
-				stream.m_numEntities = MathUtils::Max(1, stream.m_numEntities);
-				stream.m_overTimeSeconds = fixedDef.m_overTimeSeconds * oneOverSpawnRateMultiplier;
-				stream.m_overTimeSeconds = MathUtils::Max(0.f, stream.m_overTimeSeconds);
-				stream.m_healthMultiplier = waves.m_waveGenDef.GetHealthScaling(waveIndex);
-				stream.m_speedMultiplier = waves.m_waveGenDef.GetSpeedScaling(waveIndex);
-				stream.m_magicEnemyChance = waves.m_waveGenDef.GetMagicEnemyChance(waveIndex);
-				stream.m_rareEnemyChance = waves.m_waveGenDef.GetRareEnemyChance(waveIndex);
-				stream.m_numMagicAffixes = waves.m_waveGenDef.GetNumMagicAffixes(waveIndex);
-				stream.m_numRareAffixes = waves.m_waveGenDef.GetNumRareAffixes(waveIndex);
-				wave.m_waveStreams.push_back(stream);
+				float numEntities = static_cast<float>(fixedDef.m_numEntities) * streamEntitiesMultiplier;
+				float overTimeSeconds = fixedDef.m_overTimeSeconds * oneOverSpawnRateMultiplier;
+				wave.m_waveStreams.push_back(MakeWaveStream(waves.m_waveGenDef, waveIndex, waveStreamsPushed++, fixedDef.m_entityName, numEntities, overTimeSeconds));
 			}
 		}
 
@@ -406,47 +447,11 @@ void SWaveSpawner::GenerateWaves(SCWaves& waves, LevelWaveGenDef const& def, Run
 		ASSERT_OR_DIE(waves.m_waveGenDef.m_randomWaves.size() > 0, StringUtils::StringF("No random waves defined in wave gen def, and there was not a fixed wave for index %i.", waveIndex).c_str());
 
 		// No fixed wave, roll a random one
-
-		// Choose which random wave definition to use based on weights
-		float totalWeight = 0.f;
-		for (RandomWaveStreamDef const& randomDef : waves.m_waveGenDef.m_randomWaves)
-		{
-			totalWeight += randomDef.m_weight;
-		}
-
-		int chosenRandomDefIndex = -1;
-		float roll = rng.GetRandomFloatInRange(0.f, totalWeight);
-		float cumulativeWeight = 0.f;
-		for (int randomDefIndex = 0; randomDefIndex < (int) waves.m_waveGenDef.m_randomWaves.size(); ++randomDefIndex)
-		{
-			RandomWaveStreamDef const& randomDef = waves.m_waveGenDef.m_randomWaves[randomDefIndex];
-			cumulativeWeight += randomDef.m_weight;
-
-			if (roll <= cumulativeWeight)
-			{
-				chosenRandomDefIndex = randomDefIndex;
-				break;
-			}
-		}
-
-		ASSERT_OR_DIE(chosenRandomDefIndex != -1, "Failed to choose a random wave def.");
-
-		RandomWaveStreamDef const& randomDef = waves.m_waveGenDef.m_randomWaves[chosenRandomDefIndex];
-		WaveStream stream;
-		stream.m_id = waveStreamsPushed++;
-		stream.m_entityName = GetRandomEnemyWithTags(randomDef.m_enemyTags, rng);
-		ASSERT_OR_DIE(EntityDef::GetEntityDef(stream.m_entityName) != nullptr, StringUtils::StringF("Invalid entity name in fixed wave def: %s", stream.m_entityName.ToCStr()).c_str());
-		stream.m_numEntities = static_cast<int>(static_cast<float>(rng.GetRandomIntInRange(randomDef.m_minNumEntities, randomDef.m_maxNumEntities)) * numEntitiesMultiplier);
-		stream.m_numEntities = MathUtils::Max(1, stream.m_numEntities);
-		stream.m_overTimeSeconds = randomDef.m_overTimeSeconds * oneOverSpawnRateMultiplier;
-		stream.m_overTimeSeconds = MathUtils::Max(0.f, stream.m_overTimeSeconds);
-		stream.m_healthMultiplier = waves.m_waveGenDef.GetHealthScaling(waveIndex);
-		stream.m_speedMultiplier = waves.m_waveGenDef.GetSpeedScaling(waveIndex);
-		stream.m_magicEnemyChance = waves.m_waveGenDef.GetMagicEnemyChance(waveIndex);
-		stream.m_rareEnemyChance = waves.m_waveGenDef.GetRareEnemyChance(waveIndex);
-		stream.m_numMagicAffixes = waves.m_waveGenDef.GetNumMagicAffixes(waveIndex);
-		stream.m_numRareAffixes = waves.m_waveGenDef.GetNumRareAffixes(waveIndex);
-		wave.m_waveStreams.push_back(stream);
+		RandomWaveStreamDef const& randomDef = ChooseRandomWaveDef(waves.m_waveGenDef.m_randomWaves, rng);
+		Name entityName = GetRandomEnemyWithTags(randomDef.m_enemyTags, rng);
+		float numEntities = static_cast<float>(rng.GetRandomIntInRange(randomDef.m_minNumEntities, randomDef.m_maxNumEntities)) * numEntitiesMultiplier;
+		float overTimeSeconds = randomDef.m_overTimeSeconds * oneOverSpawnRateMultiplier;
+		wave.m_waveStreams.push_back(MakeWaveStream(waves.m_waveGenDef, waveIndex, waveStreamsPushed++, entityName, numEntities, overTimeSeconds));
 		waves.m_waves.push_back(wave);
 
 		numEntitiesMultiplier += waves.m_waveGenDef.m_waveGenModifiers.m_entityMultiplierIncreasePerWave;
@@ -517,7 +522,7 @@ void SWaveSpawner::GenerateEndlessWaves(SCWaves& waves, RunData const& runData, 
 	for (int i = bossWaveInterval - 1; i < maxEndlessWaves && !bossNames.empty(); i += bossWaveInterval)
 	{
 		FixedWaveStreamDef bossWave;
-		bossWave.m_entityName = bossNames[Noise::GetRandomIntInRange(0, (int) bossNames.size() - 1, i, seed)];
+		bossWave.m_entityName = bossNames[Noise::GetRandomIntInRange(0, static_cast<int>(bossNames.size()) - 1, i, seed)];
 		bossWave.m_numEntities = 1;
 		bossWave.m_overTimeSeconds = 20.f;
 		bossWave.m_waveIndex = i;

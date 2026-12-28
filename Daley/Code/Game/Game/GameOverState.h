@@ -12,9 +12,9 @@ public:
 
 	GameOverState();
 
-	virtual void Exit(NamedProperties const& props) override;
-	virtual void Update(float deltaSeconds) override;
-	virtual void Render() const override;
+	void Exit(NamedProperties const& props) override;
+	void Update(float deltaSeconds) override;
+	void Render() const override;
 
 private:
 

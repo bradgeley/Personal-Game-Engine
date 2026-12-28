@@ -1,0 +1,28 @@
+# The static analysis that BuildScripts/BuildAndCheck.ps1 runs. Only the checks that brad wants fixed are on. Everything else is
+# off on purpose, so don't add families like bugprone-* or modernize-*, which are mostly noise here.
+Checks: >
+  -*,
+  clang-diagnostic-defaulted-function-deleted,
+  clang-diagnostic-delete-non-abstract-non-virtual-dtor,
+  clang-diagnostic-sign-compare,
+  clang-diagnostic-unused-but-set-variable,
+  clang-diagnostic-unused-private-field,
+  clang-diagnostic-unused-variable,
+  cppcoreguidelines-virtual-class-destructor,
+  misc-const-correctness,
+  misc-include-cleaner,
+  modernize-avoid-c-style-cast,
+  modernize-use-override,
+  performance-unnecessary-value-param,
+  readability-function-cognitive-complexity
+HeaderFilterRegex: '[/\\]Code[/\\]Game[/\\]'
+CheckOptions:
+  # Only references that never change what they refer to. On plain variables, const is extra noise.
+  misc-const-correctness.AnalyzeReferences: true
+  misc-const-correctness.AnalyzeValues: false
+  misc-const-correctness.AnalyzePointers: false
+  # Only unused includes. The ignored ones are used for what they include, or only on some platforms.
+  misc-include-cleaner.MissingIncludes: false
+  misc-include-cleaner.IgnoreHeaders: '.*All[A-Za-z]+\.h;.*EngineBuildPreferences\.h;.*[Ww]indows\.h'
+  readability-function-cognitive-complexity.Threshold: 25
+  readability-function-cognitive-complexity.IgnoreMacros: true

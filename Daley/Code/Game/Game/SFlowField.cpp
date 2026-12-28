@@ -129,7 +129,7 @@ inline void MinWalkableNeighborDistance(int neighborIndex, FlowField const& flow
 //----------------------------------------------------------------------------------------------------------------------
 float CalculateDistance_Dijkstra(int tileIndex, FlowField const& flowField)
 {
-    int cost = (int) flowField.m_costField.Get(tileIndex);
+    int cost = static_cast<int>(flowField.m_costField.Get(tileIndex));
     float minNeighborDistance = StaticWorldSettings::s_maximumFlowDistance;
 
     int neighborIndex = -1;
@@ -150,7 +150,7 @@ float CalculateDistance_Dijkstra(int tileIndex, FlowField const& flowField)
         MinWalkableNeighborDistance(neighborIndex, flowField, minNeighborDistance);
     }
 
-    float result = minNeighborDistance + (float) cost;
+    float result = minNeighborDistance + static_cast<float>(cost);
     return result;
 }
 
@@ -159,7 +159,7 @@ float CalculateDistance_Dijkstra(int tileIndex, FlowField const& flowField)
 //----------------------------------------------------------------------------------------------------------------------
 float CalculateDistance_FMM(int tileIndex, FlowField const& flowField)
 {
-    int cost = (int) flowField.m_costField.Get(tileIndex);
+    int cost = static_cast<int>(flowField.m_costField.Get(tileIndex));
 
     float dx = FLT_MAX; // dx = min( neighborWestDistance, neighborEastDistance );
     float dy = FLT_MAX; // dy = min( neighborNorthDistance, neighborSouthDistance );
@@ -191,7 +191,7 @@ float CalculateDistance_FMM(int tileIndex, FlowField const& flowField)
     // end
 
     float dxMinusDy = dx - dy;
-    float delta = 2.f * (float) (cost * cost) - dxMinusDy * dxMinusDy; // Not PowF: this runs per neighbor, and powf is a library call
+    float delta = 2.f * static_cast<float>(cost * cost) - dxMinusDy * dxMinusDy; // Not PowF: this runs per neighbor, and powf is a library call
 
     float result;
     if (delta >= 0)
