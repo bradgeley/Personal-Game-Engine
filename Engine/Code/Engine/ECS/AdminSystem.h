@@ -5,6 +5,7 @@
 #include "EntityID.h"
 #include "Engine/Core/ErrorUtils.h"
 #include "Engine/Core/Name.h"
+#include "Engine/Multithreading/JobDependencies.h"
 #include "SystemSubgraph.h"
 #include <vector>
 #include <unordered_map>
@@ -90,11 +91,13 @@ public:
 	template <typename CType>
 	void RegisterComponentSingleton();
 
-	int GetNumRegisteredComponents() const;
+	int GetNumRegisteredComponents() const; // Without singletons
+	int GetNumRegisteredSingletons() const;
 
 private:
 
 	void RegisterComponentBit(std::type_index typeIndex);
+	void RegisterSingletonBit(std::type_index typeIndex);
 
 //----------------------------------------------------------------------------------------------------------------------
 // CREATING/DESTROYING ENTITIES
@@ -165,7 +168,8 @@ public:
 //
 public:
 
-	inline BitMask GetComponentBit(std::type_index type) const { return m_componentBitMasks.at(type); }
+	inline BitMask GetComponentBit(std::type_index type) const { return m_componentBitMasks.at(type); } // Singletons don't have one
+	inline DependencyMask const& GetDependencyMask(std::type_index type) const { return m_dependencyMasks.at(type); } // Of a component or a singleton
 
 	template <typename CType>
 	CType* GetComponent(EntityID entityID) const;
@@ -285,6 +289,8 @@ protected:
 	std::unordered_map<std::type_index, BaseStorage*>	m_componentStorage;
 	std::unordered_map<BitMask, BaseStorage*>			m_componentStorageByBit; // Same storages keyed by component bit, for RemoveComponent(EntityID, BitMask). Not owning.
 	std::unordered_map<std::type_index, BitMask>		m_componentBitMasks;
+	std::unordered_map<std::type_index, DependencyMask>	m_dependencyMasks; // For both components and singletons, one bit each
+	int													m_numSingletons = 0;
 };
 
 
@@ -379,7 +385,7 @@ void AdminSystem::RegisterComponentSingleton()
 	if (m_componentStorage.find(typeIndex) == m_componentStorage.end())
 	{
 		m_componentStorage.emplace(typeIndex, new SingletonStorage<CType>());
-		RegisterComponentBit(typeIndex);
+		RegisterSingletonBit(typeIndex);
 	}
 }
 

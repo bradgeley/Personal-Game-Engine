@@ -2,7 +2,10 @@
 #include "pch.h"
 #include "Engine/Core/BinaryArchive.h"
 #include "Engine/ECS/AdminSystem.h"
+#include "Engine/ECS/System.h"
+#include "Engine/ECS/SystemContext.h"
 #include <gtest/gtest.h>
+#include <utility>
 #include <vector>
 
 
@@ -334,5 +337,139 @@ namespace TestAdminSystem
         // It's the real storage, not a copy
         m_ecs->GetStorage<TestSparse>()[e].m_value = 5;
         EXPECT_EQ(m_ecs->GetComponent<TestSparse>(e)->m_value, 5);
+    }
+
+
+    //----------------------------------------------------------------------------------------------------------------------
+    template <int Index>
+    struct TestNumberedComponent
+    {
+        int m_value = 0;
+    };
+
+    template <int Index>
+    struct TestNumberedSingleton
+    {
+        int m_value = Index;
+    };
+
+
+
+    //----------------------------------------------------------------------------------------------------------------------
+    template <int...Indices>
+    static void RegisterNumbered(AdminSystem& ecs, std::integer_sequence<int, Indices...>)
+    {
+        (ecs.RegisterComponentSingleton<TestNumberedSingleton<Indices>>(), ...);
+        (ecs.RegisterComponentMap<TestNumberedComponent<Indices>>(), ...);
+    }
+
+
+
+    //----------------------------------------------------------------------------------------------------------------------
+    struct SingletonReadingSystem : public System
+    {
+        virtual void Startup() override
+        {
+            AddReadDependencies<TestNumberedSingleton<0>>();
+            AddWriteDependencies<TestNumberedSingleton<1>, TestNumberedComponent<2>>();
+        }
+
+        virtual void Run(SystemContext const& context) const override
+        {
+            m_canReadRead = context.IsComponentAccessValid(typeid(TestNumberedSingleton<0>), false);
+            m_canWriteRead = context.IsComponentAccessValid(typeid(TestNumberedSingleton<0>), true);
+            m_canWriteWritten = context.IsComponentAccessValid(typeid(TestNumberedSingleton<1>), true);
+            m_canReadOtherSingleton = context.IsComponentAccessValid(typeid(TestNumberedSingleton<2>), false);
+            m_canReadOtherComponent = context.IsComponentAccessValid(typeid(TestNumberedComponent<0>), false);
+        }
+
+        mutable bool m_canReadRead = false;
+        mutable bool m_canWriteRead = true;
+        mutable bool m_canWriteWritten = false;
+        mutable bool m_canReadOtherSingleton = true;
+        mutable bool m_canReadOtherComponent = true;
+    };
+
+
+
+    //----------------------------------------------------------------------------------------------------------------------
+    // 40 of each, which is more than fits if they share their bits
+    //
+    class AdminSystemSingletonTest : public ::testing::Test
+    {
+    protected:
+
+        void SetUp() override
+        {
+            m_ecs = new AdminSystem();
+            g_ecs = m_ecs;
+            RegisterNumbered(*m_ecs, std::make_integer_sequence<int, 40>());
+        }
+
+        void TearDown() override
+        {
+            m_ecs->Shutdown();
+            delete m_ecs;
+            m_ecs = nullptr;
+            g_ecs = nullptr;
+        }
+
+        AdminSystem* m_ecs = nullptr;
+    };
+
+
+
+    //----------------------------------------------------------------------------------------------------------------------
+    TEST_F(AdminSystemSingletonTest, Singletons_DontUseComponentBits)
+    {
+        m_ecs->Startup();
+        EXPECT_EQ(m_ecs->GetNumRegisteredComponents(), 40);
+        EXPECT_EQ(m_ecs->GetNumRegisteredSingletons(), 40);
+
+        EntityID const e = m_ecs->CreateEntity();
+        m_ecs->AddComponent<TestNumberedComponent<39>>(e);
+        EXPECT_TRUE(m_ecs->HasComponent<TestNumberedComponent<39>>(e));
+        EXPECT_FALSE(m_ecs->HasComponent<TestNumberedComponent<0>>(e));
+        EXPECT_EQ(m_ecs->GetSingleton<TestNumberedSingleton<39>>().m_value, 39);
+    }
+
+
+
+    //----------------------------------------------------------------------------------------------------------------------
+    TEST_F(AdminSystemSingletonTest, Dependencies_EveryTypeHasItsOwn)
+    {
+        DependencyMask const& component = m_ecs->GetDependencyMask(typeid(TestNumberedComponent<5>));
+        DependencyMask const& singleton = m_ecs->GetDependencyMask(typeid(TestNumberedSingleton<5>));
+        DependencyMask const& otherSingleton = m_ecs->GetDependencyMask(typeid(TestNumberedSingleton<6>));
+        EXPECT_FALSE(component.IsEmpty());
+        EXPECT_FALSE(singleton.IsEmpty());
+        EXPECT_FALSE(component.Overlaps(singleton)) << "A component and a singleton should never share a dependency";
+        EXPECT_FALSE(singleton.Overlaps(otherSingleton));
+
+        JobDependencies const reads(singleton, DependencyMask());
+        JobDependencies const writes(DependencyMask(), singleton);
+        JobDependencies const writesOthers(DependencyMask(), component | otherSingleton);
+        JobDependencies const writesAll(DependencyMask(), DependencyMask::GetAll());
+        EXPECT_FALSE(reads.SharesDependencies(reads));
+        EXPECT_TRUE(reads.SharesDependencies(writes));
+        EXPECT_TRUE(writes.SharesDependencies(writes));
+        EXPECT_FALSE(writes.SharesDependencies(writesOthers));
+        EXPECT_TRUE(writesAll.SharesDependencies(reads));
+    }
+
+
+
+    //----------------------------------------------------------------------------------------------------------------------
+    TEST_F(AdminSystemSingletonTest, SystemContext_ChecksSingletonAccess)
+    {
+        SingletonReadingSystem* system = new SingletonReadingSystem();
+        m_ecs->RegisterSystem(system, 0);
+        m_ecs->Startup();
+        m_ecs->RunFrame(1.f);
+        EXPECT_TRUE(system->m_canReadRead);
+        EXPECT_FALSE(system->m_canWriteRead);
+        EXPECT_TRUE(system->m_canWriteWritten);
+        EXPECT_FALSE(system->m_canReadOtherSingleton);
+        EXPECT_FALSE(system->m_canReadOtherComponent);
     }
 }

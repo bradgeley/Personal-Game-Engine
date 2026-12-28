@@ -2,6 +2,7 @@
 #pragma once
 #include "Engine/Renderer/Rgba8.h"
 #include "Engine/Core/Name.h"
+#include "Engine/Multithreading/JobDependencies.h"
 #include "Config.h"
 #include <typeindex>
 
@@ -49,8 +50,8 @@ public:
 	Name GetName() const											{ return m_name; }
 	Rgba8 const& GetDebugTint() const;
 
-	BitMask const& GetReadDependencies() const; 
-	BitMask const& GetWriteDependencies() const;
+	DependencyMask const& GetReadDependencies() const;
+	DependencyMask const& GetWriteDependencies() const;
 
 protected:
 
@@ -64,7 +65,7 @@ protected:
 
 private:
 
-	BitMask GetComponentBitInternal(std::type_index type) const;
+	DependencyMask GetDependencyMaskInternal(std::type_index type) const;
 
 protected:
 
@@ -78,8 +79,8 @@ protected:
 
 	int					m_localPriority				= -1;
 	int					m_globalPriority			= -1;
-	BitMask				m_readDependenciesBitMask	= 0;
-	BitMask				m_writeDependenciesBitMask	= 0;
+	DependencyMask		m_readDependencies;
+	DependencyMask		m_writeDependencies;
 };
 
 
@@ -88,7 +89,7 @@ protected:
 template<typename...CTypes>
 void System::AddWriteDependencies()
 {
-	(m_writeDependenciesBitMask |= ... |= GetComponentBitInternal(std::type_index(typeid(CTypes))));
+	(m_writeDependencies |= ... |= GetDependencyMaskInternal(std::type_index(typeid(CTypes))));
 }
 
 
@@ -97,5 +98,5 @@ void System::AddWriteDependencies()
 template<typename...CTypes>
 void System::AddReadDependencies()
 {
-	(m_readDependenciesBitMask |= ... |= GetComponentBitInternal(std::type_index(typeid(CTypes))));
+	(m_readDependencies |= ... |= GetDependencyMaskInternal(std::type_index(typeid(CTypes))));
 }

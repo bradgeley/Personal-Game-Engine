@@ -29,17 +29,17 @@ Rgba8 const& System::GetDebugTint() const
 
 
 //----------------------------------------------------------------------------------------------------------------------
-BitMask const& System::GetReadDependencies() const
+DependencyMask const& System::GetReadDependencies() const
 {
-	return m_readDependenciesBitMask;
+	return m_readDependencies;
 }
 
 
 
 //----------------------------------------------------------------------------------------------------------------------
-BitMask const& System::GetWriteDependencies() const
+DependencyMask const& System::GetWriteDependencies() const
 {
-	return m_writeDependenciesBitMask;
+	return m_writeDependencies;
 }
 
 
@@ -47,13 +47,13 @@ BitMask const& System::GetWriteDependencies() const
 //----------------------------------------------------------------------------------------------------------------------
 void System::AddWriteAllDependencies()
 {
-	m_writeDependenciesBitMask = ~(BitMask) 0;
+	m_writeDependencies = DependencyMask::GetAll();
 }
 
 
 
 //----------------------------------------------------------------------------------------------------------------------
-BitMask System::GetComponentBitInternal(std::type_index type) const
+DependencyMask System::GetDependencyMaskInternal(std::type_index type) const
 {
-	return g_ecs->GetComponentBit(type);
+	return g_ecs->GetDependencyMask(type);
 }

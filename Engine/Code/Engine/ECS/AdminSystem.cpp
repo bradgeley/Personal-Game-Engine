@@ -68,6 +68,8 @@ void AdminSystem::Shutdown()
 	m_componentStorage.clear();
 	m_componentStorageByBit.clear();
 	m_componentBitMasks.clear();
+	m_dependencyMasks.clear();
+	m_numSingletons = 0;
 	
 	delete m_systemScheduler;
 	m_systemScheduler = nullptr;
@@ -351,6 +353,14 @@ int AdminSystem::GetNumRegisteredComponents() const
 
 
 //----------------------------------------------------------------------------------------------------------------------
+int AdminSystem::GetNumRegisteredSingletons() const
+{
+	return m_numSingletons;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 void AdminSystem::RegisterComponentBit(std::type_index typeIndex)
 {
 	auto bitIt = m_componentBitMasks.find(typeIndex);
@@ -362,6 +372,7 @@ void AdminSystem::RegisterComponentBit(std::type_index typeIndex)
 		size_t componentIndex = m_componentBitMasks.size();
 		BitMask bitMask = ((BitMask) 1 << componentIndex);
 		bitIt = m_componentBitMasks.emplace(typeIndex, bitMask).first;
+		m_dependencyMasks.emplace(typeIndex, DependencyMask(bitMask));
 	}
 
 	// Keep the bit -> storage lookup in sync. Resources registered by type have a bit but no storage.
@@ -370,6 +381,21 @@ void AdminSystem::RegisterComponentBit(std::type_index typeIndex)
 	{
 		m_componentStorageByBit[bitIt->second] = storageIt->second;
 	}
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Only for read and write dependencies, so singletons don't use up any of the bits for components
+//
+void AdminSystem::RegisterSingletonBit(std::type_index typeIndex)
+{
+	constexpr int maxSingletons = sizeof(DependencyMask::m_singletons) * 8;
+	ASSERT_OR_DIE(m_numSingletons < maxSingletons, "Max number of singletons reached.");
+
+	uint64_t const singletonBit = (uint64_t) 1 << m_numSingletons;
+	m_dependencyMasks.emplace(typeIndex, DependencyMask(0, singletonBit));
+	++m_numSingletons;
 }
 
 

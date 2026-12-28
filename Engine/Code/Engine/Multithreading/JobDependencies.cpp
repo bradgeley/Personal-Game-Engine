@@ -4,7 +4,66 @@
 
 
 //----------------------------------------------------------------------------------------------------------------------
-JobDependencies::JobDependencies(uint64_t const& readDeps, uint64_t const& writeDeps) : m_readDependencies(readDeps), m_writeDependencies(writeDeps)
+DependencyMask::DependencyMask(uint64_t components, uint64_t singletons) : m_components(components), m_singletons(singletons)
+{
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+DependencyMask DependencyMask::GetAll()
+{
+    return DependencyMask(UINT64_MAX, UINT64_MAX);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+bool DependencyMask::IsEmpty() const
+{
+    return m_components == 0 && m_singletons == 0;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+bool DependencyMask::Overlaps(DependencyMask const& other) const
+{
+    return (m_components & other.m_components) != 0 || (m_singletons & other.m_singletons) != 0;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+bool DependencyMask::Contains(DependencyMask const& other) const
+{
+    bool const hasComponents = (m_components & other.m_components) == other.m_components;
+    bool const hasSingletons = (m_singletons & other.m_singletons) == other.m_singletons;
+    return hasComponents && hasSingletons;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+DependencyMask DependencyMask::operator|(DependencyMask const& other) const
+{
+    return DependencyMask(m_components | other.m_components, m_singletons | other.m_singletons);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+DependencyMask& DependencyMask::operator|=(DependencyMask const& other)
+{
+    m_components |= other.m_components;
+    m_singletons |= other.m_singletons;
+    return *this;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+JobDependencies::JobDependencies(DependencyMask const& readDeps, DependencyMask const& writeDeps) : m_readDependencies(readDeps), m_writeDependencies(writeDeps)
 {
 }
 
@@ -13,17 +72,17 @@ JobDependencies::JobDependencies(uint64_t const& readDeps, uint64_t const& write
 //----------------------------------------------------------------------------------------------------------------------
 bool JobDependencies::SharesDependencies(JobDependencies const& other) const
 {
-    if ((m_writeDependencies & other.m_writeDependencies) != 0)
+    if (m_writeDependencies.Overlaps(other.m_writeDependencies))
     {
         return true;
     }
 
-    if ((m_writeDependencies & other.m_readDependencies) != 0)
+    if (m_writeDependencies.Overlaps(other.m_readDependencies))
     {
         return true;
     }
 
-    if ((m_readDependencies & other.m_writeDependencies) != 0)
+    if (m_readDependencies.Overlaps(other.m_writeDependencies))
     {
         return true;
     }

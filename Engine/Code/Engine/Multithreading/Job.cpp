@@ -87,7 +87,7 @@ bool Job::IsValid() const
 bool Job::HasDependencies() const
 {
     JobDependencies deps = GetJobDependencies();
-    return deps.m_readDependencies != 0 || deps.m_writeDependencies != 0;
+    return !deps.m_readDependencies.IsEmpty() || !deps.m_writeDependencies.IsEmpty();
 }
 
 

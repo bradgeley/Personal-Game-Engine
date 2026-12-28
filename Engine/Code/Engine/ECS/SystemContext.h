@@ -146,7 +146,7 @@ public:
     // ACCESS
     //
     bool IsComponentAccessValid(std::type_index componentType, bool isWriteAccess) const;
-    bool IsComponentAccessValid(BitMask componentBitMask, bool isWriteAccess) const;
+    bool IsAccessValid(DependencyMask const& dependencies, bool isWriteAccess) const;
     bool HasFullECSAccess() const;
 
     //----------------------------------------------------------------------------------------------------------------------

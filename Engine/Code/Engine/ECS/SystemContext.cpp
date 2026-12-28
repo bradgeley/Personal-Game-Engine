@@ -16,25 +16,24 @@ SystemContext::SystemContext(System* system, float deltaSeconds /*= 0.f*/) : m_s
 //----------------------------------------------------------------------------------------------------------------------
 bool SystemContext::IsComponentAccessValid(std::type_index componentType, bool isWriteAccess) const
 {
-	BitMask componentBit = g_ecs->GetComponentBit(componentType);
-	return IsComponentAccessValid(componentBit, isWriteAccess);
+	return IsAccessValid(g_ecs->GetDependencyMask(componentType), isWriteAccess);
 }
 
 
 
 //----------------------------------------------------------------------------------------------------------------------
-bool SystemContext::IsComponentAccessValid(BitMask componentBitMask, bool isWriteAccess) const
+bool SystemContext::IsAccessValid(DependencyMask const& dependencies, bool isWriteAccess) const
 {
 	// Every bit in the mask must be covered, not just one of them (matters when checking several component types at once)
-	BitMask writeDeps = m_system->GetWriteDependencies();
+	DependencyMask const& writeDeps = m_system->GetWriteDependencies();
 	if (isWriteAccess)
 	{
-		return (writeDeps & componentBitMask) == componentBitMask;
+		return writeDeps.Contains(dependencies);
 	}
 	else
 	{
-		BitMask readOrWriteDeps = writeDeps | m_system->GetReadDependencies();
-		return (readOrWriteDeps & componentBitMask) == componentBitMask;
+		DependencyMask const readOrWriteDeps = writeDeps | m_system->GetReadDependencies();
+		return readOrWriteDeps.Contains(dependencies);
 	}
 }
 
@@ -43,7 +42,7 @@ bool SystemContext::IsComponentAccessValid(BitMask componentBitMask, bool isWrit
 //----------------------------------------------------------------------------------------------------------------------
 bool SystemContext::HasFullECSAccess() const
 {
-    return m_system->GetWriteDependencies() == ~(BitMask) 0;
+    return m_system->GetWriteDependencies().Contains(DependencyMask::GetAll());
 }
 
 
