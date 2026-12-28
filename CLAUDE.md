@@ -89,6 +89,15 @@ negative, so move a radius that's subtracted from the distance to the limit's si
 ## Includes
 After a refactor, remove the includes that a file doesn't need anymore, to keep compile times down.
 
+Includes that only one platform uses, such as the browser build, go inside the same `#if` as the code that needs them. Then it's clear what
+they're for, and nobody removes them because the Windows build doesn't use them.
+
+```cpp
+#if defined(__EMSCRIPTEN__)
+	#include <emscripten.h>
+#endif
+```
+
 ## Building and checking
 Claude builds a game with `BuildScripts\BuildAndCheck.ps1 -Game Daley` instead of calling MSBuild. It also runs the static analysis (clang-tidy), and
 exits with 1 if that finds anything. Fix everything that it reports, in new and old code. `-Configuration Debug` builds the other version, and
