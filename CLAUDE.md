@@ -16,9 +16,11 @@ Read a component with the matching `GetArrayStorage`, `GetPoolStorage` or `GetMa
 those calls whenever the registration changes. Pools and maps hold nothing for an entity without the component, so only index
 them with an entity that has it.
 
-A game only has 64 component slots, and tags take one each too. Singletons don't: they have 64 slots of their own, only for the read and
-write dependencies, because no entity ever has one. So keep one-off components to a minimum: put new data in a component that already
-fits, unless a separate one makes more sense. For example, a ship's thrusters could be part of the ship component.
+A game only has 64 component slots, and tags take one each too. Singletons don't: they have 64 slots of their own, only for the read
+and write dependencies, because no entity ever has one. A game with at most 32 of either can define `ECS_USE_32_BIT_COMPONENT_MASK` or
+`ECS_USE_32_BIT_SINGLETON_MASK` in its `EngineBuildPreferences.h`, which are separate settings. So keep one-off components to a
+minimum: put new data in a component that already fits, unless a separate one makes more sense. For example, a ship's thrusters could
+be part of the ship component.
 
 ## Headers for components and systems
 New projects should have three headers that only include other headers: `AllComponents.h`, `AllSingletons.h` and `AllSystems.h`.

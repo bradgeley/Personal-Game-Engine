@@ -1,18 +1,18 @@
 ﻿// Bradley Christensen - 2022-2026
 #pragma once
-#include <cstdint>
+#include "Engine/ECS/Config.h"
 
 
 
 //----------------------------------------------------------------------------------------------------------------------
-// What a job reads or writes, one bit for each thing. The ECS gives components and singletons their own 64 bits each
+// What a job reads or writes, one bit for each thing. The ECS gives components and singletons their own bits
 //
 struct DependencyMask
 {
 public:
 
     DependencyMask() = default;
-    DependencyMask(uint64_t components, uint64_t singletons = 0);
+    DependencyMask(BitMask components, SingletonBitMask singletons = 0);
 
     static DependencyMask GetAll();
 
@@ -24,8 +24,8 @@ public:
 
 public:
 
-    uint64_t m_components   = 0;
-    uint64_t m_singletons   = 0;
+    BitMask             m_components   = 0;
+    SingletonBitMask    m_singletons   = 0;
 };
 
 

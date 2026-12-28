@@ -5,6 +5,7 @@
 #include "Engine/ECS/System.h"
 #include "Engine/ECS/SystemContext.h"
 #include <gtest/gtest.h>
+#include <algorithm>
 #include <utility>
 #include <vector>
 
@@ -393,8 +394,10 @@ namespace TestAdminSystem
 
 
     //----------------------------------------------------------------------------------------------------------------------
-    // 40 of each, which is more than fits if they share their bits
+    // More than half of what fits for each, so it's too many if they share their bits
     //
+    constexpr int NUM_OF_EACH = static_cast<int>(std::min(sizeof(BitMask), sizeof(SingletonBitMask))) * 5;
+
     class AdminSystemSingletonTest : public ::testing::Test
     {
     protected:
@@ -403,7 +406,7 @@ namespace TestAdminSystem
         {
             m_ecs = new AdminSystem();
             g_ecs = m_ecs;
-            RegisterNumbered(*m_ecs, std::make_integer_sequence<int, 40>());
+            RegisterNumbered(*m_ecs, std::make_integer_sequence<int, NUM_OF_EACH>());
         }
 
         void TearDown() override
@@ -423,14 +426,14 @@ namespace TestAdminSystem
     TEST_F(AdminSystemSingletonTest, Singletons_DontUseComponentBits)
     {
         m_ecs->Startup();
-        EXPECT_EQ(m_ecs->GetNumRegisteredComponents(), 40);
-        EXPECT_EQ(m_ecs->GetNumRegisteredSingletons(), 40);
+        EXPECT_EQ(m_ecs->GetNumRegisteredComponents(), NUM_OF_EACH);
+        EXPECT_EQ(m_ecs->GetNumRegisteredSingletons(), NUM_OF_EACH);
 
         EntityID const e = m_ecs->CreateEntity();
-        m_ecs->AddComponent<TestNumberedComponent<39>>(e);
-        EXPECT_TRUE(m_ecs->HasComponent<TestNumberedComponent<39>>(e));
+        m_ecs->AddComponent<TestNumberedComponent<NUM_OF_EACH - 1>>(e);
+        EXPECT_TRUE(m_ecs->HasComponent<TestNumberedComponent<NUM_OF_EACH - 1>>(e));
         EXPECT_FALSE(m_ecs->HasComponent<TestNumberedComponent<0>>(e));
-        EXPECT_EQ(m_ecs->GetSingleton<TestNumberedSingleton<39>>().m_value, 39);
+        EXPECT_EQ(m_ecs->GetSingleton<TestNumberedSingleton<NUM_OF_EACH - 1>>().m_value, NUM_OF_EACH - 1);
     }
 
 

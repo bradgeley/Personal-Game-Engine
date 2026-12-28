@@ -4,7 +4,7 @@
 
 
 //----------------------------------------------------------------------------------------------------------------------
-DependencyMask::DependencyMask(uint64_t components, uint64_t singletons) : m_components(components), m_singletons(singletons)
+DependencyMask::DependencyMask(BitMask components, SingletonBitMask singletons) : m_components(components), m_singletons(singletons)
 {
 }
 
@@ -13,7 +13,7 @@ DependencyMask::DependencyMask(uint64_t components, uint64_t singletons) : m_com
 //----------------------------------------------------------------------------------------------------------------------
 DependencyMask DependencyMask::GetAll()
 {
-    return DependencyMask(UINT64_MAX, UINT64_MAX);
+    return DependencyMask(~static_cast<BitMask>(0), ~static_cast<SingletonBitMask>(0));
 }
 
 

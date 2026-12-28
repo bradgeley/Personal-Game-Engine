@@ -21,6 +21,14 @@
 
 
 //----------------------------------------------------------------------------------------------------------------------
+// ECS. Without these, the masks have 64 bits
+//
+#define ECS_USE_32_BIT_COMPONENT_MASK // At most 32 components, tags included
+#define ECS_USE_32_BIT_SINGLETON_MASK
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 // Debugging
 //
 #if defined(_DEBUG)

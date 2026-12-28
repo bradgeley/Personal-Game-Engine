@@ -1,5 +1,6 @@
 // Bradley Christensen - 2022-2026
 #pragma once
+#include "Game/Framework/EngineBuildPreferences.h"
 #include <cstddef>
 #include <stdint.h>
 
@@ -24,4 +25,20 @@ constexpr float SYSTEM_MIN_TIME_STEP = 0.001f;
 
 //----------------------------------------------------------------------------------------------------------------------
 // Component bit mask, used to keep track of entity composition. Singletons aren't in it, because no entity ever has one
-typedef uint64_t BitMask; // Not size_t: that's 32 bits in the web build, too few for the game's components
+// A game with at most 32 components, tags included, can define ECS_USE_32_BIT_COMPONENT_MASK in EngineBuildPreferences.h
+#if defined(ECS_USE_32_BIT_COMPONENT_MASK)
+typedef uint32_t BitMask;
+#else
+typedef uint64_t BitMask; // Not size_t: that's 32 bits in the web build, too few for some games
+#endif
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Singletons have their own bits, only for the read and write dependencies of systems
+// A game with at most 32 singletons can define ECS_USE_32_BIT_SINGLETON_MASK in EngineBuildPreferences.h
+#if defined(ECS_USE_32_BIT_SINGLETON_MASK)
+typedef uint32_t SingletonBitMask;
+#else
+typedef uint64_t SingletonBitMask;
+#endif

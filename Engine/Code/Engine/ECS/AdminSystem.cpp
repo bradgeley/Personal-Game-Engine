@@ -367,7 +367,7 @@ void AdminSystem::RegisterComponentBit(std::type_index typeIndex)
 	if (bitIt == m_componentBitMasks.end())
 	{
 		constexpr int maxComponents = sizeof(BitMask) * 8;
-		ASSERT_OR_DIE(m_componentBitMasks.size() < maxComponents, "Max number of components reached.")
+		ASSERT_OR_DIE(m_componentBitMasks.size() < maxComponents, "Max number of components reached. See the bit masks in Engine/ECS/Config.h")
 
 		size_t componentIndex = m_componentBitMasks.size();
 		BitMask bitMask = ((BitMask) 1 << componentIndex);
@@ -391,9 +391,9 @@ void AdminSystem::RegisterComponentBit(std::type_index typeIndex)
 void AdminSystem::RegisterSingletonBit(std::type_index typeIndex)
 {
 	constexpr int maxSingletons = sizeof(DependencyMask::m_singletons) * 8;
-	ASSERT_OR_DIE(m_numSingletons < maxSingletons, "Max number of singletons reached.");
+	ASSERT_OR_DIE(m_numSingletons < maxSingletons, "Max number of singletons reached. See the bit masks in Engine/ECS/Config.h");
 
-	uint64_t const singletonBit = (uint64_t) 1 << m_numSingletons;
+	SingletonBitMask const singletonBit = static_cast<SingletonBitMask>(1) << m_numSingletons;
 	m_dependencyMasks.emplace(typeIndex, DependencyMask(0, singletonBit));
 	++m_numSingletons;
 }
