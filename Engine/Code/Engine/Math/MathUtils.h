@@ -124,6 +124,7 @@ namespace MathUtils
 	float	SqrtF(float val);
 	int		Abs(int val);
 	float	AbsF(float val);
+	constexpr float Square(float val) { return val * val; } // To compare with a squared length or distance
 	bool	IsNearlyEqual(float val, float comparison, float epsilon = 0.000001f);
 	bool	IsNearlyZero(float val, float epsilon = 0.000001f);
 

@@ -35,6 +35,23 @@ public:
     template <typename CType>
     CType const* GetComponentConst(GroupIter const& it) const;
 
+    // Only if you already know that the entity has the component, otherwise it's a crash
+    template <typename CType>
+    CType& GetComponentRef(EntityID entityID) const;
+
+    template <typename CType>
+    CType const& GetComponentRefConst(EntityID entityID) const;
+
+    template <typename CType>
+    CType& GetComponentRef(GroupIter const& it) const;
+
+    template <typename CType>
+    CType const& GetComponentRefConst(GroupIter const& it) const;
+
+    // Makes the component as if it was just added. The entity has to have it already, otherwise it's a crash
+    template <typename CType, typename ...Args>
+    void ReinitializeComponent(EntityID entityID, Args const& ...args) const;
+
     template <typename CType>
     CType* GetComponentUnsafe(EntityID entityID) const;
 
@@ -203,6 +220,56 @@ CType const* SystemContext::GetComponentConst(GroupIter const& it) const
 {
     ASSERT_OR_DIE(IsComponentAccessValid(typeid(CType), false), "SystemContext::GetComponentConst - Does not have read access.");
     return g_ecs->GetComponent<CType>(it);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+template <typename CType>
+CType& SystemContext::GetComponentRef(EntityID entityID) const
+{
+    ASSERT_OR_DIE(IsComponentAccessValid(typeid(CType), true), "SystemContext::GetComponentRef - Does not have write access.");
+    return g_ecs->GetComponentRef<CType>(entityID);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+template <typename CType>
+CType const& SystemContext::GetComponentRefConst(EntityID entityID) const
+{
+    ASSERT_OR_DIE(IsComponentAccessValid(typeid(CType), false), "SystemContext::GetComponentRefConst - Does not have read access.");
+    return g_ecs->GetComponentRef<CType>(entityID);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+template <typename CType>
+CType& SystemContext::GetComponentRef(GroupIter const& it) const
+{
+    ASSERT_OR_DIE(IsComponentAccessValid(typeid(CType), true), "SystemContext::GetComponentRef - Does not have write access.");
+    return g_ecs->GetComponentRef<CType>(it);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+template <typename CType>
+CType const& SystemContext::GetComponentRefConst(GroupIter const& it) const
+{
+    ASSERT_OR_DIE(IsComponentAccessValid(typeid(CType), false), "SystemContext::GetComponentRefConst - Does not have read access.");
+    return g_ecs->GetComponentRef<CType>(it);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+template <typename CType, typename ...Args>
+void SystemContext::ReinitializeComponent(EntityID entityID, Args const& ...args) const
+{
+    ASSERT_OR_DIE(IsComponentAccessValid(typeid(CType), true), "SystemContext::ReinitializeComponent - Does not have write access.");
+    g_ecs->ReinitializeComponent<CType>(entityID, args...);
 }
 
 

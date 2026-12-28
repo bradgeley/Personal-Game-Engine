@@ -561,6 +561,16 @@ void WebGLRenderer::CreateDevice()
 	glBindVertexArray(vertexArray);
 	m_vertexArray = vertexArray;
 
+	GLuint nullTexture = 0;
+	glGenTextures(1, &nullTexture);
+	glActiveTexture(GL_TEXTURE0);
+	glBindTexture(GL_TEXTURE_2D, nullTexture);
+	static constexpr uint8_t s_nullTexel[4] = { 0, 0, 0, 0 };
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, s_nullTexel);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 0);
+	glBindTexture(GL_TEXTURE_2D, 0);
+	m_nullTexture = nullTexture;
+
 	glDisable(GL_SCISSOR_TEST);
 	glDisable(GL_STENCIL_TEST);
 }
@@ -599,6 +609,12 @@ void WebGLRenderer::DestroyDevice()
 		GLuint vertexArray = (GLuint) m_vertexArray;
 		glDeleteVertexArrays(1, &vertexArray);
 		m_vertexArray = 0;
+	}
+	if (m_nullTexture != 0)
+	{
+		GLuint nullTexture = (GLuint) m_nullTexture;
+		glDeleteTextures(1, &nullTexture);
+		m_nullTexture = 0;
 	}
 
 	if (m_context != 0)
@@ -711,7 +727,7 @@ void WebGLRenderer::FlushTextures()
 	for (int slot = 0; slot < MAX_WEBGL_TEXTURE_SLOTS; ++slot)
 	{
 		WebGLTexture* texture = dynamic_cast<WebGLTexture*>(GetBoundTexture(slot));
-		uint32_t handle = texture ? texture->GetOrUploadHandle() : 0;
+		uint32_t handle = texture ? texture->GetOrUploadHandle() : m_nullTexture;
 		if (handle != m_boundTextureHandles[slot])
 		{
 			glActiveTexture(GL_TEXTURE0 + (GLenum) slot);

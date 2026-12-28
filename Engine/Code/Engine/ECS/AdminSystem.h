@@ -3,6 +3,7 @@
 #include "ComponentStorage.h"
 #include "GroupIter.h"
 #include "EntityID.h"
+#include "Engine/Core/ErrorUtils.h"
 #include "Engine/Core/Name.h"
 #include "SystemSubgraph.h"
 #include <vector>
@@ -171,6 +172,17 @@ public:
 
 	template <typename CType>
 	CType* GetComponent(GroupIter const& it) const;
+
+	// Only if you already know that the entity has the component, otherwise it's a crash
+	template <typename CType>
+	CType& GetComponentRef(EntityID entityID) const;
+
+	template <typename CType>
+	CType& GetComponentRef(GroupIter const& it) const;
+
+	// Makes the component as if it was just added. The entity has to have it already, otherwise it's a crash
+	template <typename CType, typename ...Args>
+	void ReinitializeComponent(EntityID entityID, Args const& ...args) const;
 
 	template <typename CType>
 	CType* GetComponentUnsafe(EntityID entityID) const;
@@ -495,6 +507,36 @@ template<typename CType>
 inline CType* AdminSystem::GetComponent(GroupIter const& it) const
 {
 	return GetComponent<CType>(it.GetEntityID());
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+template <typename CType>
+CType& AdminSystem::GetComponentRef(EntityID entityID) const
+{
+	CType* component = GetComponent<CType>(entityID);
+	ASSERT_OR_DIE(component != nullptr, "AdminSystem::GetComponentRef - The entity doesn't have this component.");
+	return *component;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+template <typename CType>
+CType& AdminSystem::GetComponentRef(GroupIter const& it) const
+{
+	return GetComponentRef<CType>(it.GetEntityID());
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+template <typename CType, typename ...Args>
+void AdminSystem::ReinitializeComponent(EntityID entityID, Args const& ...args) const
+{
+	CType& component = GetComponentRef<CType>(entityID);
+	component = CType(args...);
 }
 
 

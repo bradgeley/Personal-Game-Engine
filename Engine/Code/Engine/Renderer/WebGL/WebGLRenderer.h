@@ -112,6 +112,7 @@ private:
 	std::string m_canvasSelector = "#canvas";
 	uint32_t m_vertexArray = 0;
 	uint32_t m_sampler = 0;
+	uint32_t m_nullTexture = 0; // For slots without a texture. It reads as all 0 like in D3D and Vulkan, but unbound WebGL textures have an alpha of 1
 	float m_maxSupportedAnisotropy = 0.f;
 	int m_numEnabledAttributes = 0;
 

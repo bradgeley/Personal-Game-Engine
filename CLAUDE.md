@@ -28,3 +28,67 @@ singleton and system on its own. Add each new one to the matching file.
 Only include them in files that need nearly everything, such as the ones that register or save it all. Everything else includes
 just what it uses. For an example, see `Daley/Code/Game/Game/AllComponents.h` and `AllSystems.h`, where the singletons file is
 named `AllSingletonComponents.h`.
+
+## Getting components
+Get a component or a singleton through a reference on a line above where it's used, so it has a name. When you already know that
+the entity has it, use `GetComponentRef` (or `GetComponentRefConst` in a system). It's a crash if the entity doesn't have it, so use
+`GetComponent` and check for null when it might not.
+
+```cpp
+// Bad
+if (g_ecs->GetComponent<CTransform>(asteroid)->m_pos.GetDistanceSquaredTo(cameraPos) > MathUtils::Square(maxDistance))
+
+// Good
+CTransform const& transform = g_ecs->GetComponentRef<CTransform>(asteroid);
+if (transform.m_pos.GetDistanceSquaredTo(cameraPos) > MathUtils::Square(maxDistance))
+```
+
+Put all the component and singleton access of a block together, with an empty line after it:
+
+```cpp
+SCScore& score = g_ecs->GetSingleton<SCScore>();
+CHealth& health = g_ecs->GetComponentRef<CHealth>(enemy);
+CReward const& reward = g_ecs->GetComponentRef<CReward>(enemy);
+
+health.m_current = 0.f;
+score.m_points += reward.m_points;
+```
+
+Only get what is needed at that point, because each one can be a cache miss. If an early return doesn't need a component, get it after
+the return, and if only one branch needs it, get it inside that branch.
+
+To start a component over, use `ReinitializeComponent` instead of getting it only to assign a new one. It takes the same values as the
+constructor: `context.ReinitializeComponent<CHealth>(enemy, maxHealth);`
+
+To go through every entity with a component, use `Iterate` or `IterateAll`. Don't gather their IDs in a vector first, because that's
+an allocation. It's safe to destroy the entity that the iterator is at.
+
+## Keep lines simple
+A line does one thing. Give the values that it needs a name on the lines above, instead of putting calls inside calls, or calls and
+conditions inside a `? :`. Never put a `? :` inside another one.
+
+```cpp
+// Bad
+return enemy.m_isStunned && isInRange ? enemy.m_lastPos : FindClosest(enemies, g_ecs->GetSingleton<SCPlayer>().GetPos());
+
+// Good
+if (enemy.m_isStunned && isInRange)
+{
+	return enemy.m_lastPos;
+}
+SCPlayer const& player = g_ecs->GetSingleton<SCPlayer>();
+Vec2 const playerPos = player.GetPos();
+return FindClosest(enemies, playerPos);
+```
+
+## Comparing distances
+When it only matters if a distance or a length is above or below a limit, or which one is closest, compare the squares:
+`GetDistanceSquaredTo` or `GetLengthSquared` with `MathUtils::Square(limit)`. That saves a square root. The limit can't be
+negative, so move a radius that's subtracted from the distance to the limit's side.
+
+## Includes
+After a refactor, remove the includes that a file doesn't need anymore, to keep compile times down.
+
+## Tuning values
+Values that somebody would want to tune go in one header for the whole game, sorted into categories, instead of at the top of each
+.cpp file. Things like UI layout, file paths and technical limits can stay in the file that uses them.
