@@ -368,6 +368,7 @@ namespace TestAssetManager
             JobSystemConfig jobConfig;
             jobConfig.m_deditatedLoadingWorker = true;
             jobConfig.m_threadCount = 4;
+            jobConfig.m_numLoadingWorkers = 1; // So a held load keeps the others waiting in the queue
             g_jobSystem = new JobSystem(jobConfig);
             g_jobSystem->Startup();
             m_jobSystem = g_jobSystem;

@@ -363,6 +363,7 @@
     <ClCompile Include="Renderer\RenderTarget.cpp" />
     <ClCompile Include="Renderer\Rgba8.cpp" />
     <ClCompile Include="Renderer\Shader.cpp" />
+    <ClCompile Include="Renderer\ShaderCache.cpp" />
     <ClCompile Include="Renderer\Texture.cpp" />
     <ClCompile Include="Renderer\VertexBuffer.cpp" />
     <ClCompile Include="Renderer\VertexUtils.cpp" />
@@ -519,6 +520,7 @@
     <ClInclude Include="Renderer\RenderTarget.h" />
     <ClInclude Include="Renderer\Rgba8.h" />
     <ClInclude Include="Renderer\Shader.h" />
+    <ClInclude Include="Renderer\ShaderCache.h" />
     <ClInclude Include="Renderer\Swapchain.h" />
     <ClInclude Include="Renderer\Texture.h" />
     <ClInclude Include="Renderer\VertexBuffer.h" />

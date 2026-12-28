@@ -36,7 +36,7 @@ public:
 
 protected:
 
-	bool CreateInputLayout(void* byteCode, size_t byteCodeSize);
+	bool CreateInputLayout(void const* byteCode, size_t byteCodeSize);
 
 protected:
 

@@ -82,6 +82,7 @@ namespace TestJobSystem
             JobSystemConfig config;
             config.m_threadCount = threadCount;
             config.m_deditatedLoadingWorker = dedicatedLoadingWorker;
+            config.m_numLoadingWorkers = 1; // So one blocking job holds up the whole loading queue
             m_jobSystem = new JobSystem(config);
             g_jobSystem = m_jobSystem;
             m_jobSystem->Startup();
@@ -506,5 +507,39 @@ namespace TestJobSystem
         std::vector<int> expectedOrder = { 0, 1, 0, 1 };
         EXPECT_EQ(log.m_order, expectedOrder);
         graph.Cleanup();
+    }
+
+
+
+
+    //----------------------------------------------------------------------------------------------------------------------
+    TEST_F(JobSystemTest, PostLoadingJob_SeveralLoadingWorkers_OneSlowJobDoesNotHoldUpTheOthers)
+    {
+        JobSystemConfig config;
+        config.m_threadCount = 2;
+        config.m_numLoadingWorkers = 2;
+        m_jobSystem = new JobSystem(config);
+        g_jobSystem = m_jobSystem;
+        m_jobSystem->Startup();
+
+        std::atomic<bool> release = false;
+        JobID slowID = m_jobSystem->PostLoadingJob(new BlockingJob(release));
+        std::vector<JobID> ids;
+        for (int i = 0; i < 5; ++i)
+        {
+            ids.push_back(m_jobSystem->PostLoadingJob(new CountingJob()));
+        }
+
+        // Only waits, because nobody but the loading workers can do these
+        auto const giveUpTime = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+        while (!m_jobSystem->CompleteJobs(ids, false) && std::chrono::steady_clock::now() < giveUpTime)
+        {
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
+        EXPECT_TRUE(ids.empty()) << "Every load waited for the slow one";
+        EXPECT_EQ(g_executedJobs.load(), 5);
+
+        release = true;
+        EXPECT_TRUE(m_jobSystem->CompleteJob(slowID, true));
     }
 }

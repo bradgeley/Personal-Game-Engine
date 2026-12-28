@@ -9,6 +9,7 @@
 #include "Engine/Core/ErrorUtils.h"
 #include "Engine/Core/StringUtils.h"
 #include "Engine/Renderer/InputLayout.h"
+#include "Engine/Renderer/ShaderCache.h"
 
 
 
@@ -95,99 +96,77 @@ ID3D11InputLayout* D3D11Shader::GetD3D11InputLayout()
 
 
 //----------------------------------------------------------------------------------------------------------------------
+// Compiles one entry point, or loads it if it's been compiled before
+//
+static std::vector<uint8_t> GetByteCode(ShaderConfig const& config, std::string const& sourceCode, std::string const& entryPoint, char const* profile)
+{
+	DWORD const compileFlags = GetCompileFlags();
+	std::string const compiler = StringUtils::StringF("D3DCompile %d %s %u", D3D_COMPILER_VERSION, profile, compileFlags);
+	uint64_t const key = ShaderCache::MakeKey(config, sourceCode, entryPoint, compiler);
+	std::vector<uint8_t> result;
+	if (ShaderCache::Load(config, entryPoint, key, result))
+	{
+		return result;
+	}
+
+	ID3DBlob* byteCode = nullptr;
+	ID3DBlob* errorBuffer = nullptr;
+	HRESULT const compileResult = D3DCompile(
+		sourceCode.c_str(),
+		sourceCode.size(),
+		config.m_sourceFilePath.c_str(), // So includes are found next to the shader
+		nullptr,
+		D3D_COMPILE_STANDARD_FILE_INCLUDE,
+		entryPoint.c_str(),
+		profile,
+		compileFlags,
+		0,
+		&byteCode,
+		&errorBuffer);
+
+	if (FAILED(compileResult) || !byteCode)
+	{
+		std::string const noError = StringUtils::StringF("Failed to compile %s (%s, no error message).", config.m_name.ToCStr(), entryPoint.c_str());
+		ERROR_AND_DIE(errorBuffer ? std::string((char const*) errorBuffer->GetBufferPointer()) : noError);
+	}
+
+	uint8_t const* bytes = static_cast<uint8_t const*>(byteCode->GetBufferPointer());
+	result.assign(bytes, bytes + byteCode->GetBufferSize());
+	ShaderCache::Save(config, entryPoint, key, result.data(), result.size());
+
+	DX_SAFE_RELEASE(byteCode);
+	DX_SAFE_RELEASE(errorBuffer); // A successful compile can still have warnings
+	return result;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
 bool D3D11Shader::FullCompileFromSource(std::string const& sourceCode)
 {
 	ID3D11Device* device = D3D11Renderer::Get()->GetDevice();
 
-	DWORD compileFlags = GetCompileFlags();
-	ID3DBlob* errorBuffer = nullptr;
+	std::vector<uint8_t> const pixelByteCode = GetByteCode(m_config, sourceCode, m_config.m_pixelEntry, "ps_5_0");
+	HRESULT const pixelShaderResult = device->CreatePixelShader(pixelByteCode.data(), pixelByteCode.size(), nullptr, &m_pixelShader);
+	ASSERT_OR_DIE(SUCCEEDED(pixelShaderResult), "Failed to create pixel shader.");
 
-	ID3DBlob* pixelByteCode = nullptr;
-	HRESULT pixelResult = D3DCompile(
-		sourceCode.c_str(),
-		sourceCode.size(),
-		m_config.m_sourceFilePath.c_str(), // So includes are found next to the shader
-		nullptr,
-		D3D_COMPILE_STANDARD_FILE_INCLUDE,
-		m_config.m_pixelEntry.c_str(),
-		"ps_5_0",
-		compileFlags,
-		0,
-		&pixelByteCode,
-		&errorBuffer);
+	std::vector<uint8_t> const vertexByteCode = GetByteCode(m_config, sourceCode, m_config.m_vertexEntry, "vs_5_0");
+	HRESULT const vertexShaderResult = device->CreateVertexShader(vertexByteCode.data(), vertexByteCode.size(), nullptr, &m_vertexShader);
+	ASSERT_OR_DIE(SUCCEEDED(vertexShaderResult), "Failed to create vertex shader.");
 
-	if (SUCCEEDED(pixelResult) && pixelByteCode)
-	{
-		// Create Pixel Shader
-		HRESULT pixelShaderResult = device->CreatePixelShader(
-			pixelByteCode->GetBufferPointer(),
-			pixelByteCode->GetBufferSize(),
-			nullptr,
-			&m_pixelShader);
+	#if defined(_DEBUG)
+		m_pixelShader->SetPrivateData(WKPDID_D3DDebugObjectName, (UINT) strlen("PixelShader"), "PixelShader");
+		m_vertexShader->SetPrivateData(WKPDID_D3DDebugObjectName, (UINT) strlen("VertexShader"), "VertexShader");
+	#endif
 
-		ASSERT_OR_DIE(SUCCEEDED(pixelShaderResult), "Failed to compile pixel shader.");
-
-		#if defined(_DEBUG)
-			m_pixelShader->SetPrivateData(WKPDID_D3DDebugObjectName, (UINT) strlen("PixelShader"), "PixelShader");
-		#endif
-	}
-	else
-	{
-		char const* errorString = errorBuffer ? (char const*) errorBuffer->GetBufferPointer() : "Failed to compile pixel shader (no error message).";
-		ERROR_AND_DIE(errorString)
-	}
-
-	// A successful compile can still return a blob of warnings; release it before the vertex compile overwrites it
-	DX_SAFE_RELEASE(errorBuffer);
-
-	ID3DBlob* vertexByteCode = nullptr;
-	HRESULT vertexResult = D3DCompile(
-		sourceCode.c_str(),
-		sourceCode.size(),
-		m_config.m_sourceFilePath.c_str(), // So includes are found next to the shader
-		nullptr,
-		D3D_COMPILE_STANDARD_FILE_INCLUDE,
-		m_config.m_vertexEntry.c_str(),
-		"vs_5_0",
-		compileFlags,
-		0,
-		&vertexByteCode,
-		&errorBuffer);
-
-	if (SUCCEEDED(vertexResult) && vertexByteCode)
-	{
-		// Create Vertex Shader
-		HRESULT vertexShaderResult = device->CreateVertexShader(
-			vertexByteCode->GetBufferPointer(),
-			vertexByteCode->GetBufferSize(),
-			nullptr,
-			&m_vertexShader);
-
-		ASSERT_OR_DIE(SUCCEEDED(vertexShaderResult), "Failed to compile vertex shader.");
-
-		#if defined(_DEBUG)
-			m_vertexShader->SetPrivateData(WKPDID_D3DDebugObjectName, (UINT) strlen("VertexShader"), "VertexShader");
-		#endif
-
-		// Create Input Layout
-		CreateInputLayout(vertexByteCode->GetBufferPointer(), vertexByteCode->GetBufferSize());
-	}
-	else
-	{
-		char const* errorString = errorBuffer ? (char const*) errorBuffer->GetBufferPointer() : "Failed to compile vertex shader (no error message).";
-		ERROR_AND_DIE(errorString)
-	}
-
-	DX_SAFE_RELEASE(pixelByteCode);
-	DX_SAFE_RELEASE(vertexByteCode);
-	DX_SAFE_RELEASE(errorBuffer);
+	CreateInputLayout(vertexByteCode.data(), vertexByteCode.size());
 	return true;
 }
 
 
 
 //----------------------------------------------------------------------------------------------------------------------
-bool D3D11Shader::CreateInputLayout(void* byteCode, size_t byteCodeSize)
+bool D3D11Shader::CreateInputLayout(void const* byteCode, size_t byteCodeSize)
 {
 	ID3D11Device* device = D3D11Renderer::Get()->GetDevice();
 	ASSERT_OR_DIE(device, "No device found in D3D11Renderer");

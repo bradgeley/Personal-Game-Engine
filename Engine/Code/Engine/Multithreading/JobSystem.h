@@ -28,6 +28,14 @@ struct JobSystemConfig
 {
     bool m_deditatedLoadingWorker = true;
     uint32_t m_threadCount = std::thread::hardware_concurrency();
+
+    // How many jobs can load at the same time, if there's a dedicated loading worker. They sleep when there's nothing to load, so all but the first
+    // are extra threads on top of m_threadCount. The web build can't have more threads than it starts with
+    #if defined(__EMSCRIPTEN__)
+        int m_numLoadingWorkers = 1;
+    #else
+        int m_numLoadingWorkers = 4;
+    #endif
 };
 
 
@@ -78,7 +86,7 @@ protected:
     Job* PopFirstAvailableLoadingJob(bool blocking = true);
     void WorkerLoop_ExecuteJob(JobWorker* worker, Job* job);
 
-    // Loading worker
+    // Loading workers
     void LoadingWorkerLoop(JobWorker* worker);
     bool LoadingWorkerLoop_TryDoFirstAvailableJob(JobWorker* worker, bool blocking = true);
 
@@ -110,7 +118,7 @@ protected:
     std::vector<JobWorker*>     m_workers;
 
     ThreadSafePrioQueue<Job>    m_jobQueue;
-	ThreadSafePrioQueue<Job>    m_loadingJobQueue;          // Queue specifically for jobs that touch the disk, always a dedicated worker
+	ThreadSafePrioQueue<Job>    m_loadingJobQueue;          // Queue specifically for jobs that touch the disk, always dedicated workers
     
     std::mutex                  m_inProgressJobsMutex;
     std::vector<Job*>           m_inProgressJobs;

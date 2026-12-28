@@ -121,6 +121,9 @@
     <ClCompile Include="Tests\Renderer\TestRgba8.cpp">
       <Filter>Tests\Renderer</Filter>
     </ClCompile>
+    <ClCompile Include="Tests\Renderer\TestShaderCache.cpp">
+      <Filter>Tests\Renderer</Filter>
+    </ClCompile>
     <ClCompile Include="Tests\Renderer\TestVertexUtils.cpp">
       <Filter>Tests\Renderer</Filter>
     </ClCompile>

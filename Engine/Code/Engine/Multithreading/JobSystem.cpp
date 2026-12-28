@@ -62,7 +62,10 @@ void JobSystem::Startup()
 
     if (m_config.m_deditatedLoadingWorker)
     {
-        CreateLoadingJobWorker(numGeneralThreads, "Loading Job Worker");
+        for (int loadingWorkerIndex = 0; loadingWorkerIndex < m_config.m_numLoadingWorkers; ++loadingWorkerIndex)
+        {
+            CreateLoadingJobWorker(numGeneralThreads + loadingWorkerIndex, StringUtils::StringF("Loading Job Worker: %i", loadingWorkerIndex));
+        }
     }
 }
 

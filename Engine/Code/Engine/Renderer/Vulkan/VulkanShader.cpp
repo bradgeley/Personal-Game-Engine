@@ -8,6 +8,7 @@
 #include "Engine/Core/ErrorUtils.h"
 #include "Engine/Core/StringUtils.h"
 #include "Engine/Renderer/InputLayout.h"
+#include "Engine/Renderer/ShaderCache.h"
 #include <atomic>
 #include <string>
 #include <unordered_map>
@@ -172,6 +173,66 @@ static std::vector<uint32_t> CompileHlslToSpirv(std::string const& sourceCode, S
 	utils->Release();
 
 	ASSERT_OR_DIE(!spirv.empty(), StringUtils::StringF("DXC produced no SPIR-V for %s (%s)", config.m_name.ToCStr(), entryPoint.c_str()));
+	return spirv;
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// So shaders are compiled again after dxcompiler.dll is updated
+//
+static std::string GetCompilerVersion()
+{
+	DxcCreateInstanceProc createInstance = (DxcCreateInstanceProc) VulkanRenderer::GetDxcCreateInstanceFunction();
+	ASSERT_OR_DIE(createInstance, "dxcompiler.dll is not loaded, can't compile shaders for Vulkan");
+
+	UINT32 major = 0;
+	UINT32 minor = 0;
+	UINT32 numCommits = 0;
+	IDxcVersionInfo* versionInfo = nullptr;
+	if (SUCCEEDED(createInstance(CLSID_DxcCompiler, __uuidof(IDxcVersionInfo), (void**) &versionInfo)) && versionInfo)
+	{
+		versionInfo->GetVersion(&major, &minor);
+		IDxcVersionInfo2* commitInfo = nullptr;
+		if (SUCCEEDED(versionInfo->QueryInterface(__uuidof(IDxcVersionInfo2), (void**) &commitInfo)) && commitInfo)
+		{
+			char* commitHash = nullptr;
+			commitInfo->GetCommitInfo(&numCommits, &commitHash);
+			CoTaskMemFree(commitHash);
+			commitInfo->Release();
+		}
+		versionInfo->Release();
+	}
+	return StringUtils::StringF("DXC %u.%u.%u", major, minor, numCommits);
+}
+
+
+
+//----------------------------------------------------------------------------------------------------------------------
+// Compiles one entry point, or loads it if it's been compiled before
+//
+static std::vector<uint32_t> GetSpirv(std::string const& sourceCode, ShaderConfig const& config, std::string const& entryPoint, wchar_t const* profile)
+{
+	// The version goes up when the options in CompileHlslToSpirv change
+	static constexpr int s_optionsVersion = 1;
+	std::string compiler = StringUtils::StringF("%s options %d shifts %d %d %d %d", GetCompilerVersion().c_str(), s_optionsVersion,
+		(int) VULKAN_CONSTANT_BUFFER_BINDING_SHIFT, (int) VULKAN_TEXTURE_BINDING_SHIFT, (int) VULKAN_SAMPLER_BINDING_SHIFT, (int) VULKAN_UAV_BINDING_SHIFT);
+	#if defined(_DEBUG)
+		compiler += " debug";
+	#endif
+
+	std::string const cacheName = "Vulkan_" + entryPoint; // D3D11 has its own
+	uint64_t const key = ShaderCache::MakeKey(config, sourceCode, entryPoint, compiler);
+	std::vector<uint8_t> bytes;
+	if (ShaderCache::Load(config, cacheName, key, bytes) && bytes.size() % sizeof(uint32_t) == 0)
+	{
+		std::vector<uint32_t> spirv(bytes.size() / sizeof(uint32_t));
+		memcpy(spirv.data(), bytes.data(), bytes.size());
+		return spirv;
+	}
+
+	std::vector<uint32_t> const spirv = CompileHlslToSpirv(sourceCode, config, entryPoint, profile);
+	ShaderCache::Save(config, cacheName, key, spirv.data(), spirv.size() * sizeof(uint32_t));
 	return spirv;
 }
 
@@ -363,8 +424,8 @@ bool VulkanShader::FullCompileFromSource(std::string const& sourceCode)
 {
 	ReleaseResources();
 
-	std::vector<uint32_t> const pixelSpirv = CompileHlslToSpirv(sourceCode, m_config, m_config.m_pixelEntry, L"ps_6_0");
-	std::vector<uint32_t> const vertexSpirv = CompileHlslToSpirv(sourceCode, m_config, m_config.m_vertexEntry, L"vs_6_0");
+	std::vector<uint32_t> const pixelSpirv = GetSpirv(sourceCode, m_config, m_config.m_pixelEntry, L"ps_6_0");
+	std::vector<uint32_t> const vertexSpirv = GetSpirv(sourceCode, m_config, m_config.m_vertexEntry, L"vs_6_0");
 
 	m_pixelModule = CreateShaderModule(StripReflectionInfo(pixelSpirv));
 	m_vertexModule = CreateShaderModule(StripReflectionInfo(vertexSpirv));
